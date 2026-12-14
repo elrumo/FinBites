@@ -1,4 +1,6 @@
 FROM oven/bun:1 AS build
+# nuxt build runs under Node (its shebang): Bun lacks node:module findPackageJSON, used by the PWA build.
+COPY --from=node:24-slim /usr/local/bin/node /usr/local/bin/node
 WORKDIR /app
 COPY package.json bun.lock* ./
 RUN bun install --frozen-lockfile || bun install
