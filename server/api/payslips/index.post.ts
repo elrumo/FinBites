@@ -12,11 +12,15 @@ export default defineEventHandler(async (event) => {
 
   const sha256 = createHash('sha256').update(file.data).digest('hex')
   const where = encodeURIComponent(JSON.stringify({ owner: { __type: 'Pointer', className: '_User', objectId: user.objectId }, sha256 }))
-  const { count } = await parseRequest<{ count: number }>(`/classes/Payslip?where=${where}&count=1&limit=0`, { master: true })
-  if (count) throw createError({ statusCode: 409, statusMessage: 'Este PDF ya está subido' })
+  const noDupe = async () => {
+    const { count } = await parseRequest<{ count: number }>(`/classes/Payslip?where=${where}&count=1&limit=0`, { master: true })
+    if (count) throw createError({ statusCode: 409, statusMessage: 'Este PDF ya está subido' })
+  }
+  await noDupe()
 
   const example = (await listPayslips(user.objectId)).findLast(p => p.status === 'ok')
   const data = await extractPayslip(new Uint8Array(file.data), example, model)
+  await noDupe() // ponytail: again after the minutes-long extraction; a unique (owner, sha256) index if two tabs race within ms
   const stored = await parseUploadFile(`${sha256.slice(0, 20)}.pdf`, file.data, 'application/pdf')
   const { objectId } = await savePayslip(user.objectId, data, { file: { __type: 'File', name: stored.name }, fileName: (file.filename || '').slice(0, 200), sha256 })
   return toPayslip(await getOwned(user.objectId, objectId))
