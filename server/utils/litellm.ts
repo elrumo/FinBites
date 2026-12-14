@@ -25,7 +25,7 @@ async function post(body: Record<string, unknown>, signal?: AbortSignal): Promis
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...(process.env.LITELLM_API_KEY ? { Authorization: `Bearer ${process.env.LITELLM_API_KEY}` } : {}) },
     body: JSON.stringify(body),
-    signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(120_000)]) : AbortSignal.timeout(120_000)
+    signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(300_000)]) : AbortSignal.timeout(300_000)
   })
   if (!res.ok) {
     console.error('[litellm]', res.status, (await res.text()).slice(0, 500))
