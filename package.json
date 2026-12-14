@@ -1,0 +1,35 @@
+{
+  "name": "start-bites",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "nuxt dev --port 3000",
+    "build": "nuxt build",
+    "preview": "bun .output/server/index.mjs",
+    "postinstall": "nuxt prepare",
+    "test": "bun test tests",
+    "startbites": "bun cli/startbites.mjs",
+    "cli:install": "bun scripts/install-cli.mjs",
+    "cli:uninstall": "bun scripts/install-cli.mjs --uninstall",
+    "icons": "bun scripts/gen-icons.mjs",
+    "search:setup": "bun scripts/search-setup.mjs",
+    "reindex": "bun scripts/reindex.mjs",
+    "search:push": "bun scripts/search-push.mjs",
+    "cluster:status": "bun scripts/cluster-status.mjs",
+    "create-user": "bun scripts/create-user.mjs"
+  },
+  "dependencies": {
+    "@iconify-json/lucide": "^1.2.146",
+    "@nuxt/ui": "^4.12.0",
+    "@sentry/bun": "^11.8.0",
+    "@sentry/vue": "^11.8.0",
+    "@vite-pwa/nuxt": "^1.1.1",
+    "ioredis": "^6.0.0",
+    "nuxt": "^4.6.2",
+    "tailwindcss": "^4.3.3"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.4.3",
+    "typescript": "^5.9.3"
+  }
+}

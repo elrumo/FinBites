@@ -1,0 +1,21 @@
+# Local development: publishes the backing services on localhost so
+# `bun run dev` (and Parse Dashboard) can reach them.
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d sb-mongo sb-parse sb-redis
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml --profile dashboard up -d sb-parse-dashboard   (set PARSE_DASHBOARD_PASSWORD)
+services:
+  sb-mongo:
+    ports: ["127.0.0.1:27017:27017"]
+  sb-parse:
+    ports: ["127.0.0.1:1337:1337"]
+  sb-redis:
+    ports: ["127.0.0.1:6379:6379"]
+  sb-meili:
+    ports: ["127.0.0.1:7700:7700"]
+  sb-rustfs:
+    ports: ["127.0.0.1:9000:9000", "127.0.0.1:9001:9001"]
+
+  sb-parse-dashboard:
+    ports: ["127.0.0.1:4040:4040"]
+    environment:
+      PARSE_DASHBOARD_ALLOW_INSECURE_HTTP: "1"
+      PARSE_PUBLIC_URL: http://localhost:1337/parse

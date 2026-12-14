@@ -1,0 +1,14 @@
+node_modules
+.nuxt
+.output
+.data
+.env
+.env.*
+!.env.example
+.DS_Store
+dist
+*.log
+.idea
+.vscode
+.claude
+startbites.json

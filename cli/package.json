@@ -1,0 +1,15 @@
+{
+  "name": "startbites",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Create, inspect, extend and deploy StartBites projects",
+  "scripts": {
+    "cli:install": "bun ../scripts/install-cli.mjs",
+    "cli:uninstall": "bun ../scripts/install-cli.mjs --uninstall"
+  },
+  "bin": {
+    "startbites": "./startbites.mjs",
+    "sb": "./startbites.mjs"
+  }
+}

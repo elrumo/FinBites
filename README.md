@@ -1,0 +1,120 @@
+# StartBites
+
+A starting point for new projects: **Nuxt 4 + Nuxt UI** on **Bun**, with **Parse Server** accounts, MongoDB and Redis in one `docker-compose.yml` written for **Dokploy**. Everything else (HelpBites support, Plausible, Sentry/Bugsink, LiteLLM, Meilisearch, RustFS, a cache layer, several servers) is off until you switch it on, and the `startbites` CLI can switch it on at creation or any time later.
+
+```bash
+git clone <this repo> my-app && cd my-app      # or: bun cli/startbites.mjs create ../my-app
+bun startbites init                            # the wizard: names, secrets, optional features
+docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d sb-mongo sb-parse sb-redis
+bun install && bun run dev                     # http://localhost:3000
+bun startbites deploy                          # GitHub repo + Dokploy app + env + domains + deploy
+```
+
+Duplicating the repo (GitHub "Use this template", a plain copy) works the same as the CLI: run `bun startbites init` in it. `bun startbites status` reads `.env` and tells you what is on, off or half-configured, whichever way the project was made.
+
+## What is in it
+
+| | Default | Switch on with | Where |
+|---|---|---|---|
+| Nuxt 4, Nuxt UI 4, Bun | on | | `app/`, `server/` |
+| **Auth** against Parse: signup, login, logout, `me`, change password; httpOnly session cookie | on | `AUTH_ALLOW_SIGNUP=false` closes sign-ups | `server/api/auth/`, `server/utils/{parse,session}.ts`, `app/composables/useAuth.ts` |
+| **PWA** (manifest, service worker, installable) | on | replace `public/pwa-*.png` | `nuxt.config.ts` |
+| **HelpBites**: chat widget, tickets, feature flags, identity tokens | off | `startbites add helpbites [--admin-key ak_…]` | `server/utils/helpbites.ts`, `server/api/helpbites/`, `app/plugins/helpbites.client.ts` |
+| **Plausible** | off | `startbites add plausible` | `app/plugins/plausible.ts`, `useTrack()` |
+| **Sentry / Bugsink** (browser + server) | off | `startbites add sentry` | `app/plugins/sentry.client.ts`, `server/plugins/sentry.ts` |
+| **LiteLLM** connector + one SSE endpoint | off | `startbites add litellm` | `server/utils/litellm.ts`, `server/api/llm/chat.post.ts`, `useLlmStream()`, `/chat` |
+| **Shared login**: one `APP_USER` / `APP_PASS` (HTTP Basic) in front of the whole app | off | `startbites add basicauth` | `server/middleware/basicAuth.ts` |
+| **Cache layer**: memory or Redis, per call or per endpoint, tag invalidation | off | `startbites add cache` | `server/utils/cache.ts` |
+| **Meilisearch** + keyword and **semantic** search | off | `startbites add meilisearch`, `add semantic` | `server/utils/{meili,searchIndexes,embeddings}.ts` ([docs/SEARCH.md](docs/SEARCH.md)) |
+| **RustFS** (S3) for Parse files, or your own S3, else MongoDB GridFS | off | `startbites add storage` | `docker-compose.yml`, `parse/` |
+| **Parse dashboard** | off | `startbites add dashboard` | `docker-compose.yml` |
+| **Several servers**: primary / secondary / tertiary | off | `startbites add cluster` ([docs/CLUSTER.md](docs/CLUSTER.md)) | `cluster/`, `server/utils/endpoints.ts` |
+| Ops scripts: search setup, reindex, push, cluster status, create user | | `bun run reindex` … | `scripts/` |
+
+Anything marked off costs nothing: no service runs, no code path is hit. The app reads its configuration from env vars only (`.env.example` documents every one), which is also how the CLI detects what is present.
+
+## The CLI
+
+`bun startbites <command>`, or `bun run cli:install` once to get `startbites` / `sb` in every terminal (`cli:uninstall` removes it). An unfinished or failed run keeps your answers (`~/.startbites/progress.json`, mode 0600; keys included, shown as "saved") and offers them as defaults next time. No dependencies; `--yes` skips every prompt and `--set KEY=VALUE` answers one, so it scripts.
+
+| | |
+|---|---|
+| `create [dir]` | New project from this template (rendered from a checkout, else cloned from `--template` / `$STARTBITES_TEMPLATE`), wizard, git init. Asks **full / app / lite**, or pass `--app-only` / `--lite` (see below) |
+| `init` | The wizard, in a checkout that already exists |
+| `status [--json]` | Core and optional features: on / partial (and what is missing) / off; deployments |
+| `add [feature]` / `remove [feature]` | Turn a feature on (it asks only what that feature needs) or off; offers to push to Dokploy if deployed |
+| `prune [--dry-run]` | In an existing project: remove the files, code blocks and dependencies of every feature that is off (files you edited are never touched). `add <feature>` brings one back |
+| `deploy [--role …]` | See below |
+| `deploy sync` / `deploy status` | Push the current settings and redeploy / ask Dokploy how each deployment is |
+| `cluster [setup\|status]` | Multi-server setup / check the peers from here |
+
+`add helpbites --admin-key ak_…` creates the HelpBites project (or finds the one with this app's name), allows your origins, and writes the project key and secret into `.env`. The admin key is used for that call only and is never written down.
+
+## Lite and app-only projects
+
+`startbites create --lite` makes **Nuxt + Nuxt UI + PWA and nothing else** (the shared login is its only optional add-on). `startbites create --app-only` makes the app plus a `Dockerfile` and only the features you pick: cache, Meilisearch, semantic search, LiteLLM, accounts (an existing Parse Server), HelpBites, Plausible, Sentry, shared login. Both leave out the compose file, `parse/`, `cluster/`, `cli/`, tests, and every route, util, page, script, env var and dependency of a feature you did not pick. A feature that needs another brings it in (HelpBites and Meilisearch need accounts) and says so.
+
+Services are the ones you already run, configured through env vars. Ship the image with `docker build -t app . && docker run --env-file .env -p 3000:3000 app`, or let `startbites deploy` do it: for these projects it creates a Dokploy **Application** built from the `Dockerfile` (no compose, no cluster), with the env and the domain.
+
+`startbites add <feature>` / `remove <feature>` in such a project adds or removes that feature's code too, rendering it again from the template; anything you edited is left alone and listed. How it works: every feature owns files (`cli/profile.mjs`) and the shared files carry `// @feature … // @end` blocks or `// @feature` line tags (`#` and `<!-- -->` too; `@!feature` = when off, `@a|b` = either). Adding a file to the template means giving it to a feature there (a test fails otherwise).
+
+## Deploying to Dokploy
+
+`bun startbites deploy` needs a Dokploy URL and an admin API key (Dokploy → Settings → Profile → API/CLI), a domain, and a GitHub repo. It will:
+
+1. create a private GitHub repo with `gh` and push if there is no `origin` (or push your changes),
+2. create the Dokploy project and a Docker Compose app that builds from that repo (using Dokploy's GitHub app when connected, else the public clone URL),
+3. push your env: `.env` minus `DOKPLOY_*` and the localhost-only values, with `APP_URL` and the files URL set from your domains,
+4. attach the domains (`app` → 3000, plus `sb-rustfs` or `sb-gateway` for files and `sb-parse-dashboard` if enabled), with Let's Encrypt,
+5. deploy and follow the status.
+
+The Dokploy URL and API key are saved after the first deploy in `~/.startbites/config.env` (mode 0600, also read for `BUNNY_API_KEY`), so other projects do not ask again; a project's `.env`, `--dokploy-url`/`--api-key` or the environment override it.
+
+With a Bunny key, the domains' A records are pointed at your server. The IP is `--server-ip`, else the one saved for that Dokploy instance in `~/.startbites/config.env`, else what Dokploy reports for itself; a guess is confirmed once and then saved. (The Dokploy URL's DNS answer is only a last resort: behind a proxy or CDN it gives the wrong IP.)
+
+Every container is named `${PROJECT_NAME}-<service>`, and the Parse app id and MongoDB name come from the app name too (`init` or the first `deploy` sets them), so two projects deployed on one machine do not collide.
+
+Re-running it updates the same app (ids are kept in `startbites.json`, which is safe to commit; secrets live only in `.env`). `deploy sync` is the quick path after changing settings.
+
+Never put a domain on `sb-parse`: it accepts the master key from whatever reaches it.
+
+## Project layout
+
+```
+app/                 Nuxt pages, layout, composables (useAuth, useLlmStream, useHelpBites, useTrack), plugins
+server/api/          auth/, helpbites/, llm/, search/, admin/search/, embeddings, health, features, examples/
+server/utils/        connectors: parse, session, redis, cache, meili, litellm, helpbites, embeddings,
+                     searchIndexes, endpoints (failover), cluster, sse, rateLimit
+scripts/             ops scripts (bundled into the image as scripts/*.js)
+cluster/             MongoDB replica-set, gateway, RustFS sync, dashboard entrypoints
+parse/               Parse Server image with the S3 adapter
+cli/                 the startbites CLI
+docker-compose.yml   the stack; docker-compose.dev.yml publishes ports for local development
+tests/               bun test
+```
+
+Add your own thing the way the examples do: a connector in `server/utils/`, an endpoint in `server/api/` that starts with `await requireUser(event)` and `await rateLimit(...)`. `server/api/llm/chat.post.ts` is the template for AI endpoints, `server/api/examples/cached.get.ts` for cached ones, `utils/searchIndexes.ts` for searchable collections.
+
+## Ops scripts
+
+Run locally with `bun run <name>` (they read `.env`), or in a deployment with `docker compose exec app bun scripts/<name>.js`.
+
+| | |
+|---|---|
+| `bun run search:setup [index…] [--recreate] [--endpoint N]` | Create indexes (and the vector layout) on every Meilisearch instance |
+| `bun run reindex [index…] [--endpoint N] [--recreate] [--no-embed]` | Rebuild indexes from Parse; repair one replica with `--endpoint N` |
+| `bun run search:push --from https://app --token …` | Embed on this machine, push to a deployment |
+| `bun run cluster:status` | Which peers of each component answer from here |
+| `bun run create-user you@example.com 'password' 'Name'` | Make an account (closed sign-ups, first admin) |
+
+## Security notes
+
+- The browser never sees a Parse session token: it lives in an httpOnly cookie. Parse itself is never public; the app is its only client.
+- Sign-up, login (per IP and per account), password change, tickets, LLM and search are rate limited (Redis when present, else per process).
+- Machine endpoints (`/api/embeddings`, `/api/admin/search/*`) answer 404 until their token env var is set, and compare tokens in constant time.
+- `/api/llm/chat` needs a signed-in user unless `LLM_PUBLIC=true`; browsers cannot choose the model beyond `LITELLM_ALLOWED_MODELS` or inject `system` messages.
+- Not included: email verification and password reset (both need a Parse mail adapter and a public Parse URL, which this setup avoids on purpose).
+
+## Tests
+
+`bun test` covers the CLI (against mock Dokploy and HelpBites servers), role and peer handling, failover, and the Meilisearch/embedding connectors.

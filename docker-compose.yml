@@ -1,0 +1,323 @@
+# StartBites stack, written for Dokploy ("Docker Compose" app, source: your GitHub repo).
+#
+# Always on:  sb-mongo, sb-parse, sb-redis, app
+# Optional:   sb-meili                  profile `meili`   (Meilisearch)
+#             sb-rustfs (+ init jobs)   profile `rustfs`  (S3-compatible file storage for Parse)
+#             sb-parse-dashboard        profile `dashboard` (Parse admin UI, behind a login)
+# Several servers (docs/CLUSTER.md): profile `cluster` adds sb-gateway + sb-mongo-reconciler,
+#             profile `rustfs-sync` adds sb-rustfs-sync on non-primary servers.
+#             `bun startbites cluster` and `bun startbites deploy --role …` manage all of it.
+# Switch profiles with COMPOSE_PROFILES in .env (`bun startbites add meilisearch|storage` does it).
+#
+# No service publishes a host port. Dokploy attaches domains by service + port:
+#   app    -> 3000   the website and its API (required)
+#   sb-rustfs -> 9000  only if Parse stores files in RustFS: browsers fetch files from here (S3_PUBLIC_URL)
+#                      (with profile `cluster`: sb-gateway -> 9100 instead, which fails over between servers)
+#   sb-parse-dashboard -> 4040  the Parse admin UI, if you enable it
+# NEVER put a domain on sb-parse: it accepts the master key from any address (below).
+#
+# Every container is named `${PROJECT_NAME}-<service>` (PROJECT_NAME is the app name, slugified,
+# set by `startbites init`), so two projects on one machine never fight over a container name.
+#
+# Internal services are `sb-` prefixed: Dokploy joins domain-bearing services to a
+# network shared with every other project, where a bare `redis` or `parse` could
+# resolve to someone else's container.
+#
+# Local development: docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d
+# publishes the ports; then `bun run dev`.
+services:
+  sb-mongo:
+    container_name: ${PROJECT_NAME:?set PROJECT_NAME in .env}-mongo
+    image: mongo:8
+    restart: unless-stopped
+    # Standalone unless MONGO_REPLICA_SET is set (see cluster/mongo-entrypoint.sh).
+    entrypoint: ["/bin/bash", "/cluster/mongo-entrypoint.sh"]
+    environment:
+      MONGO_REPLICA_SET: ${MONGO_REPLICA_SET:-}
+      MONGO_KEYFILE: ${MONGO_KEYFILE:-}
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USER:-}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:-}
+    volumes:
+      - mongo-data:/data/db
+      - ./cluster:/cluster:ro
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.runCommand({ ping: 1 }).ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  sb-parse:
+    container_name: ${PROJECT_NAME:?set PROJECT_NAME in .env}-parse
+    build: ./parse
+    restart: unless-stopped
+    depends_on:
+      sb-mongo:
+        condition: service_healthy
+      sb-redis:
+        condition: service_healthy
+    expose:
+      - "1337"
+    environment:
+      PARSE_SERVER_APPLICATION_ID: ${PARSE_ID:?set PARSE_ID in .env}
+      PARSE_SERVER_MASTER_KEY: ${PARSE_MASTER_KEY:?set PARSE_MASTER_KEY in .env}
+      # One server: the local MongoDB. Several: MONGO_URI lists every replica-set member.
+      PARSE_SERVER_DATABASE_URI: ${MONGO_URI:-mongodb://sb-mongo:27017/${PARSE_DB_NAME:-app}}
+      PARSE_SERVER_MOUNT_PATH: /parse
+      PARSE_SERVER_URL: http://sb-parse:1337/parse
+      # Only the app (on the private compose network) talks to Parse. Parse 7+
+      # refuses the master key from non-loopback addresses unless told otherwise.
+      PARSE_SERVER_MASTER_KEY_IPS: ${PARSE_MASTER_KEY_IPS:-0.0.0.0/0,::/0}
+      PARSE_SERVER_ALLOW_CLIENT_CLASS_CREATION: "false"
+      PARSE_SERVER_ENABLE_ANONYMOUS_USERS: "false"
+      PARSE_SERVER_SESSION_LENGTH: "2592000"
+      # Files are written by the app with the master key; the public can't upload.
+      PARSE_SERVER_FILE_UPLOAD_OPTIONS: '{"enableForPublic":false,"enableForAnonymousUser":false,"enableForAuthenticatedUser":false}'
+      PARSE_SERVER_CACHE_ADAPTER: '{"module":"/parse-server/lib/Adapters/Cache/RedisCacheAdapter","options":{"url":"redis://${REDIS_PASSWORD:+:$REDIS_PASSWORD@}sb-redis:6379"}}'
+      # Files: PARSE_FILES=s3 uses the S3_* values below, anything else uses GridFS (MongoDB).
+      PARSE_FILES: ${PARSE_FILES:-}
+      S3_BUCKET: ${S3_BUCKET:-}
+      S3_REGION: ${S3_REGION:-us-east-1}
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:-}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:-}
+      S3_ENDPOINT_URL: ${S3_ENDPOINT_URL:-}
+      S3_PUBLIC_URL: ${S3_PUBLIC_URL:-}
+    healthcheck:
+      # Node's fetch on 127.0.0.1: no wget in the image, and `localhost` may be ::1.
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:1337/parse/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+
+  sb-redis:
+    container_name: ${PROJECT_NAME:?set PROJECT_NAME in .env}-redis
+    image: redis:8-alpine
+    restart: unless-stopped
+    # REDIS_PASSWORD is required once other servers can reach this Redis (cluster).
+    command: ["sh", "-c", "exec redis-server --appendonly yes $${REDIS_PASSWORD:+--requirepass \"$$REDIS_PASSWORD\"}"]
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-}
+    expose:
+      - "6379"
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli $${REDIS_PASSWORD:+-a \"$$REDIS_PASSWORD\" --no-auth-warning} ping | grep -q PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  app:
+    container_name: ${PROJECT_NAME:?set PROJECT_NAME in .env}-app
+    build:
+      context: .
+      args:
+        # 1 installs @huggingface/transformers into the image (EMBEDDING_PROVIDER=local).
+        EMBEDDINGS_LOCAL: ${EMBEDDINGS_LOCAL:-0}
+    restart: unless-stopped
+    depends_on:
+      sb-parse:
+        condition: service_healthy
+      sb-redis:
+        condition: service_healthy
+    expose:
+      - "3000"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      # Internal addresses win over whatever .env holds for `bun run dev`.
+      PARSE_URL: http://sb-parse:1337/parse
+      REDIS_URL: redis://${REDIS_PASSWORD:+:$REDIS_PASSWORD@}sb-redis:6379
+      # Local Meilisearch (profile `meili`) when MEILI_INTERNAL_URL is set, else an external MEILI_URL.
+      MEILI_URL: ${MEILI_INTERNAL_URL:-${MEILI_URL:-}}
+      NUXT_PUBLIC_SENTRY_DSN: ${SENTRY_DSN_PUBLIC:-${SENTRY_DSN:-}}
+      NUXT_PUBLIC_PLAUSIBLE_DOMAIN: ${PLAUSIBLE_DOMAIN:-}
+      NUXT_PUBLIC_PLAUSIBLE_SCRIPT_URL: ${PLAUSIBLE_SCRIPT_URL:-https://plausible.io/js/script.js}
+      NITRO_PORT: "3000"
+      # transformers.js caches the embedding model here, so it downloads once.
+      TRANSFORMERS_CACHE: /models
+    volumes:
+      - model-cache:/models
+    healthcheck:
+      test: ["CMD", "bun", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  # ---- optional: Meilisearch (profile `meili`) ----
+  sb-meili:
+    container_name: ${PROJECT_NAME:?set PROJECT_NAME in .env}-meili
+    image: getmeili/meilisearch:v1.55.0
+    profiles: ["meili"]
+    restart: unless-stopped
+    expose:
+      - "7700"
+    environment:
+      MEILI_MASTER_KEY: ${MEILI_MASTER_KEY:-}
+      MEILI_NO_ANALYTICS: "true"
+      MEILI_ENV: production
+    volumes:
+      - meili-data:/meili_data
+
+  # ---- optional: RustFS object storage (profile `rustfs`) ----
+  # RustFS runs as uid 10001 and wants four data paths; the init job owns four
+  # fresh named volumes for it (they start root-owned). The bucket job then
+  # creates the bucket and makes objects publicly readable (files are served to
+  # browsers straight from S3_PUBLIC_URL, which is the domain you attach to
+  # sb-rustfs:9000 plus the bucket name).
+  sb-rustfs-init:
+    container_name: ${PROJECT_NAME:?set PROJECT_NAME in .env}-rustfs-init
+    image: alpine
+    profiles: ["rustfs"]
+    restart: "no"
+    volumes:
+      - rustfs-data:/data
+    command: ["sh", "-c", "chown -R 10001:10001 /data"]
+
+  sb-rustfs:
+    container_name: ${PROJECT_NAME:?set PROJECT_NAME in .env}-rustfs
+    image: rustfs/rustfs:latest
+    profiles: ["rustfs"]
+    restart: unless-stopped
+    depends_on:
+      sb-rustfs-init:
+        condition: service_completed_successfully
+    security_opt:
+      - "no-new-privileges:true"
+    expose:
+      - "9000"
+      - "9001"
+    environment:
+      RUSTFS_VOLUMES: /data
+      RUSTFS_ADDRESS: 0.0.0.0:9000
+      RUSTFS_CONSOLE_ADDRESS: 0.0.0.0:9001
+      RUSTFS_CONSOLE_ENABLE: "true"
+      RUSTFS_ACCESS_KEY: ${S3_ACCESS_KEY:-}
+      RUSTFS_SECRET_KEY: ${S3_SECRET_KEY:-}
+      RUSTFS_OBS_LOGGER_LEVEL: info
+    volumes:
+      - rustfs-data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:9000/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  sb-rustfs-bucket:
+    container_name: ${PROJECT_NAME:?set PROJECT_NAME in .env}-rustfs-bucket
+    image: amazon/aws-cli
+    profiles: ["rustfs"]
+    restart: "no"
+    depends_on:
+      sb-rustfs:
+        condition: service_healthy
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        S3="aws --endpoint-url http://sb-rustfs:9000"
+        $$S3 s3api head-bucket --bucket "$$S3_BUCKET" 2>/dev/null || $$S3 s3 mb "s3://$$S3_BUCKET"
+        $$S3 s3api put-bucket-policy --bucket "$$S3_BUCKET" --policy "{\"Version\":\"2012-10-17\",\"Statement\":[{\"Effect\":\"Allow\",\"Principal\":\"*\",\"Action\":[\"s3:GetObject\"],\"Resource\":[\"arn:aws:s3:::$$S3_BUCKET/*\"]}]}"
+    environment:
+      AWS_ACCESS_KEY_ID: ${S3_ACCESS_KEY:-}
+      AWS_SECRET_ACCESS_KEY: ${S3_SECRET_KEY:-}
+      AWS_DEFAULT_REGION: ${S3_REGION:-us-east-1}
+      S3_BUCKET: ${S3_BUCKET:-files}
+
+  # ---- optional: Parse admin UI (profile `dashboard`) ----
+  # Its pages call Parse from your *browser*, so give it browser-reachable Parse
+  # addresses (PARSE_PUBLIC_PEERS, e.g. over a VPN), never a public Parse domain.
+  # Attach a Dokploy domain to sb-parse-dashboard:4040. Needs PARSE_DASHBOARD_USER/PASSWORD.
+  sb-parse-dashboard:
+    container_name: ${PROJECT_NAME:?set PROJECT_NAME in .env}-parse-dashboard
+    image: parseplatform/parse-dashboard:9.2.0
+    profiles: ["dashboard"]
+    restart: unless-stopped
+    entrypoint: ["sh", "/cluster/dashboard-entrypoint.sh"]
+    expose:
+      - "4040"
+    environment:
+      APP_NAME: ${APP_NAME:-app}
+      PARSE_ID: ${PARSE_ID:-}
+      PARSE_MASTER_KEY: ${PARSE_MASTER_KEY:-}
+      PARSE_PEERS: ${PARSE_PEERS:-}
+      PARSE_PUBLIC_PEERS: ${PARSE_PUBLIC_PEERS:-}
+      PARSE_PUBLIC_URL: ${PARSE_PUBLIC_URL:-}
+      PARSE_DASHBOARD_USER: ${PARSE_DASHBOARD_USER:-admin}
+      PARSE_DASHBOARD_PASSWORD: ${PARSE_DASHBOARD_PASSWORD:-}
+    volumes:
+      - ./cluster:/cluster:ro
+
+  # ---- several servers: profile `cluster` ----
+  # Replica-set bootstrap, run on every server; only the one with MONGO_ROLE=primary acts.
+  sb-mongo-reconciler:
+    container_name: ${PROJECT_NAME:?set PROJECT_NAME in .env}-mongo-reconciler
+    image: mongo:8
+    profiles: ["cluster"]
+    restart: unless-stopped
+    depends_on:
+      sb-mongo:
+        condition: service_healthy
+    entrypoint: ["/bin/bash", "/cluster/mongo-reconcile.sh"]
+    environment:
+      MONGO_ROLE: ${MONGO_ROLE:-${REPLICA_ROLE:-}}
+      MONGO_REPLICA_SET: ${MONGO_REPLICA_SET:-}
+      MONGO_PEERS: ${MONGO_PEERS:-}
+      MONGO_ROOT_USER: ${MONGO_ROOT_USER:-}
+      MONGO_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:-}
+    volumes:
+      - ./cluster:/cluster:ro
+
+  # The only service that publishes ports, and only to PEER_BIND_IP: this server's private
+  # (VPN / VPC) address. Never a public one: these ports carry MongoDB, Redis and Parse.
+  sb-gateway:
+    container_name: ${PROJECT_NAME:?set PROJECT_NAME in .env}-gateway
+    image: haproxy:lts-alpine
+    profiles: ["cluster"]
+    restart: unless-stopped
+    user: root
+    entrypoint: ["sh", "/cluster/gateway-entrypoint.sh"]
+    ports:
+      - "${PEER_BIND_IP:-127.0.0.1}:27017:27017"
+      - "${PEER_BIND_IP:-127.0.0.1}:6379:6379"
+      - "${PEER_BIND_IP:-127.0.0.1}:1337:1337"
+      - "${PEER_BIND_IP:-127.0.0.1}:7700:7700"
+      - "${PEER_BIND_IP:-127.0.0.1}:9000:9000"
+    expose:
+      - "9100"
+    environment:
+      RUSTFS_ROLE: ${RUSTFS_ROLE:-${REPLICA_ROLE:-}}
+      S3_PEERS: ${S3_PEERS:-}
+    volumes:
+      - ./cluster:/cluster:ro
+
+  # Copies the primary's files into this server's RustFS (profile `rustfs-sync`, non-primary servers).
+  sb-rustfs-sync:
+    container_name: ${PROJECT_NAME:?set PROJECT_NAME in .env}-rustfs-sync
+    image: rclone/rclone:latest
+    profiles: ["rustfs-sync"]
+    restart: unless-stopped
+    depends_on:
+      sb-rustfs:
+        condition: service_healthy
+    entrypoint: ["/bin/sh", "/cluster/s3-sync.sh"]
+    environment:
+      RUSTFS_ROLE: ${RUSTFS_ROLE:-${REPLICA_ROLE:-}}
+      S3_PEERS: ${S3_PEERS:-}
+      S3_BUCKET: ${S3_BUCKET:-files}
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:-}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:-}
+      S3_SYNC_INTERVAL: ${S3_SYNC_INTERVAL:-300}
+    volumes:
+      - ./cluster:/cluster:ro
+
+# Named volumes survive redeploys; a git-sourced Dokploy deploy re-clones the
+# code directory, so nothing persistent may live under it.
+volumes:
+  mongo-data:
+  redis-data:
+  meili-data:
+  model-cache:
+  rustfs-data:
