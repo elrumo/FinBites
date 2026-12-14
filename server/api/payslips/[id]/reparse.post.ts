@@ -1,7 +1,7 @@
 // Run the extraction again on the stored PDF, optionally with another model.
 export default defineEventHandler(async (event) => {
   const user = await requireUser(event)
-  await rateLimit(`upload:${user.objectId}`, 100, 3600)
+  await rateLimit(`upload:${user.objectId}`, 500, 3600)
   const o = await getOwned(user.objectId, getRouterParam(event, 'id')!)
   if (!o.file) throw createError({ statusCode: 400, statusMessage: 'Esta nómina no tiene PDF' })
   const { model } = await readBody<{ model?: string }>(event).catch(() => ({} as any)) || {}

@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto'
 // One PDF per request (the page uploads several in parallel): extract with the LLM, store the PDF, save.
 export default defineEventHandler(async (event) => {
   const user = await requireUser(event)
-  await rateLimit(`upload:${user.objectId}`, 100, 3600)
+  await rateLimit(`upload:${user.objectId}`, 500, 3600) // ponytail: a first upload can be years of payslips; caps LLM spend per user
   const form = await readMultipartFormData(event)
   const file = form?.find(f => f.name === 'file')
   const model = form?.find(f => f.name === 'model')?.data.toString()
