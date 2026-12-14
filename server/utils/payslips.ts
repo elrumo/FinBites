@@ -81,10 +81,11 @@ export async function extractPayslip(bytes: Uint8Array, example?: Payslip, model
   const redacted = text.replace(/\bES\d{2}[\d *]{10,}/g, '[IBAN]').replace(/\b\d{8}[A-Z]\b|\b[XYZ]\d{7}[A-Z]\b/g, '[DNI]')
   const sample = example && JSON.stringify({ year: example.year, month: example.month, kind: example.kind, items: example.items, employer: example.employer, ...Object.fromEntries(NUMBERS.map(k => [k, example[k]])) })
   // ponytail: Claude 5.5 rejects temperature 0 (only 1); others get 0 for stable extraction.
+  // maxTokens covers hidden reasoning too (mimo spends ~2-3k before answering).
   const { text: answer } = await llmChat([
     { role: 'system', content: PROMPT(sample || '') },
     { role: 'user', content: redacted.slice(0, 30_000) }
-  ], { model, temperature: model?.startsWith('anthropic/') ? undefined : 0, maxTokens: 4000 })
+  ], { model, temperature: model?.startsWith('anthropic/') ? undefined : 0, maxTokens: 16_000 })
   try {
     return clean(JSON.parse(answer.slice(answer.indexOf('{'), answer.lastIndexOf('}') + 1)))
   } catch (e: any) {
