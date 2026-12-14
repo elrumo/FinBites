@@ -1,31 +1,69 @@
 <script setup lang="ts">
-const { public: { appName } } = useRuntimeConfig()
+import type { DropdownMenuItem, NavigationMenuItem } from '@nuxt/ui'
+
 const { user, logout } = useAuth()
-const { data: features } = useFetch<Record<string, any>>('/api/features', { key: 'features' })
+const colorMode = useColorMode()
+const uploading = useState('upload', () => false)
+
+const nav: NavigationMenuItem[] = [
+  { label: 'Resumen', icon: 'i-lucide-layout-dashboard', to: '/' },
+  { label: 'Nóminas', icon: 'i-lucide-file-text', to: '/nominas' },
+  { label: 'Desglose', icon: 'i-lucide-chart-pie', to: '/desglose' },
+  { label: 'Renta', icon: 'i-lucide-landmark', to: '/renta' },
+  { label: 'Asistente', icon: 'i-lucide-sparkles', to: '/asistente' }
+]
+
+const menu = computed<DropdownMenuItem[][]>(() => [
+  [{ label: user.value?.email, type: 'label' }],
+  [
+    { label: 'Cuenta', icon: 'i-lucide-user-round', to: '/account' },
+    {
+      label: colorMode.value === 'dark' ? 'Tema claro' : 'Tema oscuro',
+      icon: colorMode.value === 'dark' ? 'i-lucide-sun' : 'i-lucide-moon',
+      onSelect: () => { colorMode.preference = colorMode.value === 'dark' ? 'light' : 'dark' }
+    }
+  ],
+  [{ label: 'Cerrar sesión', icon: 'i-lucide-log-out', onSelect: logout }]
+])
 </script>
 
 <template>
-  <div class="min-h-screen flex flex-col">
-    <header class="border-b border-default">
-      <UContainer class="flex items-center gap-4 h-14">
-        <NuxtLink to="/" class="font-semibold">{{ appName }}</NuxtLink>
-        <nav class="flex items-center gap-1 text-sm">
-          <UButton to="/chat" variant="ghost" color="neutral" size="sm" v-if="features?.litellm">Chat</UButton>
-        </nav>
-        <div v-if="features?.parse" class="ml-auto flex items-center gap-2">
-          <template v-if="user">
-            <UButton to="/account" variant="ghost" color="neutral" size="sm">{{ user.name || user.email }}</UButton>
-            <UButton variant="outline" color="neutral" size="sm" @click="logout()">Sign out</UButton>
-          </template>
-          <template v-else>
-            <UButton to="/login" variant="ghost" color="neutral" size="sm">Sign in</UButton>
-            <UButton to="/signup" size="sm" v-if="features?.signup">Create account</UButton>
-          </template>
-        </div>
-      </UContainer>
-    </header>
-    <main class="flex-1 py-10">
-      <UContainer><slot /></UContainer>
-    </main>
-  </div>
+  <UDashboardGroup unit="rem">
+    <UDashboardSidebar collapsible resizable :ui="{ footer: 'border-t border-default' }">
+      <template #header="{ collapsed }">
+        <AppLogo :collapsed="collapsed" />
+      </template>
+
+      <template #default="{ collapsed }">
+        <UButton
+          icon="i-lucide-upload"
+          :label="collapsed ? undefined : 'Subir nóminas'"
+          :square="collapsed"
+          aria-label="Subir nóminas"
+          block
+          @click="uploading = true"
+        />
+        <UNavigationMenu :collapsed="collapsed" :items="nav" orientation="vertical" tooltip />
+      </template>
+
+      <template #footer="{ collapsed }">
+        <UDropdownMenu :items="menu" :content="{ align: 'start', side: 'top' }" class="w-full">
+          <UButton
+            :avatar="{ alt: user?.name || user?.email }"
+            :label="collapsed ? undefined : user?.name || user?.email"
+            :trailing-icon="collapsed ? undefined : 'i-lucide-chevrons-up-down'"
+            color="neutral"
+            variant="ghost"
+            :square="collapsed"
+            block
+            class="data-[state=open]:bg-elevated"
+          />
+        </UDropdownMenu>
+      </template>
+    </UDashboardSidebar>
+
+    <slot />
+
+    <UploadModal v-model:open="uploading" />
+  </UDashboardGroup>
 </template>

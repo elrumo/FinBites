@@ -1,36 +1,40 @@
 <script setup lang="ts">
-definePageMeta({ title: 'Sign in' })
+import type { AuthFormField, FormSubmitEvent } from '@nuxt/ui'
+
+definePageMeta({ layout: 'auth' })
+useHead({ title: 'Entrar · financeBites' })
 const { login } = useAuth()
 const route = useRoute()
-const email = ref('')
-const password = ref('')
 const error = ref('')
-const busy = ref(false)
+const loading = ref(false)
 
-async function submit() {
-  busy.value = true
+const fields: AuthFormField[] = [
+  { name: 'email', type: 'email', label: 'Email', autocomplete: 'email', required: true },
+  { name: 'password', type: 'password', label: 'Contraseña', autocomplete: 'current-password', required: true }
+]
+
+async function submit({ data }: FormSubmitEvent<any>) {
+  loading.value = true
   error.value = ''
   try {
-    await login(email.value, password.value)
-    const next = String(route.query.next || '/account')
-    await navigateTo(next.startsWith('/') && !next.startsWith('//') ? next : '/account')
+    await login(data.email, data.password)
+    const next = String(route.query.next || '/')
+    await navigateTo(next.startsWith('/') && !next.startsWith('//') ? next : '/')
   } catch (e) {
     error.value = errorMessage(e)
   } finally {
-    busy.value = false
+    loading.value = false
   }
 }
 </script>
 
 <template>
-  <UCard class="max-w-sm mx-auto">
-    <template #header><h1 class="font-semibold">Sign in</h1></template>
-    <form class="space-y-4" @submit.prevent="submit">
-      <UAlert v-if="error" color="error" variant="subtle" :title="error" />
-      <UFormField label="Email"><UInput v-model="email" type="email" autocomplete="email" required class="w-full" /></UFormField>
-      <UFormField label="Password"><UInput v-model="password" type="password" autocomplete="current-password" required class="w-full" /></UFormField>
-      <UButton type="submit" block :loading="busy">Sign in</UButton>
-    </form>
-    <template #footer><p class="text-sm text-muted">No account? <NuxtLink to="/signup" class="text-primary">Create one</NuxtLink></p></template>
-  </UCard>
+  <UAuthForm title="Entrar" description="Tus nóminas, analizadas." icon="i-lucide-lock" :fields="fields" :loading="loading" :submit="{ label: 'Entrar' }" @submit="submit">
+    <template #validation>
+      <UAlert v-if="error" color="error" variant="subtle" icon="i-lucide-circle-alert" :title="error" />
+    </template>
+    <template #footer>
+      ¿Tienes invitación? <ULink to="/signup" class="text-primary font-medium">Crea tu cuenta</ULink>
+    </template>
+  </UAuthForm>
 </template>

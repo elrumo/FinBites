@@ -4,39 +4,36 @@ const env = process.env
 
 export default defineNuxtConfig({
   compatibilityDate: '2026-01-01',
-  modules: ['@nuxt/ui', '@vite-pwa/nuxt'],
+  modules: ['@nuxt/ui', '@comark/vue', '@vite-pwa/nuxt'],
   css: ['~/assets/css/main.css'],
   devtools: { enabled: false },
 
   app: {
     head: {
-      title: env.APP_NAME || 'start-bites',
+      title: 'financeBites',
+      htmlAttrs: { lang: 'es' },
       link: [{ rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' }],
       meta: [{ name: 'theme-color', content: '#10b981' }]
     }
   },
 
-  // Public values can be overridden at runtime with NUXT_PUBLIC_* (the compose
-  // file maps SENTRY_DSN / PLAUSIBLE_* onto them), so one image serves any deploy.
   runtimeConfig: {
     public: {
-      appName: env.APP_NAME || 'start-bites',
-      sentryDsn: env.NUXT_PUBLIC_SENTRY_DSN || env.SENTRY_DSN_PUBLIC || env.SENTRY_DSN || '',
-      plausibleDomain: env.NUXT_PUBLIC_PLAUSIBLE_DOMAIN || env.PLAUSIBLE_DOMAIN || '',
-      plausibleScriptUrl: env.NUXT_PUBLIC_PLAUSIBLE_SCRIPT_URL || env.PLAUSIBLE_SCRIPT_URL || 'https://plausible.io/js/script.js',
+      appName: 'financeBites',
     }
   },
 
   nitro: { preset: 'bun' },
+  fonts: { families: [{ name: 'IBM Plex Sans', provider: 'google', weights: [400, 500, 600, 700] }] },
 
   // Installable PWA. Pages are server-rendered, so there is no offline app
   // shell to fall back to: the service worker caches build assets only.
   pwa: {
     registerType: 'autoUpdate',
     manifest: {
-      name: env.APP_NAME || 'start-bites',
-      short_name: env.APP_NAME || 'start-bites',
-      description: 'Built from the StartBites boilerplate',
+      name: 'financeBites',
+      short_name: 'financeBites',
+      description: 'Tus nóminas, analizadas',
       theme_color: '#10b981',
       background_color: '#ffffff',
       display: 'standalone',

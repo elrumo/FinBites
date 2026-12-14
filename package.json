@@ -12,24 +12,22 @@
     "cli:install": "bun scripts/install-cli.mjs",
     "cli:uninstall": "bun scripts/install-cli.mjs --uninstall",
     "icons": "bun scripts/gen-icons.mjs",
-    "search:setup": "bun scripts/search-setup.mjs",
-    "reindex": "bun scripts/reindex.mjs",
-    "search:push": "bun scripts/search-push.mjs",
     "cluster:status": "bun scripts/cluster-status.mjs",
     "create-user": "bun scripts/create-user.mjs"
   },
   "dependencies": {
-    "@iconify-json/lucide": "^1.2.146",
-    "@nuxt/ui": "^4.12.0",
-    "@sentry/bun": "^11.8.0",
-    "@sentry/vue": "^11.8.0",
-    "@vite-pwa/nuxt": "^1.1.1",
+    "@comark/vue": "^0.10.1",
+    "@iconify-json/lucide": "^1.2.166",
+    "@nuxt/ui": "^4.13.2",
+    "@tanstack/charts": "^1.5.0",
+    "@vite-pwa/nuxt": "^2.0.5",
     "ioredis": "^6.0.0",
-    "nuxt": "^4.6.2",
-    "tailwindcss": "^4.3.3"
+    "nuxt": "^4.7.1",
+    "tailwindcss": "^4.3.5",
+    "unpdf": "^3.1.0"
   },
   "devDependencies": {
-    "@types/bun": "^1.4.3",
-    "typescript": "^5.9.3"
+    "@types/bun": "^1.4.5",
+    "typescript": "^7.0.2"
   }
 }

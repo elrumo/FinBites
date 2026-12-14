@@ -1,6 +1,5 @@
 import { connect } from 'node:net'
 import { endpointList, redact, roleOf, splitList, type Role } from './endpoints'
-import { meiliCall, meiliEndpoints } from './meili'
 import { parseEndpoints } from './parse'
 import { reachable } from './redis'
 
@@ -30,7 +29,6 @@ export async function clusterStatus() {
   const components: Record<string, EndpointStatus[]> = {
     parse: await Promise.all(parseEndpoints().map(u => probe(u, () => http(`${u}/health`)))),
     redis: await Promise.all(redisUrls.map(u => probe(u, async () => { if (!await reachable(u)) throw new Error('no PONG') }))),
-    ...(meiliEndpoints().length ? { meilisearch: await Promise.all(meiliEndpoints().map(u => probe(u, () => meiliCall(u, '/health')))) } : {}),
     ...(mongo.length ? { mongo: await Promise.all(mongo.map(h => probe(h, () => tcp(h)))) } : {}),
     ...(s3.length ? { rustfs: await Promise.all(s3.map(u => probe(u, () => http(`${u.replace(/\/+$/, '')}/health`)))) } : {})
   }

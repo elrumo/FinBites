@@ -1,37 +1,40 @@
 <script setup lang="ts">
-const { signup } = useAuth()
-const track = useTrack()
-const name = ref('')
-const email = ref('')
-const password = ref('')
-const error = ref('')
-const busy = ref(false)
+import type { AuthFormField, FormSubmitEvent } from '@nuxt/ui'
 
-async function submit() {
-  busy.value = true
+definePageMeta({ layout: 'auth' })
+useHead({ title: 'Crear cuenta · financeBites' })
+const { signup } = useAuth()
+const error = ref('')
+const loading = ref(false)
+
+const fields: AuthFormField[] = [
+  { name: 'name', type: 'text', label: 'Nombre', autocomplete: 'name' },
+  { name: 'email', type: 'email', label: 'Email', autocomplete: 'email', required: true },
+  { name: 'password', type: 'password', label: 'Contraseña', description: 'Mínimo 8 caracteres', autocomplete: 'new-password', required: true }
+]
+
+async function submit({ data }: FormSubmitEvent<any>) {
+  loading.value = true
   error.value = ''
   try {
-    await signup(email.value, password.value, name.value)
-    track('signup')
-    await navigateTo('/account')
+    await signup(data.email, data.password, data.name)
+    await navigateTo('/')
   } catch (e) {
-    error.value = errorMessage(e)
+    const msg = errorMessage(e)
+    error.value = /invite only/i.test(msg) ? 'El registro es solo por invitación.' : msg
   } finally {
-    busy.value = false
+    loading.value = false
   }
 }
 </script>
 
 <template>
-  <UCard class="max-w-sm mx-auto">
-    <template #header><h1 class="font-semibold">Create your account</h1></template>
-    <form class="space-y-4" @submit.prevent="submit">
-      <UAlert v-if="error" color="error" variant="subtle" :title="error" />
-      <UFormField label="Name"><UInput v-model="name" autocomplete="name" class="w-full" /></UFormField>
-      <UFormField label="Email"><UInput v-model="email" type="email" autocomplete="email" required class="w-full" /></UFormField>
-      <UFormField label="Password" hint="At least 8 characters"><UInput v-model="password" type="password" autocomplete="new-password" minlength="8" required class="w-full" /></UFormField>
-      <UButton type="submit" block :loading="busy">Create account</UButton>
-    </form>
-    <template #footer><p class="text-sm text-muted">Already have one? <NuxtLink to="/login" class="text-primary">Sign in</NuxtLink></p></template>
-  </UCard>
+  <UAuthForm title="Crear cuenta" description="El registro es solo por invitación." icon="i-lucide-user-plus" :fields="fields" :loading="loading" :submit="{ label: 'Crear cuenta' }" @submit="submit">
+    <template #validation>
+      <UAlert v-if="error" color="error" variant="subtle" icon="i-lucide-circle-alert" :title="error" />
+    </template>
+    <template #footer>
+      ¿Ya tienes cuenta? <ULink to="/login" class="text-primary font-medium">Entra</ULink>
+    </template>
+  </UAuthForm>
 </template>

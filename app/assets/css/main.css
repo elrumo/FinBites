@@ -1,6 +1,37 @@
 @import "tailwindcss";
 @import "@nuxt/ui";
 
-@theme static {
-  --color-primary-500: #10b981;
+@theme {
+  --font-sans: 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif;
+}
+
+/* Chart series (payslip categories), tuned for both themes. */
+:root {
+  /* Light mode: shade 500 greens are under 3:1 on white. */
+  --ui-primary: var(--ui-color-primary-600);
+  --ui-success: var(--ui-color-success-600);
+  --ui-error: var(--ui-color-error-600);
+  --chart-1: var(--ui-color-primary-500);
+  --chart-2: var(--color-sky-500);
+  --chart-3: var(--color-amber-500);
+  --chart-4: var(--ui-color-secondary-500);
+  --chart-5: var(--color-slate-400);
+  --chart-6: var(--color-rose-400);
+  --chart-7: var(--color-teal-300);
+}
+
+/* Dark mode keeps Nuxt UI's lighter defaults. */
+.dark { --ui-primary: var(--ui-color-primary-400); --ui-success: var(--ui-color-success-400); --ui-error: var(--ui-color-error-400); }
+
+/* Repeated patterns, composable with @apply and usable as classes. */
+@utility num { @apply tabular-nums whitespace-nowrap; }
+@utility eyebrow { @apply text-xs font-medium uppercase tracking-wide text-muted; }
+@utility stat-value { @apply num text-2xl font-semibold tracking-tight text-highlighted; }
+@utility card-title { @apply text-sm font-semibold text-highlighted; }
+@utility grid-stats { @apply grid gap-3 grid-cols-2 lg:grid-cols-4; }
+@utility row-line { @apply flex items-center justify-between gap-3 py-2 text-sm border-b border-default last:border-0; }
+@utility dot { @apply inline-block size-2.5 rounded-sm shrink-0; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { transition-duration: 0s !important; animation-duration: 0s !important; }
 }

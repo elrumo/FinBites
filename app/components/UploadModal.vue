@@ -1,0 +1,112 @@
+<script setup lang="ts">
+const open = defineModel<boolean>('open', { default: false })
+const { refresh } = usePayslips()
+const toast = useToast()
+const { data: models } = useFetch<string[]>('/api/models', { key: 'models', default: () => [], server: false })
+const model = ref<string>()
+watchEffect(() => { model.value ??= models.value[0] })
+
+type Job = { name: string, state: 'waiting' | 'working' | 'done' | 'error', message?: string }
+const ICONS = { waiting: 'i-lucide-clock', working: 'i-lucide-loader-circle', done: 'i-lucide-circle-check', error: 'i-lucide-circle-x' }
+const pdfs = ref<File[]>([])
+const json = ref<File | null>(null)
+const jobs = ref<Job[]>([])
+const finished = computed(() => jobs.value.filter(j => j.state === 'done' || j.state === 'error').length)
+const busy = computed(() => finished.value < jobs.value.length)
+
+async function processPdfs() {
+  const queue = pdfs.value.map(file => ({ file, job: reactive<Job>({ name: file.name, state: 'waiting' }) }))
+  jobs.value = queue.map(q => q.job)
+  pdfs.value = []
+  const worker = async () => {
+    for (let q = queue.shift(); q; q = queue.shift()) {
+      q.job.state = 'working'
+      const body = new FormData()
+      body.append('file', q.file)
+      if (model.value) body.append('model', model.value)
+      try {
+        const p = await $fetch<Payslip>('/api/payslips', { method: 'POST', body })
+        Object.assign(q.job, { state: 'done', message: `${periodLabel(p)} · ${p.status === 'ok' ? 'cuadra' : 'revisar'}` })
+      } catch (e) {
+        Object.assign(q.job, { state: 'error', message: errorMessage(e) })
+      }
+    }
+  }
+  await Promise.all([worker(), worker(), worker()])
+  await refresh()
+  const ok = jobs.value.filter(j => j.state === 'done').length
+  toast.add({ title: `${ok} de ${jobs.value.length} nóminas procesadas`, color: ok === jobs.value.length ? 'success' : 'warning', icon: 'i-lucide-file-check' })
+}
+
+const importing = ref(false)
+async function importJson() {
+  if (!json.value) return
+  importing.value = true
+  try {
+    const r = await $fetch<{ imported: number, skipped: number }>('/api/payslips/import', { method: 'POST', body: JSON.parse(await json.value.text()) })
+    await refresh()
+    toast.add({ title: `${r.imported} nóminas importadas`, description: r.skipped ? `${r.skipped} ya estaban` : undefined, color: 'success', icon: 'i-lucide-check' })
+    json.value = null
+    open.value = false
+  } catch (e) {
+    toast.add({ title: e instanceof SyntaxError ? 'El archivo no es un JSON válido' : errorMessage(e), color: 'error', icon: 'i-lucide-circle-alert' })
+  } finally {
+    importing.value = false
+  }
+}
+
+const tabs = [
+  { label: 'PDF', icon: 'i-lucide-file-text', slot: 'pdf' as const },
+  { label: 'JSON', icon: 'i-lucide-braces', slot: 'json' as const }
+]
+</script>
+
+<template>
+  <UModal v-model:open="open" title="Subir nóminas" description="La IA lee cada PDF y comprueba que bruto − deducciones = líquido." :dismissible="!busy">
+    <template #body>
+      <UTabs :items="tabs" variant="link" class="w-full">
+        <template #pdf>
+          <div class="space-y-4 pt-2">
+            <UFileUpload
+              v-model="pdfs"
+              multiple
+              accept="application/pdf"
+              layout="list"
+              icon="i-lucide-file-up"
+              label="Arrastra tus nóminas aquí"
+              description="PDF, hasta 10 MB cada una. Puedes subir muchas a la vez."
+              class="w-full min-h-40"
+            />
+            <UFormField label="Modelo" description="Uno más potente si alguna nómina no cuadra.">
+              <USelect v-model="model" :items="models" class="w-full" />
+            </UFormField>
+
+            <div v-if="jobs.length" class="space-y-2">
+              <UProgress :model-value="finished" :max="jobs.length" size="sm" />
+              <ul class="max-h-56 overflow-y-auto divide-y divide-default text-sm" aria-live="polite">
+                <li v-for="j in jobs" :key="j.name" class="flex items-center gap-2 py-1.5">
+                  <UIcon
+                    :name="ICONS[j.state]"
+                    class="size-4 shrink-0"
+                    :class="{ 'animate-spin text-primary': j.state === 'working', 'text-success': j.state === 'done', 'text-error': j.state === 'error', 'text-dimmed': j.state === 'waiting' }"
+                  />
+                  <span class="truncate flex-1">{{ j.name }}</span>
+                  <span class="text-xs text-muted truncate max-w-48">{{ j.message }}</span>
+                </li>
+              </ul>
+            </div>
+
+            <UButton block icon="i-lucide-sparkles" :label="busy ? 'Procesando…' : `Procesar ${pdfs.length || ''} PDF`" :loading="busy" :disabled="!pdfs.length" @click="processPdfs" />
+          </div>
+        </template>
+
+        <template #json>
+          <div class="space-y-4 pt-2">
+            <UFileUpload v-model="json" accept="application/json,.json" icon="i-lucide-braces" label="Copia de seguridad JSON" description="Del panel «Mi nómina» o exportada desde financeBites." class="w-full min-h-40" />
+            <UButton block icon="i-lucide-import" label="Importar" :loading="importing" :disabled="!json" @click="importJson" />
+          </div>
+        </template>
+      </UTabs>
+    </template>
+  </UModal>
+</template>
