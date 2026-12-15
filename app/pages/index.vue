@@ -26,6 +26,20 @@ const breakdown = computed(() => {
 })
 
 const refund = computed(() => a.value?.estimate.refund ?? 0)
+
+// The year's withholding rate as Evolución draws it: withheld over gross; the hint has its change on the
+// year before (same months, in points) and the rate printed on the payslips.
+const withholding = computed(() => {
+  const year = String(a.value?.year)
+  const now = perYear(data.value).find(r => r.x === year)
+  const change = perYear(data.value, 'yoy').find(r => r.x === year)?.rate
+  if (!now || !Number.isFinite(now.rate)) return
+  const hint = [
+    change !== undefined && Number.isFinite(change) && `${change >= 0 ? '+' : ''}${change.toLocaleString('es-ES', { maximumFractionDigits: 1 })} p.p. vs año anterior`,
+    Number.isFinite(now.printed) && `en nómina ${pct(now.printed)}`
+  ].filter(Boolean).join(' · ')
+  return { value: pct(now.rate), hint: hint.charAt(0).toUpperCase() + hint.slice(1) }
+})
 const columns: TableColumn<Annual>[] = [
   { accessorKey: 'year', header: 'Año' },
   { accessorKey: 'count', header: 'Nóminas', meta: { class: { th: 'text-right', td: 'text-right num' } } },
@@ -48,10 +62,11 @@ const columns: TableColumn<Annual>[] = [
     <template #body>
       <NoData v-if="!data.length" />
       <template v-else-if="a">
-        <div class="grid-stats">
+        <div class="grid gap-3 grid-cols-2 md:grid-cols-3 xl:grid-cols-5">
           <StatCard label="Bruto" icon="i-lucide-banknote" :value="eur(a.gross)" :hint="delta(a.gross, p?.gross) || `${a.count} nóminas`" />
           <StatCard label="Líquido" icon="i-lucide-wallet" :value="eur(a.net)" :hint="delta(a.net, p?.net) || `${pct(a.net / a.gross * 100)} del bruto`" />
           <StatCard label="IRPF retenido" icon="i-lucide-receipt" :value="eur(a.withheld)" :hint="`Tipo medio ${pct(a.withheld / a.estimate.base * 100 || 0)}`" />
+          <StatCard v-if="withholding" label="Retenido / bruto" icon="i-lucide-percent" :value="withholding.value" :hint="withholding.hint" />
           <StatCard
             :label="refund >= 0 ? 'Renta: a devolver' : 'Renta: a pagar'"
             icon="i-lucide-landmark"
