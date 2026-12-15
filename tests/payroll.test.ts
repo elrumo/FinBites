@@ -1,8 +1,10 @@
 import { expect, test } from 'bun:test'
-import { annual, charge, check, clean, sameSlip, STATE, tagOf, taxcalc, type Item, type Payslip } from '../shared/utils/payroll'
+import { annual, charge, check, clean, sameSlip, tagOf, taxcalc, type Item, type Payslip } from '../shared/utils/payroll'
+import { lawFor } from '../shared/utils/rentaLaw'
 import { demoPayslips } from '../shared/utils/demo'
 
 test('progressive scale', () => {
+  const STATE = lawFor(2026).state
   expect(charge(12450, STATE)).toBeCloseTo(1182.75)
   expect(charge(20200, STATE)).toBeCloseTo(1182.75 + 7750 * 0.12)
 })

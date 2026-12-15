@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test'
 import { taxcalc, type TaxInput } from '../shared/utils/payroll'
 import { cleanProfile, cleanRentaItems, emptyProfile, mergeProfile, withProfile } from '../shared/utils/renta'
+import { LAWS, lawFor, lawText } from '../shared/utils/rentaLaw'
 
 const zero: TaxInput = { income: 0, ss: 0, contrib: 0, reduction: 0, expenses: 0, general: 0, savings: 0, family: 0, extraDed: 0, withheld: 0 }
 const work = { ...zero, income: 40000, ss: 2500, expenses: 2000 } // general base 35.500
@@ -16,7 +17,8 @@ test('the personal minimum the general base cannot use comes off the savings bas
 })
 
 test('family minimum and other general income', () => {
-  expect(taxcalc(work).tax - taxcalc({ ...work, family: 2400 }).tax).toBeCloseTo(2400 * (0.095 + 0.085)) // within the first brackets
+  // within the first brackets; Madrid's own minimum for a first child is 2.575,85 €
+  expect(taxcalc(work).tax - taxcalc({ ...work, family: 2400 }).tax).toBeCloseTo(2400 * 0.095 + 2575.85 * 0.085, 1)
   expect(taxcalc({ ...work, general: 1000 }).base).toBe(36500)
 })
 
@@ -41,4 +43,20 @@ test('mergeProfile: facts appended once, items replaced by label, amount 0 remov
   expect(p.items).toEqual([{ kind: 'extraDed', label: 'donativos', amount: 120, note: '80 %' }])
   expect(() => cleanProfile({ year: 'x' })).toThrow('Ejercicio no válido')
   expect(cleanProfile({ year: 2026, next: { text: '¿Hijos?', options: ['Sí', 'No', 3], input: 'bogus' } }).next).toEqual({ text: '¿Hijos?', why: '', options: ['Sí', 'No', '3'], input: 'text' })
+})
+
+test('law data: every rule and scale cites a source it lists, years pick the closest entry', () => {
+  for (const l of LAWS) {
+    const ids = new Set(l.sources.map(s => s.id))
+    expect(l.rules.filter(r => !ids.has(r.source))).toEqual([])
+    for (const c of Object.values(l.cite)) expect([...c.matchAll(/\[([^\]]+)\]/g)].every(m => ids.has(m[1]!))).toBe(true)
+    for (const s of [l.state, l.madrid, l.savings]) expect(s.at(-1)![0]).toBe(Infinity)
+    expect(lawText(l)).toContain(l.sources[0]!.url)
+  }
+  expect(lawFor(2025).year).toBe(2025)
+  expect(lawFor(2026).year).toBe(2026)
+  expect(lawText(lawFor(2025))).toContain('16.576') // 2025's own SMI deduction, not 2026's
+  expect(lawText(lawFor(2025))).not.toContain('11.630') // the state rent deduction starts in October 2026
+  expect(lawFor(2030).year).toBe(LAWS.at(-1)!.year)
+  expect(lawFor(1999)).toBe(LAWS[0]!) // nothing older: the first one
 })

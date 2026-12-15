@@ -128,14 +128,6 @@ export function readingFor<T extends Slip>(readings: T[], p: Slip): T | undefine
   return sameSlip(readings, p) ?? (period.length === 1 ? period[0] : undefined)
 }
 
-// IRPF 2025 scales: state + Comunidad de Madrid. [upper limit, rate]
-export const STATE: [number, number][] = [[12450, 0.095], [20200, 0.12], [35200, 0.15], [60000, 0.185], [300000, 0.225], [Infinity, 0.245]]
-export const MADRID: [number, number][] = [[13362.22, 0.085], [19004.63, 0.107], [35425.68, 0.128], [57320.40, 0.174], [Infinity, 0.205]]
-// Savings base (gains, dividends, interest): the state and the region charge half each of 19 / 21 / 23 / 27 / 30 %.
-export const SAVINGS: [number, number][] = [[6000, 0.095], [50000, 0.105], [200000, 0.115], [300000, 0.135], [Infinity, 0.15]]
-const MIN_STATE = 5550
-const MIN_MADRID = 5956.65
-
 export function charge(base: number, scale: [number, number][]) {
   let prev = 0
   return sum(scale, ([limit, rate]) => { const v = Math.max(0, Math.min(base, limit) - prev) * rate; prev = limit; return v })
@@ -149,23 +141,21 @@ export function charge(base: number, scale: [number, number][]) {
  */
 export type TaxInput = { income: number, ss: number, contrib: number, reduction: number, expenses: number, general: number, savings: number, family: number, extraDed: number, withheld: number }
 
-type Law = Pick<RentaLaw, 'state' | 'madrid' | 'savings' | 'minimum'>
-const FALLBACK: Law = { state: STATE, madrid: MADRID, savings: SAVINGS, minimum: { state: MIN_STATE, madrid: MIN_MADRID } }
-
-/** The estimate with a fiscal year's rules (lawFor(year), shared/utils/rentaLaw.ts). */
-export function taxcalc(i: TaxInput, law: Law = FALLBACK) {
+/** The estimate with a fiscal year's scales and minimums (lawFor(year), shared/utils/rentaLaw.ts); the latest by default. */
+export function taxcalc(i: TaxInput, law: Pick<RentaLaw, 'state' | 'madrid' | 'savings' | 'minimum'> = lawFor(Infinity)) {
   const { state: STATE, madrid: MADRID, savings: SAVINGS, minimum: { state: MIN_STATE, madrid: MIN_MADRID } } = law
   const base = Math.max(0, i.income + i.contrib + i.general - i.ss - i.expenses - i.reduction)
   // ponytail: a net loss in the savings base counts as 0 (no offset against the general base, no carry-forward to later years).
   const savings = Math.max(0, i.savings)
   // The personal and family minimum comes off the general base first and the rest off the savings base (art. 56 LIRPF).
-  // ponytail: the family minimum is the state's for Madrid too (Madrid's own amounts are a few % higher).
+  // Madrid's own family and disability minimums are the state's × its personal one's ratio (5.956,65 / 5.550 = 1,0733).
+  // ponytail: Madrid's 3rd and 4th+ child are ×1,1 (4.400 / 4.950 €), so a large family's Madrid minimum is a bit low.
   const quota = (scale: [number, number][], min: number) => {
     const inGeneral = Math.min(base, min)
     return charge(base, scale) - charge(inGeneral, scale) + charge(savings, SAVINGS) - charge(Math.min(savings, min - inGeneral), SAVINGS)
   }
   const state = quota(STATE, MIN_STATE + i.family)
-  const madrid = quota(MADRID, MIN_MADRID + i.family)
+  const madrid = quota(MADRID, MIN_MADRID + i.family * MIN_MADRID / MIN_STATE)
   const tax = Math.max(0, state + madrid - i.extraDed)
   const rateAt = (s: [number, number][]) => s.find(x => base < x[0])![1]
   const income = i.income + i.general + savings

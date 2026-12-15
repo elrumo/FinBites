@@ -28,12 +28,15 @@ const FIELDS: { key: keyof TaxInput, label: string, help: string }[] = [
 ]
 const euro = { style: 'currency', currency: 'EUR' } as const
 
-const BOUNDS = [0, ...new Set([...STATE, ...MADRID].map(x => x[0]))].sort((x, y) => x - y)
 type Bracket = { from: number, to: number, state: number, madrid: number, used: number, active: boolean }
-const brackets = computed<Bracket[]>(() => BOUNDS.slice(0, -1).map((from, i) => {
-  const to = BOUNDS[i + 1]!
-  return { from, to, state: STATE.find(x => from < x[0])![1], madrid: MADRID.find(x => from < x[0])![1], used: Math.max(0, Math.min(r.value.base, to) - from), active: r.value.base >= from && r.value.base < to }
-}))
+const brackets = computed<Bracket[]>(() => {
+  const { state, madrid } = law.value
+  const bounds = [0, ...new Set([...state, ...madrid].map(x => x[0]))].sort((x, y) => x - y)
+  return bounds.slice(0, -1).map((from, i) => {
+    const to = bounds[i + 1]!
+    return { from, to, state: state.find(x => from < x[0])![1], madrid: madrid.find(x => from < x[0])![1], used: Math.max(0, Math.min(r.value.base, to) - from), active: r.value.base >= from && r.value.base < to }
+  })
+})
 const rate = (v: number) => pct(v * 100)
 const right = { class: { th: 'text-right', td: 'text-right num' } }
 const columns: TableColumn<Bracket>[] = [
@@ -92,8 +95,8 @@ const rowClass = ({ original: b }: { original: Bracket }) => b.active ? 'bg-prim
           <div class="lg:col-span-3 space-y-4">
             <UCard :ui="{ body: 'p-0 sm:p-0' }">
               <template #header>
-                <h2 class="card-title">Tramos IRPF · Estado + Comunidad de Madrid</h2>
-                <p class="text-xs text-muted">Antes de aplicar el mínimo personal (5.550 € estatal, 5.956,65 € Madrid).</p>
+                <h2 class="card-title">Tramos IRPF {{ law.year }} · Estado + Comunidad de Madrid</h2>
+                <p class="text-xs text-muted">Antes de aplicar el mínimo personal ({{ eur(law.minimum.state) }} estatal, {{ eur(law.minimum.madrid) }} Madrid).</p>
               </template>
               <UTable :data="brackets" :columns="columns" :meta="{ class: { tr: rowClass } }" class="text-sm" />
             </UCard>
@@ -104,6 +107,7 @@ const rowClass = ({ original: b }: { original: Bracket }) => b.active ? 'bg-prim
               title="Estimación orientativa"
               description="Tus nóminas más lo que le cuentes al asistente de la renta, con la escala estatal, la de la Comunidad de Madrid y la del ahorro. Si vives en otra comunidad, la cuota autonómica cambia. No sustituye al borrador de la Agencia Tributaria."
             />
+            <RentaSources :year="a.year" />
           </div>
         </div>
       </template>

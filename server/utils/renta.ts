@@ -52,12 +52,12 @@ Reglas:
 - Una pregunta cada vez, corta y clara, de lo general a lo concreto. Adapta la siguiente a lo que ya sabes: no preguntes lo que ya consta ni lo que no aplica (sin hijos, nada de guardería). Pide los importes que hagan falta.
 - options: 2 a 5 respuestas habituales para elegir con un toque (p. ej. ["Sí", "No"]), o [] si la respuesta es libre. input: "number" si esperas un importe en euros, si no "text".
 - Termina (question: null) cuando no quede nada que cambie el resultado, o tras unas 15 preguntas.
-- items: la lista COMPLETA y actualizada de partidas (las que no devuelvas se borran). Revisa cada vez las anteriores con todo lo que sabes ahora y las cifras de referencia de abajo, y corrígelas si hace falta.
+- items: la lista COMPLETA y actualizada de partidas (las que no devuelvas se borran). Revisa cada vez las anteriores con todo lo que sabes ahora y las cifras de referencia de abajo, y corrígelas si hace falta. Añade una partida en cuanto sepas que aplica: si solo falta confirmar algún requisito, añádela igual y di en la nota cuál. Comprueba los límites de renta de cada deducción con su base imponible; si no los cumple, no la añadas y dilo en summary.
 - summary: 1 a 3 frases con lo encontrado hasta ahora y lo que falta (si faltan nóminas del año, dilo).
 ${KIND_HELP}
 
 Responde SOLO con un objeto JSON, sin markdown:
-{"items":[{"kind":"extraDed","label":"Donativos a ONG","amount":120,"note":"80 % de 150 € (art. 68.3 LIRPF, art. 19 Ley 49/2002) [boe-lirpf]"}],"question":{"text":"¿Vives de alquiler?","why":"La Comunidad de Madrid deduce parte del alquiler a menores de 40 años","options":["Sí","No"],"input":"text"},"summary":"…"}
+{"items":[{"kind":"extraDed","label":"Donativos a ONG","amount":120,"note":"80 % de 150 € (art. 19 Ley 49/2002) [boe-ley49-2002]"}],"question":{"text":"¿Vives de alquiler?","why":"La Comunidad de Madrid deduce parte del alquiler a menores de 40 años","options":["Sí","No"],"input":"text"},"summary":"…"}
 
 ${lawText(lawFor(year))}`
 
