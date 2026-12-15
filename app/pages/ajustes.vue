@@ -24,7 +24,7 @@ async function clearAll() {
       <div class="max-w-xl w-full mx-auto space-y-4">
         <UPageCard
           title="Tu IA"
-          description="Lee los PDF y responde en el Asistente. Se guarda en este navegador; la clave viaja con cada petición a este servidor y de ahí a tu proveedor, sin guardarse en el servidor (una sesión de ChatGPT sí se guarda en él)."
+          description="Lee tus nóminas en PDF y responde en el Asistente."
           variant="subtle"
         >
           <AiForm />

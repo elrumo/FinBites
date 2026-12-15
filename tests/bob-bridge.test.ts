@@ -81,3 +81,33 @@ test('lists one model, and refuses browsers', async () => {
   const res = await fetch(`${url}/chat/completions`, { method: 'POST', headers: { Origin: 'https://example.com' }, body: '{}' })
   expect(res.status).toBe(403)
 })
+
+test('says it is ready, with a log of connections and requests', async () => {
+  const s = await (await fetch(`${url}/status`)).json() as { status: string, error: string, log: { text: string, error: boolean }[] }
+  expect(s.status).toBe('ready')
+  const lines = s.log.map(l => l.text)
+  expect(lines).toContain('Bob necesita que inicies sesión: sigue los pasos en tu navegador.')
+  expect(lines.some(l => l.startsWith('Bob listo.'))).toBe(true)
+  expect(lines.some(l => l.startsWith('financeBites se conectó desde'))).toBe(true)
+  expect(lines.filter(l => /^#\d+ Respondida en/.test(l))).toHaveLength(2)
+  expect(s.log.find(l => l.text.startsWith('Rechazo las peticiones de un navegador'))?.error).toBe(true)
+})
+
+test('without Bob Shell: says why, and «Probar conexión» retries', async () => {
+  const lost = Bun.spawn(['node', 'public/bob-bridge.mjs'], { env: { ...process.env, PORT: '0', BOB_BIN: join(dir, 'missing') }, stdout: 'pipe', stderr: 'pipe' })
+  try {
+    let printed = ''
+    const reader = lost.stdout.pipeThrough(new TextDecoderStream()).getReader()
+    while (!printed.includes('Arrancando Bob')) printed += (await reader.read()).value ?? ''
+    const at = printed.match(/http:\/\/127\.0\.0\.1:\d+/)![0]
+    const status = async () => (await fetch(`${at}/status`)).json() as Promise<{ status: string, error: string, log: { text: string }[] }>
+    let s = await status()
+    for (let i = 0; s.status !== 'error' && i < 50; i++) s = await (Bun.sleep(20).then(status))
+    expect(s).toMatchObject({ status: 'error', error: expect.stringContaining('No encuentro') })
+    const res = await fetch(`${at}/models`)
+    expect(res.status).toBe(503)
+    expect((await status()).log.map(l => l.text)).toContain('Reintentando: financeBites probó la conexión.')
+  } finally {
+    lost.kill()
+  }
+})
