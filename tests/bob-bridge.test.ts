@@ -12,6 +12,7 @@ const fake = join(dir, 'bob')
 writeFileSync(log, '')
 writeFileSync(fake, `#!/usr/bin/env node
 const { appendFileSync } = require('node:fs')
+appendFileSync(${JSON.stringify(log)} + '.args', process.argv.slice(2).join(' '))
 const out = m => process.stdout.write(JSON.stringify({ jsonrpc: '2.0', ...m }) + '\\n')
 let signedIn = false, n = 0, asked
 require('node:readline').createInterface({ input: process.stdin }).on('line', (line) => {
@@ -51,6 +52,7 @@ const url = printed.match(/http:\/\/127\.0\.0\.1:\d+/)![0]
 const ai = { provider: 'openai' as const, url, key: '' }
 
 test('starts in Ask mode once the custom one is refused, signing in once', () => {
+  expect(readFileSync(`${log}.args`, 'utf8')).toBe('acp --trust --disable-mcp --disable-subagents')
   expect(readFileSync(log, 'utf8').split('\n').filter(Boolean)).toEqual([
     'initialize', 'session/new financebites', 'session/new ask', 'authenticate', 'session/new ask', 'session/delete'
   ])

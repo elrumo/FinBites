@@ -67,7 +67,9 @@ const rpc = (method, params) => new Promise((resolve, reject) => {
 function acp() {
   if (bob) return ready
   status = 'starting'
-  const child = bob = spawn(BOB_BIN, ['acp', '--disable-mcp', '--disable-subagents'], { cwd: WORK, stdio: ['pipe', 'pipe', 'inherit'] })
+  // --trust: Bob Shell with folder trust on refuses an untrusted workspace. It only ever opens WORK, the
+  // bridge's own empty folder in this user's private temp dir, with no tools.
+  const child = bob = spawn(BOB_BIN, ['acp', '--trust', '--disable-mcp', '--disable-subagents'], { cwd: WORK, stdio: ['pipe', 'pipe', 'inherit'] })
   const gone = (why) => {
     if (bob !== child) return // error and exit both fire
     bob = undefined
