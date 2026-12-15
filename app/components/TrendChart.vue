@@ -1,19 +1,25 @@
 <script setup lang="ts">
-// Evolución: the picked figures over every payslip, per year, as change on the year before, or per month.
+// Evolución: the picked figures over every payslip, per year or per month, as they are or as change on an earlier period.
 const { data } = usePayslips()
 
-type Mode = 'year' | 'change' | 'month'
-const mode = ref<Mode>('year')
-const modes = computed(() => [
-  { label: 'Por año', value: 'year' },
-  ...(byYear(data.value).size > 1 ? [{ label: 'Año contra año', value: 'change' }] : []),
-  { label: 'Por mes', value: 'month' }
+const period = ref<'year' | 'month'>('year')
+const compare = ref<Compare>('value')
+const PERIODS = [{ label: 'Años', value: 'year' }, { label: 'Meses', value: 'month' }]
+const compares = computed(() => [
+  { label: 'Valor', value: 'value' },
+  ...(byYear(data.value).size > 1 ? [{ label: 'Año contra año', value: 'yoy' }] : []),
+  ...(period.value === 'month' ? [{ label: 'Mes contra mes', value: 'mom' }] : [])
 ])
-const HINT: Record<Mode, string> = {
-  year: 'Total de cada año.',
-  change: 'Variación sobre el año anterior, con los meses que tienen los dos.',
-  month: 'Cada mes, con sus pagas extra. Pulsa un mes para abrir la nómina.'
-}
+watch(period, (p) => { if (p === 'year' && compare.value === 'mom') compare.value = 'yoy' })
+
+const months = computed(() => period.value === 'month')
+const base = computed(() => compare.value === 'mom' ? 'el mes anterior' : months.value ? 'el mismo mes del año anterior' : 'el año anterior, en los meses que tienen los dos')
+const click = computed(() => months.value ? ' Pulsa un mes para abrir la nómina.' : '')
+const hint = computed(() => (compare.value === 'value' ? (months.value ? 'Cada mes, con sus pagas extra.' : 'Total de cada año.') : `Variación sobre ${base.value}.`) + click.value)
+const rateHint = computed(() => compare.value === 'value'
+  ? `IRPF retenido sobre el bruto, y el tipo que figura en la nómina${months.value ? '' : ' (media ponderada por el bruto)'}.`
+  : `Puntos de diferencia con ${base.value}.`)
+const view = computed(() => `${PERIODS.find(p => p.value === period.value)!.label}, ${compares.value.find(c => c.value === compare.value)?.label}`)
 
 const picked = ref<Metric[]>(['gross', 'net', 'tax', 'espp'])
 const on = (k: Metric) => picked.value.includes(k)
@@ -24,17 +30,16 @@ const toggle = (k: Metric) => {
 // In METRICS order, whatever the click order: a figure keeps its colour and its place.
 const series = computed(() => METRICS.filter(m => on(m.key)))
 
-const rows = computed(() => ({ year: perYear, change: perYearChange, month: perMonth })[mode.value](data.value))
+const rows = computed(() => (months.value ? perMonth : perYear)(data.value, compare.value))
 const signed = (v: number, unit = '%') => `${v > 0 ? '+' : ''}${v.toLocaleString('es-ES', { maximumFractionDigits: 1 })} ${unit}`
 const points = (v: number) => signed(v, 'p.p.')
-const RATE = [{ key: 'rate', label: 'Retención IRPF', color: 'var(--chart-2)' }]
-const RATE_HINT: Record<Mode, string> = {
-  year: 'IRPF retenido sobre el bruto de cada año.',
-  change: 'Puntos de diferencia con el año anterior, en los mismos meses.',
-  month: 'IRPF retenido sobre el bruto de cada mes.'
-}
+// The printed rate is the reference line: neutral, so it takes no colour from a figure above.
+const RATES = [
+  { key: 'rate', label: 'Retenido sobre bruto', color: 'var(--chart-2)' },
+  { key: 'printed', label: 'Tipo en la nómina', color: 'var(--ui-text-muted)' }
+]
 const openMonth = (pt: { datum: { x: string } } | null) => {
-  const id = mode.value === 'month' && pt && rows.value.find(r => r.x === pt.datum.x)?.id
+  const id = months.value && pt && rows.value.find(r => r.x === pt.datum.x)?.id
   if (id) navigateTo({ path: '/nominas', query: { id } })
 }
 </script>
@@ -45,9 +50,12 @@ const openMonth = (pt: { datum: { x: string } } | null) => {
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 class="card-title">Evolución</h2>
-          <p class="text-xs text-muted">{{ HINT[mode] }}</p>
+          <p class="text-xs text-muted">{{ hint }}</p>
         </div>
-        <UTabs v-model="mode" :items="modes" :content="false" size="xs" />
+        <div class="flex flex-wrap gap-2">
+          <UTabs v-model="period" :items="PERIODS" :content="false" size="xs" aria-label="Periodo" />
+          <UTabs v-model="compare" :items="compares" :content="false" size="xs" aria-label="Comparar" />
+        </div>
       </div>
       <div class="mt-3 flex flex-wrap gap-1" role="group" aria-label="Cifras del gráfico">
         <UButton
@@ -66,32 +74,32 @@ const openMonth = (pt: { datum: { x: string } } | null) => {
       </div>
     </template>
     <UChart
-      :key="mode"
-      :type="mode === 'month' ? 'line' : 'bar'"
+      :key="period + compare"
+      :type="months ? 'line' : 'bar'"
       :data="rows"
       index="x"
       :categories="series"
       :legend="false"
-      :format="mode === 'change' ? signed : eur0"
+      :format="compare === 'value' ? eur0 : signed"
       :height="300"
-      :aria-label="`Evolución de ${series.map(s => s.label).join(', ')}: ${modes.find(m => m.value === mode)?.label}`"
-      :class="{ 'cursor-pointer': mode === 'month' }"
+      :aria-label="`Evolución de ${series.map(s => s.label).join(', ')}: ${view}`"
+      :class="{ 'cursor-pointer': months }"
       @select="openMonth"
     />
 
     <div class="mt-6 border-t border-default pt-4">
       <h3 class="card-title">Tipo de retención</h3>
-      <p class="text-xs text-muted">{{ RATE_HINT[mode] }}</p>
+      <p class="text-xs text-muted">{{ rateHint }}</p>
       <UChart
-        :key="mode"
-        :type="mode === 'month' ? 'line' : 'bar'"
+        :key="period + compare"
+        :type="months ? 'line' : 'bar'"
         :data="rows"
         index="x"
-        :categories="RATE"
-        :format="mode === 'change' ? points : pct"
-        :height="200"
-        :aria-label="`Tipo de retención: ${modes.find(m => m.value === mode)?.label}`"
-        :class="['mt-2', { 'cursor-pointer': mode === 'month' }]"
+        :categories="RATES"
+        :format="compare === 'value' ? pct : points"
+        :height="220"
+        :aria-label="`Tipo de retención: ${view}`"
+        :class="['mt-2', { 'cursor-pointer': months }]"
         @select="openMonth"
       />
     </div>

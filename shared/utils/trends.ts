@@ -1,4 +1,4 @@
-// "Evolución" on Resumen: payslip figures summed per year or per month, or each year's change on the one before.
+// "Evolución" on Resumen: payslip figures per year or per month, as they are or as change on an earlier period.
 import { byPeriod, byYear, cats, MONTHS, sum, type Payslip } from './payroll'
 
 const earned = (p: Payslip, names: string[]) => sum(p.items, x => names.includes(x[0]) ? x[1] : 0)
@@ -14,32 +14,50 @@ export const METRICS = [
   { key: 'bonus', label: 'Incentivos', color: 'var(--chart-9)', get: (p: Payslip) => earned(p, ['Incentivos', 'Incentivo Año Anterior']) }
 ] as const
 export type Metric = typeof METRICS[number]['key']
-/** `rate` = IRPF retenido over Bruto, in %; its change on the year before is in points. */
-export type TrendRow = { x: string, id?: string, rate: number } & Record<Metric, number>
+/** value: as they are. yoy: change on the same period a year before. mom: on the month before (months only). */
+export type Compare = 'value' | 'yoy' | 'mom'
+/**
+ * `rate` = IRPF retenido over Bruto, in %. `printed` = the IRPF % printed on the payslips, weighted by their gross
+ * (payslips without one left out). Compared, metrics are a % change and both rates a difference in points.
+ */
+type Totals = Record<Metric, number> & { rate: number, printed: number }
+export type TrendRow = { x: string, id?: string } & Totals
 
-function totals(ps: Payslip[]) {
+function totals(ps: Payslip[]): Totals {
   const t = Object.fromEntries(METRICS.map(m => [m.key, sum(ps, m.get)])) as Record<Metric, number>
-  return { ...t, rate: t.gross ? t.tax / t.gross * 100 : NaN }
+  const rated = ps.filter(p => p.rate > 0)
+  const ratedGross = sum(rated, p => p.gross)
+  return { ...t, rate: t.gross ? t.tax / t.gross * 100 : NaN, printed: ratedGross ? sum(rated, p => p.rate * p.gross) / ratedGross : NaN }
 }
 
-export const perYear = (ps: Payslip[]): TrendRow[] => [...byYear(ps)].map(([y, list]) => ({ x: String(y), ...totals(list) }))
+/** NaN = no base to compare with. */
+const diff = (now: Totals, before: Totals) => ({
+  ...Object.fromEntries(METRICS.map(({ key: k }) => [k, before[k] > 0.5 ? (now[k] - before[k]) / before[k] * 100 : NaN])),
+  rate: now.rate - before.rate,
+  printed: now.printed - before.printed
+}) as Totals
 
-/** One row per month that has payslips (extra pays added in), oldest first. `id` = its first payslip. */
-export function perMonth(ps: Payslip[]): TrendRow[] {
-  const months = new Map<string, Payslip[]>()
-  for (const p of [...ps].sort(byPeriod)) months.set(`${p.year}-${p.month}`, [...(months.get(`${p.year}-${p.month}`) || []), p])
-  return [...months.values()].map(([p, ...rest]) => ({ x: `${MONTHS[p!.month - 1]!.slice(0, 3)} ${String(p!.year).slice(2)}`, id: p!.id, ...totals([p!, ...rest]) }))
-}
-
-/** % change on the year before, over the months both have: a year in progress, or a first partial year, compares fairly. NaN = no base. */
-export function perYearChange(ps: Payslip[]): TrendRow[] {
+/** Compared, a year is set against the one before over the months both have: a year in progress, or a first partial year, compares fairly. */
+export function perYear(ps: Payslip[], compare: Compare = 'value'): TrendRow[] {
   const years = byYear(ps)
   const shared = (a: Payslip[], b: Payslip[]) => a.filter(p => b.some(q => q.month === p.month))
   return [...years].flatMap(([y, cur]) => {
+    if (compare === 'value') return [{ x: String(y), ...totals(cur) }]
     const prev = years.get(y - 1)
-    if (!prev) return []
-    const [now, before] = [totals(shared(cur, prev)), totals(shared(prev, cur))]
-    const change = Object.fromEntries(METRICS.map(({ key: k }) => [k, before[k] > 0.5 ? (now[k] - before[k]) / before[k] * 100 : NaN]))
-    return [{ x: String(y), ...change, rate: now.rate - before.rate } as TrendRow]
+    return prev ? [{ x: String(y), ...diff(totals(shared(cur, prev)), totals(shared(prev, cur))) }] : []
+  })
+}
+
+/** One row per month that has payslips (extra pays added in), oldest first; compared, only months whose base has payslips. `id` = its first payslip. */
+export function perMonth(ps: Payslip[], compare: Compare = 'value'): TrendRow[] {
+  const months = new Map<string, Payslip[]>()
+  const key = (y: number, m: number) => `${y}-${m}`
+  for (const p of [...ps].sort(byPeriod)) months.set(key(p.year, p.month), [...(months.get(key(p.year, p.month)) || []), p])
+  return [...months.values()].flatMap((list) => {
+    const { year: y, month: m, id } = list[0]!
+    const row = { x: `${MONTHS[m - 1]!.slice(0, 3)} ${String(y).slice(2)}`, id }
+    if (compare === 'value') return [{ ...row, ...totals(list) }]
+    const base = months.get(compare === 'yoy' ? key(y - 1, m) : m === 1 ? key(y - 1, 12) : key(y, m - 1))
+    return base ? [{ ...row, ...diff(totals(list), totals(base)) }] : []
   })
 }
