@@ -25,7 +25,14 @@ const toggle = (k: Metric) => {
 const series = computed(() => METRICS.filter(m => on(m.key)))
 
 const rows = computed(() => ({ year: perYear, change: perYearChange, month: perMonth })[mode.value](data.value))
-const signed = (v: number) => `${v > 0 ? '+' : ''}${v.toLocaleString('es-ES', { maximumFractionDigits: 1 })} %`
+const signed = (v: number, unit = '%') => `${v > 0 ? '+' : ''}${v.toLocaleString('es-ES', { maximumFractionDigits: 1 })} ${unit}`
+const points = (v: number) => signed(v, 'p.p.')
+const RATE = [{ key: 'rate', label: 'Retención IRPF', color: 'var(--chart-2)' }]
+const RATE_HINT: Record<Mode, string> = {
+  year: 'IRPF retenido sobre el bruto de cada año.',
+  change: 'Puntos de diferencia con el año anterior, en los mismos meses.',
+  month: 'IRPF retenido sobre el bruto de cada mes.'
+}
 const openMonth = (pt: { datum: { x: string } } | null) => {
   const id = mode.value === 'month' && pt && rows.value.find(r => r.x === pt.datum.x)?.id
   if (id) navigateTo({ path: '/nominas', query: { id } })
@@ -71,5 +78,22 @@ const openMonth = (pt: { datum: { x: string } } | null) => {
       :class="{ 'cursor-pointer': mode === 'month' }"
       @select="openMonth"
     />
+
+    <div class="mt-6 border-t border-default pt-4">
+      <h3 class="card-title">Tipo de retención</h3>
+      <p class="text-xs text-muted">{{ RATE_HINT[mode] }}</p>
+      <UChart
+        :key="mode"
+        :type="mode === 'month' ? 'line' : 'bar'"
+        :data="rows"
+        index="x"
+        :categories="RATE"
+        :format="mode === 'change' ? points : pct"
+        :height="200"
+        :aria-label="`Tipo de retención: ${modes.find(m => m.value === mode)?.label}`"
+        :class="['mt-2', { 'cursor-pointer': mode === 'month' }]"
+        @select="openMonth"
+      />
+    </div>
   </UCard>
 </template>

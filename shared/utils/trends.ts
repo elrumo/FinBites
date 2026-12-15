@@ -14,9 +14,13 @@ export const METRICS = [
   { key: 'bonus', label: 'Incentivos', color: 'var(--chart-9)', get: (p: Payslip) => earned(p, ['Incentivos', 'Incentivo Año Anterior']) }
 ] as const
 export type Metric = typeof METRICS[number]['key']
-export type TrendRow = { x: string, id?: string } & Record<Metric, number>
+/** `rate` = IRPF retenido over Bruto, in %; its change on the year before is in points. */
+export type TrendRow = { x: string, id?: string, rate: number } & Record<Metric, number>
 
-const totals = (ps: Payslip[]) => Object.fromEntries(METRICS.map(m => [m.key, sum(ps, m.get)])) as Record<Metric, number>
+function totals(ps: Payslip[]) {
+  const t = Object.fromEntries(METRICS.map(m => [m.key, sum(ps, m.get)])) as Record<Metric, number>
+  return { ...t, rate: t.gross ? t.tax / t.gross * 100 : NaN }
+}
 
 export const perYear = (ps: Payslip[]): TrendRow[] => [...byYear(ps)].map(([y, list]) => ({ x: String(y), ...totals(list) }))
 
@@ -36,6 +40,6 @@ export function perYearChange(ps: Payslip[]): TrendRow[] {
     if (!prev) return []
     const [now, before] = [totals(shared(cur, prev)), totals(shared(prev, cur))]
     const change = Object.fromEntries(METRICS.map(({ key: k }) => [k, before[k] > 0.5 ? (now[k] - before[k]) / before[k] * 100 : NaN]))
-    return [{ x: String(y), ...change } as TrendRow]
+    return [{ x: String(y), ...change, rate: now.rate - before.rate } as TrendRow]
   })
 }

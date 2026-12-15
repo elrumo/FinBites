@@ -24,3 +24,13 @@ test('trends: per year, per month (extra pays added), change over the months bot
   expect(change[1]!.gross).toBeCloseTo(10) // Jan + Feb only
   expect(change[1]!.rsu).toBeNaN() // no RSU in Jan–Feb 2025: nothing to compare with
 })
+
+test('trends: withholding rate is IRPF over gross, and its yearly change is in points', () => {
+  const irpf = (v: number): Payslip['items'] => [['Retención IRPF', 0, v]]
+  const ps = [slip(2025, 1, 1000, irpf(150)), slip(2025, 2, 3000, irpf(450)), slip(2026, 1, 1000, irpf(200)), slip(2026, 3, 1000, irpf(900))]
+  const [y25, y26] = perYear(ps)
+  expect(y25!.rate).toBeCloseTo(15)
+  expect(y26!.rate).toBeCloseTo(55)
+  expect(perMonth(ps)[2]!.rate).toBe(20)
+  expect(perYearChange(ps)[0]!.rate).toBeCloseTo(5) // January only: 20 % vs 15 %
+})
