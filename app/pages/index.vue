@@ -104,10 +104,10 @@ const columns: TableColumn<Annual>[] = [
           <UCard class="lg:col-span-2">
             <template #header>
               <h2 class="card-title">A dónde va tu bruto</h2>
-              <p class="text-xs text-muted">{{ a.year }} · {{ eur(a.gross) }}</p>
+              <p class="text-xs text-muted">{{ a.year }} · <span class="num">{{ eur(a.gross) }}</span></p>
             </template>
             <div class="flex h-3 overflow-hidden rounded-full" role="img" :aria-label="breakdown.map(c => `${c.label} ${pct(c.pct)}`).join(', ')">
-              <UTooltip v-for="c in breakdown" :key="c.key" :text="`${c.label}: ${eur(c.value)} · ${pct(c.pct)}`">
+              <UTooltip v-for="c in breakdown" :key="c.key" :text="`${c.label}: ${eur(c.value)} · ${pct(c.pct)}`" :ui="{ text: 'private' }">
                 <span class="h-full transition-opacity hover:opacity-80" :style="{ width: `${c.pct}%`, background: c.color }" />
               </UTooltip>
             </div>

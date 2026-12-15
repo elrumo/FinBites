@@ -62,8 +62,8 @@ const SUGGESTIONS = [
         </UEmpty>
         <UChatMessages v-else :messages="shown" :status="status" should-auto-scroll :assistant="{ side: 'left', variant: 'naked' }">
           <template #content="{ message }">
-            <Markdown v-if="message.role === 'assistant'" :value="(message.parts[0] as any).text" :streaming="message.id === 'live'" class="*:first:mt-0 *:last:mb-0" />
-            <p v-else class="whitespace-pre-wrap">{{ (message.parts[0] as any).text }}</p>
+            <Markdown v-if="message.role === 'assistant'" :value="(message.parts[0] as any).text" :streaming="message.id === 'live'" class="private *:first:mt-0 *:last:mb-0" />
+            <p v-else class="private whitespace-pre-wrap">{{ (message.parts[0] as any).text }}</p>
           </template>
         </UChatMessages>
       </UContainer>

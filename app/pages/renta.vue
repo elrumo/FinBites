@@ -76,7 +76,7 @@ const rowClass = ({ original: b }: { original: Bracket }) => b.active ? 'bg-prim
             </template>
             <div class="space-y-4">
               <UFormField v-for="f in FIELDS" :key="f.key" :label="f.label" :description="f.help">
-                <UInputNumber :model-value="form[f.key]" @update:model-value="v => edits[f.key] = v ?? 0" :min="0" :step="100" :format-options="euro" locale="es-ES" class="w-full" />
+                <UInputNumber :model-value="form[f.key]" @update:model-value="v => edits[f.key] = v ?? 0" :min="0" :step="100" :format-options="euro" locale="es-ES" class="w-full private" />
               </UFormField>
             </div>
           </UCard>

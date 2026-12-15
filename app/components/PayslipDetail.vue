@@ -108,7 +108,7 @@ const pdfItems = computed<DropdownMenuItem[]>(() => [
         <div v-for="[label, v] in facts" :key="label" class="row-line"><span class="text-muted">{{ label }}</span><span class="num">{{ eur(v) }}</span></div>
       </section>
       <section v-if="p.employer.length">
-        <h3 class="eyebrow mb-1">Cotiza la empresa · {{ eur(sum(p.employer, x => x[1])) }}</h3>
+        <h3 class="eyebrow mb-1">Cotiza la empresa · <span class="num">{{ eur(sum(p.employer, x => x[1])) }}</span></h3>
         <div v-for="[label, v] in p.employer" :key="label" class="row-line"><span class="text-muted truncate">{{ label.replace(/\s*\(Informativo\)/i, '') }}</span><span class="num">{{ eur(v) }}</span></div>
       </section>
     </div>

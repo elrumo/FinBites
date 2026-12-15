@@ -36,6 +36,12 @@
 @utility row-line { @apply flex items-center justify-between gap-3 py-2 text-sm border-b border-default last:border-0; }
 @utility dot { @apply inline-block size-2.5 rounded-sm shrink-0; }
 
+/* Privacy mode (eye button in the navbar): amounts blurred, chart scales hidden.
+   `private` marks the rest (hints, inputs, assistant answers). Safari does not blur
+   inside an SVG, so the chart's y labels are hidden rather than blurred. */
+.privacy :is(.num, .stat-value, .private, [data-slot="tooltipValue"]) { filter: blur(0.35em); }
+.privacy .ts-chart__axes [data-ts-key^="y-tick-label"] { visibility: hidden; }
+
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after { transition-duration: 0s !important; animation-duration: 0s !important; }
 }
