@@ -66,7 +66,7 @@ export function useLlmStream(endpoint = '/api/llm/chat', headers: () => Record<s
 }
 
 /** The events in a server-sent-events body (server/utils/sse.ts), as they arrive; heartbeat comments are skipped. */
-export async function* sseEvents(body: ReadableStream<Uint8Array>): AsyncGenerator<{ type: string, data: any }> {
+export async function* sseEvents(body: NonNullable<Response['body']>): AsyncGenerator<{ type: string, data: any }> {
   const reader = body.pipeThrough(new TextDecoderStream()).getReader()
   let buffer = ''
   for (;;) {

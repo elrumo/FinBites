@@ -4,7 +4,7 @@ export default defineEventHandler(async (event) => {
   const ai = await liteAi(event)
   const { file, model, field, sha256 } = await readPdfUpload(event)
   if (field('known').split(',').includes(sha256)) throw createError({ statusCode: 409, statusMessage: 'Este PDF ya está subido' })
-  let example
+  let example: ReturnType<typeof clean> | undefined
   try { example = clean(JSON.parse(field('example'))) } catch { /* none, or not a payslip */ }
   return withProgress(event, async step => ({ data: await extractPayslips(new Uint8Array(file.data), example, model, ai, step), sha256 }))
 })
