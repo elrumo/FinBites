@@ -2,7 +2,8 @@
 import type { TableColumn } from '@nuxt/ui'
 
 useHead({ title: 'Resumen · financeBites' })
-const { data, list, current: a, all } = usePayslips()
+const { data, list, current: a, all, year } = usePayslips()
+const mobile = useIsMobile()
 
 const view = ref<'cats' | 'net'>('cats')
 const views = [{ label: 'Reparto', value: 'cats' }, { label: 'Bruto y líquido', value: 'net' }]
@@ -19,11 +20,13 @@ const series = computed(() => view.value === 'cats'
   ? CATEGORIES.map(c => ({ key: c.key, label: c.label, color: c.color }))
   : [{ key: 'bruto', label: 'Bruto', color: 'var(--chart-2)' }, { key: 'liquido', label: 'Líquido', color: 'var(--chart-1)' }])
 
+// The hero: what was kept of the gross, and where the rest went.
 const breakdown = computed(() => {
   if (!a.value) return []
   const total = sum(Object.values(a.value.cats), v => v)
   return CATEGORIES.map(c => ({ ...c, value: a.value!.cats[c.key], pct: a.value!.cats[c.key] / total * 100 })).filter(c => c.value > 0.5)
 })
+const kept = computed(() => a.value?.gross ? a.value.net / a.value.gross * 100 : 0)
 
 // The top cards (useCards): formulas worked out on the year being looked at. In edit mode each can be changed
 // (by hand or by the AI, CardEditor), moved or removed, and new ones added.
@@ -48,7 +51,7 @@ function reset() {
   if (confirm('¿Volver a las tarjetas de siempre? Se borran las que has creado o cambiado.')) change(null)
 }
 const columns: TableColumn<Annual>[] = [
-  { accessorKey: 'year', header: 'Año' },
+  { accessorKey: 'year', header: 'Año', meta: { class: { td: 'font-semibold text-highlighted' } } },
   { accessorKey: 'count', header: 'Nóminas', meta: { class: { th: 'text-right', td: 'text-right num' } } },
   money<Annual>('salary', 'Bruto salarial'),
   money<Annual>('earned', 'Atribuido al año'),
@@ -58,19 +61,22 @@ const columns: TableColumn<Annual>[] = [
   money<Annual>('espp', 'ESPP'),
   money<Annual>('refund', 'Renta estimada', r => r.estimate.refund)
 ]
+const years = computed(() => [...all.value].reverse())
+const pick = (y: number) => { year.value = y }
 </script>
 
 <template>
   <UDashboardPanel id="home">
     <template #header>
-      <AppNavbar title="Resumen">
+      <AppNavbar title="Resumen" :description="a ? `Tu ${a.year} de un vistazo: lo que cobras, lo que pagas y cómo cambia` : 'Tus nóminas, analizadas'">
         <UTooltip v-if="data.length" :text="editing ? 'Terminar' : 'Personalizar tarjetas'">
           <UButton
-            :icon="editing ? 'i-lucide-check' : 'i-lucide-layout-dashboard'"
+            :icon="editing ? 'i-lucide-check' : 'i-lucide-sliders-horizontal'"
             color="neutral"
             :variant="editing ? 'soft' : 'ghost'"
             aria-label="Personalizar tarjetas"
             :aria-pressed="editing"
+            class="hit"
             @click="editing = !editing"
           />
         </UTooltip>
@@ -80,78 +86,116 @@ const columns: TableColumn<Annual>[] = [
     <template #body>
       <NoData v-if="!data.length" />
       <template v-else-if="a">
-        <div v-if="editing" class="flex flex-wrap items-center justify-between gap-2">
-          <p class="text-sm text-muted">Cambia, ordena o quita las tarjetas, o crea una nueva con la IA.</p>
-          <div class="flex gap-2">
-            <UButton label="Restablecer" icon="i-lucide-rotate-ccw" color="neutral" variant="ghost" size="sm" @click="reset" />
-            <UButton label="Listo" size="sm" @click="editing = false" />
-          </div>
-        </div>
-        <div class="grid gap-3 grid-cols-2 md:grid-cols-3 xl:grid-cols-5">
-          <div v-for="(c, i) in shown" :key="c.card.id" class="flex flex-col gap-1">
-            <StatCard :label="c.label" :value="c.value" :hint="c.hint" :tone="c.tone" :icon="c.card.icon" class="flex-1" />
-            <div v-if="editing" class="flex justify-end">
-              <UButton icon="i-lucide-chevron-left" color="neutral" variant="ghost" size="xs" :disabled="!i" :aria-label="`Mover ${c.label} antes`" @click="move(i, -1)" />
-              <UButton icon="i-lucide-chevron-right" color="neutral" variant="ghost" size="xs" :disabled="i === shown.length - 1" :aria-label="`Mover ${c.label} después`" @click="move(i, 1)" />
-              <UButton icon="i-lucide-pencil" color="neutral" variant="ghost" size="xs" :aria-label="`Editar ${c.label}`" @click="edit(c.card)" />
-              <UButton icon="i-lucide-trash-2" color="error" variant="ghost" size="xs" :aria-label="`Quitar ${c.label}`" @click="change(cards.filter(x => x !== c.card))" />
-            </div>
-          </div>
-          <button
-            v-if="editing"
-            type="button"
-            class="flex min-h-28 flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-accented text-sm text-muted transition-colors hover:bg-elevated/50 hover:text-highlighted focus-visible:outline-2 focus-visible:outline-primary"
-            @click="edit()"
-          >
-            <UIcon name="i-lucide-plus" class="size-5" aria-hidden="true" />
-            Añadir tarjeta
-          </button>
-        </div>
-        <CardEditor v-model:open="editor.open" :card="editor.card" :data="cardInput" :year="a.year" @save="put" />
+        <!-- The year in one figure: what reached the account, and where the rest of the gross went. -->
+        <section class="surface rise relative shrink-0 overflow-hidden p-5 sm:p-7" aria-labelledby="hero-title">
+          <div aria-hidden="true" class="pointer-events-none absolute -top-32 -left-20 size-80 rounded-full bg-primary/8 blur-3xl" />
+          <div class="relative grid gap-7 lg:grid-cols-[minmax(0,1fr)_minmax(0,21rem)] lg:gap-12">
+            <div class="min-w-0">
+              <p class="eyebrow">
+                {{ a.year }} · {{ a.count }} {{ a.count === 1 ? 'nómina' : 'nóminas' }}
+              </p>
+              <h2 id="hero-title" class="mt-3 text-sm font-medium text-muted">
+                Has cobrado
+              </h2>
+              <p class="num display mt-1 text-[2.6rem] leading-none text-highlighted sm:text-[3.5rem]">
+                {{ eur(a.net) }}
+              </p>
+              <p class="mt-3 text-sm text-muted">
+                netos, de <span class="num font-medium text-default">{{ eur(a.gross) }}</span> brutos.
+                Te quedas el <span class="num font-semibold text-success">{{ pct(kept) }}</span>.
+              </p>
 
-        <div class="grid gap-4 lg:grid-cols-5">
-          <UCard class="lg:col-span-3">
-            <template #header>
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <h2 class="card-title">Mes a mes</h2>
-                  <p class="text-xs text-muted">Pulsa un mes para abrir la nómina.</p>
-                </div>
-                <UTabs v-model="view" :items="views" :content="false" size="xs" />
+              <div class="mt-6 flex h-3.5 gap-0.5" role="img" :aria-label="`A dónde va tu bruto: ${breakdown.map(c => `${c.label} ${pct(c.pct)}`).join(', ')}`">
+                <UTooltip v-for="c in breakdown" :key="c.key" :text="`${c.label}: ${eur(c.value)} · ${pct(c.pct)}`" :ui="{ text: 'private' }">
+                  <span class="h-full min-w-1 transition-opacity first:rounded-s-full last:rounded-e-full hover:opacity-80" :style="{ width: `${c.pct}%`, background: c.color }" />
+                </UTooltip>
               </div>
-            </template>
-            <UChart
-              :key="view"
-              type="bar"
-              :data="rows"
-              index="mes"
-              :categories="series"
-              :stacked="view === 'cats'"
-              :format="eur0"
-              :height="300"
-              :aria-label="`Nóminas de ${a.year}, mes a mes`"
-              class="cursor-pointer"
-              @select="openMonth"
-            />
-          </UCard>
-          <UCard class="lg:col-span-2">
-            <template #header>
-              <h2 class="card-title">A dónde va tu bruto</h2>
-              <p class="text-xs text-muted">{{ a.year }} · <span class="num">{{ eur(a.gross) }}</span></p>
-            </template>
-            <div class="flex h-3 overflow-hidden rounded-full" role="img" :aria-label="breakdown.map(c => `${c.label} ${pct(c.pct)}`).join(', ')">
-              <UTooltip v-for="c in breakdown" :key="c.key" :text="`${c.label}: ${eur(c.value)} · ${pct(c.pct)}`" :ui="{ text: 'private' }">
-                <span class="h-full transition-opacity hover:opacity-80" :style="{ width: `${c.pct}%`, background: c.color }" />
-              </UTooltip>
+              <p class="mt-2 text-xs text-muted">
+                Tu bruto, repartido: lo verde llega a tu cuenta.
+              </p>
             </div>
-            <ul class="mt-4">
+
+            <ul class="self-center" aria-label="A dónde va tu bruto">
               <li v-for="c in breakdown" :key="c.key" class="row-line">
-                <span class="flex items-center gap-2"><i class="dot" :style="{ background: c.color }" />{{ c.label }}</span>
-                <span class="num"><span class="text-muted text-xs mr-2">{{ pct(c.pct) }}</span>{{ eur(c.value) }}</span>
+                <span class="flex min-w-0 items-center gap-2.5"><i class="dot" :style="{ background: c.color }" /><span class="truncate">{{ c.label }}</span></span>
+                <span class="num"><span class="mr-2 text-xs text-muted">{{ pct(c.pct) }}</span><span class="font-medium text-highlighted">{{ eur(c.value) }}</span></span>
               </li>
             </ul>
-          </UCard>
-        </div>
+          </div>
+        </section>
+
+        <!-- The cards: a row to swipe on phones, a grid elsewhere and while editing. -->
+        <section aria-label="Tus cifras" class="shrink-0">
+          <div v-if="editing" class="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-primary/8 px-4 py-3 ring ring-primary/15">
+            <p class="flex items-center gap-2 text-sm text-default">
+              <UIcon name="i-lucide-sliders-horizontal" class="size-4 shrink-0 text-primary" />Cambia, ordena o quita las tarjetas, o crea una nueva con la IA.
+            </p>
+            <div class="flex gap-2">
+              <UButton label="Restablecer" icon="i-lucide-rotate-ccw" color="neutral" variant="ghost" size="sm" @click="reset" />
+              <UButton label="Listo" size="sm" @click="editing = false" />
+            </div>
+          </div>
+          <div
+            :class="editing
+              ? 'grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5'
+              : 'max-sm:snap-row max-sm:-mx-4 max-sm:scroll-px-4 max-sm:px-4 max-sm:pb-1 sm:grid sm:grid-cols-3 sm:gap-3 xl:grid-cols-5'"
+          >
+            <div
+              v-for="(c, i) in shown"
+              :key="c.card.id"
+              class="rise flex flex-col gap-1"
+              :class="{ 'max-sm:w-[clamp(10.5rem,46vw,13rem)]': !editing }"
+              :style="{ '--i': i + 1 }"
+            >
+              <StatCard :label="c.label" :value="c.value" :hint="c.hint" :tone="c.tone" :icon="c.card.icon" class="flex-1" />
+              <div v-if="editing" class="flex justify-end">
+                <UButton icon="i-lucide-chevron-left" color="neutral" variant="ghost" size="xs" :disabled="!i" :aria-label="`Mover ${c.label} antes`" @click="move(i, -1)" />
+                <UButton icon="i-lucide-chevron-right" color="neutral" variant="ghost" size="xs" :disabled="i === shown.length - 1" :aria-label="`Mover ${c.label} después`" @click="move(i, 1)" />
+                <UButton icon="i-lucide-pencil" color="neutral" variant="ghost" size="xs" :aria-label="`Editar ${c.label}`" @click="edit(c.card)" />
+                <UButton icon="i-lucide-trash-2" color="error" variant="ghost" size="xs" :aria-label="`Quitar ${c.label}`" @click="change(cards.filter(x => x !== c.card))" />
+              </div>
+            </div>
+            <button
+              v-if="editing"
+              type="button"
+              class="flex min-h-32 flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-accented text-sm text-muted transition-colors hover:bg-default hover:text-highlighted focus-visible:outline-2 focus-visible:outline-primary"
+              @click="edit()"
+            >
+              <UIcon name="i-lucide-plus" class="size-5" aria-hidden="true" />
+              Añadir tarjeta
+            </button>
+          </div>
+        </section>
+        <CardEditor v-model:open="editor.open" :card="editor.card" :data="cardInput" :year="a.year" @save="put" />
+
+        <UCard>
+          <template #header>
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 class="card-title">
+                  Mes a mes
+                </h2>
+                <p class="card-hint">
+                  {{ view === 'cats' ? 'A dónde fue el bruto de cada nómina.' : 'Lo que ganaste y lo que llegó a tu cuenta.' }} Pulsa un mes para abrir su nómina.
+                </p>
+              </div>
+              <UTabs v-model="view" :items="views" :content="false" size="xs" />
+            </div>
+          </template>
+          <UChart
+            :key="view"
+            type="bar"
+            :data="rows"
+            index="mes"
+            :categories="series"
+            :stacked="view === 'cats'"
+            :format="eur0"
+            :height="mobile ? 240 : 300"
+            :aria-label="`Nóminas de ${a.year}, mes a mes`"
+            class="cursor-pointer"
+            @select="openMonth"
+          />
+        </UCard>
 
         <SharesCard />
 
@@ -159,10 +203,48 @@ const columns: TableColumn<Annual>[] = [
 
         <UCard :ui="{ body: 'p-0 sm:p-0' }">
           <template #header>
-            <h2 class="card-title">Comparativa anual</h2>
-            <p class="text-xs text-muted">«Atribuido al año» cuenta los incentivos cobrados al año siguiente.</p>
+            <h2 class="card-title">
+              Año a año
+            </h2>
+            <p class="card-hint">
+              «Atribuido al año» cuenta los incentivos cobrados al año siguiente. Pulsa un año para verlo.
+            </p>
           </template>
-          <UTable :data="[...all].reverse()" :columns="columns" class="text-sm" />
+          <!-- Phones: one row per year, the figures that matter; the full table on larger screens. -->
+          <ul class="divide-y divide-default sm:hidden">
+            <li v-for="y in years" :key="y.year">
+              <button
+                type="button"
+                class="pressable flex w-full items-center justify-between gap-3 px-5 py-3.5 text-start active:bg-elevated/60"
+                :aria-current="y.year === a.year ? 'true' : undefined"
+                @click="pick(y.year)"
+              >
+                <div class="min-w-0">
+                  <p class="display flex items-center gap-2 text-lg text-highlighted">
+                    {{ y.year }}<span v-if="y.year === a.year" class="size-1.5 rounded-full bg-primary" />
+                  </p>
+                  <p class="text-xs text-muted">
+                    {{ y.count }} nóminas · IRPF <span class="num">{{ eur0(y.withheld) }}</span>
+                  </p>
+                </div>
+                <div class="text-right">
+                  <p class="num font-semibold text-highlighted">
+                    {{ eur(y.net) }}
+                  </p>
+                  <p class="text-xs text-muted">
+                    líquido de <span class="num">{{ eur0(y.gross) }}</span>
+                  </p>
+                </div>
+              </button>
+            </li>
+          </ul>
+          <UTable
+            :data="years"
+            :columns="columns"
+            class="text-sm max-sm:hidden"
+            :ui="{ tr: 'cursor-pointer' }"
+            @select="(_e: Event, row: any) => pick(row.original.year)"
+          />
         </UCard>
       </template>
     </template>

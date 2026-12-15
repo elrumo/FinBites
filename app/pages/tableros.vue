@@ -172,50 +172,59 @@ const SUGGESTIONS = [
 </script>
 
 <template>
-  <UDashboardPanel id="dashboards">
+  <UDashboardPanel id="dashboards" :ui="{ body: 'max-lg:pb-6' }">
     <template #header>
-      <AppNavbar title="Tableros" :years="false">
-        <USelect v-if="boards.length" v-model="selected" :items="boards" icon="i-lucide-layout-grid" aria-label="Tablero" class="w-48 max-sm:w-36" />
-        <UButton icon="i-lucide-plus" label="Nuevo" color="neutral" variant="ghost" :disabled="!data.length" @click="create({ title: NEW, widgets: [] })" />
+      <AppNavbar title="Tableros" description="Paneles a tu medida, montados por la IA con tus datos" :years="false">
+        <USelect v-if="boards.length" v-model="selected" :items="boards" icon="i-lucide-layout-grid" aria-label="Tablero" class="w-48 max-sm:w-32" />
+        <UButton icon="i-lucide-square-pen" label="Nuevo" color="neutral" variant="ghost" class="hit" :ui="{ label: 'max-sm:sr-only' }" :disabled="!data.length" @click="create({ title: NEW, widgets: [] })" />
         <UDropdownMenu v-if="board" :items="[[{ label: 'Eliminar tablero', icon: 'i-lucide-trash-2', color: 'error', onSelect: () => { confirming = true } }]]">
-          <UButton icon="i-lucide-ellipsis-vertical" color="neutral" variant="ghost" aria-label="Más acciones del tablero" />
+          <UButton icon="i-lucide-ellipsis-vertical" color="neutral" variant="ghost" class="hit" aria-label="Más acciones del tablero" />
         </UDropdownMenu>
-        <ModelSelect v-model="model" class="w-48 max-sm:hidden" />
+        <ModelSelect v-model="model" class="w-48 max-lg:hidden" />
       </AppNavbar>
     </template>
 
     <template #body>
       <NoData v-if="!data.length" />
       <template v-else>
-        <h1 v-if="apart" class="private mb-4 text-xl font-semibold text-highlighted">{{ making!.q }}</h1>
+        <h2 v-if="apart" class="private display text-xl text-highlighted">
+          {{ making!.q }}
+        </h2>
         <UInput
           v-else-if="board"
           v-model="board.title"
           variant="ghost"
           size="xl"
           aria-label="Nombre del tablero"
-          class="private mb-4 w-full max-w-xl"
-          :ui="{ base: 'px-0 text-xl font-semibold text-highlighted' }"
+          class="private w-full max-w-xl shrink-0"
+          :ui="{ base: 'px-0 text-xl font-semibold tracking-tight text-highlighted' }"
           @change="persist(board)"
         />
-        <UEmpty
-          v-if="!shown.length && !preview.length"
-          icon="i-lucide-layout-dashboard"
-          :title="streaming ? 'Montando el tablero…' : 'Un tablero a tu medida'"
-          description="Describe lo que quieres ver y la IA lo monta con tus nóminas y datos de bolsa: cifras, tablas, gráficos o componentes a medida. O añade widgets y gráficos de uno en uno."
-          variant="naked"
-          class="py-12"
-        >
-          <template v-if="!streaming" #actions>
-            <div class="grid w-full gap-2 sm:grid-cols-2">
-              <UButton v-for="s in SUGGESTIONS" :key="s" :label="s" color="neutral" variant="outline" class="justify-start text-left" @click="make('dashboard', s)" />
-            </div>
-          </template>
-        </UEmpty>
-        <div class="grid gap-4 lg:grid-cols-2">
+        <div v-if="!shown.length && !preview.length" class="mx-auto flex w-full max-w-3xl flex-col items-center py-6 text-center sm:py-12">
+          <span class="grid size-14 place-items-center rounded-2xl bg-primary/10 text-primary ring ring-primary/15" aria-hidden="true">
+            <UIcon :name="streaming ? 'i-lucide-loader-circle' : 'i-lucide-layout-dashboard'" class="size-6" :class="{ 'animate-spin': streaming }" />
+          </span>
+          <h2 class="display mt-5 text-2xl text-highlighted sm:text-3xl">
+            {{ streaming ? 'Montando el tablero…' : 'Un tablero a tu medida' }}
+          </h2>
+          <p class="mt-2 max-w-md text-sm text-muted">
+            Describe lo que quieres ver y la IA lo monta con tus nóminas y datos de bolsa: cifras, tablas, gráficos o componentes a medida. O añade widgets de uno en uno.
+          </p>
+          <ul v-if="!streaming" class="mt-6 grid w-full gap-2 text-left sm:grid-cols-2">
+            <li v-for="(s, i) in SUGGESTIONS" :key="s" class="rise" :style="{ '--i': i }">
+              <button type="button" class="surface pressable flex h-full w-full items-start gap-3 px-4 py-3.5 text-start text-sm text-default hover:bg-elevated/40 focus-visible:outline-2 focus-visible:outline-primary" @click="make('dashboard', s)">
+                <UIcon name="i-lucide-wand-sparkles" class="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
+                <span>{{ s }}</span>
+              </button>
+            </li>
+          </ul>
+        </div>
+        <div class="grid gap-4 sm:gap-5 lg:grid-cols-2">
           <UCard v-for="w in cards" :key="w.id" :class="{ 'lg:col-span-2': w.wide }" :ui="{ header: 'flex items-center justify-between gap-2 py-3 sm:py-3' }">
             <template #header>
-              <h2 class="card-title private truncate">{{ w.title }}</h2>
+              <h3 class="card-title private truncate">
+                {{ w.title }}
+              </h3>
               <UIcon v-if="making?.redo?.id === w.id" name="i-lucide-loader-circle" class="size-4 shrink-0 animate-spin text-muted" aria-label="Rehaciendo" />
               <UDropdownMenu v-else-if="!preview.includes(w)" :items="widgetMenu(w)">
                 <UButton icon="i-lucide-ellipsis-vertical" size="xs" color="neutral" variant="ghost" :aria-label="`Acciones de ${w.title}`" />
@@ -230,20 +239,20 @@ const SUGGESTIONS = [
         </div>
       </template>
 
-      <UModal v-model:open="confirming" title="¿Eliminar el tablero?" :description="`«${board?.title}» y sus widgets. No se puede deshacer.`">
+      <AppSheet v-model:open="confirming" title="¿Eliminar el tablero?" :description="`«${board?.title}» y sus widgets. No se puede deshacer.`" footer="justify-end">
         <template #footer>
-          <UButton label="Cancelar" color="neutral" variant="ghost" @click="confirming = false" />
+          <UButton label="Cancelar" color="neutral" variant="outline" @click="confirming = false" />
           <UButton label="Eliminar" color="error" :loading="deleting" @click="removeBoard" />
         </template>
-      </UModal>
+      </AppSheet>
     </template>
 
     <template #footer>
-      <UContainer class="max-w-3xl pb-4">
+      <UContainer class="max-w-3xl pb-4 max-lg:pb-[calc(var(--tabbar)+0.75rem)]">
         <p v-if="streaming" class="mb-2 flex items-center gap-1.5 text-xs text-muted" aria-live="polite">
           <UIcon name="i-lucide-loader-circle" class="size-3.5 animate-spin" aria-hidden="true" />{{ tool ? 'Consultando datos de mercado…' : 'Generando…' }}
         </p>
-        <UChatPrompt v-model="input" :error="error ? new Error(error) : undefined" :placeholder="PLACEHOLDERS[kind]" :disabled="!data.length" @submit="make(kind, input)">
+        <UChatPrompt v-model="input" :error="error ? new Error(error) : undefined" :placeholder="PLACEHOLDERS[kind]" :disabled="!data.length" class="shadow-(--app-raised-shadow)" @submit="make(kind, input)">
           <template #footer>
             <UTabs v-model="kind" :items="KINDS" :content="false" size="xs" aria-label="Qué crear" />
             <UChatPromptSubmit :status="status" @stop="cancel" @reload="retry" />

@@ -1,46 +1,141 @@
 @import "tailwindcss";
 @import "@nuxt/ui";
 
+/*
+ * financeBites' look (from the ui-ux-pro-max "Personal Finance Tracker" profile): calm and trustworthy.
+ * Trust blue for what you can press, profit green for the money you keep, red for losses, on cool slate
+ * surfaces. One sans family (Geist, served with the app) does everything: no serif anywhere.
+ */
 @theme {
-  --font-sans: 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
+  --ease-snappy: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-/* Chart series (payslip categories), tuned for both themes. */
 :root {
-  /* Light mode: shade 500 greens are under 3:1 on white. */
-  --ui-primary: var(--ui-color-primary-600);
+  /* Rounder than Nuxt UI's default: cards 18px (rounded-xl), controls 9px (rounded-md). */
+  --ui-radius: 0.375rem;
+  /* Light mode: shade 500 is under 4.5:1 on white, so text-sized colours use 600/700. */
+  --ui-primary: var(--ui-color-primary-700);
   --ui-success: var(--ui-color-success-600);
   --ui-error: var(--ui-color-error-600);
-  --chart-1: var(--ui-color-primary-500);
+  --ui-warning: var(--ui-color-warning-700);
+  --ui-info: var(--ui-color-info-600);
+  --ui-secondary: var(--ui-color-secondary-600);
+  /* Grey text stays readable on the canvas too (slate 600 7.2:1, slate 500 4.6:1 on white). */
+  --ui-text-muted: var(--ui-color-neutral-600);
+  --ui-text-dimmed: var(--ui-color-neutral-500);
+
+  /* Surfaces: the canvas behind everything (never pure white), cards (--ui-bg) on it. */
+  --app-canvas: #f5f7fa;
+  --app-card-shadow: 0 1px 2px oklch(28% 0.03 260 / 0.06), 0 1px 1px oklch(28% 0.03 260 / 0.03);
+  --app-raised-shadow: 0 12px 32px -12px oklch(28% 0.05 260 / 0.2), 0 2px 6px oklch(28% 0.03 260 / 0.06);
+
+  /* Phones: the system bars, and the tab bar (layouts/default.vue) that content scrolls under. */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --tabbar-h: 3.75rem;
+  --tabbar: calc(var(--tabbar-h) + var(--safe-bottom));
+
+  /* Chart series (payslip categories), tuned for both themes. What you keep is green, like everywhere else. */
+  --chart-1: var(--ui-color-success-500);
   --chart-2: var(--color-sky-500);
   --chart-3: var(--color-amber-500);
   --chart-4: var(--ui-color-secondary-500);
-  --chart-5: var(--color-slate-400);
+  --chart-5: var(--ui-color-neutral-400);
   --chart-6: var(--color-rose-400);
   --chart-7: var(--color-teal-300);
   /* Evolución only: with chart-1..4, any two stay apart for colour-blind readers. */
   --chart-8: var(--color-rose-700);
   --chart-9: var(--color-sky-700);
   --chart-10: var(--color-indigo-700);
+
+  accent-color: var(--ui-primary);
+  -webkit-tap-highlight-color: transparent;
 }
 
-/* Dark mode keeps Nuxt UI's lighter defaults. */
-.dark { --ui-primary: var(--ui-color-primary-400); --ui-success: var(--ui-color-success-400); --ui-error: var(--ui-color-error-400); }
+/* Dark mode: the finance profile's deep navy canvas with slightly lifted cards. */
+.dark {
+  --ui-primary: var(--ui-color-primary-400);
+  --ui-success: var(--ui-color-success-400);
+  --ui-error: var(--ui-color-error-400);
+  --ui-warning: var(--ui-color-warning-400);
+  --ui-info: var(--ui-color-info-400);
+  --ui-secondary: var(--ui-color-secondary-400);
+  --ui-text-muted: var(--ui-color-neutral-400);
+  --ui-text-dimmed: var(--ui-color-neutral-400);
+  --app-canvas: #0f172a;
+  --ui-bg: #172033;
+  --ui-bg-muted: #1b2539;
+  --ui-bg-elevated: #212c42;
+  --ui-bg-accented: var(--ui-color-neutral-700);
+  --ui-border: oklch(100% 0 0 / 0.08);
+  --ui-border-muted: oklch(100% 0 0 / 0.06);
+  --ui-border-accented: oklch(100% 0 0 / 0.14);
+  --app-card-shadow: 0 0 0 transparent;
+  --app-raised-shadow: 0 16px 40px -12px oklch(0% 0 0 / 0.6);
+}
+
+/* Whatever can be pressed shows it (Tailwind resets buttons to the default arrow). */
+@layer base {
+  button:not(:disabled), [role="button"]:not([aria-disabled="true"]), summary, label[for], select { cursor: pointer; }
+}
+h1, h2, h3 { text-wrap: balance; }
+p, li { text-wrap: pretty; }
 
 /* Repeated patterns, composable with @apply and usable as classes. */
 @utility num { @apply tabular-nums whitespace-nowrap; }
-@utility eyebrow { @apply text-xs font-medium uppercase tracking-wide text-muted; }
-@utility stat-value { @apply num text-2xl font-semibold tracking-tight text-highlighted; }
-@utility card-title { @apply text-sm font-semibold text-highlighted; }
+@utility eyebrow { @apply text-[0.6875rem] font-medium uppercase tracking-[0.08em] text-muted; }
+/* Big type (headlines, the large figures): the same sans, heavier and set tighter, as one precise family. */
+@utility display { font-weight: 600; letter-spacing: -0.03em; }
+@utility stat-value { @apply num display text-[1.6rem] leading-tight text-highlighted; }
+@utility card-title { @apply text-[0.9375rem] font-semibold tracking-tight text-highlighted; }
+@utility card-hint { @apply mt-0.5 text-xs text-muted; }
 @utility grid-stats { @apply grid gap-3 grid-cols-2 lg:grid-cols-4; }
-@utility row-line { @apply flex items-center justify-between gap-3 py-2 text-sm border-b border-default last:border-0; }
-@utility dot { @apply inline-block size-2.5 rounded-sm shrink-0; }
+@utility row-line { @apply flex items-center justify-between gap-3 py-2.5 text-sm border-b border-default last:border-0; }
+@utility dot { @apply inline-block size-2.5 rounded-full shrink-0; }
+/* A card's surface outside UCard (lists, heroes): the same ring and shadow. */
+@utility surface { @apply bg-default ring ring-default rounded-xl shadow-(--app-card-shadow); }
+/* Tactile press for big touch targets (rows, tiles); motion only when it's welcome. */
+@utility pressable {
+  @apply transition-[background-color,scale,box-shadow] duration-150;
+  @media (prefers-reduced-motion: no-preference) { &:active { scale: 0.98; } }
+}
+/* Icon buttons reach a fingertip's 44px without looking bigger (WCAG 2.5.5). */
+@utility hit {
+  position: relative;
+  &::after { content: ''; position: absolute; inset: -6px; }
+  @media (pointer: coarse) { &::after { inset: -8px; } }
+}
+/* A row of chips or cards that scrolls sideways on phones, snapping to each one. */
+@utility snap-row {
+  @apply flex gap-3 overflow-x-auto snap-x snap-mandatory overscroll-x-contain;
+  scrollbar-width: none;
+  & > * { @apply snap-start shrink-0; }
+}
+
+/* Phones: inputs at 16px, or iOS zooms the page when one takes focus. */
+@media (pointer: coarse) {
+  input:not([type="checkbox"], [type="radio"], [type="range"]), textarea, select { font-size: max(16px, 1em); }
+}
 
 /* Privacy mode (eye button in the navbar): amounts blurred, chart scales hidden.
    `private` marks the rest (hints, inputs, assistant answers). Safari does not blur
    inside an SVG, so the chart's y labels are hidden rather than blurred. */
 .privacy :is(.num, .stat-value, .private, [data-slot="tooltipValue"]) { filter: blur(0.35em); }
 .privacy .ts-chart__axes [data-ts-key^="y-tick-label"] { visibility: hidden; }
+
+/* Page changes (experimental.viewTransition): the sidebar and the tab bar stay put, the page rises into place. */
+.app-sidebar { view-transition-name: app-sidebar; }
+.app-tabbar { view-transition-name: app-tabbar; }
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-old(root) { animation: 120ms ease-out both vt-out; }
+  ::view-transition-new(root) { animation: 260ms var(--ease-snappy) both vt-in; }
+  /* Content that arrives (cards, list rows) settles in rather than popping. */
+  .rise { animation: rise 420ms var(--ease-snappy) both; animation-delay: calc(var(--i, 0) * 40ms); }
+}
+@keyframes vt-out { to { opacity: 0; } }
+@keyframes vt-in { from { opacity: 0; translate: 0 8px; } }
+@keyframes rise { from { opacity: 0; translate: 0 10px; } }
 
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after { transition-duration: 0s !important; animation-duration: 0s !important; }

@@ -206,7 +206,7 @@ const description = computed(() => view.value === 'json'
 </script>
 
 <template>
-  <UModal v-model:open="open" :title="title" :description="description" :ui="{ content: 'sm:max-w-xl', footer: 'justify-between gap-3' }">
+  <AppSheet v-model:open="open" :title="title" :description="description" width="sm:max-w-xl" footer="justify-between gap-3">
     <template #body>
       <!-- JSON backup -->
       <div v-if="view === 'json'" class="space-y-3">
@@ -426,5 +426,5 @@ const description = computed(() => view.value === 'json'
         </div>
       </template>
     </template>
-  </UModal>
+  </AppSheet>
 </template>

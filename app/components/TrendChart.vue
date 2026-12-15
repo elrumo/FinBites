@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // Evolución: the picked figures over every payslip, per year or per month, as they are or as change on an earlier period.
 const { data } = usePayslips()
+const mobile = useIsMobile()
 
 const period = ref<'year' | 'month'>('year')
 const compare = ref<Compare>('value')
@@ -49,22 +50,27 @@ const openMonth = (pt: { datum: { x: string } } | null) => {
     <template #header>
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 class="card-title">Evolución</h2>
-          <p class="text-xs text-muted">{{ hint }}</p>
+          <h2 class="card-title">
+            Evolución
+          </h2>
+          <p class="card-hint">
+            {{ hint }}
+          </p>
         </div>
         <div class="flex flex-wrap gap-2">
           <UTabs v-model="period" :items="PERIODS" :content="false" size="xs" aria-label="Periodo" />
           <UTabs v-model="compare" :items="compares" :content="false" size="xs" aria-label="Comparar" />
         </div>
       </div>
-      <div class="mt-3 flex flex-wrap gap-1" role="group" aria-label="Cifras del gráfico">
+      <div class="mt-3 flex flex-wrap gap-1.5" role="group" aria-label="Cifras del gráfico">
         <UButton
           v-for="m in METRICS"
           :key="m.key"
           size="xs"
           color="neutral"
-          :variant="on(m.key) ? 'soft' : 'ghost'"
-          :class="{ 'text-dimmed': !on(m.key) }"
+          :variant="on(m.key) ? 'soft' : 'outline'"
+          class="rounded-full"
+          :class="{ 'text-muted': !on(m.key) }"
           :aria-pressed="on(m.key)"
           @click="toggle(m.key)"
         >
@@ -81,15 +87,19 @@ const openMonth = (pt: { datum: { x: string } } | null) => {
       :categories="series"
       :legend="false"
       :format="compare === 'value' ? eur0 : signed"
-      :height="300"
+      :height="mobile ? 240 : 300"
       :aria-label="`Evolución de ${series.map(s => s.label).join(', ')}: ${view}`"
       :class="{ 'cursor-pointer': months }"
       @select="openMonth"
     />
 
     <div class="mt-6 border-t border-default pt-4">
-      <h3 class="card-title">Tipo de retención</h3>
-      <p class="text-xs text-muted">{{ rateHint }}</p>
+      <h3 class="card-title">
+        Tipo de retención
+      </h3>
+      <p class="card-hint">
+        {{ rateHint }}
+      </p>
       <UChart
         :key="period + compare"
         :type="months ? 'line' : 'bar'"

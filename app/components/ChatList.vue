@@ -27,7 +27,7 @@ async function confirm() {
 
 <template>
   <nav v-if="list.length" aria-label="Conversaciones" class="flex flex-col gap-px" @contextmenu="anchor = ($event.target as Element).closest('a') as HTMLElement ?? undefined">
-    <p class="px-2.5 pt-4 pb-1.5 text-xs font-medium text-dimmed">
+    <p class="px-2.5 pt-5 pb-1 text-[0.6875rem] font-medium uppercase tracking-[0.08em] text-dimmed">
       Conversaciones
     </p>
     <!-- Not modal, and no focus back on close: either would pull focus out of the confirm popover just opened, which closes it. -->

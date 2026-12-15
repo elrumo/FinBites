@@ -112,63 +112,115 @@ watch(() => route.query.c, c => open(String(c || '')))
 
 const now = new Date()
 const SUGGESTIONS = [
-  `Ayúdame a preparar mi renta ${now.getMonth() < 6 ? now.getFullYear() - 1 : now.getFullYear()}: ¿qué deducciones o ingresos me faltan?`,
-  '¿Cuánto he cobrado en incentivos cada año?',
-  'Compara mi líquido medio mensual entre años',
-  '¿Qué mes tuvo la retención de IRPF más alta y por qué?',
-  '¿Cuánto valen hoy mis acciones ESPP y RSU?'
+  { icon: 'i-lucide-landmark', text: `Ayúdame a preparar mi renta ${now.getMonth() < 6 ? now.getFullYear() - 1 : now.getFullYear()}: ¿qué deducciones o ingresos me faltan?` },
+  { icon: 'i-lucide-trophy', text: '¿Cuánto he cobrado en incentivos cada año?' },
+  { icon: 'i-lucide-chart-column', text: 'Compara mi líquido medio mensual entre años' },
+  { icon: 'i-lucide-percent', text: '¿Qué mes tuvo la retención de IRPF más alta y por qué?' },
+  { icon: 'i-lucide-chart-candlestick', text: '¿Cuánto valen hoy mis acciones ESPP y RSU?' }
 ]
+
+// Phones: the sidebar's conversation list and the model picker live in a sheet. Deleting asks with a second tap.
+const history = ref(false)
+const deleting = ref<string>()
+watch(() => route.query.c, () => { history.value = false })
+async function removeChat(id: string) {
+  try {
+    await chats.remove(id)
+    deleting.value = undefined
+    if (route.query.c === id) await fresh()
+  } catch {
+    toast.add({ title: 'No se pudo eliminar la conversación', color: 'error', icon: 'i-lucide-circle-alert' })
+  }
+}
 </script>
 
 <template>
-  <UDashboardPanel id="assistant">
+  <UDashboardPanel id="assistant" :ui="{ body: 'max-lg:pb-6' }">
     <template #header>
-      <AppNavbar title="Asistente" :years="false">
-        <UButton v-if="chat.messages.length" icon="i-lucide-square-pen" label="Nueva" color="neutral" variant="ghost" @click="fresh" />
-        <ModelSelect v-model="model" class="w-48 max-sm:hidden" />
+      <AppNavbar title="Asistente" description="Pregunta en tus palabras: conoce tus nóminas y la normativa" :years="false">
+        <UButton icon="i-lucide-history" color="neutral" variant="ghost" class="hit lg:hidden" aria-label="Conversaciones y modelo" @click="history = true" />
+        <UButton v-if="chat.messages.length" icon="i-lucide-square-pen" label="Nueva" color="neutral" variant="ghost" class="hit" :ui="{ label: 'max-sm:sr-only' }" @click="fresh" />
+        <ModelSelect v-model="model" class="w-48 max-lg:hidden" />
       </AppNavbar>
     </template>
 
     <template #body>
-      <UContainer class="max-w-3xl">
+      <UContainer class="max-w-3xl px-0 sm:px-0 lg:px-0">
         <NoData v-if="!data.length" />
-        <UEmpty
-          v-else-if="!chat.messages.length"
-          icon="i-lucide-sparkles"
-          title="Pregunta lo que quieras sobre tus nóminas"
-          :description="`Conozco tus ${data.length} nóminas, concepto a concepto, y consulto cotizaciones y tipos de cambio en tiempo real.`"
-          variant="naked"
-          class="py-12"
-        >
-          <template #actions>
-            <div class="grid gap-2 sm:grid-cols-2 w-full">
-              <UButton v-for="s in SUGGESTIONS" :key="s" :label="s" color="neutral" variant="outline" class="justify-start text-left" @click="ask(s)" />
-            </div>
-          </template>
-        </UEmpty>
-        <UChatMessages v-else :messages="shown" :status="status" should-auto-scroll :assistant="{ side: 'left', variant: 'naked' }" :ui="{ indicator: '*:bg-(--ui-text-muted)' }">
+        <div v-else-if="!chat.messages.length" class="flex flex-col items-center py-6 text-center sm:py-12">
+          <span class="grid size-14 place-items-center rounded-2xl bg-primary/10 text-primary ring ring-primary/15" aria-hidden="true">
+            <UIcon name="i-lucide-sparkles" class="size-6" />
+          </span>
+          <h2 class="display mt-5 text-2xl text-highlighted sm:text-3xl">
+            ¿Qué quieres saber de tu dinero?
+          </h2>
+          <p class="mt-2 max-w-md text-sm text-muted">
+            Conozco tus {{ data.length }} nóminas, concepto a concepto, y consulto cotizaciones y tipos de cambio en tiempo real. Prueba con una de estas:
+          </p>
+          <ul class="mt-6 grid w-full gap-2 text-left sm:grid-cols-2">
+            <li v-for="(s, i) in SUGGESTIONS" :key="s.text" class="rise" :class="{ 'sm:col-span-2': i === 0 }" :style="{ '--i': i }">
+              <button type="button" class="surface pressable flex h-full w-full items-start gap-3 px-4 py-3.5 text-start text-sm text-default hover:bg-elevated/40 focus-visible:outline-2 focus-visible:outline-primary" @click="ask(s.text)">
+                <UIcon :name="s.icon" class="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
+                <span>{{ s.text }}</span>
+              </button>
+            </li>
+          </ul>
+        </div>
+        <UChatMessages v-else :messages="shown" :status="status" should-auto-scroll :assistant="{ side: 'left', variant: 'naked' }" :user="{ color: 'primary', variant: 'solid' }" :ui="{ indicator: '*:bg-(--ui-text-muted)' }">
           <template #content="{ message, streaming: live }">
             <AssistantSteps v-if="message.role === 'assistant'" :steps="(message.metadata as any)?.steps || []" :thinking="live && !(message.parts[0] as any).text" />
             <AiMarkdown v-if="message.role === 'assistant'" :value="(message.parts[0] as any).text" :streaming="live" class="private *:first:mt-0 *:last:mb-0" />
-            <p v-else-if="(message.parts[0] as any).text" class="private whitespace-pre-wrap">{{ (message.parts[0] as any).text }}</p>
+            <p v-else-if="(message.parts[0] as any).text" class="private whitespace-pre-wrap">
+              {{ (message.parts[0] as any).text }}
+            </p>
           </template>
           <template #files="{ parts }">
             <UChatAttachment v-for="(p, i) in parts" :key="i" :name="p.filename" :type="p.mediaType" :url="p.url || undefined" class="private" />
           </template>
         </UChatMessages>
       </UContainer>
+
+      <AppSheet v-model:open="history" title="Conversaciones">
+        <template #body>
+          <UFormField label="Modelo" class="mb-5">
+            <ModelSelect v-model="model" class="w-full" />
+          </UFormField>
+          <UButton icon="i-lucide-square-pen" label="Nueva conversación" color="neutral" variant="soft" block class="mb-3" @click="fresh(); history = false" />
+          <ul v-if="chats.list.value.length" class="divide-y divide-default" aria-label="Conversaciones">
+            <li v-for="c in chats.list.value" :key="c.id" class="flex items-center gap-1">
+              <template v-if="deleting === c.id">
+                <span class="min-w-0 flex-1 truncate py-3 text-sm text-muted">¿Eliminar <span class="private">«{{ c.title }}»</span>?</span>
+                <UButton label="Cancelar" color="neutral" variant="ghost" size="sm" @click="deleting = undefined" />
+                <UButton label="Eliminar" color="error" size="sm" @click="removeChat(c.id)" />
+              </template>
+              <template v-else>
+                <NuxtLink :to="{ path: '/asistente', query: { c: c.id } }" class="pressable flex min-w-0 flex-1 items-center gap-3 py-3 text-sm" :class="route.query.c === c.id ? 'font-semibold text-primary' : 'text-default'">
+                  <UIcon name="i-lucide-message-circle" class="size-4 shrink-0 text-muted" aria-hidden="true" />
+                  <span class="private truncate">{{ c.title }}</span>
+                </NuxtLink>
+                <UButton icon="i-lucide-trash-2" color="neutral" variant="ghost" class="hit" :aria-label="`Eliminar «${c.title}»`" @click="deleting = c.id" />
+              </template>
+            </li>
+          </ul>
+          <p v-else class="py-6 text-center text-sm text-muted">
+            Aún no tienes conversaciones guardadas.
+          </p>
+        </template>
+      </AppSheet>
     </template>
 
     <template #footer>
-      <UContainer class="max-w-3xl pb-4">
-        <UChatPrompt ref="prompt" v-model="input" v-model:files="files" :accept="ATTACHABLE" :error="error ? new Error(error) : undefined" placeholder="Pregunta sobre tus nóminas, acciones o divisas…" :disabled="!data.length" @submit="ask()">
+      <UContainer class="max-w-3xl pb-4 max-lg:pb-[calc(var(--tabbar)+0.75rem)]">
+        <UChatPrompt ref="prompt" v-model="input" v-model:files="files" :accept="ATTACHABLE" :error="error ? new Error(error) : undefined" placeholder="Pregunta sobre tus nóminas, acciones o divisas…" :disabled="!data.length" class="shadow-(--app-raised-shadow)" @submit="ask()">
           <UTooltip text="Adjuntar imágenes, PDF o archivos de texto">
             <UButton icon="i-lucide-paperclip" color="neutral" variant="ghost" aria-label="Adjuntar archivos" :disabled="!data.length" @click="prompt?.open()" />
           </UTooltip>
           <UChatPromptSubmit :status="status" @stop="stop" @reload="reload" />
         </UChatPrompt>
         <p v-if="chatgpt" class="mt-2 text-xs text-muted">
-          Usando tu plan de ChatGPT · <ULink to="https://chatgpt.com/settings/usage" target="_blank" class="underline">Gestionar uso</ULink>
+          Usando tu plan de ChatGPT · <ULink to="https://chatgpt.com/settings/usage" target="_blank" class="underline">
+            Gestionar uso
+          </ULink>
         </p>
       </UContainer>
     </template>
