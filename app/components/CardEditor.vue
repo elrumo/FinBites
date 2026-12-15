@@ -53,12 +53,12 @@ const FUNCTIONS = 'eur(x), pct(x), num(x, decimales), signed(x), change(ahora, a
 </script>
 
 <template>
-  <UModal
+  <AppSheet
     v-model:open="open"
     :title="card ? 'Editar tarjeta' : 'Nueva tarjeta'"
     description="Pídesela a la IA o escribe tú las fórmulas: se recalculan con el año que estés viendo."
     :dismissible="!busy"
-    :ui="{ content: 'sm:max-w-2xl' }"
+    width="sm:max-w-2xl"
   >
     <template #body>
       <div class="space-y-5">
@@ -128,9 +128,9 @@ const FUNCTIONS = 'eur(x), pct(x), num(x, decimales), signed(x), change(ahora, a
 
     <template #footer>
       <div class="flex w-full justify-end gap-2">
-        <UButton label="Cancelar" color="neutral" variant="ghost" :disabled="busy" @click="open = false" />
-        <UButton label="Guardar" icon="i-lucide-check" :disabled="!ready || busy" @click="save" />
+        <UButton label="Cancelar" color="neutral" variant="ghost" class="max-sm:flex-1 max-sm:justify-center" :disabled="busy" @click="open = false" />
+        <UButton label="Guardar" icon="i-lucide-check" class="max-sm:flex-1 max-sm:justify-center" :disabled="!ready || busy" @click="save" />
       </div>
     </template>
-  </UModal>
+  </AppSheet>
 </template>

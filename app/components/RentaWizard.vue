@@ -42,14 +42,21 @@ function restart() {
   <UCard>
     <template #header>
       <div class="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h2 class="card-title">Asistente de la renta {{ year }}</h2>
-          <p class="text-xs text-muted">
-            Te pregunto lo que tus nóminas no dicen (familia, vivienda, inversiones, donativos…) con la normativa del ejercicio y lo sumo a la estimación.
-          </p>
+        <div class="flex min-w-0 gap-3">
+          <span class="grid size-9 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary" aria-hidden="true">
+            <UIcon name="i-lucide-sparkles" class="size-4.5" />
+          </span>
+          <div class="min-w-0">
+            <h2 class="card-title">
+              Afina la estimación con la IA
+            </h2>
+            <p class="card-hint max-w-prose">
+              Te pregunto lo que tus nóminas no dicen (familia, vivienda, inversiones, donativos…) con la normativa de {{ year }} y lo sumo al cálculo.
+            </p>
+          </div>
         </div>
-        <div class="flex gap-2">
-          <ModelSelect v-model="model" size="sm" class="w-44" />
+        <div class="flex gap-2 max-sm:w-full">
+          <ModelSelect v-model="model" size="sm" class="w-44 max-sm:flex-1" />
           <UButton v-if="p" icon="i-lucide-trash-2" label="Empezar de nuevo" color="neutral" variant="ghost" size="sm" :disabled="busy" @click="restart" />
         </div>
       </div>
@@ -67,7 +74,9 @@ function restart() {
 
       <div v-if="p?.next" class="space-y-3" aria-live="polite">
         <div>
-          <p class="font-medium text-highlighted">{{ p.next.text }}</p>
+          <p class="font-medium text-highlighted">
+            {{ p.next.text }}
+          </p>
           <p v-if="p.next.why" class="text-xs text-muted">{{ p.next.why }}</p>
         </div>
         <div v-if="p.next.options.length" class="flex flex-wrap gap-2">

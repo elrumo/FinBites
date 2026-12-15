@@ -64,11 +64,11 @@ async function save() {
 </script>
 
 <template>
-  <div class="min-h-dvh bg-muted px-4 py-10">
+  <div class="min-h-dvh bg-(--app-canvas) px-4 pt-[max(2.5rem,var(--safe-top))] pb-[max(2.5rem,var(--safe-bottom))]">
     <div class="max-w-xl mx-auto space-y-6">
       <AppLogo class="justify-center text-lg" />
       <div class="text-center space-y-1">
-        <h1 class="text-2xl font-semibold text-highlighted">
+        <h1 class="display text-3xl text-highlighted">
           {{ first ? 'Configura financeBites' : 'Ajustes del servidor' }}
         </h1>
         <p class="text-muted">
@@ -79,7 +79,7 @@ async function save() {
       <UAlert v-if="!first && !data?.admin" color="warning" variant="subtle" icon="i-lucide-lock" title="Solo la cuenta que configuró este servidor puede cambiar estos ajustes." />
 
       <UForm v-else :state="form" class="space-y-4" @submit="save">
-        <UPageCard v-if="first" title="Tu cuenta" description="La cuenta administradora: la única que puede volver a esta página." variant="subtle">
+        <UPageCard v-if="first" title="Tu cuenta" description="La cuenta administradora: la única que puede volver a esta página." variant="outline">
           <UFormField label="Nombre" name="name">
             <UInput v-model="form.name" autocomplete="name" class="w-full" />
           </UFormField>
@@ -91,7 +91,7 @@ async function save() {
           </UFormField>
         </UPageCard>
 
-        <UPageCard title="IA" description="Lee tus nóminas y responde en el Asistente. Cualquier API compatible con OpenAI: OpenAI, OpenRouter, LiteLLM, Ollama, LM Studio…" variant="subtle">
+        <UPageCard title="IA" description="Lee tus nóminas y responde en el Asistente. Cualquier API compatible con OpenAI: OpenAI, OpenRouter, LiteLLM, Ollama, LM Studio…" variant="outline">
           <UFormField label="URL base" name="ai.url" hint="Opcional" help="Sin IA puedes entrar e importar nóminas en JSON, pero no leer PDF.">
             <UInput v-model="form.ai.url" type="url" placeholder="https://api.openai.com/v1" class="w-full" />
           </UFormField>
@@ -112,7 +112,7 @@ async function save() {
           </template>
         </UPageCard>
 
-        <UPageCard title="Dónde guardar los PDF" variant="subtle">
+        <UPageCard title="Dónde guardar los PDF" variant="outline">
           <URadioGroup v-model="form.storage" :items="storageItems" />
           <template v-if="form.storage === 's3'">
             <div class="grid sm:grid-cols-2 gap-4">
@@ -137,7 +137,7 @@ async function save() {
           </template>
         </UPageCard>
 
-        <UPageCard title="Otras cuentas" variant="subtle">
+        <UPageCard title="Otras cuentas" variant="outline">
           <USwitch v-model="form.signup" label="Permitir que otras personas creen su cuenta" description="Cada cuenta ve solo sus nóminas y usa la IA de este servidor." />
         </UPageCard>
 

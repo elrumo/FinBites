@@ -28,6 +28,16 @@ const concepts = computed(() => {
   return [...map.values()].sort((x, y) => y.deduction - x.deduction || y.earning - x.earning)
 })
 
+// Narrowed by kind (chips) and by name (search), for both the table and the phone list.
+const kind = ref<'all' | 'earning' | 'deduction'>('all')
+const kinds = [{ label: 'Todos', value: 'all' }, { label: 'Devengos', value: 'earning' }, { label: 'Deducciones', value: 'deduction' }]
+const shown = computed(() => {
+  const q = search.value.trim().toLocaleLowerCase('es')
+  return concepts.value.filter(r => (kind.value === 'all' || (kind.value === 'earning' ? r.earning : r.deduction))
+    && (!q || r.concept.toLocaleLowerCase('es').includes(q) || r.cat.toLocaleLowerCase('es').includes(q)))
+})
+const total = computed(() => sum(donut.value, d => d.value))
+
 const columns: TableColumn<Row>[] = [
   { accessorKey: 'concept', header: 'Concepto', meta: { class: { td: 'whitespace-normal font-medium text-highlighted' } } },
   { accessorKey: 'cat', header: 'Grupo', cell: ({ row }) => h(UBadge, { label: row.original.cat, color: row.original.cat === 'Devengo' ? 'primary' : 'neutral', variant: 'subtle' }) },
@@ -40,42 +50,85 @@ const columns: TableColumn<Row>[] = [
 <template>
   <UDashboardPanel id="breakdown">
     <template #header>
-      <AppNavbar title="Desglose" />
+      <AppNavbar title="Desglose" :description="a ? `Lo que cobras en acciones, lo que paga tu empresa y cada concepto de ${a.year}` : undefined" />
     </template>
 
     <template #body>
       <NoData v-if="!data.length" />
       <template v-else-if="a">
-        <div class="grid-stats">
-          <StatCard label="Acciones ESPP" icon="i-lucide-chart-candlestick" :value="eur(a.espp)" :hint="today('espp', 'Aportado desde la nómina')" />
-          <StatCard label="RSU devengadas" icon="i-lucide-gem" :value="eur(a.rsu)" :hint="today('rsu', 'Bruto en especie, no acciones netas')" />
-          <StatCard label="Cotiza la empresa" icon="i-lucide-building-2" :value="eur(a.employerSS)" hint="Informativo, no sale de tu sueldo" />
-          <StatCard label="Plan de pensiones" icon="i-lucide-piggy-bank" :value="eur(a.pension)" hint="Aportación de la empresa" />
+        <div class="grid-stats shrink-0">
+          <StatCard label="Acciones ESPP" icon="i-lucide-chart-candlestick" :value="eur(a.espp)" :hint="today('espp', 'Aportado desde la nómina')" class="rise" />
+          <StatCard label="RSU devengadas" icon="i-lucide-gem" :value="eur(a.rsu)" :hint="today('rsu', 'Bruto en especie, no acciones netas')" class="rise" style="--i: 1" />
+          <StatCard label="Cotiza la empresa" icon="i-lucide-building-2" :value="eur(a.employerSS)" hint="Lo paga aparte: no sale de tu sueldo" class="rise" style="--i: 2" />
+          <StatCard label="Plan de pensiones" icon="i-lucide-piggy-bank" :value="eur(a.pension)" hint="Aportación de la empresa" class="rise" style="--i: 3" />
         </div>
 
-        <div class="grid gap-4 lg:grid-cols-3">
+        <div class="grid gap-5 sm:gap-6 lg:grid-cols-3">
           <UCard>
             <template #header>
-              <h2 class="card-title">Reparto del bruto</h2>
+              <h2 class="card-title">
+                Reparto del bruto
+              </h2>
+              <p class="card-hint">
+                Cada euro bruto de {{ a.year }}, por destino.
+              </p>
             </template>
-            <UChart type="donut" :data="donut" index="name" :categories="['value']" :thickness="28" :colors="donut.map(d => colorOf[d.name]!)" :format="eur0" :height="260" :aria-label="`Reparto del bruto de ${a.year}`">
+            <UChart type="donut" :data="donut" index="name" :categories="['value']" :legend="false" :thickness="26" :colors="donut.map(d => colorOf[d.name]!)" :format="eur0" :height="220" :aria-label="`Reparto del bruto de ${a.year}`">
               <template #center>
                 <div class="text-center">
-                  <p class="eyebrow">Bruto</p>
-                  <p class="num font-semibold text-highlighted">{{ eur0(a.gross) }}</p>
+                  <p class="eyebrow">
+                    Bruto
+                  </p>
+                  <p class="num font-semibold text-highlighted">
+                    {{ eur0(a.gross) }}
+                  </p>
                 </div>
               </template>
             </UChart>
+            <ul class="mt-4">
+              <li v-for="d in donut" :key="d.name" class="row-line">
+                <span class="flex min-w-0 items-center gap-2.5"><i class="dot" :style="{ background: colorOf[d.name] }" /><span class="truncate">{{ d.name }}</span></span>
+                <span class="num"><span class="mr-2 text-xs text-muted">{{ pct(d.value / total * 100) }}</span><span class="font-medium text-highlighted">{{ eur0(d.value) }}</span></span>
+              </li>
+            </ul>
           </UCard>
 
           <UCard class="lg:col-span-2" :ui="{ body: 'p-0 sm:p-0' }">
             <template #header>
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <h2 class="card-title">Todos los conceptos de {{ a.year }}</h2>
-                <UInput v-model="search" icon="i-lucide-search" placeholder="Buscar concepto" size="sm" aria-label="Buscar concepto" class="w-52" />
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 class="card-title">
+                    Todos los conceptos de {{ a.year }}
+                  </h2>
+                  <p class="card-hint">
+                    Sumados entre todas tus nóminas del año.
+                  </p>
+                </div>
+                <UInput v-model="search" icon="i-lucide-search" placeholder="Buscar concepto" aria-label="Buscar concepto" class="max-sm:w-full sm:w-56" />
               </div>
+              <UTabs v-model="kind" :items="kinds" :content="false" size="xs" class="mt-3 w-fit" />
             </template>
-            <UTable v-model:global-filter="search" :data="concepts" :columns="columns" sticky class="text-sm max-h-[32rem]" />
+            <!-- Phones: a row per concept with its amount signed (+ cobrado, − descontado). -->
+            <ul class="divide-y divide-default sm:hidden">
+              <li v-for="r in shown" :key="r.concept" class="flex items-center justify-between gap-3 px-5 py-3">
+                <div class="min-w-0">
+                  <p class="text-sm font-medium text-highlighted">
+                    {{ r.concept }}
+                  </p>
+                  <p class="text-xs text-muted">
+                    {{ r.cat }} · {{ r.months }} {{ r.months === 1 ? 'mes' : 'meses' }}
+                  </p>
+                </div>
+                <p class="text-right text-sm">
+                  <span v-if="r.earning" class="num block font-medium text-highlighted">+{{ eur(r.earning) }}</span>
+                  <span v-if="r.deduction" class="num block text-muted">−{{ eur(r.deduction) }}</span>
+                </p>
+              </li>
+              <li v-if="!shown.length" class="px-5 py-8 text-center text-sm text-muted">
+                Ningún concepto coincide.
+              </li>
+            </ul>
+            <UTable :data="shown" :columns="columns" sticky class="max-h-[32rem] text-sm max-sm:hidden" empty="Ningún concepto coincide." />
           </UCard>
         </div>
       </template>

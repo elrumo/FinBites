@@ -331,11 +331,11 @@ if (route.query.chatgpt) router.replace({ query: {} })
       <UButton type="submit" label="Guardar" icon="i-lucide-check" />
     </div>
 
-    <UModal v-model:open="welcome" title="Estás usando tu plan de ChatGPT" description="La IA de financeBites (leer nóminas y el Asistente) usa ahora tu plan de ChatGPT. Revisa el uso y los límites en los ajustes de ChatGPT.">
+    <AppSheet v-model:open="welcome" title="Estás usando tu plan de ChatGPT" description="La IA de financeBites (leer nóminas y el Asistente) usa ahora tu plan de ChatGPT. Revisa el uso y los límites en los ajustes de ChatGPT.">
       <template #footer>
         <UButton label="Entendido" @click="welcome = false" />
         <UButton label="Gestionar uso" to="https://chatgpt.com/settings/usage" target="_blank" color="neutral" variant="ghost" />
       </template>
-    </UModal>
+    </AppSheet>
   </UForm>
 </template>

@@ -57,13 +57,25 @@ const listeners = {
 onMounted(() => Object.entries(listeners).forEach(([type, f]) => window.addEventListener(type, f as EventListener)))
 onBeforeUnmount(() => Object.entries(listeners).forEach(([type, f]) => window.removeEventListener(type, f as EventListener)))
 
-const nav: NavigationMenuItem[] = [
-  { label: 'Resumen', icon: 'i-lucide-layout-dashboard', to: '/' },
-  { label: 'Nóminas', icon: 'i-lucide-file-text', to: '/nominas' },
-  { label: 'Desglose', icon: 'i-lucide-chart-pie', to: '/desglose' },
-  { label: 'Renta', icon: 'i-lucide-landmark', to: '/renta' },
-  { label: 'Tableros', icon: 'i-lucide-layout-grid', to: '/tableros' },
-  { label: 'Asistente', icon: 'i-lucide-sparkles', to: '/asistente' }
+// The sections, grouped by what they're for. Phones get the same ones in the tab bar (AppTabBar).
+const nav: NavigationMenuItem[][] = [
+  [
+    { label: 'Tu dinero', type: 'label' },
+    { label: 'Resumen', icon: 'i-lucide-house', to: '/' },
+    { label: 'Nóminas', icon: 'i-lucide-receipt-text', to: '/nominas' },
+    { label: 'Desglose', icon: 'i-lucide-chart-pie', to: '/desglose' }
+  ],
+  [
+    { label: 'Impuestos', type: 'label' },
+    { label: 'Renta', icon: 'i-lucide-landmark', to: '/renta' }
+  ],
+  [
+    { label: 'Con IA', type: 'label' },
+    { label: 'Asistente', icon: 'i-lucide-sparkles', to: '/asistente' },
+    { label: 'Tableros', icon: 'i-lucide-layout-grid', to: '/tableros' }
+  ],
+  // Lite: the AI and the data in this browser; full: the account (and the server, for admins).
+  [{ label: 'Ajustes', icon: 'i-lucide-settings', to: lite ? '/ajustes' : '/account' }]
 ]
 
 const menu = computed<DropdownMenuItem[][]>(() => {
@@ -76,15 +88,22 @@ const menu = computed<DropdownMenuItem[][]>(() => {
   if (lite) return [[{ label: 'Ajustes', icon: 'i-lucide-settings', to: '/ajustes' }, theme]]
   return [
     [{ label: user.value?.email, type: 'label' }],
-    [{ label: 'Cuenta', icon: 'i-lucide-user-round', to: '/account' }, theme],
+    [{ label: 'Ajustes', icon: 'i-lucide-settings', to: '/account' }, theme],
     [{ label: 'Cerrar sesión', icon: 'i-lucide-log-out', onSelect: logout }]
   ]
 })
 </script>
 
 <template>
-  <UDashboardGroup unit="rem">
-    <UDashboardSidebar collapsible resizable :ui="{ footer: 'border-t border-default' }">
+  <!-- data-vaul-drawer-wrapper: the app scales back behind a bottom sheet (AppSheet), as native sheets do. -->
+  <UDashboardGroup unit="rem" data-vaul-drawer-wrapper>
+    <UDashboardSidebar
+      collapsible
+      resizable
+      :min-size="14"
+      :default-size="16"
+      class="app-sidebar"
+    >
       <template #header="{ collapsed }">
         <AppLogo :collapsed="collapsed" />
       </template>
@@ -96,24 +115,38 @@ const menu = computed<DropdownMenuItem[][]>(() => {
           :square="collapsed"
           :loading="!!uploadStatus"
           :aria-label="uploadStatus ? `Leyendo nóminas, ${uploadStatus} listas` : 'Subir nóminas'"
+          size="lg"
           block
+          class="mb-3 shadow-sm"
           @click="uploading = true"
         />
-        <UNavigationMenu :collapsed="collapsed" :items="nav" orientation="vertical" tooltip />
+        <UNavigationMenu
+          :collapsed="collapsed"
+          :items="nav"
+          orientation="vertical"
+          tooltip
+          :ui="{
+            label: 'px-2.5 pt-1 pb-1 text-[0.6875rem] font-medium uppercase tracking-[0.08em] text-dimmed',
+            link: 'py-2 rounded-lg before:rounded-lg text-[0.9375rem] data-active:before:bg-default data-active:before:ring data-active:before:ring-default data-active:before:shadow-(--app-card-shadow)',
+            separator: 'h-3 bg-transparent'
+          }"
+        />
         <ChatList v-if="!collapsed" />
-        <UTooltip v-if="demo?.on.value" text="Estás viendo nóminas de ejemplo; las tuyas siguen guardadas" :disabled="collapsed">
-          <UButton
-            icon="i-lucide-flask-conical-off"
-            :label="collapsed ? undefined : 'Salir de la demo'"
-            :square="collapsed"
-            aria-label="Salir de la demo"
-            color="warning"
-            variant="soft"
-            block
-            class="mt-auto"
-            @click="demo.stop"
-          />
-        </UTooltip>
+        <!-- The demo, said where it can't be missed, with the way out. -->
+        <div v-if="demo?.on.value" class="mt-auto">
+          <UTooltip v-if="collapsed" text="Salir de la demo">
+            <UButton icon="i-lucide-flask-conical-off" color="warning" variant="soft" square block aria-label="Salir de la demo" @click="demo.stop" />
+          </UTooltip>
+          <div v-else class="rounded-xl bg-warning/10 p-3 ring ring-warning/20">
+            <p class="flex items-center gap-1.5 text-sm font-medium text-highlighted">
+              <UIcon name="i-lucide-flask-conical" class="size-4 text-warning" />Modo demo
+            </p>
+            <p class="mt-0.5 text-xs text-muted">
+              Nóminas de ejemplo. Las tuyas siguen guardadas.
+            </p>
+            <UButton label="Salir de la demo" color="warning" variant="soft" size="sm" block class="mt-2.5" @click="demo.stop" />
+          </div>
+        </div>
       </template>
 
       <template #footer="{ collapsed }">
@@ -134,6 +167,8 @@ const menu = computed<DropdownMenuItem[][]>(() => {
 
     <slot />
 
+    <AppTabBar />
+
     <UploadModal v-model:open="uploading" />
 
     <UAlert
@@ -144,13 +179,13 @@ const menu = computed<DropdownMenuItem[][]>(() => {
       variant="subtle"
       close
       :actions="lite ? [{ label: 'Exportar copia (JSON)', icon: 'i-lucide-download', color: 'neutral', variant: 'outline', onClick: backup }] : undefined"
-      class="fixed bottom-4 right-4 z-50 w-[min(36rem,calc(100vw-2rem))] shadow-lg"
+      class="fixed right-4 bottom-[calc(var(--tabbar)+1rem)] z-50 w-[min(36rem,calc(100vw-2rem))] rounded-xl bg-default shadow-(--app-raised-shadow) lg:bottom-4"
       @update:open="update = null"
     >
       <template #description>
         <p>Para actualizar, ejecuta esto en una terminal del ordenador donde corre Docker:</p>
         <div class="flex items-start gap-1 my-2">
-          <pre class="flex-1 rounded bg-elevated p-2 text-xs whitespace-pre-wrap wrap-anywhere select-all"><code>{{ update.command }}</code></pre>
+          <pre class="flex-1 rounded-md bg-elevated p-2 text-xs whitespace-pre-wrap wrap-anywhere select-all"><code>{{ update.command }}</code></pre>
           <UButton icon="i-lucide-copy" size="sm" color="neutral" variant="ghost" aria-label="Copiar el comando" @click="copyUpdate" />
         </div>
         <p v-if="lite">
@@ -162,12 +197,13 @@ const menu = computed<DropdownMenuItem[][]>(() => {
       </template>
     </UAlert>
 
-    <UModal
+    <AppSheet
       v-if="lite"
       v-model:open="setup"
       title="Bienvenido a financeBites"
       description="Tus nóminas se quedan en este navegador. Para leer los PDF y usar el Asistente, conecta tu IA."
       :dismissible="false"
+      width="sm:max-w-xl"
     >
       <template #body>
         <AiForm @saved="setup = false" />
@@ -175,13 +211,15 @@ const menu = computed<DropdownMenuItem[][]>(() => {
       <template #footer>
         <UButton label="Más tarde" color="neutral" variant="ghost" @click="skipSetup" />
       </template>
-    </UModal>
+    </AppSheet>
 
     <!-- Hidden over the assistant's prompt (data-dragging): a file dropped there is attached to the question, not uploaded. -->
-    <div v-if="dragging" class="fixed inset-0 z-[100] pointer-events-none grid place-items-center bg-default/80 backdrop-blur-sm [body:has([data-dragging=true])_&]:hidden">
-      <div class="rounded-xl border-2 border-dashed border-primary px-10 py-8 text-center">
-        <UIcon name="i-lucide-file-up" class="size-10 text-primary" />
-        <p class="mt-2 font-medium">
+    <div v-if="dragging" class="fixed inset-0 z-[100] pointer-events-none grid place-items-center bg-(--app-canvas)/80 backdrop-blur-sm [body:has([data-dragging=true])_&]:hidden">
+      <div class="rounded-3xl border-2 border-dashed border-primary bg-default px-12 py-10 text-center shadow-(--app-raised-shadow)">
+        <span class="mx-auto grid size-14 place-items-center rounded-2xl bg-primary/10">
+          <UIcon name="i-lucide-file-up" class="size-7 text-primary" />
+        </span>
+        <p class="display mt-3 text-xl text-highlighted">
           Suelta tus nóminas
         </p>
         <p class="text-sm text-muted">

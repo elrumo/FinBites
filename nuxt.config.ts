@@ -14,20 +14,35 @@ export default defineNuxtConfig({
     ? ['app/pages/{login,signup,account,setup}.vue', 'app/middleware/auth.global.ts', 'app/plugins/auth.ts', 'server/api/{auth,payslips,chats,renta,dashboards,cards}/**', 'server/api/{ask.post,models.get}.ts']
     : ['app/pages/ajustes.vue', 'server/api/lite/**', 'server/routes/auth/**'],
   modules: ['@nuxt/ui', '@comark/vue', '@vite-pwa/nuxt'],
-  css: ['~/assets/css/main.css'],
+  css: ['@fontsource-variable/geist', '~/assets/css/main.css'],
   devtools: { enabled: false },
 
   app: {
     head: {
       title: 'financeBites',
       htmlAttrs: { lang: 'es' },
+      // viewport-fit=cover: edge to edge on phones; the navbar and the tab bar pad themselves by the safe-area insets.
+      viewport: 'width=device-width, initial-scale=1, viewport-fit=cover',
       link: [
         { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' },
         { rel: 'apple-touch-icon', href: '/pwa-192.png' }
       ],
-      meta: [{ name: 'theme-color', content: '#10b981' }]
+      meta: [
+        // theme-color: app.vue, which follows the colour mode picked in the app.
+        { name: 'color-scheme', content: 'light dark' },
+        // Installed on a phone, it opens like an app: full screen, the status bar over the canvas.
+        { name: 'mobile-web-app-capable', content: 'yes' },
+        { name: 'apple-mobile-web-app-capable', content: 'yes' },
+        { name: 'apple-mobile-web-app-status-bar-style', content: 'black-translucent' },
+        { name: 'apple-mobile-web-app-title', content: 'financeBites' },
+        // Amounts and dates are not phone numbers to tap.
+        { name: 'format-detection', content: 'telephone=no, date=no, address=no, email=no' }
+      ]
     }
   },
+
+  // Pages cross-fade as they change (skipped with reduced motion, and when the browser animates a swipe back itself).
+  experimental: { viewTransition: true },
 
   runtimeConfig: {
     public: {
@@ -39,7 +54,12 @@ export default defineNuxtConfig({
   nitro: { preset: 'bun' },
   // Icons from this server, never the public Iconify API (an SPA would default to it).
   icon: { provider: 'server', fallbackToApi: false },
-  fonts: { families: [{ name: 'IBM Plex Sans', provider: 'google', weights: [400, 500, 600, 700] }] },
+  // Type is served with the app (@fontsource-variable/*, imported in `css` above): no font CDN, at build time or in
+  // the browser, so no third party sees who opens it. The remote providers are off so nothing is fetched for them.
+  fonts: {
+    providers: { google: false, googleicons: false, bunny: false, fontshare: false, fontsource: false, adobe: false },
+    families: [{ name: 'Geist Variable', provider: 'none' }]
+  },
 
   // Installable PWA. Pages are server-rendered, so there is no offline app
   // shell to fall back to: the service worker caches build assets only.
@@ -50,9 +70,11 @@ export default defineNuxtConfig({
       short_name: 'financeBites',
       description: 'Tus nóminas, analizadas',
       lang: 'es',
-      theme_color: '#10b981',
-      background_color: '#ffffff',
+      theme_color: '#f5f7fa',
+      background_color: '#f5f7fa',
       display: 'standalone',
+      orientation: 'any',
+      categories: ['finance', 'productivity'],
       start_url: '/',
       icons: [
         { src: 'pwa-192.png', sizes: '192x192', type: 'image/png' },

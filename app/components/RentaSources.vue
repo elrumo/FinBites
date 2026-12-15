@@ -32,7 +32,7 @@ const source = (id: string) => law.value.sources.find(s => s.id === id)
           <li v-for="r in law.rules" :key="r.topic + r.ref" class="py-2">
             <p class="font-medium text-highlighted">{{ r.topic }}</p>
             <p class="text-muted">{{ r.text }}</p>
-            <p class="text-xs text-dimmed">
+            <p class="text-xs text-muted">
               {{ r.ref }} · <ULink :to="source(r.source)?.url" target="_blank" class="underline">{{ source(r.source)?.title || r.source }}</ULink>
             </p>
           </li>
