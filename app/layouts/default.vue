@@ -3,7 +3,8 @@ import type { DropdownMenuItem, NavigationMenuItem } from '@nuxt/ui'
 
 const { user, logout } = useAuth()
 const { lite } = useRuntimeConfig().public
-const name = computed(() => lite ? 'Este navegador' : user.value?.name || user.value?.email)
+const demo = lite ? useDemo() : undefined
+const name = computed(() => lite ? (demo?.on.value ? 'Demo' : 'Este navegador') : user.value?.name || user.value?.email)
 const colorMode = useColorMode()
 const uploading = useState('upload', () => false)
 
@@ -48,6 +49,19 @@ const menu = computed<DropdownMenuItem[][]>(() => {
           @click="uploading = true"
         />
         <UNavigationMenu :collapsed="collapsed" :items="nav" orientation="vertical" tooltip />
+        <UTooltip v-if="demo?.on.value" text="Estás viendo nóminas de ejemplo; las tuyas siguen guardadas" :disabled="collapsed">
+          <UButton
+            icon="i-lucide-flask-conical-off"
+            :label="collapsed ? undefined : 'Salir de la demo'"
+            :square="collapsed"
+            aria-label="Salir de la demo"
+            color="warning"
+            variant="soft"
+            block
+            class="mt-auto"
+            @click="demo.stop"
+          />
+        </UTooltip>
       </template>
 
       <template #footer="{ collapsed }">

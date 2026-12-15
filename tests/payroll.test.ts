@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test'
 import { annual, charge, check, sameSlip, STATE, taxcalc, type Payslip } from '../shared/utils/payroll'
+import { demoPayslips } from '../shared/utils/demo'
 
 test('progressive scale', () => {
   expect(charge(12450, STATE)).toBeCloseTo(1182.75)
@@ -34,4 +35,13 @@ test('sameSlip: an upload finds its stored payslip by period, then amounts, then
   expect(sameSlip(stored, s('', 3, 'paga EXTRA', 1, 1))?.id).toBe('marExtra')
   expect(sameSlip(stored, s('', 3, 'Atrasos', 1, 1))).toBeUndefined()
   expect(sameSlip(stored, s('', 5, 'Ordinaria', 3000, 2000))).toBeUndefined()
+})
+
+test('demo payslips all add up, and accumulate within each year', () => {
+  const ps = demoPayslips()
+  expect(ps.length).toBe(23)
+  expect(ps.filter(p => p.status !== 'ok').map(p => p.note)).toEqual([])
+  const dec = ps.find(p => p.year === 2025 && p.month === 12)!
+  expect(dec.taxbaseacc).toBeCloseTo(ps.filter(p => p.year === 2025).reduce((s, p) => s + p.gross, 0), 1)
+  expect(ps.find(p => p.year === 2026 && p.month === 1)!.taxacc).toBe(ps.find(p => p.year === 2026 && p.month === 1)!.items.find(x => x[0].startsWith('Retención'))![2])
 })

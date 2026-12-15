@@ -4,6 +4,7 @@ useHead({ title: 'Ajustes · financeBites' })
 const toast = useToast()
 const models = useModels()
 const { data, refresh } = usePayslips()
+const demo = useDemo()
 
 const form = reactive(readAi())
 const available = ref<string[]>([])
@@ -78,11 +79,23 @@ async function clearAll() {
         </UPageCard>
 
         <UPageCard
+          v-if="demo.on.value"
+          title="Demo"
+          :description="`Estás viendo ${data.length} nóminas de ejemplo. Las tuyas siguen guardadas y vuelven al salir; lo que subas en la demo se borra con ella.`"
+          variant="subtle"
+        >
+          <div>
+            <UButton label="Salir de la demo" icon="i-lucide-flask-conical-off" color="warning" variant="soft" @click="demo.stop" />
+          </div>
+        </UPageCard>
+        <UPageCard
+          v-else
           title="Tus nóminas"
           :description="`${data.length} nóminas, solo en este navegador. Borrar los datos del navegador las borra: guarda una copia de vez en cuando e impórtala con «Subir nóminas › JSON».`"
           variant="subtle"
         >
           <div class="flex flex-wrap gap-2">
+            <UButton label="Ver demo" icon="i-lucide-flask-conical" color="neutral" variant="outline" @click="demo.start" />
             <UButton label="Exportar copia (JSON)" icon="i-lucide-download" color="neutral" variant="outline" :disabled="!data.length" @click="download('nominas.json', JSON.stringify(data, null, 1))" />
             <UPopover>
               <UButton label="Borrar todas" icon="i-lucide-trash-2" color="error" variant="soft" :disabled="!data.length" />

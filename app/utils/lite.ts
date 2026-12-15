@@ -6,12 +6,16 @@ export type AiSettings = { provider: 'openai' | 'anthropic', url: string, key: s
 type Stored = Payslip & { sha256?: string }
 
 const PAYSLIPS = 'fb:payslips'
+// Demo mode: example payslips under their own key, which every read and write uses while it exists.
+// The user's own stay as they are; uploads made during the demo go with it when it ends.
+const DEMO = 'fb:demo'
 const AI = 'fb:ai'
 const json = <T>(key: string, fallback: T): T => {
   try { return JSON.parse(localStorage.getItem(key) || 'null') ?? fallback } catch { return fallback }
 }
-const readLocal = () => json<Stored[]>(PAYSLIPS, [])
-const writeLocal = (ps: Stored[]) => localStorage.setItem(PAYSLIPS, JSON.stringify(ps))
+const inDemo = () => localStorage.getItem(DEMO) !== null
+const readLocal = () => json<Stored[]>(inDemo() ? DEMO : PAYSLIPS, [])
+const writeLocal = (ps: Stored[]) => localStorage.setItem(inDemo() ? DEMO : PAYSLIPS, JSON.stringify(ps))
 
 export const readAi = (): AiSettings => ({ provider: 'openai', url: '', key: '', models: [], ...json<Partial<AiSettings>>(AI, {}) })
 export const writeAi = (s: AiSettings) => localStorage.setItem(AI, JSON.stringify(s))
@@ -36,13 +40,28 @@ function pdfs<T = unknown>(mode: IDBTransactionMode, op: (s: IDBObjectStore) => 
 /** The payslips, as shared state that `refresh` reloads after a change. */
 export function useLocalPayslips() {
   const data = useState<Payslip[]>('payslips', readLocal)
-  return { data, status: ref('success' as const), refresh: async () => { data.value = readLocal() } }
+  const demo = useState('demo', inDemo)
+  return { data, demo, status: ref('success' as const), refresh: async () => { data.value = readLocal(); demo.value = inDemo() } }
 }
 
-/** Remove every payslip and PDF (the AI settings stay). */
-export async function clearLocal() {
-  localStorage.removeItem(PAYSLIPS)
-  await pdfs('readwrite', s => s.clear())
+/** Remove every payslip and PDF (the AI settings stay). In the demo, the demo's only, which ends it. */
+export const clearLocal = () => locked(async () => {
+  if (!inDemo()) {
+    await pdfs('readwrite', s => s.clear())
+    return localStorage.removeItem(PAYSLIPS)
+  }
+  for (const p of readLocal()) if (p.hasPdf) await pdfs('readwrite', s => s.delete(p.id))
+  localStorage.removeItem(DEMO)
+})
+
+/** Demo mode: `on`, and switching it. */
+export function useDemo() {
+  const { demo: on, refresh } = useLocalPayslips()
+  return {
+    on,
+    start: () => locked(async () => localStorage.setItem(DEMO, JSON.stringify(demoPayslips()))).then(refresh),
+    stop: () => clearLocal().then(refresh)
+  }
 }
 
 const fail = (statusCode: number, statusMessage: string) => createError({ statusCode, statusMessage })

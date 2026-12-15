@@ -20,6 +20,7 @@ docker run -d --name financebites -p 3000:3000 --restart unless-stopped elrumo/f
 
 Open http://localhost:3000, go to **Ajustes** and add your AI: an OpenAI-compatible API (OpenAI, OpenRouter, Ollama, LM Studio…) or Anthropic, its URL (empty = the official one), your API key, and the models to offer ("Probar conexión" lists them). No account, no database, nothing else to run.
 
+- **Demo**: «Ver demo» (on the empty Resumen, or in Ajustes) shows two years of a made-up employee's payslips, so you can look around before adding your AI or PDFs. They live under their own key; your own payslips stay as they are and come back with «Salir de la demo», which also deletes anything uploaded during the demo.
 - **Where the data lives**: in the browser. Payslips in `localStorage`, their PDFs in IndexedDB (`localStorage` holds ~5 MB, too little for years of PDFs), the AI settings in `localStorage`. Another browser or profile starts empty; clearing site data deletes them, so keep a copy (Ajustes › Exportar copia, imported back with Subir nóminas › JSON).
 - **What the server does**: it still runs the app's endpoints, `/api/lite/*`. For each request it reads the PDF's text, removes IBANs and DNI/NIE numbers, sends it to your AI with the key the browser sent, and returns the result. It stores nothing; there is no login, Parse, Redis or MongoDB in this image.
 - **Local models**: Ollama or LM Studio on the same Mac are at `http://host.docker.internal:11434/v1` (or `:1234/v1`) from inside the container.
