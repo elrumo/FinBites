@@ -7,7 +7,8 @@
 #
 # The only secret, the Parse master key, is made on first start (service `secrets`) and kept in the
 # `secrets` volume: never in an image or in this file. Nothing but the app publishes a port.
-# Another port: FINANCEBITES_PORT=8080 docker compose -f oci://… up -d
+# No ${VARIABLES} on purpose: with any, `-f oci://` stops to ask whether to proceed with them.
+# Another port: `docker compose -f oci://… config > financebites.yml`, edit it, `up -d` that file.
 name: financebites
 
 services:
@@ -86,8 +87,7 @@ services:
       redis:
         condition: service_healthy
     ports:
-      - target: 3000
-        published: "${FINANCEBITES_PORT:-3000}"
+      - "3000:3000"
     command: ["sh", "-c", "export PARSE_MASTER_KEY=\"$$(cat /secrets/parse-master-key)\"; exec bun .output/server/index.mjs"]
     environment:
       PARSE_URL: http://parse:1337/parse
