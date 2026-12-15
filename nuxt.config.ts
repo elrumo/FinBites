@@ -12,7 +12,10 @@ export default defineNuxtConfig({
     head: {
       title: 'financeBites',
       htmlAttrs: { lang: 'es' },
-      link: [{ rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' }],
+      link: [
+        { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' },
+        { rel: 'apple-touch-icon', href: '/pwa-192.png' }
+      ],
       meta: [{ name: 'theme-color', content: '#10b981' }]
     }
   },
@@ -34,6 +37,7 @@ export default defineNuxtConfig({
       name: 'financeBites',
       short_name: 'financeBites',
       description: 'Tus nóminas, analizadas',
+      lang: 'es',
       theme_color: '#10b981',
       background_color: '#ffffff',
       display: 'standalone',
