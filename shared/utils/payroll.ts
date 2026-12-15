@@ -1,5 +1,6 @@
 // Payslip domain logic, shared by server (LLM context, validation) and app (dashboards).
 // Ported from the original "Mi nómina" HTML: same categories, same IRPF estimate.
+import { lawFor, type RentaLaw } from './rentaLaw'
 
 /**
  * What a concept is, whatever the company calls it: the extraction tags each line, and `tagOf` guesses from the name
@@ -124,7 +125,12 @@ export function charge(base: number, scale: [number, number][]) {
  */
 export type TaxInput = { income: number, ss: number, contrib: number, reduction: number, expenses: number, general: number, savings: number, family: number, extraDed: number, withheld: number }
 
-export function taxcalc(i: TaxInput) {
+type Law = Pick<RentaLaw, 'state' | 'madrid' | 'savings' | 'minimum'>
+const FALLBACK: Law = { state: STATE, madrid: MADRID, savings: SAVINGS, minimum: { state: MIN_STATE, madrid: MIN_MADRID } }
+
+/** The estimate with a fiscal year's rules (lawFor(year), shared/utils/rentaLaw.ts). */
+export function taxcalc(i: TaxInput, law: Law = FALLBACK) {
+  const { state: STATE, madrid: MADRID, savings: SAVINGS, minimum: { state: MIN_STATE, madrid: MIN_MADRID } } = law
   const base = Math.max(0, i.income + i.contrib + i.general - i.ss - i.expenses - i.reduction)
   // ponytail: a net loss in the savings base counts as 0 (no offset against the general base, no carry-forward to later years).
   const savings = Math.max(0, i.savings)
@@ -178,7 +184,7 @@ export function annual(year: number, ps: Payslip[], next: Payslip[] = []) {
     espp: itemSum(ps, is('shares'), 2), rsu: itemSum(ps, is('shares')),
     cps: itemSum(ps, is('advance'), 2), employerSS: sum(ps, p => sum(p.employer, x => x[1])),
     pension, ss, withheld,
-    estimate: taxcalc(taxIn)
+    estimate: taxcalc(taxIn, lawFor(year))
   }
 }
 

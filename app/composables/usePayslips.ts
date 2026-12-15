@@ -18,7 +18,7 @@ export function usePayslips() {
   const summary = (y: number) => {
     if (!grouped.value.has(y)) return undefined
     const a = annual(y, grouped.value.get(y)!, grouped.value.get(y + 1))
-    return { ...a, estimate: taxcalc(withProfile(a.taxIn, renta.value.find(p => p.year === y))) }
+    return { ...a, estimate: taxcalc(withProfile(a.taxIn, renta.value.find(p => p.year === y)), lawFor(y)) }
   }
   const current = computed(() => year.value ? summary(year.value) : undefined)
   const previous = computed(() => year.value ? summary(year.value - 1) : undefined)

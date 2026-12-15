@@ -35,7 +35,7 @@ function persist(d: Dashboard) {
 const NEW = 'Nuevo tablero'
 async function create(d: Omit<Dashboard, 'id'>) {
   const id = await persist({ id: '', ...d })
-  if (id) selected.value = id
+  if (id) await navigateTo({ query: { t: id } }, { replace: true }) // `selected`, awaited: make() waits for it
 }
 
 type Kind = 'dashboard' | 'widget' | 'chart'
@@ -62,12 +62,17 @@ const input = ref('')
 const { text, streaming, error, tool, send, stop } = useLlmStream(lite ? '/api/lite/ask' : '/api/ask', lite ? aiHeaders : undefined)
 const status = computed(() => error.value ? 'error' : streaming.value ? (text.value ? 'streaming' : 'submitted') : 'ready')
 // What is being made: from the prompt, into a dashboard (`into`; none = a new one), or a widget again (`redo`).
-const making = ref<{ kind: Kind, q: string, into?: string, redo?: Widget }>()
-const streamed = computed(() => making.value ? toWidgets(text.value, '') : [])
+// Its widgets take their ids from `id` while they stream and when they're saved, so each keeps its card (see make()).
+const making = ref<{ kind: Kind, q: string, into?: string, redo?: Widget, id: string }>()
+const withIds = (ws: Widget[], id: string) => ws.map((w, i) => ({ ...w, id: id + i }))
+const streamed = computed(() => making.value ? withIds(toWidgets(text.value, ''), making.value.id) : [])
 // A whole dashboard over one that has widgets makes a new one: it streams in on its own.
 const apart = computed(() => making.value?.kind === 'dashboard' && !making.value.into)
 const preview = computed(() => making.value && !making.value.redo && (apart.value || making.value.into === board.value?.id) ? streamed.value : [])
 const shown = computed(() => apart.value ? [] : board.value?.widgets ?? [])
+// One list, so a streamed card and its saved widget are the same keyed card. `writing`: the one streaming now.
+const cards = computed(() => [...shown.value, ...preview.value])
+const writing = computed(() => streaming.value && (making.value?.redo?.id ?? preview.value.at(-1)?.id))
 let cancelled = false
 let last: [Kind, string, Widget?] | undefined // for Reintentar
 function cancel() {
@@ -81,35 +86,41 @@ async function make(k: Kind, q: string, redo?: Widget) {
   last = [k, q, redo]
   const d = board.value
   const content = redo ? redo.prompt : ASK[k](q)
-  making.value = { kind: k, q, redo, into: k === 'dashboard' && d?.widgets.length ? undefined : d?.id }
+  making.value = { kind: k, q, redo, into: k === 'dashboard' && d?.widgets.length ? undefined : d?.id, id: newId() }
   if (!redo) input.value = ''
   cancelled = false
   const answer = await send({ messages: [{ role: 'user', content }], model: model.value, payslips: lite ? data.value : undefined, mode: k === 'dashboard' ? 'dashboard' : 'widget' })
-  const { into } = making.value
-  making.value = undefined
-  if (cancelled || !answer) return
-  const made = toWidgets(answer, content)
-  if (!made.length) return toast.add({ title: 'La IA no devolvió ningún widget', description: 'Prueba a pedirlo de otra forma.', color: 'warning', icon: 'i-lucide-circle-alert' })
+  const { into, id } = making.value!
+  let target: Dashboard | undefined
+  // The streamed cards stay up until their widgets are on the dashboard (a new one: saved and open), then give way
+  // to them in the same tick, under the same ids: each card is kept, not re-mounted, so its last words finish fading in.
+  try {
+    if (cancelled || !answer) return
+    const made = withIds(toWidgets(answer, content), id)
+    if (!made.length) return toast.add({ title: 'La IA no devolvió ningún widget', description: 'Prueba a pedirlo de otra forma.', color: 'warning', icon: 'i-lucide-circle-alert' })
 
-  // The dashboard it was asked for, even if another is open now.
-  const target = find(redo ? d?.id : into)
-  if (redo) {
-    const w = target?.widgets.find(x => x.id === redo.id)
-    if (!w) return
-    Object.assign(w, { title: made[0]!.title, body: made[0]!.body })
-  } else if (k === 'dashboard') {
-    // Each widget can be made again on its own: it keeps the dashboard's request and its own title.
-    const widgets = made.map(w => ({ ...w, prompt: `Del tablero «${q}», el widget «${w.title}»` }))
-    const title = q.length > 60 ? `${q.slice(0, 59)}…` : q
-    if (!target) {
-      kind.value = 'widget'
-      return create({ title, widgets })
-    }
-    target.widgets = widgets
-    if (target.title === NEW) target.title = title
-    kind.value = 'widget' // what comes next is adding to it
-  } else if (target) target.widgets.push(...made)
-  else return create({ title: 'Mi tablero', widgets: made })
+    // The dashboard it was asked for, even if another is open now.
+    target = find(redo ? d?.id : into)
+    if (redo) {
+      const w = target?.widgets.find(x => x.id === redo.id)
+      if (!w) return
+      Object.assign(w, { title: made[0]!.title, body: made[0]!.body })
+    } else if (k === 'dashboard') {
+      // Each widget can be made again on its own: it keeps the dashboard's request and its own title.
+      const widgets = made.map(w => ({ ...w, prompt: `Del tablero «${q}», el widget «${w.title}»` }))
+      const title = q.length > 60 ? `${q.slice(0, 59)}…` : q
+      if (!target) {
+        kind.value = 'widget'
+        return await create({ title, widgets })
+      }
+      target.widgets = widgets
+      if (target.title === NEW) target.title = title
+      kind.value = 'widget' // what comes next is adding to it
+    } else if (target) target.widgets.push(...made)
+    else return await create({ title: 'Mi tablero', widgets: made })
+  } finally {
+    making.value = undefined
+  }
   await persist(target!)
 }
 const retry = () => last && make(...last)
@@ -202,25 +213,19 @@ const SUGGESTIONS = [
           </template>
         </UEmpty>
         <div class="grid gap-4 lg:grid-cols-2">
-          <UCard v-for="w in shown" :key="w.id" :class="{ 'lg:col-span-2': w.wide }" :ui="{ header: 'flex items-center justify-between gap-2 py-3 sm:py-3' }">
+          <UCard v-for="w in cards" :key="w.id" :class="{ 'lg:col-span-2': w.wide }" :ui="{ header: 'flex items-center justify-between gap-2 py-3 sm:py-3' }">
             <template #header>
               <h2 class="card-title private truncate">{{ w.title }}</h2>
               <UIcon v-if="making?.redo?.id === w.id" name="i-lucide-loader-circle" class="size-4 shrink-0 animate-spin text-muted" aria-label="Rehaciendo" />
-              <UDropdownMenu v-else :items="widgetMenu(w)">
+              <UDropdownMenu v-else-if="!preview.includes(w)" :items="widgetMenu(w)">
                 <UButton icon="i-lucide-ellipsis-vertical" size="xs" color="neutral" variant="ghost" :aria-label="`Acciones de ${w.title}`" />
               </UDropdownMenu>
             </template>
             <AiMarkdown
               :value="making?.redo?.id === w.id ? (streamed[0]?.body || w.body) : w.body"
-              :streaming="making?.redo?.id === w.id"
+              :streaming="w.id === writing"
               class="private *:first:mt-0 *:last:mb-0"
             />
-          </UCard>
-          <UCard v-for="(w, i) in preview" :key="`making-${i}`" :ui="{ header: 'py-3 sm:py-3' }">
-            <template #header>
-              <h2 class="card-title private truncate">{{ w.title }}</h2>
-            </template>
-            <AiMarkdown :value="w.body" :streaming="i === preview.length - 1" class="private *:first:mt-0 *:last:mb-0" />
           </UCard>
         </div>
       </template>

@@ -49,7 +49,7 @@ export function askStream(event: H3Event, who: string, ps: Payslip[], body: { me
   const years = byYear(ps)
   const summaries = [...years].map(([y, list]) => {
     const { last, taxIn, ...a } = annual(y, list, years.get(y + 1))
-    return { ...a, estimate: taxcalc(withProfile(taxIn, renta.profiles.find(p => p.year === y))) }
+    return { ...a, estimate: taxcalc(withProfile(taxIn, renta.profiles.find(p => p.year === y)), lawFor(y)) }
   })
   const mode = typeof body?.mode === 'string' && Object.hasOwn(MODES, body.mode) ? `\n\n${MODES[body.mode]}` : ''
   const ticker = getCookie(event, 'ticker')
@@ -86,7 +86,7 @@ ${rentaPrompt(renta.profiles)}${mode}`
     const brief = (v: unknown) => JSON.parse(JSON.stringify(v ?? null, (_, x) => Array.isArray(x) && x.length > 20 ? `${x.length} elementos` : x))
     const onTool = (call: ToolEvent) => send('tool', { ...call, result: call.result === undefined ? undefined : brief(call.result) })
     const onReasoning = (delta: string) => send('reasoning', { delta })
-    for await (const delta of llmStream([{ role: 'system', content: system }, ...turns], { model: body.model, signal, ai, tools: [...marketTools, rentaTool(renta.profiles, async (p) => { await renta.save?.(p); send('renta', p) })], onTool, onReasoning })) send('token', { delta })
+    for await (const delta of llmStream([{ role: 'system', content: system }, ...turns], { model: body.model, signal, ai, tools: [...marketTools, normativaTool, rentaTool(renta.profiles, async (p) => { await renta.save?.(p); send('renta', p) })], onTool, onReasoning })) send('token', { delta })
     send('done', { model: ai ? body.model : resolveModel(body.model) })
   })
 }

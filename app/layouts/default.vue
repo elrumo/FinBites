@@ -133,7 +133,8 @@ const menu = computed<DropdownMenuItem[][]>(() => {
       </template>
     </UModal>
 
-    <div v-if="dragging" class="fixed inset-0 z-[100] pointer-events-none grid place-items-center bg-default/80 backdrop-blur-sm">
+    <!-- Hidden over the assistant's prompt (data-dragging): a file dropped there is attached to the question, not uploaded. -->
+    <div v-if="dragging" class="fixed inset-0 z-[100] pointer-events-none grid place-items-center bg-default/80 backdrop-blur-sm [body:has([data-dragging=true])_&]:hidden">
       <div class="rounded-xl border-2 border-dashed border-primary px-10 py-8 text-center">
         <UIcon name="i-lucide-file-up" class="size-10 text-primary" />
         <p class="mt-2 font-medium">

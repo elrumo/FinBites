@@ -19,7 +19,7 @@ const owner = (userId: string) => ({ __type: 'Pointer', className: '_User', obje
 
 /** A turn's attachments, safe to store and send: at most 10, images (data: URLs under ~3.7 MB) or text (50k characters). */
 export function cleanFiles(files: unknown): ChatFile[] {
-  return (Array.isArray(files) ? files : []).slice(0, 10).flatMap((f: any) => {
+  return (Array.isArray(files) ? files : []).slice(0, 10).flatMap((f: any): ChatFile[] => {
     const name = String(f?.name || 'archivo').slice(0, 200)
     const type = String(f?.type || '').slice(0, 100)
     if (typeof f?.url === 'string' && /^data:image\/(png|jpeg|webp|gif);base64,/.test(f.url) && f.url.length <= 5_000_000) return [{ name, type, url: f.url }]

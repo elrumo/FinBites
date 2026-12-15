@@ -9,13 +9,15 @@ type ToolStep = Extract<Step, { type: 'tool' }>
 const money = (v: number, currency = 'EUR') => Number.isFinite(v) ? v.toLocaleString('es-ES', { style: 'currency', currency, maximumFractionDigits: 4 }) : '—'
 const when = (iso?: string) => iso ? new Date(iso).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' }) : '—'
 const show = (v: unknown) => typeof v === 'object' && v !== null ? JSON.stringify(v) : String(v)
-const ICONS: Record<string, string> = { cotizacion: 'i-lucide-chart-line', buscar_valor: 'i-lucide-search', guardar_renta: 'i-lucide-save' }
+const ICONS: Record<string, string> = { cotizacion: 'i-lucide-chart-line', buscar_valor: 'i-lucide-search', guardar_renta: 'i-lucide-save', normativa_renta: 'i-lucide-scale' }
+const day = (d?: string) => d ? new Date(d).toLocaleDateString('es-ES') : '—'
 
 function title({ name, args: a }: ToolStep) {
   const pair = /^([A-Z]{3})([A-Z]{3})=X$/.exec(String(a.simbolo || '').toUpperCase()) // USDEUR=X: 1 USD in EUR
   if (name === 'cotizacion') return pair ? `Tipo de cambio ${pair[1]} → ${pair[2]}` : `Cotización de ${a.simbolo}`
   if (name === 'buscar_valor') return `Búsqueda de «${a.texto}»`
   if (name === 'guardar_renta') return `Datos de tu renta ${a.ejercicio ?? ''}`
+  if (name === 'normativa_renta') return `Normativa IRPF ${a.ejercicio ?? ''}`
   return name
 }
 
@@ -25,6 +27,7 @@ function suffix({ name, result: r }: ToolStep) {
   if (name === 'cotizacion') return `${money(r.price, r.currency)} · ${r.fuente}`
   if (name === 'buscar_valor') return `${r.resultados?.length ?? 0} resultados · ${r.fuente}`
   if (name === 'guardar_renta') return 'guardados'
+  if (name === 'normativa_renta') return `${r.fuentes?.length ?? 0} fuentes oficiales · comprobadas el ${day(r.comprobada)}`
   return ''
 }
 
@@ -44,6 +47,7 @@ function rows({ name, args, result: r }: ToolStep): [string, string][] {
       ...(closes ? [['Histórico', `${r.desde} – ${r.hasta} · ${closes} cierres (${({ '1d': 'diarios', '1wk': 'semanales', '1mo': 'mensuales' } as Record<string, string>)[r.interval] || r.interval})`] as [string, string]] : [])
     ]
   }
+  if (name === 'normativa_renta') return [asked, ['Normativa de', `${r.normativa_de} · ${r.ambito}`], ['Comprobada', day(r.comprobada)]]
   if (name === 'buscar_valor') return [asked, ...(r.resultados || []).map((x: any) => [x.symbol, [x.name, x.exchange, x.type].filter(Boolean).join(' · ')] as [string, string])]
   return [asked, ['Resultado', show(r)]]
 }
@@ -90,6 +94,14 @@ function rows({ name, args, result: r }: ToolStep): [string, string][] {
             <dd class="private break-words">{{ v }}</dd>
           </template>
         </dl>
+        <ul v-if="s.name === 'normativa_renta' && Array.isArray(s.result?.fuentes)" class="mt-1 space-y-0.5 text-xs">
+          <li v-for="f in s.result.fuentes" :key="f.id">
+            <ULink :to="f.url" target="_blank" class="inline-flex items-center gap-1 underline">
+              {{ f.title }}<UIcon name="i-lucide-external-link" class="size-3" aria-hidden="true" />
+            </ULink>
+            <span class="text-dimmed"> · {{ f.publisher }} · actualizada {{ f.updated }}</span>
+          </li>
+        </ul>
         <ULink v-if="s.result?.url" :to="s.result.url" target="_blank" class="mt-1 inline-flex items-center gap-1 text-xs underline">
           Ver en {{ s.result.fuente }}<UIcon name="i-lucide-external-link" class="size-3" aria-hidden="true" />
         </ULink>

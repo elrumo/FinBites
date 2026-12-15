@@ -11,7 +11,8 @@ const edits = ref<Partial<TaxInput>>({})
 const form = computed<TaxInput>(() => ({ ...withProfile(a.value!.taxIn, profiles.value.find(p => p.year === a.value!.year)), ...edits.value }))
 const reset = () => { edits.value = {} }
 watch(() => a.value?.year, reset)
-const r = computed(() => taxcalc(form.value))
+const law = computed(() => lawFor(a.value!.year))
+const r = computed(() => taxcalc(form.value, law.value))
 
 const FIELDS: { key: keyof TaxInput, label: string, help: string }[] = [
   { key: 'income', label: 'Rendimiento del trabajo', help: 'Base IRPF acumulada de diciembre + ingresos a cuenta no repercutidos' },

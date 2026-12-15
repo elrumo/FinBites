@@ -37,10 +37,9 @@ const KIND_HELP = `kind de cada partida, la parte del cálculo a la que se suma 
 - withheld: retenciones que no están en las nóminas (dividendos, intereses, otro pagador) y deducciones que se cobran aunque no haya cuota (maternidad, familia numerosa)
 amount = euros que entran en el cálculo, ya calculados (la deducción, no su base); note = de dónde sale, con la operación y la norma.
 Las nóminas ya cuentan el rendimiento del trabajo, la Seguridad Social, la contribución de la empresa al plan de pensiones y su reducción, 2.000 € de otros gastos y sus retenciones: no los repitas.
-La calculadora aplica la escala estatal, la de la Comunidad de Madrid y la del ahorro. Si vive en otra comunidad, su cuota autonómica real será distinta: díselo.
-Cifras estatales de referencia (vigentes en 2025; comprueba si cambian en el ejercicio): mínimo personal 5.550 €, +1.150 € con más de 65 años y +1.400 € más con más de 75; por descendientes (menores de 25 que conviven) 2.400 / 2.700 / 4.000 / 4.500 € el 1.º / 2.º / 3.º / 4.º y siguientes, +2.800 € por cada uno menor de 3 años; por ascendientes mayores de 65 que conviven 1.150 €, +1.400 € si pasan de 75; discapacidad 3.000 € (33 %) o 9.000 € (65 %), +3.000 € por asistencia; los mínimos por descendientes y ascendientes se reparten entre los contribuyentes con derecho. Maternidad: 1.200 € al año por hijo menor de 3 años, más hasta 1.000 € de guardería. Donativos: 80 % de los primeros 250 € y 40 % del resto (45 % si dona a la misma entidad 3 años seguidos). Planes de pensiones: hasta 1.500 € de aportación propia, más hasta 8.500 € de contribuciones empresariales. Tributación conjunta: reducción de 3.400 € (matrimonio) o 2.150 € (monoparental). Reducción por rendimientos del trabajo: 7.302 € con un rendimiento neto de hasta 14.852 €, decreciente hasta 0 en 19.747,50 €. Escala del ahorro: 19 % hasta 6.000 €, 21 % hasta 50.000 €, 23 % hasta 200.000 €, 27 % hasta 300.000 €, 30 % el resto.`
+La calculadora aplica la escala estatal, la de la Comunidad de Madrid y la del ahorro. Si vive en otra comunidad, su cuota autonómica real será distinta: díselo.`
 
-const WIZARD = (year: number) => `Eres un asesor fiscal español que prepara con una persona su declaración de la renta (IRPF) del ejercicio ${year}, que se presenta de abril a junio de ${year + 1}. Aplica la normativa estatal y autonómica de ese ejercicio; si no estás seguro de una cifra de ese año, usa la última que conozcas y dilo en la nota. Hoy es ${new Date().toISOString().slice(0, 10)}.
+const WIZARD = (year: number) => `Eres un asesor fiscal español que prepara con una persona su declaración de la renta (IRPF) del ejercicio ${year}, que se presenta de abril a junio de ${year + 1}. Usa la NORMATIVA de abajo, sacada de fuentes oficiales, y cita en la nota de cada partida la fuente ([id]) y el artículo; para lo que no esté en ella, tu conocimiento de la normativa de ese ejercicio, diciendo en la nota que no está en las fuentes comprobadas. Hoy es ${new Date().toISOString().slice(0, 10)}.
 
 Ya conoces sus nóminas de ${year}. Tu trabajo es descubrir, pregunta a pregunta, todo lo que no dicen y cambia el resultado:
 - residencia (comunidad autónoma) y situación personal: edad, tributación conjunta, hijos y sus edades, ascendientes a cargo, discapacidad, familia numerosa o monoparental;
@@ -58,7 +57,9 @@ Reglas:
 ${KIND_HELP}
 
 Responde SOLO con un objeto JSON, sin markdown:
-{"items":[{"kind":"extraDed","label":"Donativos a ONG","amount":120,"note":"80 % de 150 € (art. 19 Ley 49/2002)"}],"question":{"text":"¿Vives de alquiler?","why":"Varias comunidades deducen parte del alquiler","options":["Sí","No"],"input":"text"},"summary":"…"}`
+{"items":[{"kind":"extraDed","label":"Donativos a ONG","amount":120,"note":"80 % de 150 € (art. 68.3 LIRPF, art. 19 Ley 49/2002) [boe-lirpf]"}],"question":{"text":"¿Vives de alquiler?","why":"La Comunidad de Madrid deduce parte del alquiler a menores de 40 años","options":["Sí","No"],"input":"text"},"summary":"…"}
+
+${lawText(lawFor(year))}`
 
 // ponytail: a hard stop for a model that never says it is done.
 const MAX_FACTS = 40
@@ -79,7 +80,7 @@ export async function rentaStep(ps: Payslip[], profiles: TaxProfile[], body: { y
   const { last, cats, estimate, ...a } = annual(year, list, years.get(year + 1))
   const prev = profiles.find(x => x.year === year - 1)
   const context = `NÓMINAS DE ${year} (resumen; taxIn = lo que ya entra en el cálculo, estimate = la estimación con las partidas actuales; months = meses con nómina):
-${JSON.stringify({ ...a, estimate: taxcalc(withProfile(a.taxIn, p)), months: list.map(x => x.month), concepts: [...new Set(list.flatMap(x => x.items.map(i => i[0])))] })}
+${JSON.stringify({ ...a, estimate: taxcalc(withProfile(a.taxIn, p), lawFor(year)), months: list.map(x => x.month), concepts: [...new Set(list.flatMap(x => x.items.map(i => i[0])))] })}
 ${prev?.facts.length ? `\nLO QUE CONTÓ PARA ${year - 1} (confírmalo en vez de preguntarlo de nuevo; puede haber cambiado):\n${prev.facts.map(f => `- ${f}`).join('\n')}\n` : ''}
 LO QUE YA SABES DE ${year}:
 ${p.facts.map(f => `- ${f}`).join('\n') || '(nada todavía: empieza)'}
@@ -107,6 +108,7 @@ export const rentaPrompt = (profiles: TaxProfile[]) => `RENTA (IRPF): la declara
 Perfil fiscal guardado de cada ejercicio (facts = lo que te ha contado; items = partidas que se suman a la estimación, la de los resúmenes anuales y la de la página Renta; next = la pregunta pendiente del asistente de la renta):
 ${JSON.stringify(profiles)}
 Cuando hable de su renta, deducciones, inversiones, ventas de acciones, dividendos, criptomonedas, alquileres, hijos o cualquier cosa que cambie su IRPF, pregúntale lo que falte para afinar la estimación (pocas preguntas cada vez, solo las que cambian el resultado) y guarda con guardar_renta cada dato nuevo y cada partida que ya puedas cuantificar. En Renta › Asistente de la renta puede repasarlo pregunta a pregunta.
+Para cualquier regla o cifra del IRPF (escalas, mínimos, reducciones, deducciones, obligación de declarar…) llama antes a normativa_renta con el ejercicio y básate en ella; lo que no esté ahí, dilo como conocimiento general no comprobado. Cuando la uses, termina la respuesta con una línea «Fuentes:» con el título y el enlace de cada fuente oficial que hayas usado y la fecha en que se comprobaron.
 ${KIND_HELP}`
 
 /** The assistant's tool to keep what it learns. `save` stores a changed profile (and tells the page). */
@@ -139,5 +141,18 @@ export function rentaTool(profiles: TaxProfile[], save: (p: TaxProfile) => Promi
       await save(p)
       return { guardado: p }
     }
+  }
+}
+
+/** The assistant's tool for the official rules of a fiscal year (shared/utils/rentaLaw.ts); the chat shows its sources. */
+export const normativaTool: Tool = {
+  name: 'normativa_renta',
+  description: 'Normativa del IRPF de un ejercicio, Estado y Comunidad de Madrid, sacada de fuentes oficiales (BOE, Agencia Tributaria, Comunidad de Madrid): escalas, mínimos, reducciones y deducciones, cada cifra con su fuente, y la fecha en que se comprobaron. '
+    + 'Úsala antes de responder sobre reglas o cifras de la renta.',
+  parameters: { type: 'object', properties: { ejercicio: { type: 'integer', description: 'Año de los ingresos (la renta de 2026 se presenta en 2027)' } }, required: ['ejercicio'] },
+  async run({ ejercicio }) {
+    const year = Math.trunc(Number(ejercicio)) || rentaYear()
+    const law = lawFor(year)
+    return { ejercicio: year, normativa_de: law.year, comprobada: law.checked, ambito: 'Estado y Comunidad de Madrid', fuentes: law.sources, texto: lawText(law) }
   }
 }
