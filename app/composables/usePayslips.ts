@@ -65,10 +65,13 @@ const serverApi: typeof localApi = {
 }
 export const usePayslipApi = () => useRuntimeConfig().public.lite ? localApi : serverApi
 
-/** Models the user may pick, default first: the server's allowed list, or (lite) the ones saved in Ajustes. */
-export function useModels() {
+/**
+ * Models the user may pick, default first: the server's allowed list, or (lite) the ones saved in Ajustes.
+ * `use` 'payslips': the server's model for reading payslips (LITELLM_PAYSLIP_MODEL) first.
+ */
+export function useModels(use?: 'payslips') {
   if (useRuntimeConfig().public.lite) return useState<string[]>('models', () => readAi().models)
-  return useFetch<string[]>('/api/models', { key: 'models', default: () => [], server: false }).data
+  return useFetch<string[]>('/api/models', { key: use ? `models-${use}` : 'models', query: use && { for: use }, default: () => [], server: false }).data
 }
 
 /** Download text as a file. */

@@ -242,6 +242,7 @@ async function readPayslips(content: ChatMessage['content'], system: string, opt
  * `step` hears how far it has gone (the upload dialog shows it).
  */
 export async function extractPayslips(bytes: Uint8Array, example?: Omit<Payslip, 'id' | 'status'>, model?: string, ai?: UserAi, step: (p: Partial<Progress>) => void = () => {}) {
+  if (!ai) model ||= process.env.LITELLM_PAYSLIP_MODEL || undefined
   step({ stage: 'text' })
   const pdf = await getDocumentProxy(bytes.slice()).catch(() => { throw createError({ statusCode: 422, statusMessage: 'No se puede abrir: no es un PDF o está dañado' }) })
   const pages = (await layoutPages(pdf)).map(redact)

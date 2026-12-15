@@ -4,7 +4,7 @@ import { createError } from 'h3'
 // the server:
 //   const { text } = await llmChat([{ role: 'user', content: 'Hi' }])
 //   for await (const delta of llmStream(messages, { signal })) …
-// Env: LITELLM_API_BASE_URL (…/v1), LITELLM_API_KEY, LITELLM_DEFAULT_MODEL.
+// Env: LITELLM_API_BASE_URL (…/v1), LITELLM_API_KEY, LITELLM_DEFAULT_MODEL (LITELLM_PAYSLIP_MODEL for payslips).
 // Pass `ai` to use someone's own endpoint and key instead (the lite image): an
 // OpenAI-compatible API, Anthropic's Messages API, or their ChatGPT plan (see chatgpt.ts).
 // Pass `tools` to llmStream to let the model call functions (on every provider); it streams the final answer.

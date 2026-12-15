@@ -4,7 +4,7 @@ import type { DropdownMenuItem, TableColumn } from '@nuxt/ui'
 const props = defineProps<{ p: Payslip }>()
 const { data, refresh } = usePayslips()
 const api = usePayslipApi()
-const models = useModels()
+const models = useModels('payslips')
 const toast = useToast()
 
 const ordered = computed(() => [...data.value].sort(byPeriod))

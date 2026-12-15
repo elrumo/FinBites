@@ -4,7 +4,7 @@ const { refresh } = usePayslips()
 const api = usePayslipApi()
 const { lite } = useRuntimeConfig().public
 const toast = useToast()
-const models = useModels()
+const models = useModels('payslips')
 const model = ref<string>()
 watchEffect(() => { model.value ??= models.value[0] })
 
