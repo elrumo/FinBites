@@ -1,0 +1,7 @@
+# Xcode (the project is generated from project.yml with XcodeGen)
+*.xcodeproj
+xcuserdata/
+DerivedData/
+.build/
+.swiftpm/
+Config/Local.xcconfig

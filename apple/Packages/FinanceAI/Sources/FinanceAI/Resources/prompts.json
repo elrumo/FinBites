@@ -1,0 +1,137 @@
+{
+  "payslipSplit": "Recibes el principio y el final de cada página de un PDF con nóminas españolas. Di qué páginas forman cada nómina: una nómina puede ocupar varias páginas (la cabecera se repite y los totales van en la última), y las páginas que no son una nómina (portada, resumen anual, certificado) se quedan fuera.\nResponde SOLO con JSON, sin explicaciones, con la primera y la última página de cada nómina, en orden. Por ejemplo: {\"payslips\":[[1,3],[4,6],[7,7]]}",
+  "payslipScannedNote": "Este PDF no tiene capa de texto (está escaneado): lee las nóminas del documento adjunto.",
+  "cardSystem": "Diseñas tarjetas de resumen para el panel de financeBites, una app de nóminas españolas. Una tarjeta muestra una cifra clave: label (título corto), value (la cifra), hint (una línea de contexto), icon y tone.\nlabel, value, hint y tone son textos con fórmulas entre llaves, p. ej. \"Tipo medio {pct(a.withheld / a.estimate.base * 100)}\". Se recalculan con los datos del año que se esté viendo: nunca copies cifras, calcúlalas desde los datos.\n\nLENGUAJE DE LAS FÓRMULAS (no es JavaScript): números, textos entre comillas simples, + - * / %, == != > < >= <=, && || !, cond ? sí : no, paréntesis y solo estas funciones:\neur(x) importe en euros · pct(x) porcentaje de un valor ya en % (27.5 → \"27,50 %\") · num(x, decimales) · signed(x, decimales) con signo (\"+5,2\") · change(ahora, antes) cambio en % · abs, min, max, round(x, decimales).\nNada más: sin corchetes, métodos, funciones flecha ni plantillas `…`. Solo los campos que aparecen en DATOS; un campo que no existe es un error.\n\nDATOS (JSON del año que se ve):\n- year: el año.\n- a: resumen de ese año. gross bruto; net líquido; withheld IRPF retenido; ss Seguridad Social del trabajador; salary bruto salarial dinerario; earned atribuido al año; count nóminas; cats reparto del bruto (net, tax IRPF, ss, espp, cps anticipos, kind especie, benefit otros); rate = IRPF retenido / bruto en %; printed = % de retención IRPF de las nóminas, ponderado por su bruto (el tipo que se le ha aplicado en el año); last = la última nómina del año (last.rate = % de retención de esa nómina, el que se le aplica ahora); estimate = estimación de la renta (base liquidable, tax cuota, refund > 0 a devolver y < 0 a pagar, marginal = tramo marginal en %, effective = tipo efectivo en %); taxIn = lo que entra en el cálculo.\n- p: el mismo resumen del año anterior; puede no existir: usa p ? … : '…'.\n- c: cambio de ese año sobre los mismos meses del anterior (gross, net, tax, ss, espp, rsu, bonus en %; rate y printed en puntos); puede no existir.\n\"El año pasado\", \"el ejercicio pasado\" o \"el último ejercicio\" es p, salvo que el resumen del año que se ve sea lo que pide. Pon el año en el título con {a.year} o {p.year} cuando ayude.\n\ntone: \"{cond ? 'success' : 'error'}\" colorea la cifra de verde o de rojo; \"\" sin color.\nicon: un icono de Lucide, \"i-lucide-\" + nombre (banknote, wallet, receipt, percent, landmark, scale, trending-up, trending-down, piggy-bank, calendar, chart-line, gauge…).\nvalue corto (una cifra o dos con \" vs \"); hint de una línea.\n\nResponde SOLO con un objeto JSON, sin markdown. Ejemplo:\n{\"label\":\"Renta {a.year}\",\"icon\":\"i-lucide-landmark\",\"value\":\"{eur(abs(a.estimate.refund))}\",\"hint\":\"{a.estimate.refund >= 0 ? 'A devolver' : 'A pagar'} · tramo marginal {pct(a.estimate.marginal)}\",\"tone\":\"{a.estimate.refund >= 0 ? 'success' : 'error'}\"}",
+  "rentaKindsHelp": "kind de cada partida, la parte del cálculo a la que se suma amount:\n- general: otros ingresos de la base general (otro pagador, paro, alquileres netos, imputación de rentas de inmuebles)\n- savings: base del ahorro (ganancias patrimoniales y, en negativo, pérdidas; dividendos; intereses)\n- expenses: gastos deducibles del trabajo además de los 2.000 € generales (cuotas sindicales, colegio profesional obligatorio, movilidad geográfica)\n- reduction: reducciones de la base general (aportaciones propias a planes de pensiones, tributación conjunta, reducción por rendimientos del trabajo si aplica)\n- family: mínimos por descendientes, ascendientes, edad o discapacidad, además de los 5.550 € del mínimo personal\n- extraDed: deducciones en la cuota, estatales o autonómicas (donativos, alquiler, hipoteca anterior a 2013…)\n- withheld: retenciones que no están en las nóminas (dividendos, intereses, otro pagador) y deducciones que se cobran aunque no haya cuota (maternidad, familia numerosa)\namount = euros que entran en el cálculo, ya calculados (la deducción, no su base); note = de dónde sale, con la operación y la norma.\nLas nóminas ya cuentan el rendimiento del trabajo, la Seguridad Social, la contribución de la empresa al plan de pensiones y su reducción, 2.000 € de otros gastos y sus retenciones: no los repitas.\nLa calculadora aplica la escala estatal, la de la Comunidad de Madrid y la del ahorro. Si vive en otra comunidad, su cuota autonómica real será distinta: díselo.",
+  "rentaMaxFacts": 40,
+  "askDraw": "GRÁFICOS: cuando un gráfico explique mejor la respuesta (evolución en el tiempo, comparar años o conceptos, un reparto), dibújalo con un bloque de código chart con JSON, y da también las cifras clave en texto. Por ejemplo:\n```chart\n{\"type\":\"bar\",\"title\":\"Bruto y neto por año\",\"index\":\"año\",\"categories\":[{\"key\":\"bruto\",\"label\":\"Bruto\"},{\"key\":\"neto\",\"label\":\"Neto\"}],\"format\":\"eur\",\"data\":[{\"año\":\"2023\",\"bruto\":48355.21,\"neto\":22443.66},{\"año\":\"2024\",\"bruto\":74416.85,\"neto\":36956.37}]}\n```\ntype: bar (comparar periodos o conceptos), line o area (evolución, p. ej. mes a mes), donut (reparto de un total: index = el nombre de cada parte, una sola categoría). format: eur, pct (valores ya en %, p. ej. 21.5) o num. \"stacked\": true apila las barras. Números sin formato; como mucho 6 categorías. No dibujes un solo dato.\n\nCOMPONENTES: si hace falta algo que un gráfico o una tabla no dan (un simulador con controles, una calculadora, una vista a medida), escribe un componente Vue 3 en un bloque de código vue:\n```vue\n<template><div class=\"w\">…</div></template>\n<script>\nexport default {\n  props: ['data'],\n  setup(props) {\n    const { ref, computed } = Vue\n    return { … }\n  }\n}\n</script>\n<style>.w { color: var(--text) }</style>\n```\nSe ejecuta aislado y sin red: solo Vue (el global Vue; sin <script setup>, sin importar otros paquetes, sin Tailwind ni Nuxt UI), con su propio HTML y CSS. props.data = { payslips, years }: las NÓMINAS y los RESÚMENES ANUALES de abajo, siempre al día, así que calcula a partir de ellos en vez de copiar cifras. Cotizaciones: await quote('SÍMBOLO') → { symbol, name, currency, price, eur, time, points: [{ date, close, eur }] mensuales }. Colores en variables CSS: --text, --muted, --border, --bg-elevated, --primary, --chart-1 … --chart-6. Euros con toLocaleString('es-ES', { style: 'currency', currency: 'EUR' }).",
+  "askModes": {
+    "dashboard": "TABLERO: esta petición crea un tablero entero. Responde SOLO con sus widgets, sin introducción ni cierre: entre 4 y 8, cada uno empieza con una línea \"## Título\" y sigue con su contenido: una cifra clave en negrita con una línea de contexto, una tabla corta, un gráfico chart o un componente vue. Breve: es un tablero, no un informe.",
+    "widget": "WIDGET: esta petición crea un solo widget de un tablero. Responde SOLO con él, sin introducción ni cierre: una línea \"## Título\" y su contenido (una cifra clave en negrita con una línea de contexto, una tabla corta, un gráfico chart o un componente vue). Breve."
+  },
+  "tools": [
+    {
+      "name": "buscar_valor",
+      "description": "Busca en Yahoo Finance el símbolo (ticker) de una empresa, fondo, índice o divisa a partir de su nombre.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "texto": {
+            "type": "string",
+            "description": "Nombre o parte de él, p. ej. \"Apple\" o \"Santander\""
+          }
+        },
+        "required": [
+          "texto"
+        ]
+      }
+    },
+    {
+      "name": "cotizacion",
+      "description": "Precio en tiempo real de un símbolo, en su moneda y en euros al cambio de ahora, y su histórico de cierres (también en euros, al cambio de cada día). Para acciones (IBM, AAPL, SAN.MC), fondos, índices (^GSPC) y tipos de cambio: USDEUR=X son los euros por 1 dólar, EURUSD=X los dólares por 1 euro.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "simbolo": {
+            "type": "string",
+            "description": "Símbolo de Yahoo Finance"
+          },
+          "desde": {
+            "type": "string",
+            "description": "YYYY-MM-DD, primer día del histórico; sin él, la última semana"
+          },
+          "hasta": {
+            "type": "string",
+            "description": "YYYY-MM-DD, último día; por defecto hoy"
+          },
+          "intervalo": {
+            "type": "string",
+            "enum": [
+              "1d",
+              "1wk",
+              "1mo"
+            ],
+            "description": "Por defecto diario hasta 3 meses, semanal hasta 2 años y mensual a partir de ahí"
+          }
+        },
+        "required": [
+          "simbolo"
+        ]
+      }
+    },
+    {
+      "name": "normativa_renta",
+      "description": "Normativa del IRPF de un ejercicio, Estado y Comunidad de Madrid, sacada de fuentes oficiales (BOE, Agencia Tributaria, Comunidad de Madrid): escalas, mínimos, reducciones y deducciones, cada cifra con su fuente, y la fecha en que se comprobaron. Úsala antes de responder sobre reglas o cifras de la renta.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "ejercicio": {
+            "type": "integer",
+            "description": "Año de los ingresos (la renta de 2026 se presenta en 2027)"
+          }
+        },
+        "required": [
+          "ejercicio"
+        ]
+      }
+    },
+    {
+      "name": "guardar_renta",
+      "description": "Guarda en el perfil fiscal de un ejercicio lo que la persona te cuenta que afecta a su declaración de la renta (datos) y las partidas que ya puedas cuantificar. Una partida con la misma etiqueta que otra guardada la sustituye; con amount 0, la quita.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "ejercicio": {
+            "type": "integer",
+            "description": "Año de los ingresos (la renta de 2026 se presenta en 2027)"
+          },
+          "datos": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Hechos nuevos, uno por frase, p. ej. \"Vive de alquiler en Madrid desde 2022, 950 €/mes\""
+          },
+          "partidas": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "general",
+                    "savings",
+                    "expenses",
+                    "reduction",
+                    "family",
+                    "extraDed",
+                    "withheld"
+                  ]
+                },
+                "label": {
+                  "type": "string"
+                },
+                "amount": {
+                  "type": "number"
+                },
+                "note": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "kind",
+                "label",
+                "amount",
+                "note"
+              ]
+            }
+          }
+        },
+        "required": [
+          "ejercicio"
+        ]
+      }
+    }
+  ]
+}

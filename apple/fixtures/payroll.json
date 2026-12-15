@@ -1,0 +1,7191 @@
+{
+  "payslips": [
+    {
+      "id": "e-2024-05",
+      "createdAt": "2024-05-28T12:00:00.000Z",
+      "year": 2024,
+      "month": 5,
+      "kind": "Ordinaria",
+      "items": [
+        [
+          "Salario base",
+          2500,
+          0
+        ],
+        [
+          "Plus convenio",
+          150,
+          0
+        ],
+        [
+          "Atrasos convenio 2023",
+          320.5,
+          0
+        ],
+        [
+          "Bonus año anterior",
+          1800,
+          0
+        ],
+        [
+          "Dietas viaje",
+          85.4,
+          0
+        ],
+        [
+          "Retención IRPF",
+          0,
+          905.38
+        ],
+        [
+          "Cotización contingencias comunes",
+          0,
+          226.04
+        ],
+        [
+          "Desempleo",
+          0,
+          74.55
+        ],
+        [
+          "Formación profesional",
+          0,
+          4.81
+        ],
+        [
+          "MEI",
+          0,
+          6.25
+        ],
+        [
+          "Anticipo nómina",
+          0,
+          400
+        ],
+        [
+          "Seguro de vida (especie)",
+          12.3,
+          12.3
+        ]
+      ],
+      "employer": [
+        [
+          "Contingencias comunes empresa",
+          1135.07
+        ],
+        [
+          "Desempleo empresa",
+          264.53
+        ]
+      ],
+      "gross": 4868.2,
+      "ded": 1629.33,
+      "net": 3238.87,
+      "rate": 18.5,
+      "ssbase": 4809.6,
+      "ssacc": 1530.2,
+      "taxbaseacc": 24410.9,
+      "taxacc": 4120.33,
+      "pensionMonthly": 100,
+      "status": "ok",
+      "note": ""
+    },
+    {
+      "id": "e-2024-06a",
+      "createdAt": "2024-06-28T12:00:00.000Z",
+      "year": 2024,
+      "month": 6,
+      "kind": "Ordinaria",
+      "items": [
+        [
+          "Salario base",
+          2500,
+          0,
+          "fixed"
+        ],
+        [
+          "RSU Vesting",
+          4200,
+          0,
+          "shares"
+        ],
+        [
+          "Ingreso a cuenta RSU",
+          777,
+          777,
+          "tax"
+        ],
+        [
+          "Retención IRPF",
+          0,
+          462.5,
+          "tax"
+        ],
+        [
+          "Cotización C.C.",
+          0,
+          117.5,
+          "ss"
+        ],
+        [
+          "Compra acciones ESPP",
+          0,
+          250,
+          "shares"
+        ],
+        [
+          "Cuota sindical",
+          0,
+          15,
+          "other"
+        ]
+      ],
+      "employer": [],
+      "gross": 7477,
+      "ded": 1622,
+      "net": 5855,
+      "rate": 18.5,
+      "ssbase": 2500,
+      "ssacc": 1647.7,
+      "taxbaseacc": 31110.9,
+      "taxacc": 4582.83,
+      "pensionMonthly": 100,
+      "status": "ok",
+      "note": ""
+    },
+    {
+      "id": "e-2024-06b",
+      "createdAt": "2024-06-28T12:00:00.000Z",
+      "year": 2024,
+      "month": 6,
+      "kind": "Paga extra",
+      "items": [
+        [
+          "Paga extra junio",
+          2500,
+          0
+        ],
+        [
+          "Retención IRPF",
+          0,
+          462.5
+        ],
+        [
+          "Cotización C.C.",
+          0,
+          117.5
+        ]
+      ],
+      "employer": [],
+      "gross": 2500,
+      "ded": 580,
+      "net": 1920,
+      "rate": 18.5,
+      "ssbase": 0,
+      "ssacc": 0,
+      "taxbaseacc": 0,
+      "taxacc": 0,
+      "pensionMonthly": 0,
+      "status": "ok",
+      "note": ""
+    },
+    {
+      "id": "e-2024-07",
+      "createdAt": "2024-07-28T12:00:00.000Z",
+      "year": 2024,
+      "month": 7,
+      "kind": "Ordinaria",
+      "items": [
+        [
+          "Salario base",
+          2500,
+          0,
+          "fixed"
+        ],
+        [
+          "Retención IRPF",
+          0,
+          462.5,
+          "tax"
+        ]
+      ],
+      "employer": [],
+      "gross": 2500,
+      "ded": 462.5,
+      "net": 2000,
+      "rate": 0,
+      "ssbase": 0,
+      "ssacc": 0,
+      "taxbaseacc": 0,
+      "taxacc": 0,
+      "pensionMonthly": 0,
+      "status": "review",
+      "note": "Bruto − deducciones (2037,50 €) no cuadra con el líquido (2000,00 €)"
+    },
+    {
+      "id": "demo-2025-1",
+      "createdAt": "2025-01-28T00:00:00.000Z",
+      "year": 2025,
+      "month": 1,
+      "kind": "Ordinaria",
+      "items": [
+        [
+          "Salario Base",
+          2300,
+          0
+        ],
+        [
+          "Complemento Personal",
+          500,
+          0
+        ],
+        [
+          "Paga Extra Prorrateada",
+          466.67,
+          0
+        ],
+        [
+          "Seguro Médico (Especie)",
+          62.5,
+          0
+        ],
+        [
+          "Cotización Contingencias Comunes",
+          0,
+          156.47
+        ],
+        [
+          "Cotización Desempleo",
+          0,
+          51.6
+        ],
+        [
+          "Cotización Formación Profesional",
+          0,
+          3.33
+        ],
+        [
+          "Cotización MEI",
+          0,
+          4.33
+        ],
+        [
+          "Retención I.R.P.F.",
+          0,
+          645.86
+        ],
+        [
+          "Compra Acciones ESPP",
+          0,
+          115
+        ],
+        [
+          "Total Especies",
+          0,
+          62.5
+        ]
+      ],
+      "gross": 3329.17,
+      "ded": 1039.09,
+      "net": 2290.08,
+      "rate": 19.4,
+      "ssbase": 3329.17,
+      "ssacc": 215.73,
+      "taxbaseacc": 3329.17,
+      "taxacc": 645.86,
+      "pensionMonthly": 0,
+      "employer": [
+        [
+          "Cot.Cont.Comun.Emp.(Informativo)",
+          785.68
+        ],
+        [
+          "Cot.Desempleo Emp.(Informativo)",
+          183.1
+        ],
+        [
+          "Cot.F.P. Emp.(Informativo)",
+          19.98
+        ],
+        [
+          "Cot.FOGASA Emp.(Informativo)",
+          6.66
+        ],
+        [
+          "Cot.AT y EP Emp.(Informativo)",
+          49.94
+        ],
+        [
+          "Cot.MEI Emp.(Informativo)",
+          22.31
+        ]
+      ],
+      "status": "ok",
+      "note": ""
+    },
+    {
+      "id": "demo-2025-2",
+      "createdAt": "2025-02-28T00:00:00.000Z",
+      "year": 2025,
+      "month": 2,
+      "kind": "Ordinaria",
+      "items": [
+        [
+          "Salario Base",
+          2300,
+          0
+        ],
+        [
+          "Complemento Personal",
+          500,
+          0
+        ],
+        [
+          "Paga Extra Prorrateada",
+          466.67,
+          0
+        ],
+        [
+          "Seguro Médico (Especie)",
+          62.5,
+          0
+        ],
+        [
+          "Cotización Contingencias Comunes",
+          0,
+          156.47
+        ],
+        [
+          "Cotización Desempleo",
+          0,
+          51.6
+        ],
+        [
+          "Cotización Formación Profesional",
+          0,
+          3.33
+        ],
+        [
+          "Cotización MEI",
+          0,
+          4.33
+        ],
+        [
+          "Retención I.R.P.F.",
+          0,
+          645.86
+        ],
+        [
+          "Compra Acciones ESPP",
+          0,
+          115
+        ],
+        [
+          "Total Especies",
+          0,
+          62.5
+        ]
+      ],
+      "gross": 3329.17,
+      "ded": 1039.09,
+      "net": 2290.08,
+      "rate": 19.4,
+      "ssbase": 3329.17,
+      "ssacc": 431.46,
+      "taxbaseacc": 6658.34,
+      "taxacc": 1291.72,
+      "pensionMonthly": 0,
+      "employer": [
+        [
+          "Cot.Cont.Comun.Emp.(Informativo)",
+          785.68
+        ],
+        [
+          "Cot.Desempleo Emp.(Informativo)",
+          183.1
+        ],
+        [
+          "Cot.F.P. Emp.(Informativo)",
+          19.98
+        ],
+        [
+          "Cot.FOGASA Emp.(Informativo)",
+          6.66
+        ],
+        [
+          "Cot.AT y EP Emp.(Informativo)",
+          49.94
+        ],
+        [
+          "Cot.MEI Emp.(Informativo)",
+          22.31
+        ]
+      ],
+      "status": "ok",
+      "note": ""
+    },
+    {
+      "id": "demo-2025-3",
+      "createdAt": "2025-03-28T00:00:00.000Z",
+      "year": 2025,
+      "month": 3,
+      "kind": "Ordinaria",
+      "items": [
+        [
+          "Salario Base",
+          2300,
+          0
+        ],
+        [
+          "Complemento Personal",
+          500,
+          0
+        ],
+        [
+          "Paga Extra Prorrateada",
+          466.67,
+          0
+        ],
+        [
+          "Incentivos",
+          900,
+          0
+        ],
+        [
+          "Seguro Médico (Especie)",
+          62.5,
+          0
+        ],
+        [
+          "Cotización Contingencias Comunes",
+          0,
+          198.77
+        ],
+        [
+          "Cotización Desempleo",
+          0,
+          65.55
+        ],
+        [
+          "Cotización Formación Profesional",
+          0,
+          4.23
+        ],
+        [
+          "Cotización MEI",
+          0,
+          5.5
+        ],
+        [
+          "Retención I.R.P.F.",
+          0,
+          820.46
+        ],
+        [
+          "Compra Acciones ESPP",
+          0,
+          115
+        ],
+        [
+          "Total Especies",
+          0,
+          62.5
+        ]
+      ],
+      "gross": 4229.17,
+      "ded": 1272.01,
+      "net": 2957.16,
+      "rate": 19.4,
+      "ssbase": 4229.17,
+      "ssacc": 705.51,
+      "taxbaseacc": 10887.51,
+      "taxacc": 2112.18,
+      "pensionMonthly": 0,
+      "employer": [
+        [
+          "Cot.Cont.Comun.Emp.(Informativo)",
+          998.08
+        ],
+        [
+          "Cot.Desempleo Emp.(Informativo)",
+          232.6
+        ],
+        [
+          "Cot.F.P. Emp.(Informativo)",
+          25.38
+        ],
+        [
+          "Cot.FOGASA Emp.(Informativo)",
+          8.46
+        ],
+        [
+          "Cot.AT y EP Emp.(Informativo)",
+          63.44
+        ],
+        [
+          "Cot.MEI Emp.(Informativo)",
+          28.34
+        ]
+      ],
+      "status": "ok",
+      "note": ""
+    },
+    {
+      "id": "demo-2025-4",
+      "createdAt": "2025-04-28T00:00:00.000Z",
+      "year": 2025,
+      "month": 4,
+      "kind": "Ordinaria",
+      "items": [
+        [
+          "Salario Base",
+          2300,
+          0
+        ],
+        [
+          "Complemento Personal",
+          500,
+          0
+        ],
+        [
+          "Paga Extra Prorrateada",
+          466.67,
+          0
+        ],
+        [
+          "Seguro Médico (Especie)",
+          62.5,
+          0
+        ],
+        [
+          "Cotización Contingencias Comunes",
+          0,
+          156.47
+        ],
+        [
+          "Cotización Desempleo",
+          0,
+          51.6
+        ],
+        [
+          "Cotización Formación Profesional",
+          0,
+          3.33
+        ],
+        [
+          "Cotización MEI",
+          0,
+          4.33
+        ],
+        [
+          "Retención I.R.P.F.",
+          0,
+          645.86
+        ],
+        [
+          "Compra Acciones ESPP",
+          0,
+          115
+        ],
+        [
+          "Total Especies",
+          0,
+          62.5
+        ]
+      ],
+      "gross": 3329.17,
+      "ded": 1039.09,
+      "net": 2290.08,
+      "rate": 19.4,
+      "ssbase": 3329.17,
+      "ssacc": 921.24,
+      "taxbaseacc": 14216.68,
+      "taxacc": 2758.04,
+      "pensionMonthly": 0,
+      "employer": [
+        [
+          "Cot.Cont.Comun.Emp.(Informativo)",
+          785.68
+        ],
+        [
+          "Cot.Desempleo Emp.(Informativo)",
+          183.1
+        ],
+        [
+          "Cot.F.P. Emp.(Informativo)",
+          19.98
+        ],
+        [
+          "Cot.FOGASA Emp.(Informativo)",
+          6.66
+        ],
+        [
+          "Cot.AT y EP Emp.(Informativo)",
+          49.94
+        ],
+        [
+          "Cot.MEI Emp.(Informativo)",
+          22.31
+        ]
+      ],
+      "status": "ok",
+      "note": ""
+    },
+    {
+      "id": "demo-2025-5",
+      "createdAt": "2025-05-28T00:00:00.000Z",
+      "year": 2025,
+      "month": 5,
+      "kind": "Ordinaria",
+      "items": [
+        [
+          "Salario Base",
+          2300,
+          0
+        ],
+        [
+          "Complemento Personal",
+          500,
+          0
+        ],
+        [
+          "Paga Extra Prorrateada",
+          466.67,
+          0
+        ],
+        [
+          "Seguro Médico (Especie)",
+          62.5,
+          0
+        ],
+        [
+          "Cotización Contingencias Comunes",
+          0,
+          156.47
+        ],
+        [
+          "Cotización Desempleo",
+          0,
+          51.6
+        ],
+        [
+          "Cotización Formación Profesional",
+          0,
+          3.33
+        ],
+        [
+          "Cotización MEI",
+          0,
+          4.33
+        ],
+        [
+          "Retención I.R.P.F.",
+          0,
+          645.86
+        ],
+        [
+          "Compra Acciones ESPP",
+          0,
+          115
+        ],
+        [
+          "Total Especies",
+          0,
+          62.5
+        ]
+      ],
+      "gross": 3329.17,
+      "ded": 1039.09,
+      "net": 2290.08,
+      "rate": 19.4,
+      "ssbase": 3329.17,
+      "ssacc": 1136.97,
+      "taxbaseacc": 17545.85,
+      "taxacc": 3403.9,
+      "pensionMonthly": 0,
+      "employer": [
+        [
+          "Cot.Cont.Comun.Emp.(Informativo)",
+          785.68
+        ],
+        [
+          "Cot.Desempleo Emp.(Informativo)",
+          183.1
+        ],
+        [
+          "Cot.F.P. Emp.(Informativo)",
+          19.98
+        ],
+        [
+          "Cot.FOGASA Emp.(Informativo)",
+          6.66
+        ],
+        [
+          "Cot.AT y EP Emp.(Informativo)",
+          49.94
+        ],
+        [
+          "Cot.MEI Emp.(Informativo)",
+          22.31
+        ]
+      ],
+      "status": "ok",
+      "note": ""
+    },
+    {
+      "id": "demo-2025-6",
+      "createdAt": "2025-06-28T00:00:00.000Z",
+      "year": 2025,
+      "month": 6,
+      "kind": "Ordinaria",
+      "items": [
+        [
+          "Salario Base",
+          2300,
+          0
+        ],
+        [
+          "Complemento Personal",
+          500,
+          0
+        ],
+        [
+          "Paga Extra Prorrateada",
+          466.67,
+          0
+        ],
+        [
+          "Incentivos",
+          900,
+          0
+        ],
+        [
+          "Seguro Médico (Especie)",
+          62.5,
+          0
+        ],
+        [
+          "Cotización Contingencias Comunes",
+          0,
+          198.77
+        ],
+        [
+          "Cotización Desempleo",
+          0,
+          65.55
+        ],
+        [
+          "Cotización Formación Profesional",
+          0,
+          4.23
+        ],
+        [
+          "Cotización MEI",
+          0,
+          5.5
+        ],
+        [
+          "Retención I.R.P.F.",
+          0,
+          820.46
+        ],
+        [
+          "Compra Acciones ESPP",
+          0,
+          115
+        ],
+        [
+          "Total Especies",
+          0,
+          62.5
+        ]
+      ],
+      "gross": 4229.17,
+      "ded": 1272.01,
+      "net": 2957.16,
+      "rate": 19.4,
+      "ssbase": 4229.17,
+      "ssacc": 1411.02,
+      "taxbaseacc": 21775.02,
+      "taxacc": 4224.36,
+      "pensionMonthly": 0,
+      "employer": [
+        [
+          "Cot.Cont.Comun.Emp.(Informativo)",
+          998.08
+        ],
+        [
+          "Cot.Desempleo Emp.(Informativo)",
+          232.6
+        ],
+        [
+          "Cot.F.P. Emp.(Informativo)",
+          25.38
+        ],
+        [
+          "Cot.FOGASA Emp.(Informativo)",
+          8.46
+        ],
+        [
+          "Cot.AT y EP Emp.(Informativo)",
+          63.44
+        ],
+        [
+          "Cot.MEI Emp.(Informativo)",
+          28.34
+        ]
+      ],
+      "status": "ok",
+      "note": ""
+    },
+    {
+      "id": "demo-2025-7",
+      "createdAt": "2025-07-28T00:00:00.000Z",
+      "year": 2025,
+      "month": 7,
+      "kind": "Ordinaria",
+      "items": [
+        [
+          "Salario Base",
+          2300,
+          0
+        ],
+        [
+          "Complemento Personal",
+          500,
+          0
+        ],
+        [
+          "Paga Extra Prorrateada",
+          466.67,
+          0
+        ],
+        [
+          "Seguro Médico (Especie)",
+          62.5,
+          0
+        ],
+        [
+          "Cotización Contingencias Comunes",
+          0,
+          156.47
+        ],
+        [
+          "Cotización Desempleo",
+          0,
+          51.6
+        ],
+        [
+          "Cotización Formación Profesional",
+          0,
+          3.33
+        ],
+        [
+          "Cotización MEI",
+          0,
+          4.33
+        ],
+        [
+          "Retención I.R.P.F.",
+          0,
+          645.86
+        ],
+        [
+          "Compra Acciones ESPP",
+          0,
+          115
+        ],
+        [
+          "Total Especies",
+          0,
+          62.5
+        ]
+      ],
+      "gross": 3329.17,
+      "ded": 1039.09,
+      "net": 2290.08,
+      "rate": 19.4,
+      "ssbase": 3329.17,
+      "ssacc": 1626.75,
+      "taxbaseacc": 25104.19,
+      "taxacc": 4870.22,
+      "pensionMonthly": 0,
+      "employer": [
+        [
+          "Cot.Cont.Comun.Emp.(Informativo)",
+          785.68
+        ],
+        [
+          "Cot.Desempleo Emp.(Informativo)",
+          183.1
+        ],
+        [
+          "Cot.F.P. Emp.(Informativo)",
+          19.98
+        ],
+        [
+          "Cot.FOGASA Emp.(Informativo)",
+          6.66
+        ],
+        [
+          "Cot.AT y EP Emp.(Informativo)",
+          49.94
+        ],
+        [
+          "Cot.MEI Emp.(Informativo)",
+          22.31
+        ]
+      ],
+      "status": "ok",
+      "note": ""
+    },
+    {
+      "id": "demo-2025-8",
+      "createdAt": "2025-08-28T00:00:00.000Z",
+      "year": 2025,
+      "month": 8,
+      "kind": "Ordinaria",
+      "items": [
+        [
+          "Salario Base",
+          2300,
+          0
+        ],
+        [
+          "Complemento Personal",
+          500,
+          0
+        ],
+        [
+          "Paga Extra Prorrateada",
+          466.67,
+          0
+        ],
+        [
+          "Seguro Médico (Especie)",
+          62.5,
+          0
+        ],
+        [
+          "Cotización Contingencias Comunes",
+          0,
+          156.47
+        ],
+        [
+          "Cotización Desempleo",
+          0,
+          51.6
+        ],
+        [
+          "Cotización Formación Profesional",
+          0,
+          3.33
+        ],
+        [
+          "Cotización MEI",
+          0,
+          4.33
+        ],
+        [
+          "Retención I.R.P.F.",
+          0,
+          645.86
+        ],
+        [
+          "Compra Acciones ESPP",
+          0,
+          115
+        ],
+        [
+          "Total Especies",
+          0,
+          62.5
+        ]
+      ],
+      "gross": 3329.17,
+      "ded": 1039.09,
+      "net": 2290.08,
+      "rate": 19.4,
+      "ssbase": 3329.17,
+      "ssacc": 1842.48,
+      "taxbaseacc": 28433.36,
+      "taxacc": 5516.08,
+      "pensionMonthly": 0,
+      "employer": [
+        [
+          "Cot.Cont.Comun.Emp.(Informativo)",
+          785.68
+        ],
+        [
+          "Cot.Desempleo Emp.(Informativo)",
+          183.1
+        ],
+        [
+          "Cot.F.P. Emp.(Informativo)",
+          19.98
+        ],
+        [
+          "Cot.FOGASA Emp.(Informativo)",
+          6.66
+        ],
+        [
+          "Cot.AT y EP Emp.(Informativo)",
+          49.94
+        ],
+        [
+          "Cot.MEI Emp.(Informativo)",
+          22.31
+        ]
+      ],
+      "status": "ok",
+      "note": ""
+    },
+    {
+      "id": "demo-2025-9",
+      "createdAt": "2025-09-28T00:00:00.000Z",
+      "year": 2025,
+      "month": 9,
+      "kind": "Ordinaria",
+      "items": [
+        [
+          "Salario Base",
+          2300,
+          0
+        ],
+        [
+          "Complemento Personal",
+          500,
+          0
+        ],
+        [
+          "Paga Extra Prorrateada",
+          466.67,
+          0
+        ],
+        [
+          "Incentivos",
+          900,
+          0
+        ],
+        [
+          "Seguro Médico (Especie)",
+          62.5,
+          0
+        ],
+        [
+          "Cotización Contingencias Comunes",
+          0,
+          198.77
+        ],
+        [
+          "Cotización Desempleo",
+          0,
+          65.55
+        ],
+        [
+          "Cotización Formación Profesional",
+          0,
+          4.23
+        ],
+        [
+          "Cotización MEI",
+          0,
+          5.5
+        ],
+        [
+          "Retención I.R.P.F.",
+          0,
+          820.46
+        ],
+        [
+          "Compra Acciones ESPP",
+          0,
+          115
+        ],
+        [
+          "Total Especies",
+          0,
+          62.5
+        ]
+      ],
+      "gross": 4229.17,
+      "ded": 1272.01,
+      "net": 2957.16,
+      "rate": 19.4,
+      "ssbase": 4229.17,
+      "ssacc": 2116.53,
+      "taxbaseacc": 32662.53,
+      "taxacc": 6336.54,
+      "pensionMonthly": 0,
+      "employer": [
+        [
+          "Cot.Cont.Comun.Emp.(Informativo)",
+          998.08
+        ],
+        [
+          "Cot.Desempleo Emp.(Informativo)",
+          232.6
+        ],
+        [
+          "Cot.F.P. Emp.(Informativo)",
+          25.38
+        ],
+        [
+          "Cot.FOGASA Emp.(Informativo)",
+          8.46
+        ],
+        [
+          "Cot.AT y EP Emp.(Informativo)",
+          63.44
+        ],
+        [
+          "Cot.MEI Emp.(Informativo)",
+          28.34
+        ]
+      ],
+      "status": "ok",
+      "note": ""
+    },
+    {
+      "id": "demo-2025-10",
+      "createdAt": "2025-10-28T00:00:00.000Z",
+      "year": 2025,
+      "month": 10,
+      "kind": "Ordinaria",
+      "items": [
+        [
+          "Salario Base",
+          2300,
+          0
+        ],
+        [
+          "Complemento Personal",
+          500,
+          0
+        ],
+        [
+          "Paga Extra Prorrateada",
+          466.67,
+          0
+        ],
+        [
+          "Seguro Médico (Especie)",
+          62.5,
+          0
+        ],
+        [
+          "Cotización Contingencias Comunes",
+          0,
+          156.47
+        ],
+        [
+          "Cotización Desempleo",
+          0,
+          51.6
+        ],
+        [
+          "Cotización Formación Profesional",
+          0,
+          3.33
+        ],
+        [
+          "Cotización MEI",
+          0,
+          4.33
+        ],
+        [
+          "Retención I.R.P.F.",
+          0,
+          645.86
+        ],
+        [
+          "Compra Acciones ESPP",
+          0,
+          115
+        ],
+        [
+          "Total Especies",
+          0,
+          62.5
+        ]
+      ],
+      "gross": 3329.17,
+      "ded": 1039.09,
+      "net": 2290.08,
+      "rate": 19.4,
+      "ssbase": 3329.17,
+      "ssacc": 2332.26,
+      "taxbaseacc": 35991.7,
+      "taxacc": 6982.4,
+      "pensionMonthly": 0,
+      "employer": [
+        [
+          "Cot.Cont.Comun.Emp.(Informativo)",
+          785.68
+        ],
+        [
+          "Cot.Desempleo Emp.(Informativo)",
+          183.1
+        ],
+        [
+          "Cot.F.P. Emp.(Informativo)",
+          19.98
+        ],
+        [
+          "Cot.FOGASA Emp.(Informativo)",
+          6.66
+        ],
+        [
+          "Cot.AT y EP Emp.(Informativo)",
+          49.94
+        ],
+        [
+          "Cot.MEI Emp.(Informativo)",
+          22.31
+        ]
+      ],
+      "status": "ok",
+      "note": ""
+    },
+    {
+      "id": "demo-2025-11",
+      "createdAt": "2025-11-28T00:00:00.000Z",
+      "year": 2025,
+      "month": 11,
+      "kind": "Ordinaria",
+      "items": [
+        [
+          "Salario Base",
+          2300,
+          0
+        ],
+        [
+          "Complemento Personal",
+          500,
+          0
+        ],
+        [
+          "Paga Extra Prorrateada",
+          466.67,
+          0
+        ],
+        [
+          "Seguro Médico (Especie)",
+          62.5,
+          0
+        ],
+        [
+          "Cotización Contingencias Comunes",
+          0,
+          156.47
+        ],
+        [
+          "Cotización Desempleo",
+          0,
+          51.6
+        ],
+        [
+          "Cotización Formación Profesional",
+          0,
+          3.33
+        ],
+        [
+          "Cotización MEI",
+          0,
+          4.33
+        ],
+        [
+          "Retención I.R.P.F.",
+          0,
+          645.86
+        ],
+        [
+          "Compra Acciones ESPP",
+          0,
+          115
+        ],
+        [
+          "Total Especies",
+          0,
+          62.5
+        ]
+      ],
+      "gross": 3329.17,
+      "ded": 1039.09,
+      "net": 2290.08,
+      "rate": 19.4,
+      "ssbase": 3329.17,
+      "ssacc": 2547.99,
+      "taxbaseacc": 39320.87,
+      "taxacc": 7628.26,
+      "pensionMonthly": 0,
+      "employer": [
+        [
+          "Cot.Cont.Comun.Emp.(Informativo)",
+          785.68
+        ],
+        [
+          "Cot.Desempleo Emp.(Informativo)",
+          183.1
+        ],
+        [
+          "Cot.F.P. Emp.(Informativo)",
+          19.98
+        ],
+        [
+          "Cot.FOGASA Emp.(Informativo)",
+          6.66
+        ],
+        [
+          "Cot.AT y EP Emp.(Informativo)",
+          49.94
+        ],
+        [
+          "Cot.MEI Emp.(Informativo)",
+          22.31
+        ]
+      ],
+      "status": "ok",
+      "note": ""
+    },
+    {
+      "id": "demo-2025-12",
+      "createdAt": "2025-12-28T00:00:00.000Z",
+      "year": 2025,
+      "month": 12,
+      "kind": "Ordinaria",
+      "items": [
+        [
+          "Salario Base",
+          2300,
+          0
+        ],
+        [
+          "Complemento Personal",
+          500,
+          0
+        ],
+        [
+          "Paga Extra Prorrateada",
+          466.67,
+          0
+        ],
+        [
+          "Incentivos",
+          900,
+          0
+        ],
+        [
+          "Seguro Médico (Especie)",
+          62.5,
+          0
+        ],
+        [
+          "Cotización Contingencias Comunes",
+          0,
+          198.77
+        ],
+        [
+          "Cotización Desempleo",
+          0,
+          65.55
+        ],
+        [
+          "Cotización Formación Profesional",
+          0,
+          4.23
+        ],
+        [
+          "Cotización MEI",
+          0,
+          5.5
+        ],
+        [
+          "Retención I.R.P.F.",
+          0,
+          820.46
+        ],
+        [
+          "Compra Acciones ESPP",
+          0,
+          115
+        ],
+        [
+          "Total Especies",
+          0,
+          62.5
+        ]
+      ],
+      "gross": 4229.17,
+      "ded": 1272.01,
+      "net": 2957.16,
+      "rate": 19.4,
+      "ssbase": 4229.17,
+      "ssacc": 2822.04,
+      "taxbaseacc": 43550.04,
+      "taxacc": 8448.72,
+      "pensionMonthly": 0,
+      "employer": [
+        [
+          "Cot.Cont.Comun.Emp.(Informativo)",
+          998.08
+        ],
+        [
+          "Cot.Desempleo Emp.(Informativo)",
+          232.6
+        ],
+        [
+          "Cot.F.P. Emp.(Informativo)",
+          25.38
+        ],
+        [
+          "Cot.FOGASA Emp.(Informativo)",
+          8.46
+        ],
+        [
+          "Cot.AT y EP Emp.(Informativo)",
+          63.44
+        ],
+        [
+          "Cot.MEI Emp.(Informativo)",
+          28.34
+        ]
+      ],
+      "status": "ok",
+      "note": ""
+    },
+    {
+      "id": "demo-2026-1",
+      "createdAt": "2026-01-28T00:00:00.000Z",
+      "year": 2026,
+      "month": 1,
+      "kind": "Ordinaria",
+      "items": [
+        [
+          "Salario Base",
+          2392,
+          0
+        ],
+        [
+          "Complemento Personal",
+          520,
+          0
+        ],
+        [
+          "Paga Extra Prorrateada",
+          485.33,
+          0
+        ],
+        [
+          "Seguro Médico (Especie)",
+          62.5,
+          0
+        ],
+        [
+          "Cotización Contingencias Comunes",
+          0,
+          162.61
+        ],
+        [
+          "Cotización Desempleo",
+          0,
+          53.63
+        ],
+        [
+          "Cotización Formación Profesional",
+          0,
+          3.46
+        ],
+        [
+          "Cotización MEI",
+          0,
+          5.19
+        ],
+        [
+          "Retención I.R.P.F.",
+          0,
+          678.13
+        ],
+        [
+          "Compra Acciones ESPP",
+          0,
+          119.6
+        ],
+        [
+          "Total Especies",
+          0,
+          62.5
+        ]
+      ],
+      "gross": 3459.83,
+      "ded": 1085.12,
+      "net": 2374.71,
+      "rate": 19.6,
+      "ssbase": 3459.83,
+      "ssacc": 224.89,
+      "taxbaseacc": 3459.83,
+      "taxacc": 678.13,
+      "pensionMonthly": 0,
+      "employer": [
+        [
+          "Cot.Cont.Comun.Emp.(Informativo)",
+          816.52
+        ],
+        [
+          "Cot.Desempleo Emp.(Informativo)",
+          190.29
+        ],
+        [
+          "Cot.F.P. Emp.(Informativo)",
+          20.76
+        ],
+        [
+          "Cot.FOGASA Emp.(Informativo)",
+          6.92
+        ],
+        [
+          "Cot.AT y EP Emp.(Informativo)",
+          51.9
+        ],
+        [
+          "Cot.MEI Emp.(Informativo)",
+          25.95
+        ]
+      ],
+      "status": "ok",
+      "note": ""
+    },
+    {
+      "id": "demo-2026-2",
+      "createdAt": "2026-02-28T00:00:00.000Z",
+      "year": 2026,
+      "month": 2,
+      "kind": "Ordinaria",
+      "items": [
+        [
+          "Salario Base",
+          2392,
+          0
+        ],
+        [
+          "Complemento Personal",
+          520,
+          0
+        ],
+        [
+          "Paga Extra Prorrateada",
+          485.33,
+          0
+        ],
+        [
+          "Seguro Médico (Especie)",
+          62.5,
+          0
+        ],
+        [
+          "Cotización Contingencias Comunes",
+          0,
+          162.61
+        ],
+        [
+          "Cotización Desempleo",
+          0,
+          53.63
+        ],
+        [
+          "Cotización Formación Profesional",
+          0,
+          3.46
+        ],
+        [
+          "Cotización MEI",
+          0,
+          5.19
+        ],
+        [
+          "Retención I.R.P.F.",
+          0,
+          678.13
+        ],
+        [
+          "Compra Acciones ESPP",
+          0,
+          119.6
+        ],
+        [
+          "Total Especies",
+          0,
+          62.5
+        ]
+      ],
+      "gross": 3459.83,
+      "ded": 1085.12,
+      "net": 2374.71,
+      "rate": 19.6,
+      "ssbase": 3459.83,
+      "ssacc": 449.78,
+      "taxbaseacc": 6919.66,
+      "taxacc": 1356.26,
+      "pensionMonthly": 0,
+      "employer": [
+        [
+          "Cot.Cont.Comun.Emp.(Informativo)",
+          816.52
+        ],
+        [
+          "Cot.Desempleo Emp.(Informativo)",
+          190.29
+        ],
+        [
+          "Cot.F.P. Emp.(Informativo)",
+          20.76
+        ],
+        [
+          "Cot.FOGASA Emp.(Informativo)",
+          6.92
+        ],
+        [
+          "Cot.AT y EP Emp.(Informativo)",
+          51.9
+        ],
+        [
+          "Cot.MEI Emp.(Informativo)",
+          25.95
+        ]
+      ],
+      "status": "ok",
+      "note": ""
+    },
+    {
+      "id": "demo-2026-3",
+      "createdAt": "2026-03-28T00:00:00.000Z",
+      "year": 2026,
+      "month": 3,
+      "kind": "Ordinaria",
+      "items": [
+        [
+          "Salario Base",
+          2392,
+          0
+        ],
+        [
+          "Complemento Personal",
+          520,
+          0
+        ],
+        [
+          "Paga Extra Prorrateada",
+          485.33,
+          0
+        ],
+        [
+          "Incentivos",
+          936,
+          0
+        ],
+        [
+          "Incentivo Año Anterior",
+          2400,
+          0
+        ],
+        [
+          "Seguro Médico (Especie)",
+          62.5,
+          0
+        ],
+        [
+          "Cotización Contingencias Comunes",
+          0,
+          319.4
+        ],
+        [
+          "Cotización Desempleo",
+          0,
+          105.34
+        ],
+        [
+          "Cotización Formación Profesional",
+          0,
+          6.8
+        ],
+        [
+          "Cotización MEI",
+          0,
+          10.19
+        ],
+        [
+          "Retención I.R.P.F.",
+          0,
+          1331.98
+        ],
+        [
+          "Compra Acciones ESPP",
+          0,
+          119.6
+        ],
+        [
+          "Total Especies",
+          0,
+          62.5
+        ]
+      ],
+      "gross": 6795.83,
+      "ded": 1955.81,
+      "net": 4840.02,
+      "rate": 19.6,
+      "ssbase": 6795.83,
+      "ssacc": 891.51,
+      "taxbaseacc": 13715.49,
+      "taxacc": 2688.24,
+      "pensionMonthly": 0,
+      "employer": [
+        [
+          "Cot.Cont.Comun.Emp.(Informativo)",
+          1603.82
+        ],
+        [
+          "Cot.Desempleo Emp.(Informativo)",
+          373.77
+        ],
+        [
+          "Cot.F.P. Emp.(Informativo)",
+          40.77
+        ],
+        [
+          "Cot.FOGASA Emp.(Informativo)",
+          13.59
+        ],
+        [
+          "Cot.AT y EP Emp.(Informativo)",
+          101.94
+        ],
+        [
+          "Cot.MEI Emp.(Informativo)",
+          50.97
+        ]
+      ],
+      "status": "ok",
+      "note": ""
+    },
+    {
+      "id": "demo-2026-4",
+      "createdAt": "2026-04-28T00:00:00.000Z",
+      "year": 2026,
+      "month": 4,
+      "kind": "Ordinaria",
+      "items": [
+        [
+          "Salario Base",
+          2392,
+          0
+        ],
+        [
+          "Complemento Personal",
+          520,
+          0
+        ],
+        [
+          "Paga Extra Prorrateada",
+          485.33,
+          0
+        ],
+        [
+          "Seguro Médico (Especie)",
+          62.5,
+          0
+        ],
+        [
+          "Cotización Contingencias Comunes",
+          0,
+          162.61
+        ],
+        [
+          "Cotización Desempleo",
+          0,
+          53.63
+        ],
+        [
+          "Cotización Formación Profesional",
+          0,
+          3.46
+        ],
+        [
+          "Cotización MEI",
+          0,
+          5.19
+        ],
+        [
+          "Retención I.R.P.F.",
+          0,
+          678.13
+        ],
+        [
+          "Compra Acciones ESPP",
+          0,
+          119.6
+        ],
+        [
+          "Total Especies",
+          0,
+          62.5
+        ]
+      ],
+      "gross": 3459.83,
+      "ded": 1085.12,
+      "net": 2374.71,
+      "rate": 19.6,
+      "ssbase": 3459.83,
+      "ssacc": 1116.4,
+      "taxbaseacc": 17175.32,
+      "taxacc": 3366.37,
+      "pensionMonthly": 0,
+      "employer": [
+        [
+          "Cot.Cont.Comun.Emp.(Informativo)",
+          816.52
+        ],
+        [
+          "Cot.Desempleo Emp.(Informativo)",
+          190.29
+        ],
+        [
+          "Cot.F.P. Emp.(Informativo)",
+          20.76
+        ],
+        [
+          "Cot.FOGASA Emp.(Informativo)",
+          6.92
+        ],
+        [
+          "Cot.AT y EP Emp.(Informativo)",
+          51.9
+        ],
+        [
+          "Cot.MEI Emp.(Informativo)",
+          25.95
+        ]
+      ],
+      "status": "ok",
+      "note": ""
+    },
+    {
+      "id": "demo-2026-5",
+      "createdAt": "2026-05-28T00:00:00.000Z",
+      "year": 2026,
+      "month": 5,
+      "kind": "Ordinaria",
+      "items": [
+        [
+          "Salario Base",
+          2392,
+          0
+        ],
+        [
+          "Complemento Personal",
+          520,
+          0
+        ],
+        [
+          "Paga Extra Prorrateada",
+          485.33,
+          0
+        ],
+        [
+          "Seguro Médico (Especie)",
+          62.5,
+          0
+        ],
+        [
+          "Cotización Contingencias Comunes",
+          0,
+          162.61
+        ],
+        [
+          "Cotización Desempleo",
+          0,
+          53.63
+        ],
+        [
+          "Cotización Formación Profesional",
+          0,
+          3.46
+        ],
+        [
+          "Cotización MEI",
+          0,
+          5.19
+        ],
+        [
+          "Retención I.R.P.F.",
+          0,
+          678.13
+        ],
+        [
+          "Compra Acciones ESPP",
+          0,
+          119.6
+        ],
+        [
+          "Total Especies",
+          0,
+          62.5
+        ]
+      ],
+      "gross": 3459.83,
+      "ded": 1085.12,
+      "net": 2374.71,
+      "rate": 19.6,
+      "ssbase": 3459.83,
+      "ssacc": 1341.29,
+      "taxbaseacc": 20635.15,
+      "taxacc": 4044.5,
+      "pensionMonthly": 0,
+      "employer": [
+        [
+          "Cot.Cont.Comun.Emp.(Informativo)",
+          816.52
+        ],
+        [
+          "Cot.Desempleo Emp.(Informativo)",
+          190.29
+        ],
+        [
+          "Cot.F.P. Emp.(Informativo)",
+          20.76
+        ],
+        [
+          "Cot.FOGASA Emp.(Informativo)",
+          6.92
+        ],
+        [
+          "Cot.AT y EP Emp.(Informativo)",
+          51.9
+        ],
+        [
+          "Cot.MEI Emp.(Informativo)",
+          25.95
+        ]
+      ],
+      "status": "ok",
+      "note": ""
+    },
+    {
+      "id": "demo-2026-6",
+      "createdAt": "2026-06-28T00:00:00.000Z",
+      "year": 2026,
+      "month": 6,
+      "kind": "Ordinaria",
+      "items": [
+        [
+          "Salario Base",
+          2392,
+          0
+        ],
+        [
+          "Complemento Personal",
+          520,
+          0
+        ],
+        [
+          "Paga Extra Prorrateada",
+          485.33,
+          0
+        ],
+        [
+          "Incentivos",
+          936,
+          0
+        ],
+        [
+          "Seguro Médico (Especie)",
+          62.5,
+          0
+        ],
+        [
+          "Cotización Contingencias Comunes",
+          0,
+          206.6
+        ],
+        [
+          "Cotización Desempleo",
+          0,
+          68.14
+        ],
+        [
+          "Cotización Formación Profesional",
+          0,
+          4.4
+        ],
+        [
+          "Cotización MEI",
+          0,
+          6.59
+        ],
+        [
+          "Retención I.R.P.F.",
+          0,
+          861.58
+        ],
+        [
+          "Compra Acciones ESPP",
+          0,
+          119.6
+        ],
+        [
+          "Total Especies",
+          0,
+          62.5
+        ]
+      ],
+      "gross": 4395.83,
+      "ded": 1329.41,
+      "net": 3066.42,
+      "rate": 19.6,
+      "ssbase": 4395.83,
+      "ssacc": 1627.02,
+      "taxbaseacc": 25030.98,
+      "taxacc": 4906.08,
+      "pensionMonthly": 0,
+      "employer": [
+        [
+          "Cot.Cont.Comun.Emp.(Informativo)",
+          1037.42
+        ],
+        [
+          "Cot.Desempleo Emp.(Informativo)",
+          241.77
+        ],
+        [
+          "Cot.F.P. Emp.(Informativo)",
+          26.37
+        ],
+        [
+          "Cot.FOGASA Emp.(Informativo)",
+          8.79
+        ],
+        [
+          "Cot.AT y EP Emp.(Informativo)",
+          65.94
+        ],
+        [
+          "Cot.MEI Emp.(Informativo)",
+          32.97
+        ]
+      ],
+      "status": "ok",
+      "note": ""
+    },
+    {
+      "id": "demo-2026-7",
+      "createdAt": "2026-07-28T00:00:00.000Z",
+      "year": 2026,
+      "month": 7,
+      "kind": "Ordinaria",
+      "items": [
+        [
+          "Salario Base",
+          2392,
+          0
+        ],
+        [
+          "Complemento Personal",
+          520,
+          0
+        ],
+        [
+          "Paga Extra Prorrateada",
+          485.33,
+          0
+        ],
+        [
+          "Seguro Médico (Especie)",
+          62.5,
+          0
+        ],
+        [
+          "Cotización Contingencias Comunes",
+          0,
+          162.61
+        ],
+        [
+          "Cotización Desempleo",
+          0,
+          53.63
+        ],
+        [
+          "Cotización Formación Profesional",
+          0,
+          3.46
+        ],
+        [
+          "Cotización MEI",
+          0,
+          5.19
+        ],
+        [
+          "Retención I.R.P.F.",
+          0,
+          678.13
+        ],
+        [
+          "Compra Acciones ESPP",
+          0,
+          119.6
+        ],
+        [
+          "Total Especies",
+          0,
+          62.5
+        ]
+      ],
+      "gross": 3459.83,
+      "ded": 1085.12,
+      "net": 2374.71,
+      "rate": 19.6,
+      "ssbase": 3459.83,
+      "ssacc": 1851.91,
+      "taxbaseacc": 28490.81,
+      "taxacc": 5584.21,
+      "pensionMonthly": 0,
+      "employer": [
+        [
+          "Cot.Cont.Comun.Emp.(Informativo)",
+          816.52
+        ],
+        [
+          "Cot.Desempleo Emp.(Informativo)",
+          190.29
+        ],
+        [
+          "Cot.F.P. Emp.(Informativo)",
+          20.76
+        ],
+        [
+          "Cot.FOGASA Emp.(Informativo)",
+          6.92
+        ],
+        [
+          "Cot.AT y EP Emp.(Informativo)",
+          51.9
+        ],
+        [
+          "Cot.MEI Emp.(Informativo)",
+          25.95
+        ]
+      ],
+      "status": "ok",
+      "note": ""
+    },
+    {
+      "id": "demo-2026-8",
+      "createdAt": "2026-08-28T00:00:00.000Z",
+      "year": 2026,
+      "month": 8,
+      "kind": "Ordinaria",
+      "items": [
+        [
+          "Salario Base",
+          2392,
+          0
+        ],
+        [
+          "Complemento Personal",
+          520,
+          0
+        ],
+        [
+          "Paga Extra Prorrateada",
+          485.33,
+          0
+        ],
+        [
+          "Seguro Médico (Especie)",
+          62.5,
+          0
+        ],
+        [
+          "Cotización Contingencias Comunes",
+          0,
+          162.61
+        ],
+        [
+          "Cotización Desempleo",
+          0,
+          53.63
+        ],
+        [
+          "Cotización Formación Profesional",
+          0,
+          3.46
+        ],
+        [
+          "Cotización MEI",
+          0,
+          5.19
+        ],
+        [
+          "Retención I.R.P.F.",
+          0,
+          678.13
+        ],
+        [
+          "Compra Acciones ESPP",
+          0,
+          119.6
+        ],
+        [
+          "Total Especies",
+          0,
+          62.5
+        ]
+      ],
+      "gross": 3459.83,
+      "ded": 1085.12,
+      "net": 2374.71,
+      "rate": 19.6,
+      "ssbase": 3459.83,
+      "ssacc": 2076.8,
+      "taxbaseacc": 31950.64,
+      "taxacc": 6262.34,
+      "pensionMonthly": 0,
+      "employer": [
+        [
+          "Cot.Cont.Comun.Emp.(Informativo)",
+          816.52
+        ],
+        [
+          "Cot.Desempleo Emp.(Informativo)",
+          190.29
+        ],
+        [
+          "Cot.F.P. Emp.(Informativo)",
+          20.76
+        ],
+        [
+          "Cot.FOGASA Emp.(Informativo)",
+          6.92
+        ],
+        [
+          "Cot.AT y EP Emp.(Informativo)",
+          51.9
+        ],
+        [
+          "Cot.MEI Emp.(Informativo)",
+          25.95
+        ]
+      ],
+      "status": "ok",
+      "note": ""
+    },
+    {
+      "id": "demo-2026-9",
+      "createdAt": "2026-09-28T00:00:00.000Z",
+      "year": 2026,
+      "month": 9,
+      "kind": "Ordinaria",
+      "items": [
+        [
+          "Salario Base",
+          2392,
+          0
+        ],
+        [
+          "Complemento Personal",
+          520,
+          0
+        ],
+        [
+          "Paga Extra Prorrateada",
+          485.33,
+          0
+        ],
+        [
+          "Incentivos",
+          936,
+          0
+        ],
+        [
+          "Seguro Médico (Especie)",
+          62.5,
+          0
+        ],
+        [
+          "Cotización Contingencias Comunes",
+          0,
+          206.6
+        ],
+        [
+          "Cotización Desempleo",
+          0,
+          68.14
+        ],
+        [
+          "Cotización Formación Profesional",
+          0,
+          4.4
+        ],
+        [
+          "Cotización MEI",
+          0,
+          6.59
+        ],
+        [
+          "Retención I.R.P.F.",
+          0,
+          861.58
+        ],
+        [
+          "Compra Acciones ESPP",
+          0,
+          119.6
+        ],
+        [
+          "Total Especies",
+          0,
+          62.5
+        ]
+      ],
+      "gross": 4395.83,
+      "ded": 1329.41,
+      "net": 3066.42,
+      "rate": 19.6,
+      "ssbase": 4395.83,
+      "ssacc": 2362.53,
+      "taxbaseacc": 36346.47,
+      "taxacc": 7123.92,
+      "pensionMonthly": 0,
+      "employer": [
+        [
+          "Cot.Cont.Comun.Emp.(Informativo)",
+          1037.42
+        ],
+        [
+          "Cot.Desempleo Emp.(Informativo)",
+          241.77
+        ],
+        [
+          "Cot.F.P. Emp.(Informativo)",
+          26.37
+        ],
+        [
+          "Cot.FOGASA Emp.(Informativo)",
+          8.79
+        ],
+        [
+          "Cot.AT y EP Emp.(Informativo)",
+          65.94
+        ],
+        [
+          "Cot.MEI Emp.(Informativo)",
+          32.97
+        ]
+      ],
+      "status": "ok",
+      "note": ""
+    },
+    {
+      "id": "demo-2026-10",
+      "createdAt": "2026-10-28T00:00:00.000Z",
+      "year": 2026,
+      "month": 10,
+      "kind": "Ordinaria",
+      "items": [
+        [
+          "Salario Base",
+          2392,
+          0
+        ],
+        [
+          "Complemento Personal",
+          520,
+          0
+        ],
+        [
+          "Paga Extra Prorrateada",
+          485.33,
+          0
+        ],
+        [
+          "Seguro Médico (Especie)",
+          62.5,
+          0
+        ],
+        [
+          "Cotización Contingencias Comunes",
+          0,
+          162.61
+        ],
+        [
+          "Cotización Desempleo",
+          0,
+          53.63
+        ],
+        [
+          "Cotización Formación Profesional",
+          0,
+          3.46
+        ],
+        [
+          "Cotización MEI",
+          0,
+          5.19
+        ],
+        [
+          "Retención I.R.P.F.",
+          0,
+          678.13
+        ],
+        [
+          "Compra Acciones ESPP",
+          0,
+          119.6
+        ],
+        [
+          "Total Especies",
+          0,
+          62.5
+        ]
+      ],
+      "gross": 3459.83,
+      "ded": 1085.12,
+      "net": 2374.71,
+      "rate": 19.6,
+      "ssbase": 3459.83,
+      "ssacc": 2587.42,
+      "taxbaseacc": 39806.3,
+      "taxacc": 7802.05,
+      "pensionMonthly": 0,
+      "employer": [
+        [
+          "Cot.Cont.Comun.Emp.(Informativo)",
+          816.52
+        ],
+        [
+          "Cot.Desempleo Emp.(Informativo)",
+          190.29
+        ],
+        [
+          "Cot.F.P. Emp.(Informativo)",
+          20.76
+        ],
+        [
+          "Cot.FOGASA Emp.(Informativo)",
+          6.92
+        ],
+        [
+          "Cot.AT y EP Emp.(Informativo)",
+          51.9
+        ],
+        [
+          "Cot.MEI Emp.(Informativo)",
+          25.95
+        ]
+      ],
+      "status": "ok",
+      "note": ""
+    },
+    {
+      "id": "demo-2026-11",
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "year": 2026,
+      "month": 11,
+      "kind": "Ordinaria",
+      "items": [
+        [
+          "Salario Base",
+          2392,
+          0
+        ],
+        [
+          "Complemento Personal",
+          520,
+          0
+        ],
+        [
+          "Paga Extra Prorrateada",
+          485.33,
+          0
+        ],
+        [
+          "Seguro Médico (Especie)",
+          62.5,
+          0
+        ],
+        [
+          "Cotización Contingencias Comunes",
+          0,
+          162.61
+        ],
+        [
+          "Cotización Desempleo",
+          0,
+          53.63
+        ],
+        [
+          "Cotización Formación Profesional",
+          0,
+          3.46
+        ],
+        [
+          "Cotización MEI",
+          0,
+          5.19
+        ],
+        [
+          "Retención I.R.P.F.",
+          0,
+          678.13
+        ],
+        [
+          "Compra Acciones ESPP",
+          0,
+          119.6
+        ],
+        [
+          "Total Especies",
+          0,
+          62.5
+        ]
+      ],
+      "gross": 3459.83,
+      "ded": 1085.12,
+      "net": 2374.71,
+      "rate": 19.6,
+      "ssbase": 3459.83,
+      "ssacc": 2812.31,
+      "taxbaseacc": 43266.13,
+      "taxacc": 8480.18,
+      "pensionMonthly": 0,
+      "employer": [
+        [
+          "Cot.Cont.Comun.Emp.(Informativo)",
+          816.52
+        ],
+        [
+          "Cot.Desempleo Emp.(Informativo)",
+          190.29
+        ],
+        [
+          "Cot.F.P. Emp.(Informativo)",
+          20.76
+        ],
+        [
+          "Cot.FOGASA Emp.(Informativo)",
+          6.92
+        ],
+        [
+          "Cot.AT y EP Emp.(Informativo)",
+          51.9
+        ],
+        [
+          "Cot.MEI Emp.(Informativo)",
+          25.95
+        ]
+      ],
+      "status": "ok",
+      "note": ""
+    }
+  ],
+  "formatting": {
+    "eur": [
+      [
+        0,
+        "0,00 €"
+      ],
+      [
+        0.004,
+        "0,00 €"
+      ],
+      [
+        -0.004,
+        "0,00 €"
+      ],
+      [
+        1,
+        "1,00 €"
+      ],
+      [
+        12.5,
+        "12,50 €"
+      ],
+      [
+        999.99,
+        "999,99 €"
+      ],
+      [
+        1234.56,
+        "1234,56 €"
+      ],
+      [
+        -1234.56,
+        "-1234,56 €"
+      ],
+      [
+        12345.678,
+        "12.345,68 €"
+      ],
+      [
+        1234567.891,
+        "1.234.567,89 €"
+      ],
+      [
+        -0.5,
+        "-0,50 €"
+      ]
+    ],
+    "pct": [
+      [
+        0,
+        "0,00 %"
+      ],
+      [
+        5,
+        "5,00 %"
+      ],
+      [
+        19.6,
+        "19,60 %"
+      ],
+      [
+        27.456,
+        "27,46 %"
+      ],
+      [
+        100,
+        "100,00 %"
+      ],
+      [
+        -3.2,
+        "-3,20 %"
+      ],
+      [
+        1234.5,
+        "1234,50 %"
+      ]
+    ],
+    "round": [
+      [
+        0.005,
+        0.01
+      ],
+      [
+        0.015,
+        0.02
+      ],
+      [
+        1.005,
+        1.01
+      ],
+      [
+        2.675,
+        2.68
+      ],
+      [
+        -1.005,
+        -1
+      ],
+      [
+        1234.5678,
+        1234.57
+      ],
+      [
+        0.30000000000000004,
+        0.3
+      ]
+    ]
+  },
+  "periodLabel": [
+    [
+      {
+        "year": 2026,
+        "month": 1
+      },
+      "Enero 2026"
+    ],
+    [
+      {
+        "year": 2025,
+        "month": 12
+      },
+      "Diciembre 2025"
+    ]
+  ],
+  "periodsLabel": [
+    [
+      {
+        "year": 2024,
+        "month": 5
+      },
+      {
+        "year": 2024,
+        "month": 6
+      },
+      {
+        "year": 2024,
+        "month": 6
+      }
+    ],
+    "Mayo 2024, Junio 2024"
+  ],
+  "tagOf": [
+    [
+      [
+        "Salario base",
+        2500,
+        0
+      ],
+      "fixed"
+    ],
+    [
+      [
+        "Plus convenio",
+        150,
+        0
+      ],
+      "fixed"
+    ],
+    [
+      [
+        "Atrasos convenio 2023",
+        320.5,
+        0
+      ],
+      "arrears"
+    ],
+    [
+      [
+        "Bonus año anterior",
+        1800,
+        0
+      ],
+      "prior"
+    ],
+    [
+      [
+        "Dietas viaje",
+        85.4,
+        0
+      ],
+      "allowance"
+    ],
+    [
+      [
+        "Retención IRPF",
+        0,
+        905.38
+      ],
+      "tax"
+    ],
+    [
+      [
+        "Cotización contingencias comunes",
+        0,
+        226.04
+      ],
+      "ss"
+    ],
+    [
+      [
+        "Desempleo",
+        0,
+        74.55
+      ],
+      "ss"
+    ],
+    [
+      [
+        "Formación profesional",
+        0,
+        4.81
+      ],
+      "ss"
+    ],
+    [
+      [
+        "MEI",
+        0,
+        6.25
+      ],
+      "ss"
+    ],
+    [
+      [
+        "Anticipo nómina",
+        0,
+        400
+      ],
+      "advance"
+    ],
+    [
+      [
+        "Seguro de vida (especie)",
+        12.3,
+        12.3
+      ],
+      "kind"
+    ],
+    [
+      [
+        "Salario base",
+        2500,
+        0,
+        "fixed"
+      ],
+      "fixed"
+    ],
+    [
+      [
+        "RSU Vesting",
+        4200,
+        0,
+        "shares"
+      ],
+      "shares"
+    ],
+    [
+      [
+        "Ingreso a cuenta RSU",
+        777,
+        777,
+        "tax"
+      ],
+      "tax"
+    ],
+    [
+      [
+        "Retención IRPF",
+        0,
+        462.5,
+        "tax"
+      ],
+      "tax"
+    ],
+    [
+      [
+        "Cotización C.C.",
+        0,
+        117.5,
+        "ss"
+      ],
+      "ss"
+    ],
+    [
+      [
+        "Compra acciones ESPP",
+        0,
+        250,
+        "shares"
+      ],
+      "shares"
+    ],
+    [
+      [
+        "Cuota sindical",
+        0,
+        15,
+        "other"
+      ],
+      "other"
+    ],
+    [
+      [
+        "Paga extra junio",
+        2500,
+        0
+      ],
+      "fixed"
+    ],
+    [
+      [
+        "Retención IRPF",
+        0,
+        462.5
+      ],
+      "tax"
+    ],
+    [
+      [
+        "Cotización C.C.",
+        0,
+        117.5
+      ],
+      "ss"
+    ],
+    [
+      [
+        "Salario Base",
+        2300,
+        0
+      ],
+      "fixed"
+    ],
+    [
+      [
+        "Complemento Personal",
+        500,
+        0
+      ],
+      "fixed"
+    ],
+    [
+      [
+        "Paga Extra Prorrateada",
+        466.67,
+        0
+      ],
+      "fixed"
+    ],
+    [
+      [
+        "Seguro Médico (Especie)",
+        62.5,
+        0
+      ],
+      "kind"
+    ],
+    [
+      [
+        "Cotización Contingencias Comunes",
+        0,
+        156.47
+      ],
+      "ss"
+    ],
+    [
+      [
+        "Cotización Desempleo",
+        0,
+        51.6
+      ],
+      "ss"
+    ],
+    [
+      [
+        "Cotización Formación Profesional",
+        0,
+        3.33
+      ],
+      "ss"
+    ],
+    [
+      [
+        "Cotización MEI",
+        0,
+        4.33
+      ],
+      "ss"
+    ],
+    [
+      [
+        "Retención I.R.P.F.",
+        0,
+        645.86
+      ],
+      "tax"
+    ],
+    [
+      [
+        "Compra Acciones ESPP",
+        0,
+        115
+      ],
+      "shares"
+    ],
+    [
+      [
+        "Total Especies",
+        0,
+        62.5
+      ],
+      "kind"
+    ],
+    [
+      [
+        "Incentivos",
+        900,
+        0
+      ],
+      "variable"
+    ],
+    [
+      [
+        "Cotización Contingencias Comunes",
+        0,
+        198.77
+      ],
+      "ss"
+    ],
+    [
+      [
+        "Cotización Desempleo",
+        0,
+        65.55
+      ],
+      "ss"
+    ],
+    [
+      [
+        "Cotización Formación Profesional",
+        0,
+        4.23
+      ],
+      "ss"
+    ],
+    [
+      [
+        "Cotización MEI",
+        0,
+        5.5
+      ],
+      "ss"
+    ],
+    [
+      [
+        "Retención I.R.P.F.",
+        0,
+        820.46
+      ],
+      "tax"
+    ],
+    [
+      [
+        "Salario Base",
+        2392,
+        0
+      ],
+      "fixed"
+    ],
+    [
+      [
+        "Complemento Personal",
+        520,
+        0
+      ],
+      "fixed"
+    ],
+    [
+      [
+        "Paga Extra Prorrateada",
+        485.33,
+        0
+      ],
+      "fixed"
+    ],
+    [
+      [
+        "Cotización Contingencias Comunes",
+        0,
+        162.61
+      ],
+      "ss"
+    ],
+    [
+      [
+        "Cotización Desempleo",
+        0,
+        53.63
+      ],
+      "ss"
+    ],
+    [
+      [
+        "Cotización Formación Profesional",
+        0,
+        3.46
+      ],
+      "ss"
+    ],
+    [
+      [
+        "Cotización MEI",
+        0,
+        5.19
+      ],
+      "ss"
+    ],
+    [
+      [
+        "Retención I.R.P.F.",
+        0,
+        678.13
+      ],
+      "tax"
+    ],
+    [
+      [
+        "Compra Acciones ESPP",
+        0,
+        119.6
+      ],
+      "shares"
+    ],
+    [
+      [
+        "Incentivos",
+        936,
+        0
+      ],
+      "variable"
+    ],
+    [
+      [
+        "Incentivo Año Anterior",
+        2400,
+        0
+      ],
+      "prior"
+    ],
+    [
+      [
+        "Cotización Contingencias Comunes",
+        0,
+        319.4
+      ],
+      "ss"
+    ],
+    [
+      [
+        "Cotización Desempleo",
+        0,
+        105.34
+      ],
+      "ss"
+    ],
+    [
+      [
+        "Cotización Formación Profesional",
+        0,
+        6.8
+      ],
+      "ss"
+    ],
+    [
+      [
+        "Cotización MEI",
+        0,
+        10.19
+      ],
+      "ss"
+    ],
+    [
+      [
+        "Retención I.R.P.F.",
+        0,
+        1331.98
+      ],
+      "tax"
+    ],
+    [
+      [
+        "Cotización Contingencias Comunes",
+        0,
+        206.6
+      ],
+      "ss"
+    ],
+    [
+      [
+        "Cotización Desempleo",
+        0,
+        68.14
+      ],
+      "ss"
+    ],
+    [
+      [
+        "Cotización Formación Profesional",
+        0,
+        4.4
+      ],
+      "ss"
+    ],
+    [
+      [
+        "Cotización MEI",
+        0,
+        6.59
+      ],
+      "ss"
+    ],
+    [
+      [
+        "Retención I.R.P.F.",
+        0,
+        861.58
+      ],
+      "tax"
+    ],
+    [
+      [
+        "Retención I.R.P.F.",
+        0,
+        1
+      ],
+      "tax"
+    ],
+    [
+      [
+        "IRPF especie",
+        5,
+        0
+      ],
+      "tax"
+    ],
+    [
+      [
+        "Stock Award",
+        10,
+        0
+      ],
+      "shares"
+    ],
+    [
+      [
+        "Acciones ESPP",
+        0,
+        10
+      ],
+      "shares"
+    ],
+    [
+      [
+        "Retribución en especie",
+        10,
+        0
+      ],
+      "kind"
+    ],
+    [
+      [
+        "Atrasos 2025",
+        10,
+        0
+      ],
+      "arrears"
+    ],
+    [
+      [
+        "Incentivo ejercicio anterior",
+        10,
+        0
+      ],
+      "prior"
+    ],
+    [
+      [
+        "Kilometraje",
+        10,
+        0
+      ],
+      "allowance"
+    ],
+    [
+      [
+        "Teletrabajo",
+        10,
+        0
+      ],
+      "allowance"
+    ],
+    [
+      [
+        "Horas extra",
+        10,
+        0
+      ],
+      "variable"
+    ],
+    [
+      [
+        "Comisiones",
+        10,
+        0
+      ],
+      "variable"
+    ],
+    [
+      [
+        "Antigüedad",
+        10,
+        0
+      ],
+      "fixed"
+    ],
+    [
+      [
+        "Trienios",
+        10,
+        0
+      ],
+      "fixed"
+    ],
+    [
+      [
+        "Prorrata pagas",
+        10,
+        0
+      ],
+      "fixed"
+    ],
+    [
+      [
+        "Gratificación",
+        10,
+        0
+      ],
+      "other"
+    ],
+    [
+      [
+        "Seguridad Social",
+        0,
+        10
+      ],
+      "ss"
+    ],
+    [
+      [
+        "S.S. trabajador",
+        0,
+        10
+      ],
+      "ss"
+    ],
+    [
+      [
+        "Cuota solidaridad",
+        0,
+        10
+      ],
+      "ss"
+    ],
+    [
+      [
+        "Adelanto",
+        0,
+        10
+      ],
+      "advance"
+    ],
+    [
+      [
+        "Préstamo",
+        0,
+        10
+      ],
+      "other"
+    ],
+    [
+      [
+        "Salario base",
+        10,
+        0,
+        "variable"
+      ],
+      "variable"
+    ],
+    [
+      [
+        "Salario base",
+        10,
+        0,
+        "ss"
+      ],
+      "fixed"
+    ],
+    [
+      [
+        "Cotización",
+        0,
+        10,
+        "fixed"
+      ],
+      "ss"
+    ],
+    [
+      [
+        "Mixto",
+        10,
+        10,
+        "kind"
+      ],
+      "kind"
+    ]
+  ],
+  "category": [
+    [
+      [
+        "Salario base",
+        2500,
+        0
+      ],
+      "benefit"
+    ],
+    [
+      [
+        "Plus convenio",
+        150,
+        0
+      ],
+      "benefit"
+    ],
+    [
+      [
+        "Atrasos convenio 2023",
+        320.5,
+        0
+      ],
+      "benefit"
+    ],
+    [
+      [
+        "Bonus año anterior",
+        1800,
+        0
+      ],
+      "benefit"
+    ],
+    [
+      [
+        "Dietas viaje",
+        85.4,
+        0
+      ],
+      "benefit"
+    ],
+    [
+      [
+        "Retención IRPF",
+        0,
+        905.38
+      ],
+      "tax"
+    ],
+    [
+      [
+        "Cotización contingencias comunes",
+        0,
+        226.04
+      ],
+      "ss"
+    ],
+    [
+      [
+        "Desempleo",
+        0,
+        74.55
+      ],
+      "ss"
+    ],
+    [
+      [
+        "Formación profesional",
+        0,
+        4.81
+      ],
+      "ss"
+    ],
+    [
+      [
+        "MEI",
+        0,
+        6.25
+      ],
+      "ss"
+    ],
+    [
+      [
+        "Anticipo nómina",
+        0,
+        400
+      ],
+      "cps"
+    ],
+    [
+      [
+        "Seguro de vida (especie)",
+        12.3,
+        12.3
+      ],
+      "kind"
+    ],
+    [
+      [
+        "Salario base",
+        2500,
+        0,
+        "fixed"
+      ],
+      "benefit"
+    ],
+    [
+      [
+        "RSU Vesting",
+        4200,
+        0,
+        "shares"
+      ],
+      "espp"
+    ],
+    [
+      [
+        "Ingreso a cuenta RSU",
+        777,
+        777,
+        "tax"
+      ],
+      "tax"
+    ],
+    [
+      [
+        "Retención IRPF",
+        0,
+        462.5,
+        "tax"
+      ],
+      "tax"
+    ],
+    [
+      [
+        "Cotización C.C.",
+        0,
+        117.5,
+        "ss"
+      ],
+      "ss"
+    ],
+    [
+      [
+        "Compra acciones ESPP",
+        0,
+        250,
+        "shares"
+      ],
+      "espp"
+    ],
+    [
+      [
+        "Cuota sindical",
+        0,
+        15,
+        "other"
+      ],
+      "benefit"
+    ],
+    [
+      [
+        "Paga extra junio",
+        2500,
+        0
+      ],
+      "benefit"
+    ],
+    [
+      [
+        "Retención IRPF",
+        0,
+        462.5
+      ],
+      "tax"
+    ],
+    [
+      [
+        "Cotización C.C.",
+        0,
+        117.5
+      ],
+      "ss"
+    ],
+    [
+      [
+        "Salario Base",
+        2300,
+        0
+      ],
+      "benefit"
+    ],
+    [
+      [
+        "Complemento Personal",
+        500,
+        0
+      ],
+      "benefit"
+    ],
+    [
+      [
+        "Paga Extra Prorrateada",
+        466.67,
+        0
+      ],
+      "benefit"
+    ],
+    [
+      [
+        "Seguro Médico (Especie)",
+        62.5,
+        0
+      ],
+      "kind"
+    ],
+    [
+      [
+        "Cotización Contingencias Comunes",
+        0,
+        156.47
+      ],
+      "ss"
+    ],
+    [
+      [
+        "Cotización Desempleo",
+        0,
+        51.6
+      ],
+      "ss"
+    ],
+    [
+      [
+        "Cotización Formación Profesional",
+        0,
+        3.33
+      ],
+      "ss"
+    ],
+    [
+      [
+        "Cotización MEI",
+        0,
+        4.33
+      ],
+      "ss"
+    ],
+    [
+      [
+        "Retención I.R.P.F.",
+        0,
+        645.86
+      ],
+      "tax"
+    ],
+    [
+      [
+        "Compra Acciones ESPP",
+        0,
+        115
+      ],
+      "espp"
+    ],
+    [
+      [
+        "Total Especies",
+        0,
+        62.5
+      ],
+      "kind"
+    ],
+    [
+      [
+        "Incentivos",
+        900,
+        0
+      ],
+      "benefit"
+    ],
+    [
+      [
+        "Cotización Contingencias Comunes",
+        0,
+        198.77
+      ],
+      "ss"
+    ],
+    [
+      [
+        "Cotización Desempleo",
+        0,
+        65.55
+      ],
+      "ss"
+    ],
+    [
+      [
+        "Cotización Formación Profesional",
+        0,
+        4.23
+      ],
+      "ss"
+    ],
+    [
+      [
+        "Cotización MEI",
+        0,
+        5.5
+      ],
+      "ss"
+    ],
+    [
+      [
+        "Retención I.R.P.F.",
+        0,
+        820.46
+      ],
+      "tax"
+    ],
+    [
+      [
+        "Salario Base",
+        2392,
+        0
+      ],
+      "benefit"
+    ],
+    [
+      [
+        "Complemento Personal",
+        520,
+        0
+      ],
+      "benefit"
+    ],
+    [
+      [
+        "Paga Extra Prorrateada",
+        485.33,
+        0
+      ],
+      "benefit"
+    ],
+    [
+      [
+        "Cotización Contingencias Comunes",
+        0,
+        162.61
+      ],
+      "ss"
+    ],
+    [
+      [
+        "Cotización Desempleo",
+        0,
+        53.63
+      ],
+      "ss"
+    ],
+    [
+      [
+        "Cotización Formación Profesional",
+        0,
+        3.46
+      ],
+      "ss"
+    ],
+    [
+      [
+        "Cotización MEI",
+        0,
+        5.19
+      ],
+      "ss"
+    ],
+    [
+      [
+        "Retención I.R.P.F.",
+        0,
+        678.13
+      ],
+      "tax"
+    ],
+    [
+      [
+        "Compra Acciones ESPP",
+        0,
+        119.6
+      ],
+      "espp"
+    ],
+    [
+      [
+        "Incentivos",
+        936,
+        0
+      ],
+      "benefit"
+    ],
+    [
+      [
+        "Incentivo Año Anterior",
+        2400,
+        0
+      ],
+      "benefit"
+    ],
+    [
+      [
+        "Cotización Contingencias Comunes",
+        0,
+        319.4
+      ],
+      "ss"
+    ],
+    [
+      [
+        "Cotización Desempleo",
+        0,
+        105.34
+      ],
+      "ss"
+    ],
+    [
+      [
+        "Cotización Formación Profesional",
+        0,
+        6.8
+      ],
+      "ss"
+    ],
+    [
+      [
+        "Cotización MEI",
+        0,
+        10.19
+      ],
+      "ss"
+    ],
+    [
+      [
+        "Retención I.R.P.F.",
+        0,
+        1331.98
+      ],
+      "tax"
+    ],
+    [
+      [
+        "Cotización Contingencias Comunes",
+        0,
+        206.6
+      ],
+      "ss"
+    ],
+    [
+      [
+        "Cotización Desempleo",
+        0,
+        68.14
+      ],
+      "ss"
+    ],
+    [
+      [
+        "Cotización Formación Profesional",
+        0,
+        4.4
+      ],
+      "ss"
+    ],
+    [
+      [
+        "Cotización MEI",
+        0,
+        6.59
+      ],
+      "ss"
+    ],
+    [
+      [
+        "Retención I.R.P.F.",
+        0,
+        861.58
+      ],
+      "tax"
+    ],
+    [
+      [
+        "Retención I.R.P.F.",
+        0,
+        1
+      ],
+      "tax"
+    ],
+    [
+      [
+        "IRPF especie",
+        5,
+        0
+      ],
+      "tax"
+    ],
+    [
+      [
+        "Stock Award",
+        10,
+        0
+      ],
+      "espp"
+    ],
+    [
+      [
+        "Acciones ESPP",
+        0,
+        10
+      ],
+      "espp"
+    ],
+    [
+      [
+        "Retribución en especie",
+        10,
+        0
+      ],
+      "kind"
+    ],
+    [
+      [
+        "Atrasos 2025",
+        10,
+        0
+      ],
+      "benefit"
+    ],
+    [
+      [
+        "Incentivo ejercicio anterior",
+        10,
+        0
+      ],
+      "benefit"
+    ],
+    [
+      [
+        "Kilometraje",
+        10,
+        0
+      ],
+      "benefit"
+    ],
+    [
+      [
+        "Teletrabajo",
+        10,
+        0
+      ],
+      "benefit"
+    ],
+    [
+      [
+        "Horas extra",
+        10,
+        0
+      ],
+      "benefit"
+    ],
+    [
+      [
+        "Comisiones",
+        10,
+        0
+      ],
+      "benefit"
+    ],
+    [
+      [
+        "Antigüedad",
+        10,
+        0
+      ],
+      "benefit"
+    ],
+    [
+      [
+        "Trienios",
+        10,
+        0
+      ],
+      "benefit"
+    ],
+    [
+      [
+        "Prorrata pagas",
+        10,
+        0
+      ],
+      "benefit"
+    ],
+    [
+      [
+        "Gratificación",
+        10,
+        0
+      ],
+      "benefit"
+    ],
+    [
+      [
+        "Seguridad Social",
+        0,
+        10
+      ],
+      "ss"
+    ],
+    [
+      [
+        "S.S. trabajador",
+        0,
+        10
+      ],
+      "ss"
+    ],
+    [
+      [
+        "Cuota solidaridad",
+        0,
+        10
+      ],
+      "ss"
+    ],
+    [
+      [
+        "Adelanto",
+        0,
+        10
+      ],
+      "cps"
+    ],
+    [
+      [
+        "Préstamo",
+        0,
+        10
+      ],
+      "benefit"
+    ],
+    [
+      [
+        "Salario base",
+        10,
+        0,
+        "variable"
+      ],
+      "benefit"
+    ],
+    [
+      [
+        "Salario base",
+        10,
+        0,
+        "ss"
+      ],
+      "benefit"
+    ],
+    [
+      [
+        "Cotización",
+        0,
+        10,
+        "fixed"
+      ],
+      "ss"
+    ],
+    [
+      [
+        "Mixto",
+        10,
+        10,
+        "kind"
+      ],
+      "kind"
+    ]
+  ],
+  "cats": {
+    "e-2024-05": {
+      "net": 3238.87,
+      "tax": 905.38,
+      "ss": 311.65,
+      "espp": 0,
+      "cps": 400,
+      "kind": 12.3,
+      "benefit": 0
+    },
+    "e-2024-06a": {
+      "net": 5855,
+      "tax": 462.5,
+      "ss": 117.5,
+      "espp": 250,
+      "cps": 0,
+      "kind": 0,
+      "benefit": 15
+    },
+    "e-2024-06b": {
+      "net": 1920,
+      "tax": 462.5,
+      "ss": 117.5,
+      "espp": 0,
+      "cps": 0,
+      "kind": 0,
+      "benefit": 0
+    },
+    "e-2024-07": {
+      "net": 2000,
+      "tax": 462.5,
+      "ss": 0,
+      "espp": 0,
+      "cps": 0,
+      "kind": 0,
+      "benefit": 0
+    },
+    "demo-2025-1": {
+      "net": 2290.08,
+      "tax": 645.86,
+      "ss": 215.73000000000002,
+      "espp": 115,
+      "cps": 0,
+      "kind": 62.5,
+      "benefit": 0
+    },
+    "demo-2025-2": {
+      "net": 2290.08,
+      "tax": 645.86,
+      "ss": 215.73000000000002,
+      "espp": 115,
+      "cps": 0,
+      "kind": 62.5,
+      "benefit": 0
+    },
+    "demo-2025-3": {
+      "net": 2957.16,
+      "tax": 820.46,
+      "ss": 274.05,
+      "espp": 115,
+      "cps": 0,
+      "kind": 62.5,
+      "benefit": 0
+    },
+    "demo-2025-4": {
+      "net": 2290.08,
+      "tax": 645.86,
+      "ss": 215.73000000000002,
+      "espp": 115,
+      "cps": 0,
+      "kind": 62.5,
+      "benefit": 0
+    },
+    "demo-2025-5": {
+      "net": 2290.08,
+      "tax": 645.86,
+      "ss": 215.73000000000002,
+      "espp": 115,
+      "cps": 0,
+      "kind": 62.5,
+      "benefit": 0
+    },
+    "demo-2025-6": {
+      "net": 2957.16,
+      "tax": 820.46,
+      "ss": 274.05,
+      "espp": 115,
+      "cps": 0,
+      "kind": 62.5,
+      "benefit": 0
+    },
+    "demo-2025-7": {
+      "net": 2290.08,
+      "tax": 645.86,
+      "ss": 215.73000000000002,
+      "espp": 115,
+      "cps": 0,
+      "kind": 62.5,
+      "benefit": 0
+    },
+    "demo-2025-8": {
+      "net": 2290.08,
+      "tax": 645.86,
+      "ss": 215.73000000000002,
+      "espp": 115,
+      "cps": 0,
+      "kind": 62.5,
+      "benefit": 0
+    },
+    "demo-2025-9": {
+      "net": 2957.16,
+      "tax": 820.46,
+      "ss": 274.05,
+      "espp": 115,
+      "cps": 0,
+      "kind": 62.5,
+      "benefit": 0
+    },
+    "demo-2025-10": {
+      "net": 2290.08,
+      "tax": 645.86,
+      "ss": 215.73000000000002,
+      "espp": 115,
+      "cps": 0,
+      "kind": 62.5,
+      "benefit": 0
+    },
+    "demo-2025-11": {
+      "net": 2290.08,
+      "tax": 645.86,
+      "ss": 215.73000000000002,
+      "espp": 115,
+      "cps": 0,
+      "kind": 62.5,
+      "benefit": 0
+    },
+    "demo-2025-12": {
+      "net": 2957.16,
+      "tax": 820.46,
+      "ss": 274.05,
+      "espp": 115,
+      "cps": 0,
+      "kind": 62.5,
+      "benefit": 0
+    },
+    "demo-2026-1": {
+      "net": 2374.71,
+      "tax": 678.13,
+      "ss": 224.89000000000001,
+      "espp": 119.6,
+      "cps": 0,
+      "kind": 62.5,
+      "benefit": 0
+    },
+    "demo-2026-2": {
+      "net": 2374.71,
+      "tax": 678.13,
+      "ss": 224.89000000000001,
+      "espp": 119.6,
+      "cps": 0,
+      "kind": 62.5,
+      "benefit": 0
+    },
+    "demo-2026-3": {
+      "net": 4840.02,
+      "tax": 1331.98,
+      "ss": 441.73,
+      "espp": 119.6,
+      "cps": 0,
+      "kind": 62.5,
+      "benefit": 0
+    },
+    "demo-2026-4": {
+      "net": 2374.71,
+      "tax": 678.13,
+      "ss": 224.89000000000001,
+      "espp": 119.6,
+      "cps": 0,
+      "kind": 62.5,
+      "benefit": 0
+    },
+    "demo-2026-5": {
+      "net": 2374.71,
+      "tax": 678.13,
+      "ss": 224.89000000000001,
+      "espp": 119.6,
+      "cps": 0,
+      "kind": 62.5,
+      "benefit": 0
+    },
+    "demo-2026-6": {
+      "net": 3066.42,
+      "tax": 861.58,
+      "ss": 285.72999999999996,
+      "espp": 119.6,
+      "cps": 0,
+      "kind": 62.5,
+      "benefit": 0
+    },
+    "demo-2026-7": {
+      "net": 2374.71,
+      "tax": 678.13,
+      "ss": 224.89000000000001,
+      "espp": 119.6,
+      "cps": 0,
+      "kind": 62.5,
+      "benefit": 0
+    },
+    "demo-2026-8": {
+      "net": 2374.71,
+      "tax": 678.13,
+      "ss": 224.89000000000001,
+      "espp": 119.6,
+      "cps": 0,
+      "kind": 62.5,
+      "benefit": 0
+    },
+    "demo-2026-9": {
+      "net": 3066.42,
+      "tax": 861.58,
+      "ss": 285.72999999999996,
+      "espp": 119.6,
+      "cps": 0,
+      "kind": 62.5,
+      "benefit": 0
+    },
+    "demo-2026-10": {
+      "net": 2374.71,
+      "tax": 678.13,
+      "ss": 224.89000000000001,
+      "espp": 119.6,
+      "cps": 0,
+      "kind": 62.5,
+      "benefit": 0
+    },
+    "demo-2026-11": {
+      "net": 2374.71,
+      "tax": 678.13,
+      "ss": 224.89000000000001,
+      "espp": 119.6,
+      "cps": 0,
+      "kind": 62.5,
+      "benefit": 0
+    }
+  },
+  "sortedByPeriod": [
+    "e-2024-05",
+    "e-2024-06a",
+    "e-2024-06b",
+    "e-2024-07",
+    "demo-2025-1",
+    "demo-2025-2",
+    "demo-2025-3",
+    "demo-2025-4",
+    "demo-2025-5",
+    "demo-2025-6",
+    "demo-2025-7",
+    "demo-2025-8",
+    "demo-2025-9",
+    "demo-2025-10",
+    "demo-2025-11",
+    "demo-2025-12",
+    "demo-2026-1",
+    "demo-2026-2",
+    "demo-2026-3",
+    "demo-2026-4",
+    "demo-2026-5",
+    "demo-2026-6",
+    "demo-2026-7",
+    "demo-2026-8",
+    "demo-2026-9",
+    "demo-2026-10",
+    "demo-2026-11"
+  ],
+  "byYear": {
+    "2024": [
+      "e-2024-05",
+      "e-2024-06a",
+      "e-2024-06b",
+      "e-2024-07"
+    ],
+    "2025": [
+      "demo-2025-1",
+      "demo-2025-2",
+      "demo-2025-3",
+      "demo-2025-4",
+      "demo-2025-5",
+      "demo-2025-6",
+      "demo-2025-7",
+      "demo-2025-8",
+      "demo-2025-9",
+      "demo-2025-10",
+      "demo-2025-11",
+      "demo-2025-12"
+    ],
+    "2026": [
+      "demo-2026-1",
+      "demo-2026-2",
+      "demo-2026-3",
+      "demo-2026-4",
+      "demo-2026-5",
+      "demo-2026-6",
+      "demo-2026-7",
+      "demo-2026-8",
+      "demo-2026-9",
+      "demo-2026-10",
+      "demo-2026-11"
+    ]
+  },
+  "annual": [
+    {
+      "year": 2024,
+      "payslips": [
+        "e-2024-05",
+        "e-2024-06a",
+        "e-2024-06b",
+        "e-2024-07"
+      ],
+      "next": [
+        "demo-2025-1",
+        "demo-2025-2",
+        "demo-2025-3",
+        "demo-2025-4",
+        "demo-2025-5",
+        "demo-2025-6",
+        "demo-2025-7",
+        "demo-2025-8",
+        "demo-2025-9",
+        "demo-2025-10",
+        "demo-2025-11",
+        "demo-2025-12"
+      ],
+      "output": {
+        "year": 2024,
+        "count": 4,
+        "taxIn": {
+          "income": 17345.2,
+          "ss": 546.65,
+          "contrib": 0,
+          "reduction": 0,
+          "expenses": 2000,
+          "general": 0,
+          "savings": 0,
+          "family": 0,
+          "extraDed": 0,
+          "withheld": 3069.88
+        },
+        "cats": {
+          "net": 13013.869999999999,
+          "tax": 2292.88,
+          "ss": 546.65,
+          "espp": 250,
+          "cps": 400,
+          "kind": 12.3,
+          "benefit": 15
+        },
+        "salary": 12270.5,
+        "earned": 10470.5,
+        "fixed": 10150,
+        "prior": 1800,
+        "nextPrior": 0,
+        "variable": 0,
+        "arrears": 320.5,
+        "gross": 17345.2,
+        "ded": 4293.83,
+        "net": 13013.869999999999,
+        "espp": 250,
+        "rsu": 4200,
+        "cps": 400,
+        "employerSS": 1399.6,
+        "pension": 0,
+        "ss": 546.65,
+        "withheld": 3069.88,
+        "estimate": {
+          "base": 14798.55,
+          "savings": 0,
+          "state": 937.326,
+          "madrid": 783.1607600000001,
+          "tax": 1720.4867600000002,
+          "refund": 1349.3932399999999,
+          "marginal": 22.7,
+          "effective": 9.919094389225839
+        },
+        "last": "e-2024-07"
+      }
+    },
+    {
+      "year": 2025,
+      "payslips": [
+        "demo-2025-1",
+        "demo-2025-2",
+        "demo-2025-3",
+        "demo-2025-4",
+        "demo-2025-5",
+        "demo-2025-6",
+        "demo-2025-7",
+        "demo-2025-8",
+        "demo-2025-9",
+        "demo-2025-10",
+        "demo-2025-11",
+        "demo-2025-12"
+      ],
+      "next": [
+        "demo-2026-1",
+        "demo-2026-2",
+        "demo-2026-3",
+        "demo-2026-4",
+        "demo-2026-5",
+        "demo-2026-6",
+        "demo-2026-7",
+        "demo-2026-8",
+        "demo-2026-9",
+        "demo-2026-10",
+        "demo-2026-11"
+      ],
+      "output": {
+        "year": 2025,
+        "count": 12,
+        "taxIn": {
+          "income": 43550.04,
+          "ss": 2822.04,
+          "contrib": 0,
+          "reduction": 0,
+          "expenses": 2000,
+          "general": 0,
+          "savings": 0,
+          "family": 0,
+          "extraDed": 0,
+          "withheld": 8448.72
+        },
+        "cats": {
+          "net": 30149.280000000002,
+          "tax": 8448.72,
+          "ss": 2822.0400000000004,
+          "espp": 1380,
+          "cps": 0,
+          "kind": 750,
+          "benefit": 0
+        },
+        "salary": 42800.03999999999,
+        "earned": 45200.03999999999,
+        "fixed": 39200.03999999999,
+        "prior": 0,
+        "nextPrior": 2400,
+        "variable": 3600,
+        "arrears": 0,
+        "gross": 43550.039999999986,
+        "ded": 13400.76,
+        "net": 30149.280000000002,
+        "espp": 1380,
+        "rsu": 0,
+        "cps": 0,
+        "employerSS": 13966.559999999998,
+        "pension": 0,
+        "ss": 2822.04,
+        "withheld": 8448.72,
+        "estimate": {
+          "base": 38728,
+          "savings": 0,
+          "state": 4488.18,
+          "madrid": 3909.7094,
+          "tax": 8397.8894,
+          "refund": 50.83059999999932,
+          "marginal": 35.9,
+          "effective": 19.283310417166092
+        },
+        "last": "demo-2025-12"
+      }
+    },
+    {
+      "year": 2026,
+      "payslips": [
+        "demo-2026-1",
+        "demo-2026-2",
+        "demo-2026-3",
+        "demo-2026-4",
+        "demo-2026-5",
+        "demo-2026-6",
+        "demo-2026-7",
+        "demo-2026-8",
+        "demo-2026-9",
+        "demo-2026-10",
+        "demo-2026-11"
+      ],
+      "next": [],
+      "output": {
+        "year": 2026,
+        "count": 11,
+        "taxIn": {
+          "income": 43266.13,
+          "ss": 2812.31,
+          "contrib": 0,
+          "reduction": 0,
+          "expenses": 2000,
+          "general": 0,
+          "savings": 0,
+          "family": 0,
+          "extraDed": 0,
+          "withheld": 8480.18
+        },
+        "cats": {
+          "net": 29970.539999999994,
+          "tax": 8480.18,
+          "ss": 2812.31,
+          "espp": 1315.6,
+          "cps": 0,
+          "kind": 687.5,
+          "benefit": 0
+        },
+        "salary": 42578.63000000001,
+        "earned": 40178.63000000001,
+        "fixed": 37370.63000000001,
+        "prior": 2400,
+        "nextPrior": 0,
+        "variable": 2808,
+        "arrears": 0,
+        "gross": 43266.13000000001,
+        "ded": 13295.589999999997,
+        "net": 29970.539999999994,
+        "espp": 1315.6,
+        "rsu": 0,
+        "cps": 0,
+        "employerSS": 13910.1,
+        "pension": 0,
+        "ss": 2812.31,
+        "withheld": 8480.18,
+        "estimate": {
+          "base": 38453.82,
+          "savings": 0,
+          "state": 4437.4567,
+          "madrid": 3862.0020799999998,
+          "tax": 8299.458779999999,
+          "refund": 180.72122000000127,
+          "marginal": 35.9,
+          "effective": 19.182346052212203
+        },
+        "last": "demo-2026-11"
+      }
+    }
+  ],
+  "check": [
+    [
+      {
+        "items": [
+          [
+            "A",
+            100,
+            0
+          ],
+          [
+            "B",
+            0,
+            20
+          ]
+        ],
+        "gross": 100,
+        "ded": 20,
+        "net": 80
+      },
+      null
+    ],
+    [
+      {
+        "items": [
+          [
+            "A",
+            100,
+            0
+          ],
+          [
+            "B",
+            0,
+            20
+          ]
+        ],
+        "gross": 100,
+        "ded": 20,
+        "net": 80.04
+      },
+      null
+    ],
+    [
+      {
+        "items": [
+          [
+            "A",
+            100,
+            0
+          ],
+          [
+            "B",
+            0,
+            20
+          ]
+        ],
+        "gross": 100,
+        "ded": 20,
+        "net": 79
+      },
+      "Bruto − deducciones (80,00 €) no cuadra con el líquido (79,00 €)"
+    ],
+    [
+      {
+        "items": [
+          [
+            "A",
+            1100.5,
+            0
+          ],
+          [
+            "B",
+            0,
+            20
+          ]
+        ],
+        "gross": 1000,
+        "ded": 20,
+        "net": 980
+      },
+      "La suma de devengos (1100,50 €) no cuadra con el bruto (1000,00 €)"
+    ],
+    [
+      {
+        "items": [
+          [
+            "A",
+            100,
+            0
+          ],
+          [
+            "B",
+            0,
+            1220
+          ]
+        ],
+        "gross": 100,
+        "ded": -1120,
+        "net": 1220
+      },
+      "La suma de deducciones (1220,00 €) no cuadra con el total (-1120,00 €)"
+    ]
+  ],
+  "clean": [
+    [
+      {
+        "year": "2026",
+        "month": "3",
+        "kind": "  Ordinaria  ",
+        "items": [
+          [
+            "Salario",
+            "1.234",
+            0
+          ],
+          [
+            "IRPF",
+            0,
+            200.456,
+            "tax"
+          ],
+          [
+            "",
+            5,
+            0
+          ],
+          [
+            "Raro",
+            1,
+            0,
+            "bogus"
+          ],
+          "x",
+          [
+            null,
+            1,
+            2
+          ]
+        ],
+        "employer": [
+          [
+            "Emp",
+            "12.345"
+          ]
+        ],
+        "gross": 1234,
+        "ded": 200.456,
+        "net": "1033.54",
+        "rate": null,
+        "extra": "ignored"
+      },
+      {
+        "value": {
+          "year": 2026,
+          "month": 3,
+          "kind": "Ordinaria",
+          "items": [
+            [
+              "Salario",
+              1.23,
+              0
+            ],
+            [
+              "IRPF",
+              0,
+              200.46,
+              "tax"
+            ],
+            [
+              "Raro",
+              1,
+              0
+            ]
+          ],
+          "employer": [
+            [
+              "Emp",
+              12.35
+            ]
+          ],
+          "gross": 1234,
+          "ded": 200.46,
+          "net": 1033.54,
+          "rate": 0,
+          "ssbase": 0,
+          "ssacc": 0,
+          "taxbaseacc": 0,
+          "taxacc": 0,
+          "pensionMonthly": 0
+        }
+      }
+    ],
+    [
+      {
+        "year": 2026,
+        "month": 13
+      },
+      {
+        "error": "No se reconoce el periodo de la nómina"
+      }
+    ],
+    [
+      {
+        "year": 1989,
+        "month": 1
+      },
+      {
+        "error": "No se reconoce el periodo de la nómina"
+      }
+    ],
+    [
+      {
+        "year": 2026.9,
+        "month": 2.2,
+        "items": [
+          [
+            "L0",
+            1,
+            0
+          ],
+          [
+            "L1",
+            1,
+            0
+          ],
+          [
+            "L2",
+            1,
+            0
+          ],
+          [
+            "L3",
+            1,
+            0
+          ],
+          [
+            "L4",
+            1,
+            0
+          ],
+          [
+            "L5",
+            1,
+            0
+          ],
+          [
+            "L6",
+            1,
+            0
+          ],
+          [
+            "L7",
+            1,
+            0
+          ],
+          [
+            "L8",
+            1,
+            0
+          ],
+          [
+            "L9",
+            1,
+            0
+          ],
+          [
+            "L10",
+            1,
+            0
+          ],
+          [
+            "L11",
+            1,
+            0
+          ],
+          [
+            "L12",
+            1,
+            0
+          ],
+          [
+            "L13",
+            1,
+            0
+          ],
+          [
+            "L14",
+            1,
+            0
+          ],
+          [
+            "L15",
+            1,
+            0
+          ],
+          [
+            "L16",
+            1,
+            0
+          ],
+          [
+            "L17",
+            1,
+            0
+          ],
+          [
+            "L18",
+            1,
+            0
+          ],
+          [
+            "L19",
+            1,
+            0
+          ],
+          [
+            "L20",
+            1,
+            0
+          ],
+          [
+            "L21",
+            1,
+            0
+          ],
+          [
+            "L22",
+            1,
+            0
+          ],
+          [
+            "L23",
+            1,
+            0
+          ],
+          [
+            "L24",
+            1,
+            0
+          ],
+          [
+            "L25",
+            1,
+            0
+          ],
+          [
+            "L26",
+            1,
+            0
+          ],
+          [
+            "L27",
+            1,
+            0
+          ],
+          [
+            "L28",
+            1,
+            0
+          ],
+          [
+            "L29",
+            1,
+            0
+          ],
+          [
+            "L30",
+            1,
+            0
+          ],
+          [
+            "L31",
+            1,
+            0
+          ],
+          [
+            "L32",
+            1,
+            0
+          ],
+          [
+            "L33",
+            1,
+            0
+          ],
+          [
+            "L34",
+            1,
+            0
+          ],
+          [
+            "L35",
+            1,
+            0
+          ],
+          [
+            "L36",
+            1,
+            0
+          ],
+          [
+            "L37",
+            1,
+            0
+          ],
+          [
+            "L38",
+            1,
+            0
+          ],
+          [
+            "L39",
+            1,
+            0
+          ],
+          [
+            "L40",
+            1,
+            0
+          ],
+          [
+            "L41",
+            1,
+            0
+          ],
+          [
+            "L42",
+            1,
+            0
+          ],
+          [
+            "L43",
+            1,
+            0
+          ],
+          [
+            "L44",
+            1,
+            0
+          ],
+          [
+            "L45",
+            1,
+            0
+          ],
+          [
+            "L46",
+            1,
+            0
+          ],
+          [
+            "L47",
+            1,
+            0
+          ],
+          [
+            "L48",
+            1,
+            0
+          ],
+          [
+            "L49",
+            1,
+            0
+          ],
+          [
+            "L50",
+            1,
+            0
+          ],
+          [
+            "L51",
+            1,
+            0
+          ],
+          [
+            "L52",
+            1,
+            0
+          ],
+          [
+            "L53",
+            1,
+            0
+          ],
+          [
+            "L54",
+            1,
+            0
+          ],
+          [
+            "L55",
+            1,
+            0
+          ],
+          [
+            "L56",
+            1,
+            0
+          ],
+          [
+            "L57",
+            1,
+            0
+          ],
+          [
+            "L58",
+            1,
+            0
+          ],
+          [
+            "L59",
+            1,
+            0
+          ],
+          [
+            "L60",
+            1,
+            0
+          ],
+          [
+            "L61",
+            1,
+            0
+          ],
+          [
+            "L62",
+            1,
+            0
+          ],
+          [
+            "L63",
+            1,
+            0
+          ],
+          [
+            "L64",
+            1,
+            0
+          ],
+          [
+            "L65",
+            1,
+            0
+          ],
+          [
+            "L66",
+            1,
+            0
+          ],
+          [
+            "L67",
+            1,
+            0
+          ],
+          [
+            "L68",
+            1,
+            0
+          ],
+          [
+            "L69",
+            1,
+            0
+          ],
+          [
+            "L70",
+            1,
+            0
+          ],
+          [
+            "L71",
+            1,
+            0
+          ],
+          [
+            "L72",
+            1,
+            0
+          ],
+          [
+            "L73",
+            1,
+            0
+          ],
+          [
+            "L74",
+            1,
+            0
+          ],
+          [
+            "L75",
+            1,
+            0
+          ],
+          [
+            "L76",
+            1,
+            0
+          ],
+          [
+            "L77",
+            1,
+            0
+          ],
+          [
+            "L78",
+            1,
+            0
+          ],
+          [
+            "L79",
+            1,
+            0
+          ],
+          [
+            "L80",
+            1,
+            0
+          ],
+          [
+            "L81",
+            1,
+            0
+          ],
+          [
+            "L82",
+            1,
+            0
+          ],
+          [
+            "L83",
+            1,
+            0
+          ],
+          [
+            "L84",
+            1,
+            0
+          ],
+          [
+            "L85",
+            1,
+            0
+          ],
+          [
+            "L86",
+            1,
+            0
+          ],
+          [
+            "L87",
+            1,
+            0
+          ],
+          [
+            "L88",
+            1,
+            0
+          ],
+          [
+            "L89",
+            1,
+            0
+          ],
+          [
+            "L90",
+            1,
+            0
+          ],
+          [
+            "L91",
+            1,
+            0
+          ],
+          [
+            "L92",
+            1,
+            0
+          ],
+          [
+            "L93",
+            1,
+            0
+          ],
+          [
+            "L94",
+            1,
+            0
+          ],
+          [
+            "L95",
+            1,
+            0
+          ],
+          [
+            "L96",
+            1,
+            0
+          ],
+          [
+            "L97",
+            1,
+            0
+          ],
+          [
+            "L98",
+            1,
+            0
+          ],
+          [
+            "L99",
+            1,
+            0
+          ],
+          [
+            "L100",
+            1,
+            0
+          ],
+          [
+            "L101",
+            1,
+            0
+          ],
+          [
+            "L102",
+            1,
+            0
+          ],
+          [
+            "L103",
+            1,
+            0
+          ],
+          [
+            "L104",
+            1,
+            0
+          ],
+          [
+            "L105",
+            1,
+            0
+          ],
+          [
+            "L106",
+            1,
+            0
+          ],
+          [
+            "L107",
+            1,
+            0
+          ],
+          [
+            "L108",
+            1,
+            0
+          ],
+          [
+            "L109",
+            1,
+            0
+          ],
+          [
+            "L110",
+            1,
+            0
+          ],
+          [
+            "L111",
+            1,
+            0
+          ],
+          [
+            "L112",
+            1,
+            0
+          ],
+          [
+            "L113",
+            1,
+            0
+          ],
+          [
+            "L114",
+            1,
+            0
+          ],
+          [
+            "L115",
+            1,
+            0
+          ],
+          [
+            "L116",
+            1,
+            0
+          ],
+          [
+            "L117",
+            1,
+            0
+          ],
+          [
+            "L118",
+            1,
+            0
+          ],
+          [
+            "L119",
+            1,
+            0
+          ],
+          [
+            "L120",
+            1,
+            0
+          ],
+          [
+            "L121",
+            1,
+            0
+          ],
+          [
+            "L122",
+            1,
+            0
+          ],
+          [
+            "L123",
+            1,
+            0
+          ],
+          [
+            "L124",
+            1,
+            0
+          ],
+          [
+            "L125",
+            1,
+            0
+          ],
+          [
+            "L126",
+            1,
+            0
+          ],
+          [
+            "L127",
+            1,
+            0
+          ],
+          [
+            "L128",
+            1,
+            0
+          ],
+          [
+            "L129",
+            1,
+            0
+          ],
+          [
+            "L130",
+            1,
+            0
+          ],
+          [
+            "L131",
+            1,
+            0
+          ],
+          [
+            "L132",
+            1,
+            0
+          ],
+          [
+            "L133",
+            1,
+            0
+          ],
+          [
+            "L134",
+            1,
+            0
+          ],
+          [
+            "L135",
+            1,
+            0
+          ],
+          [
+            "L136",
+            1,
+            0
+          ],
+          [
+            "L137",
+            1,
+            0
+          ],
+          [
+            "L138",
+            1,
+            0
+          ],
+          [
+            "L139",
+            1,
+            0
+          ],
+          [
+            "L140",
+            1,
+            0
+          ],
+          [
+            "L141",
+            1,
+            0
+          ],
+          [
+            "L142",
+            1,
+            0
+          ],
+          [
+            "L143",
+            1,
+            0
+          ],
+          [
+            "L144",
+            1,
+            0
+          ],
+          [
+            "L145",
+            1,
+            0
+          ],
+          [
+            "L146",
+            1,
+            0
+          ],
+          [
+            "L147",
+            1,
+            0
+          ],
+          [
+            "L148",
+            1,
+            0
+          ],
+          [
+            "L149",
+            1,
+            0
+          ],
+          [
+            "L150",
+            1,
+            0
+          ],
+          [
+            "L151",
+            1,
+            0
+          ],
+          [
+            "L152",
+            1,
+            0
+          ],
+          [
+            "L153",
+            1,
+            0
+          ],
+          [
+            "L154",
+            1,
+            0
+          ],
+          [
+            "L155",
+            1,
+            0
+          ],
+          [
+            "L156",
+            1,
+            0
+          ],
+          [
+            "L157",
+            1,
+            0
+          ],
+          [
+            "L158",
+            1,
+            0
+          ],
+          [
+            "L159",
+            1,
+            0
+          ],
+          [
+            "L160",
+            1,
+            0
+          ],
+          [
+            "L161",
+            1,
+            0
+          ],
+          [
+            "L162",
+            1,
+            0
+          ],
+          [
+            "L163",
+            1,
+            0
+          ],
+          [
+            "L164",
+            1,
+            0
+          ],
+          [
+            "L165",
+            1,
+            0
+          ],
+          [
+            "L166",
+            1,
+            0
+          ],
+          [
+            "L167",
+            1,
+            0
+          ],
+          [
+            "L168",
+            1,
+            0
+          ],
+          [
+            "L169",
+            1,
+            0
+          ],
+          [
+            "L170",
+            1,
+            0
+          ],
+          [
+            "L171",
+            1,
+            0
+          ],
+          [
+            "L172",
+            1,
+            0
+          ],
+          [
+            "L173",
+            1,
+            0
+          ],
+          [
+            "L174",
+            1,
+            0
+          ],
+          [
+            "L175",
+            1,
+            0
+          ],
+          [
+            "L176",
+            1,
+            0
+          ],
+          [
+            "L177",
+            1,
+            0
+          ],
+          [
+            "L178",
+            1,
+            0
+          ],
+          [
+            "L179",
+            1,
+            0
+          ],
+          [
+            "L180",
+            1,
+            0
+          ],
+          [
+            "L181",
+            1,
+            0
+          ],
+          [
+            "L182",
+            1,
+            0
+          ],
+          [
+            "L183",
+            1,
+            0
+          ],
+          [
+            "L184",
+            1,
+            0
+          ],
+          [
+            "L185",
+            1,
+            0
+          ],
+          [
+            "L186",
+            1,
+            0
+          ],
+          [
+            "L187",
+            1,
+            0
+          ],
+          [
+            "L188",
+            1,
+            0
+          ],
+          [
+            "L189",
+            1,
+            0
+          ],
+          [
+            "L190",
+            1,
+            0
+          ],
+          [
+            "L191",
+            1,
+            0
+          ],
+          [
+            "L192",
+            1,
+            0
+          ],
+          [
+            "L193",
+            1,
+            0
+          ],
+          [
+            "L194",
+            1,
+            0
+          ],
+          [
+            "L195",
+            1,
+            0
+          ],
+          [
+            "L196",
+            1,
+            0
+          ],
+          [
+            "L197",
+            1,
+            0
+          ],
+          [
+            "L198",
+            1,
+            0
+          ],
+          [
+            "L199",
+            1,
+            0
+          ],
+          [
+            "L200",
+            1,
+            0
+          ],
+          [
+            "L201",
+            1,
+            0
+          ],
+          [
+            "L202",
+            1,
+            0
+          ],
+          [
+            "L203",
+            1,
+            0
+          ],
+          [
+            "L204",
+            1,
+            0
+          ]
+        ]
+      },
+      {
+        "value": {
+          "year": 2026,
+          "month": 2,
+          "kind": "",
+          "items": [
+            [
+              "L0",
+              1,
+              0
+            ],
+            [
+              "L1",
+              1,
+              0
+            ],
+            [
+              "L2",
+              1,
+              0
+            ],
+            [
+              "L3",
+              1,
+              0
+            ],
+            [
+              "L4",
+              1,
+              0
+            ],
+            [
+              "L5",
+              1,
+              0
+            ],
+            [
+              "L6",
+              1,
+              0
+            ],
+            [
+              "L7",
+              1,
+              0
+            ],
+            [
+              "L8",
+              1,
+              0
+            ],
+            [
+              "L9",
+              1,
+              0
+            ],
+            [
+              "L10",
+              1,
+              0
+            ],
+            [
+              "L11",
+              1,
+              0
+            ],
+            [
+              "L12",
+              1,
+              0
+            ],
+            [
+              "L13",
+              1,
+              0
+            ],
+            [
+              "L14",
+              1,
+              0
+            ],
+            [
+              "L15",
+              1,
+              0
+            ],
+            [
+              "L16",
+              1,
+              0
+            ],
+            [
+              "L17",
+              1,
+              0
+            ],
+            [
+              "L18",
+              1,
+              0
+            ],
+            [
+              "L19",
+              1,
+              0
+            ],
+            [
+              "L20",
+              1,
+              0
+            ],
+            [
+              "L21",
+              1,
+              0
+            ],
+            [
+              "L22",
+              1,
+              0
+            ],
+            [
+              "L23",
+              1,
+              0
+            ],
+            [
+              "L24",
+              1,
+              0
+            ],
+            [
+              "L25",
+              1,
+              0
+            ],
+            [
+              "L26",
+              1,
+              0
+            ],
+            [
+              "L27",
+              1,
+              0
+            ],
+            [
+              "L28",
+              1,
+              0
+            ],
+            [
+              "L29",
+              1,
+              0
+            ],
+            [
+              "L30",
+              1,
+              0
+            ],
+            [
+              "L31",
+              1,
+              0
+            ],
+            [
+              "L32",
+              1,
+              0
+            ],
+            [
+              "L33",
+              1,
+              0
+            ],
+            [
+              "L34",
+              1,
+              0
+            ],
+            [
+              "L35",
+              1,
+              0
+            ],
+            [
+              "L36",
+              1,
+              0
+            ],
+            [
+              "L37",
+              1,
+              0
+            ],
+            [
+              "L38",
+              1,
+              0
+            ],
+            [
+              "L39",
+              1,
+              0
+            ],
+            [
+              "L40",
+              1,
+              0
+            ],
+            [
+              "L41",
+              1,
+              0
+            ],
+            [
+              "L42",
+              1,
+              0
+            ],
+            [
+              "L43",
+              1,
+              0
+            ],
+            [
+              "L44",
+              1,
+              0
+            ],
+            [
+              "L45",
+              1,
+              0
+            ],
+            [
+              "L46",
+              1,
+              0
+            ],
+            [
+              "L47",
+              1,
+              0
+            ],
+            [
+              "L48",
+              1,
+              0
+            ],
+            [
+              "L49",
+              1,
+              0
+            ],
+            [
+              "L50",
+              1,
+              0
+            ],
+            [
+              "L51",
+              1,
+              0
+            ],
+            [
+              "L52",
+              1,
+              0
+            ],
+            [
+              "L53",
+              1,
+              0
+            ],
+            [
+              "L54",
+              1,
+              0
+            ],
+            [
+              "L55",
+              1,
+              0
+            ],
+            [
+              "L56",
+              1,
+              0
+            ],
+            [
+              "L57",
+              1,
+              0
+            ],
+            [
+              "L58",
+              1,
+              0
+            ],
+            [
+              "L59",
+              1,
+              0
+            ],
+            [
+              "L60",
+              1,
+              0
+            ],
+            [
+              "L61",
+              1,
+              0
+            ],
+            [
+              "L62",
+              1,
+              0
+            ],
+            [
+              "L63",
+              1,
+              0
+            ],
+            [
+              "L64",
+              1,
+              0
+            ],
+            [
+              "L65",
+              1,
+              0
+            ],
+            [
+              "L66",
+              1,
+              0
+            ],
+            [
+              "L67",
+              1,
+              0
+            ],
+            [
+              "L68",
+              1,
+              0
+            ],
+            [
+              "L69",
+              1,
+              0
+            ],
+            [
+              "L70",
+              1,
+              0
+            ],
+            [
+              "L71",
+              1,
+              0
+            ],
+            [
+              "L72",
+              1,
+              0
+            ],
+            [
+              "L73",
+              1,
+              0
+            ],
+            [
+              "L74",
+              1,
+              0
+            ],
+            [
+              "L75",
+              1,
+              0
+            ],
+            [
+              "L76",
+              1,
+              0
+            ],
+            [
+              "L77",
+              1,
+              0
+            ],
+            [
+              "L78",
+              1,
+              0
+            ],
+            [
+              "L79",
+              1,
+              0
+            ],
+            [
+              "L80",
+              1,
+              0
+            ],
+            [
+              "L81",
+              1,
+              0
+            ],
+            [
+              "L82",
+              1,
+              0
+            ],
+            [
+              "L83",
+              1,
+              0
+            ],
+            [
+              "L84",
+              1,
+              0
+            ],
+            [
+              "L85",
+              1,
+              0
+            ],
+            [
+              "L86",
+              1,
+              0
+            ],
+            [
+              "L87",
+              1,
+              0
+            ],
+            [
+              "L88",
+              1,
+              0
+            ],
+            [
+              "L89",
+              1,
+              0
+            ],
+            [
+              "L90",
+              1,
+              0
+            ],
+            [
+              "L91",
+              1,
+              0
+            ],
+            [
+              "L92",
+              1,
+              0
+            ],
+            [
+              "L93",
+              1,
+              0
+            ],
+            [
+              "L94",
+              1,
+              0
+            ],
+            [
+              "L95",
+              1,
+              0
+            ],
+            [
+              "L96",
+              1,
+              0
+            ],
+            [
+              "L97",
+              1,
+              0
+            ],
+            [
+              "L98",
+              1,
+              0
+            ],
+            [
+              "L99",
+              1,
+              0
+            ],
+            [
+              "L100",
+              1,
+              0
+            ],
+            [
+              "L101",
+              1,
+              0
+            ],
+            [
+              "L102",
+              1,
+              0
+            ],
+            [
+              "L103",
+              1,
+              0
+            ],
+            [
+              "L104",
+              1,
+              0
+            ],
+            [
+              "L105",
+              1,
+              0
+            ],
+            [
+              "L106",
+              1,
+              0
+            ],
+            [
+              "L107",
+              1,
+              0
+            ],
+            [
+              "L108",
+              1,
+              0
+            ],
+            [
+              "L109",
+              1,
+              0
+            ],
+            [
+              "L110",
+              1,
+              0
+            ],
+            [
+              "L111",
+              1,
+              0
+            ],
+            [
+              "L112",
+              1,
+              0
+            ],
+            [
+              "L113",
+              1,
+              0
+            ],
+            [
+              "L114",
+              1,
+              0
+            ],
+            [
+              "L115",
+              1,
+              0
+            ],
+            [
+              "L116",
+              1,
+              0
+            ],
+            [
+              "L117",
+              1,
+              0
+            ],
+            [
+              "L118",
+              1,
+              0
+            ],
+            [
+              "L119",
+              1,
+              0
+            ],
+            [
+              "L120",
+              1,
+              0
+            ],
+            [
+              "L121",
+              1,
+              0
+            ],
+            [
+              "L122",
+              1,
+              0
+            ],
+            [
+              "L123",
+              1,
+              0
+            ],
+            [
+              "L124",
+              1,
+              0
+            ],
+            [
+              "L125",
+              1,
+              0
+            ],
+            [
+              "L126",
+              1,
+              0
+            ],
+            [
+              "L127",
+              1,
+              0
+            ],
+            [
+              "L128",
+              1,
+              0
+            ],
+            [
+              "L129",
+              1,
+              0
+            ],
+            [
+              "L130",
+              1,
+              0
+            ],
+            [
+              "L131",
+              1,
+              0
+            ],
+            [
+              "L132",
+              1,
+              0
+            ],
+            [
+              "L133",
+              1,
+              0
+            ],
+            [
+              "L134",
+              1,
+              0
+            ],
+            [
+              "L135",
+              1,
+              0
+            ],
+            [
+              "L136",
+              1,
+              0
+            ],
+            [
+              "L137",
+              1,
+              0
+            ],
+            [
+              "L138",
+              1,
+              0
+            ],
+            [
+              "L139",
+              1,
+              0
+            ],
+            [
+              "L140",
+              1,
+              0
+            ],
+            [
+              "L141",
+              1,
+              0
+            ],
+            [
+              "L142",
+              1,
+              0
+            ],
+            [
+              "L143",
+              1,
+              0
+            ],
+            [
+              "L144",
+              1,
+              0
+            ],
+            [
+              "L145",
+              1,
+              0
+            ],
+            [
+              "L146",
+              1,
+              0
+            ],
+            [
+              "L147",
+              1,
+              0
+            ],
+            [
+              "L148",
+              1,
+              0
+            ],
+            [
+              "L149",
+              1,
+              0
+            ],
+            [
+              "L150",
+              1,
+              0
+            ],
+            [
+              "L151",
+              1,
+              0
+            ],
+            [
+              "L152",
+              1,
+              0
+            ],
+            [
+              "L153",
+              1,
+              0
+            ],
+            [
+              "L154",
+              1,
+              0
+            ],
+            [
+              "L155",
+              1,
+              0
+            ],
+            [
+              "L156",
+              1,
+              0
+            ],
+            [
+              "L157",
+              1,
+              0
+            ],
+            [
+              "L158",
+              1,
+              0
+            ],
+            [
+              "L159",
+              1,
+              0
+            ],
+            [
+              "L160",
+              1,
+              0
+            ],
+            [
+              "L161",
+              1,
+              0
+            ],
+            [
+              "L162",
+              1,
+              0
+            ],
+            [
+              "L163",
+              1,
+              0
+            ],
+            [
+              "L164",
+              1,
+              0
+            ],
+            [
+              "L165",
+              1,
+              0
+            ],
+            [
+              "L166",
+              1,
+              0
+            ],
+            [
+              "L167",
+              1,
+              0
+            ],
+            [
+              "L168",
+              1,
+              0
+            ],
+            [
+              "L169",
+              1,
+              0
+            ],
+            [
+              "L170",
+              1,
+              0
+            ],
+            [
+              "L171",
+              1,
+              0
+            ],
+            [
+              "L172",
+              1,
+              0
+            ],
+            [
+              "L173",
+              1,
+              0
+            ],
+            [
+              "L174",
+              1,
+              0
+            ],
+            [
+              "L175",
+              1,
+              0
+            ],
+            [
+              "L176",
+              1,
+              0
+            ],
+            [
+              "L177",
+              1,
+              0
+            ],
+            [
+              "L178",
+              1,
+              0
+            ],
+            [
+              "L179",
+              1,
+              0
+            ],
+            [
+              "L180",
+              1,
+              0
+            ],
+            [
+              "L181",
+              1,
+              0
+            ],
+            [
+              "L182",
+              1,
+              0
+            ],
+            [
+              "L183",
+              1,
+              0
+            ],
+            [
+              "L184",
+              1,
+              0
+            ],
+            [
+              "L185",
+              1,
+              0
+            ],
+            [
+              "L186",
+              1,
+              0
+            ],
+            [
+              "L187",
+              1,
+              0
+            ],
+            [
+              "L188",
+              1,
+              0
+            ],
+            [
+              "L189",
+              1,
+              0
+            ],
+            [
+              "L190",
+              1,
+              0
+            ],
+            [
+              "L191",
+              1,
+              0
+            ],
+            [
+              "L192",
+              1,
+              0
+            ],
+            [
+              "L193",
+              1,
+              0
+            ],
+            [
+              "L194",
+              1,
+              0
+            ],
+            [
+              "L195",
+              1,
+              0
+            ],
+            [
+              "L196",
+              1,
+              0
+            ],
+            [
+              "L197",
+              1,
+              0
+            ],
+            [
+              "L198",
+              1,
+              0
+            ],
+            [
+              "L199",
+              1,
+              0
+            ]
+          ],
+          "employer": [],
+          "gross": 0,
+          "ded": 0,
+          "net": 0,
+          "rate": 0,
+          "ssbase": 0,
+          "ssacc": 0,
+          "taxbaseacc": 0,
+          "taxacc": 0,
+          "pensionMonthly": 0
+        }
+      }
+    ],
+    [
+      null,
+      {
+        "error": "No se reconoce el periodo de la nómina"
+      }
+    ],
+    [
+      {
+        "year": 2026,
+        "month": 1,
+        "kind": "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk",
+        "items": [
+          [
+            "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            1,
+            0
+          ]
+        ],
+        "gross": "NaN",
+        "ded": "Infinity"
+      },
+      {
+        "value": {
+          "year": 2026,
+          "month": 1,
+          "kind": "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk",
+          "items": [
+            [
+              "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+              1,
+              0
+            ]
+          ],
+          "employer": [],
+          "gross": 0,
+          "ded": 0,
+          "net": 0,
+          "rate": 0,
+          "ssbase": 0,
+          "ssacc": 0,
+          "taxbaseacc": 0,
+          "taxacc": 0,
+          "pensionMonthly": 0
+        }
+      }
+    ]
+  ],
+  "sameSlip": [
+    {
+      "stored": [
+        "e-2024-06a",
+        "e-2024-06b"
+      ],
+      "reading": {
+        "year": 2024,
+        "month": 6,
+        "kind": "Paga extra",
+        "gross": 2500,
+        "net": 1920
+      },
+      "expected": "e-2024-06b"
+    },
+    {
+      "stored": [
+        "e-2024-06a",
+        "e-2024-06b"
+      ],
+      "reading": {
+        "year": 2024,
+        "month": 6,
+        "kind": "",
+        "gross": 1,
+        "net": 1
+      },
+      "expected": "e-2024-06a"
+    },
+    {
+      "stored": [
+        "e-2024-06a",
+        "e-2024-06b"
+      ],
+      "reading": {
+        "year": 2024,
+        "month": 6,
+        "kind": "Atrasos",
+        "gross": 1,
+        "net": 1
+      },
+      "expected": null
+    },
+    {
+      "stored": [
+        "e-2024-06a",
+        "e-2024-06b"
+      ],
+      "reading": {
+        "year": 2024,
+        "month": 6,
+        "kind": "Paga extra",
+        "gross": 7477.04,
+        "net": 5854.96
+      },
+      "expected": "e-2024-06a"
+    }
+  ],
+  "readingFor": {
+    "readings": [
+      {
+        "year": 2026,
+        "month": 3,
+        "kind": "Ordinaria",
+        "gross": 1,
+        "net": 1
+      },
+      {
+        "year": 2026,
+        "month": 4,
+        "kind": "Ordinaria",
+        "gross": 2,
+        "net": 2
+      },
+      {
+        "year": 2026,
+        "month": 4,
+        "kind": "Paga extra",
+        "gross": 3,
+        "net": 3
+      }
+    ],
+    "cases": [
+      {
+        "payslip": {
+          "year": 2026,
+          "month": 3,
+          "kind": "Paga extra",
+          "gross": 9,
+          "net": 9
+        },
+        "expected": 0
+      },
+      {
+        "payslip": {
+          "year": 2026,
+          "month": 4,
+          "kind": "",
+          "gross": 9,
+          "net": 9
+        },
+        "expected": 1
+      },
+      {
+        "payslip": {
+          "year": 2026,
+          "month": 5,
+          "kind": "",
+          "gross": 9,
+          "net": 9
+        },
+        "expected": -1
+      },
+      {
+        "payslip": {
+          "year": 2026,
+          "month": 4,
+          "kind": "Atrasos",
+          "gross": 9,
+          "net": 9
+        },
+        "expected": -1
+      }
+    ]
+  },
+  "charge": [
+    [
+      0,
+      [
+        [
+          12450,
+          0.095
+        ],
+        [
+          20200,
+          0.12
+        ],
+        [
+          35200,
+          0.15
+        ],
+        [
+          60000,
+          0.185
+        ],
+        [
+          300000,
+          0.225
+        ],
+        [
+          "Infinity",
+          0.245
+        ]
+      ],
+      0
+    ],
+    [
+      12450,
+      [
+        [
+          12450,
+          0.095
+        ],
+        [
+          20200,
+          0.12
+        ],
+        [
+          35200,
+          0.15
+        ],
+        [
+          60000,
+          0.185
+        ],
+        [
+          300000,
+          0.225
+        ],
+        [
+          "Infinity",
+          0.245
+        ]
+      ],
+      1182.75
+    ],
+    [
+      50000,
+      [
+        [
+          12450,
+          0.095
+        ],
+        [
+          20200,
+          0.12
+        ],
+        [
+          35200,
+          0.15
+        ],
+        [
+          60000,
+          0.185
+        ],
+        [
+          300000,
+          0.225
+        ],
+        [
+          "Infinity",
+          0.245
+        ]
+      ],
+      7100.75
+    ],
+    [
+      400000,
+      [
+        [
+          6000,
+          0.095
+        ],
+        [
+          50000,
+          0.105
+        ],
+        [
+          200000,
+          0.115
+        ],
+        [
+          300000,
+          0.135
+        ],
+        [
+          "Infinity",
+          0.15
+        ]
+      ],
+      50940
+    ]
+  ]
+}

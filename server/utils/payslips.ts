@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { readMultipartFormData, type H3Event } from 'h3'
 import { getDocumentProxy } from 'unpdf'
-import { check, clean, periodLabel } from '../../shared/utils/payroll'
+import { check, clean, periodLabel, periodsLabel, readingFor, sameSlip } from '../../shared/utils/payroll'
 
 // Payslips live in the Parse class `Payslip`, one object per document, owned by
 // a user (pointer + owner-only ACL). The app talks to Parse with the master key,
@@ -80,6 +80,55 @@ export async function attachPdf(userId: string, p: Pick<Payslip, 'id' | 'status'
   return savePayslip(userId, data, pdf, p.id)
 }
 
+/**
+ * One uploaded PDF and the payslips read from it, by this server's AI or (the native app) on the device, stored: each
+ * reading goes on the stored payslip for it (sameSlip) when that one has no PDF yet, else becomes a new payslip.
+ * 409 when the PDF is stored already or every payslip in it has one. → the Parse objects, as stored.
+ */
+export async function saveReadings(userId: string, file: { data: Buffer, filename?: string }, sha256: string, readings: ReturnType<typeof clean>[]) {
+  if (!readings.length) throw createError({ statusCode: 422, statusMessage: 'No se encontró ninguna nómina en el PDF' })
+  await assertNewPdf(userId, sha256) // ponytail: again after a minutes-long extraction; a unique (owner, sha256) index if two uploads race within ms
+  const stored = await listPayslips(userId) // listed now: parallel uploads saved meanwhile
+  const todo = readings.map(data => ({ data, same: sameSlip(stored, data) })).filter(r => !r.same?.hasPdf)
+  if (!todo.length) throw createError({ statusCode: 409, statusMessage: `${periodsLabel(readings)} ya ${readings.length > 1 ? 'tienen' : 'tiene'} PDF` })
+
+  const pdf = await storePdf(file, sha256) // once; every payslip in it points at the same file
+  const ids: string[] = []
+  for (const { data, same } of todo) {
+    if (same) await attachPdf(userId, same, data, pdf)
+    ids.push(same?.id ?? (await savePayslip(userId, data, pdf)).objectId)
+  }
+  return Promise.all(ids.map(id => getOwned(userId, id)))
+}
+
+/** A new PDF for stored payslip `p`, with what was read from it: the reading of p's period (422 without one) goes on p (see attachPdf). */
+export async function replacePdf(userId: string, p: Payslip, file: { data: Buffer, filename?: string }, sha256: string, readings: ReturnType<typeof clean>[]) {
+  const data = readingFor(readings, p)
+  if (!data) throw createError({ statusCode: 422, statusMessage: `Este PDF es de ${periodsLabel(readings) || 'otro periodo'}, no de ${periodLabel(p)}` })
+  await attachPdf(userId, p, data, await storePdf(file, sha256))
+  return getOwned(userId, p.id)
+}
+
+/**
+ * Bulk import: the original "Mi nómina" JSON ({ years: { "2025": [ … ] } }) or this app's export (an array).
+ * Idempotent: a payslip with the same period and amounts is skipped.
+ */
+export async function importPayslips(userId: string, body: any) {
+  const rows: any[] = Array.isArray(body) ? body : Object.values(body?.years || {}).flat()
+  if (!rows.length || rows.length > 600) throw createError({ statusCode: 400, statusMessage: 'No hay nóminas en el JSON' })
+  const key = (p: { year: number, month: number, gross: number, net: number }) => `${p.year}-${p.month}-${p.gross}-${p.net}`
+  const seen = new Set((await listPayslips(userId)).map(key))
+  let imported = 0
+  for (const row of rows) {
+    const data = clean(row)
+    if (seen.has(key(data))) continue
+    await savePayslip(userId, data)
+    seen.add(key(data))
+    imported++
+  }
+  return { imported, skipped: rows.length - imported }
+}
+
 /** The stored PDF: from the S3 bucket, else from Parse over the private network (GridFS by default). 404 without one. */
 export async function payslipPdf(o: any): Promise<Response> {
   if (o.pdfKey) {
@@ -93,7 +142,8 @@ export async function payslipPdf(o: any): Promise<Response> {
   return res
 }
 
-const PROMPT = (example: string) => `Extraes los datos de una nómina española (recibo individual de salarios) a partir del texto de su PDF. Puede ser de cualquier empresa, convenio o programa de nóminas.
+/** The reader's instructions (system prompt), with an earlier payslip that added up as `example` (JSON) when there is one. */
+export const PAYSLIP_PROMPT = (example: string) => `Extraes los datos de una nómina española (recibo individual de salarios) a partir del texto de su PDF. Puede ser de cualquier empresa, convenio o programa de nóminas.
 El texto conserva la maquetación: cada línea es una fila del documento y las columnas quedan alineadas con espacios, así que la posición de un importe dice en qué columna está (devengo o deducción). Los rótulos de columnas y casillas pueden faltar (a veces van impresos como imagen): dedúcelos por la posición y por cómo cuadran las sumas. Una nómina puede ocupar varias páginas con la cabecera repetida. Si el documento trae varias nóminas (la ordinaria y la paga extra, varios meses…), extráelas todas, cada una por separado y en orden.
 
 Responde SOLO con un objeto JSON, sin explicaciones ni markdown, con una entrada por nómina en "payslips" y esta forma:
@@ -155,11 +205,12 @@ export async function layoutPages(pdf: Awaited<ReturnType<typeof getDocumentProx
   return pages
 }
 
-const SPLIT = `Recibes el principio y el final de cada página de un PDF con nóminas españolas. Di qué páginas forman cada nómina: una nómina puede ocupar varias páginas (la cabecera se repite y los totales van en la última), y las páginas que no son una nómina (portada, resumen anual, certificado) se quedan fuera.
+/** A long document's first call: which pages make each payslip (the user message: each page's start and end). */
+export const PAYSLIP_SPLIT_PROMPT = `Recibes el principio y el final de cada página de un PDF con nóminas españolas. Di qué páginas forman cada nómina: una nómina puede ocupar varias páginas (la cabecera se repite y los totales van en la última), y las páginas que no son una nómina (portada, resumen anual, certificado) se quedan fuera.
 Responde SOLO con JSON, sin explicaciones, con la primera y la última página de cada nómina, en orden. Por ejemplo: {"payslips":[[1,3],[4,6],[7,7]]}`
 
 /** Account numbers and personal ids, out of the text before it leaves the app. */
-const redact = (text: string) => text
+export const redactIds = (text: string) => text
   .replace(/\bES\d{2}(?: {0,3}[\d*]{4}){5}/g, '[IBAN]')
   .replace(/\b\d{8} ?-?[A-Z]\b|\b[XYZ] ?-?\d{7} ?-?[A-Z]\b/g, '[DNI]')
   .replace(/\b\d{2}[ /-]?\d{8}[ /-]?\d{2}\b/g, '[NAF]')
@@ -214,6 +265,15 @@ async function inTurns<T, R>(xs: T[], n: number, fn: (x: T) => Promise<R>): Prom
   return out
 }
 
+/** An earlier payslip that added up, as the reader's prompt shows it: its lines carry their tags (guessed for payslips read before tags), so the model sees them in use. */
+export const payslipExample = (example: Omit<Payslip, 'id' | 'status'>) => JSON.stringify({
+  year: example.year, month: example.month, kind: example.kind, items: example.items.map(x => [x[0], x[1], x[2], tagOf(x)]),
+  employer: example.employer, ...Object.fromEntries(NUMBERS.map(k => [k, example[k]]))
+})
+
+/** The second go at a reading that didn't parse or add up: what's wrong, and how to read again. */
+export const PAYSLIP_RETRY = (problems: string[]) => `${problems.join('\n')}\nVuelve a leer el documento (columnas, signos, líneas que faltan o sobran, totales del pie) y responde SOLO con el JSON completo corregido, con todas las nóminas.`
+
 /** The payslips in some pages' text (or a whole PDF). A reading that doesn't parse or add up gets one more try, told what's wrong. */
 async function readPayslips(content: ChatMessage['content'], system: string, options: LlmOptions, step: (p: Partial<Progress>) => void) {
   const messages: ChatMessage[] = [{ role: 'system', content: system }, { role: 'user', content }]
@@ -225,7 +285,7 @@ async function readPayslips(content: ChatMessage['content'], system: string, opt
   if (!first.problems.length) return first.data
   step({ retry: first.problems })
   const second = await ask([...messages, { role: 'assistant', content: first.answer || '(sin respuesta)' }, {
-    role: 'user', content: `${first.problems.join('\n')}\nVuelve a leer el documento (columnas, signos, líneas que faltan o sobran, totales del pie) y responde SOLO con el JSON completo corregido, con todas las nóminas.`
+    role: 'user', content: PAYSLIP_RETRY(first.problems)
   }]).catch(() => undefined)
   step({ retry: [] })
   // The retry wins when it reads something and the first didn't, or as many payslips with fewer problems.
@@ -245,14 +305,10 @@ export async function extractPayslips(bytes: Uint8Array, example?: Omit<Payslip,
   if (!ai) model ||= process.env.LITELLM_PAYSLIP_MODEL || undefined
   step({ stage: 'text' })
   const pdf = await getDocumentProxy(bytes.slice()).catch(() => { throw createError({ statusCode: 422, statusMessage: 'No se puede abrir: no es un PDF o está dañado' }) })
-  const pages = (await layoutPages(pdf)).map(redact)
+  const pages = (await layoutPages(pdf)).map(redactIds)
   const scanned = pages.join('').replace(/--- Página \d+ ---|\s/g, '').length < 80
   step({ stage: 'ai', pages: pages.length })
-  // The example's lines carry their tags (guessed for payslips read before tags), so the model sees them in use.
-  const sample = example && JSON.stringify({
-    year: example.year, month: example.month, kind: example.kind, items: example.items.map(x => [x[0], x[1], x[2], tagOf(x)]),
-    employer: example.employer, ...Object.fromEntries(NUMBERS.map(k => [k, example[k]]))
-  })
+  const sample = example && payslipExample(example)
   // ponytail: Claude 5.5 rejects temperature 0 (only 1); others get 0 for stable extraction.
   // maxTokens covers hidden reasoning too. Low effort: on a 3-page IBM payslip mimo thinks 4k tokens (86 s), not 12k (252 s),
   // and reads it the same. ponytail: a gateway model that refuses reasoning_effort fails here; LiteLLM's drop_params fixes that.
@@ -261,7 +317,7 @@ export async function extractPayslips(bytes: Uint8Array, example?: Omit<Payslip,
   if (scanned) {
     step({ parts: 1, read: 0 })
     const file = { type: 'pdf' as const, url: `data:application/pdf;base64,${Buffer.from(bytes).toString('base64')}`, name: 'nomina.pdf' }
-    const data = await readPayslips([file, { type: 'text', text: 'Este PDF no tiene capa de texto (está escaneado): lee las nóminas del documento adjunto.' }], PROMPT(sample || ''), options, step).catch((e) => {
+    const data = await readPayslips([file, { type: 'text', text: 'Este PDF no tiene capa de texto (está escaneado): lee las nóminas del documento adjunto.' }], PAYSLIP_PROMPT(sample || ''), options, step).catch((e) => {
       // A provider or model that takes no PDF refuses it: say why the PDF can't be read (and, from one's own AI, its reason).
       if ([400, 413, 415, 422].includes(e?.data?.status)) throw createError({ statusCode: 422, statusMessage: `El PDF no tiene texto legible (¿está escaneado?) y el modelo no aceptó el PDF${ai ? ` (${e.statusMessage})` : ''}` })
       throw e
@@ -275,14 +331,14 @@ export async function extractPayslips(bytes: Uint8Array, example?: Omit<Payslip,
   if (pages.length > 6) {
     step({ split: true })
     const brief = (page: string) => { const l = page.split('\n'); return l.length > 30 ? [...l.slice(0, 20), '[…]', ...l.slice(-8)].join('\n') : page }
-    const { text } = await llmChat([{ role: 'system', content: SPLIT }, { role: 'user', content: pages.map(brief).join('\n\n').slice(0, 60_000) }], options)
+    const { text } = await llmChat([{ role: 'system', content: PAYSLIP_SPLIT_PROMPT }, { role: 'user', content: pages.map(brief).join('\n\n').slice(0, 60_000) }], options)
     ranges = pageRanges(text, pages.length)
   }
   const parts = ranges.length ? ranges.map(([a, b]) => pages.slice(a - 1, b).join('\n\n')) : [pages.join('\n\n')]
   let read = 0
   step({ split: false, parts: parts.length, read })
   return (await inTurns(parts, 3, async (part) => {
-    const data = await readPayslips(part.slice(0, 60_000), PROMPT(sample || ''), options, step)
+    const data = await readPayslips(part.slice(0, 60_000), PAYSLIP_PROMPT(sample || ''), options, step)
     step({ read: ++read })
     return data
   })).flat()

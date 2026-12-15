@@ -1,0 +1,600 @@
+# Design: a native financeBites for iPhone, iPad and Mac
+
+The native app does everything the web app does (the screen-by-screen list is below). It should feel like an app
+Apple could have shipped: system navigation, system controls, Liquid Glass from the system bars, SF Pro, SF Symbols,
+and the platform's own gestures and shortcuts. Don't copy the web's layout pixel for pixel. Copy its **features,
+words and numbers**, then make each screen the way iOS and macOS do it.
+
+The web app is the reference for behaviour and copy. Each section below names the Vue files to read
+(`app/pages/*.vue`, `app/components/*.vue`).
+
+## Rules
+
+- **Never use serif fonts.** Only the system font: SF Pro for text, SF Mono for code. Never `Font.Design.serif`
+  or New York, and no bundled fonts. Use text styles (`.largeTitle` … `.caption2`) so Dynamic Type
+  works.
+- **Numbers.** Every amount is formatted by FinanceCore's `eur` / `eur0` / `pct` (PARITY.md) so it reads exactly like
+  the web (`12.345,68 €`), with `.monospacedDigit()`. Changing values animate with `.contentTransition(.numericText())`
+  unless Reduce Motion is on.
+- **Spanish (Spain).** The development language is `es`. Every string is in `Localizable.xcstrings`, copied from the
+  web's wording; plurals use the catalog's plural variants ("1 nómina" / "N nóminas"). Dates use `es_ES`.
+- **System components first:** `List`, `Form`, `Table` (Mac/iPad), `Chart`, `Menu`, `confirmationDialog`,
+  `ContentUnavailableView`, `.searchable`, `.refreshable`, `.swipeActions`, `.contextMenu`, `ShareLink`,
+  `.fileImporter`, `.quickLookPreview`, `.inspector`, `.sheet` with `.presentationDetents`.
+- **Liquid Glass comes from the system.** Bars, tab bars, sidebars, toolbars and sheets get it automatically on
+  iOS/macOS 26. Add `.glassEffect` only to the few floating controls listed below. Don't put glass on content
+  cards.
+- **Targets.** iOS 26.4+ and macOS 26.4+ (AGENTS.md says why). iPad gets the iPhone code with sidebar and inspector
+  layouts.
+
+## Colours
+
+| Token | Light | Dark | Use |
+|---|---|---|---|
+| Accent | `#1d4ed8` (blue-700) | `#60a5fa` (blue-400) | `AccentColor` asset: buttons, selection, links |
+| Canvas | system grouped background | system grouped background | Don't copy the web's `#f5f7fa` / `#0f172a`: use the system's |
+| Success | `.green` | `.green` | "Cuadra", net, "a devolver", gains |
+| Warning | `.orange` | `.orange` | "Revisar", payslips that don't add up |
+| Error | `.red` | `.red` | "a pagar", losses, errors |
+
+**Chart palette.** These are the web's chart colours (Tailwind values), as named colours in the asset catalog with the
+same value in light and dark:
+
+| Category / series | Name | Hex |
+|---|---|---|
+| Líquido | `chart1` | `#10b981` (emerald-500) |
+| IRPF | `chart2` | `#0ea5e9` (sky-500) |
+| Seguridad Social | `chart3` | `#f59e0b` (amber-500) |
+| Acciones ESPP | `chart4` | `#8b5cf6` (violet-500) |
+| Anticipos | `chart5` | `#94a3b8` (slate-400) |
+| En especie | `chart6` | `#fb7185` (rose-400) |
+| Otros y flex | `chart7` | `#5eead4` (teal-300) |
+| Acciones RSU (Evolución) | `chart8` | `#be123c` (rose-700) |
+| Incentivos (Evolución) | `chart9` | `#0369a1` (sky-700) |
+| Bruto (Evolución) | `chart10` | `#4338ca` (indigo-700) |
+
+`Cat.color` in the UI package maps FinanceCore's `Cat` to these, in `CATEGORIES` order.
+
+## Structure
+
+### Navigation
+
+One `TabView` with `.tabViewStyle(.sidebarAdaptable)`. It's a tab bar on iPhone and a sidebar on iPad and Mac.
+
+```swift
+TabView(selection: $model.tab) {
+  Tab("Resumen", systemImage: "chart.pie", value: .resumen) { ResumenView() }
+  Tab("Nóminas", systemImage: "doc.text", value: .nominas) { NominasView() }
+  Tab("Renta", systemImage: "building.columns", value: .renta) { RentaView() }
+  Tab("Asistente", systemImage: "sparkles", value: .asistente) { AsistenteView() }
+  Tab("Tableros", systemImage: "square.grid.2x2", value: .tableros) { TablerosView() }
+  Tab("Desglose", systemImage: "list.bullet.rectangle", value: .desglose) { DesgloseView() }
+    .defaultVisibility(.hidden, for: .tabBar)                    // iPhone: reached from Resumen
+  Tab(value: .buscar, role: .search) { BuscarView() }            // payslips, concepts, conversations
+  TabSection("Conversaciones") {                                 // iPad/Mac sidebar, like the web's ChatList
+    ForEach(model.store.chats) { c in
+      Tab(c.title, systemImage: "bubble.left", value: .chat(c.id)) { AsistenteView(chat: c.id) }
+    }
+  }
+  .defaultVisibility(.hidden, for: .tabBar)
+}
+.tabBarMinimizeBehavior(.onScrollDown)
+.tabViewBottomAccessory(isEnabled: model.uploads.isActive) { UploadAccessory() }   // "Leyendo nóminas… 2/5"
+```
+
+- **iPhone.** The tab bar shows Resumen, Nóminas, Renta, Asistente and Tableros, plus the separate search tab.
+  Desglose is a row at the end of Resumen ("Desglose de 2026 ›"). Settings open from a toolbar button on every tab
+  (`person.crop.circle`, top trailing) as a sheet, like the App Store's account button. In demo mode the button gets
+  a dot.
+- **iPad.** A sidebar with sections "Tu dinero" (Resumen, Nóminas, Desglose), "Impuestos" (Renta), "Con IA"
+  (Asistente, Tableros) and "Conversaciones". The web groups them the same way. Use `TabSection` for each, and
+  `.tabViewSidebarBottomBar` for the account button and the upload button.
+- **Mac.** The same sidebar. Settings is a `Settings` scene (⌘,), not a tab.
+- **Upload progress.** While PDFs are being read, the tab view's **bottom accessory** shows "Leyendo nóminas… 2/5"
+  with a small progress ring; tapping it opens the upload sheet. This replaces the web's sidebar status. On the Mac,
+  put it in the sidebar's bottom bar.
+
+### The year
+
+The selected year is shared by Resumen, Nóminas, Desglose and Renta (`AppModel.year`). As on the web:
+
+- it defaults to the newest year with payslips;
+- it moves to the newest if the chosen year has none;
+- tapping a year in "Año a año" or opening a payslip sets it.
+
+Put it in the toolbar as a `Menu` showing the year ("2026 ⌄"), listing the years newest first. On the Mac, add View ›
+"Ejercicio anterior" ⌘[ and "Ejercicio siguiente" ⌘]. Each screen's title is its name, and its
+`.navigationSubtitle` gives the context ("2026 · 11 nóminas").
+
+### Shared toolbar items
+
+On data screens:
+
+- the year menu;
+- **"Ocultar cifras"** (`eye` / `eye.slash`);
+- **"Subir nóminas"** (`plus`, ⌘O on the Mac).
+
+Group them with `ToolbarSpacer` the way iOS 26 groups glass buttons.
+
+### Dialogs
+
+| Web | Native |
+|---|---|
+| Bottom sheet / modal (AppSheet) | `.sheet` with `.presentationDetents([.medium, .large])` on iPhone; a sheet or `.inspector` on iPad/Mac |
+| Side panel (payslip detail) | `.inspector` on iPad and Mac; a pushed view on iPhone (from the list) or a sheet (from a chart) |
+| Popover confirm (delete) | `confirmationDialog` with a `.destructive` button, the web's question as the title |
+| `confirm()` (reset cards, restart renta) | `confirmationDialog` |
+| Toast, success | A short banner at the top (`.overlay` with `.transition(.move(edge: .top))`) plus `.sensoryFeedback(.success, …)`. Gone after 3 s |
+| Toast, error | The same banner in red with the message, or an `alert` when the user must act |
+| "Deshacer" toast (widget removed) | A banner with "Deshacer", and `UndoManager` (⌘Z on Mac and iPad keyboards) |
+| `dismissible=false` sheets | `.interactiveDismissDisabled()` |
+
+### Empty state (NoData)
+
+Every data screen without payslips shows `ContentUnavailableView`:
+
+- label "Entiende a dónde va cada euro de tu sueldo", image `doc.text.magnifyingglass`;
+- description "Sube tus nóminas en PDF y financeBites te enseña tu sueldo, tus impuestos y tu renta, mes a mes y año a
+  año.";
+- actions "Subir nóminas" (prominent) and "Ver una demo".
+
+Under it, the three steps (Sube tus nóminas / La IA las lee / Entiende tu dinero) as a `Grid` of icon, title and text,
+with the web's wording (`app/components/NoData.vue`).
+
+## Onboarding
+
+Shown on first launch, and again after "Borrar todos mis datos", signing out of the last server, or deleting the
+account. On iPhone it's a full-screen `NavigationStack` with a page progress indicator. On iPad and Mac it's a sheet of
+about 560 × 680 pt. Every step has "Atrás"; nothing is saved until the last step.
+
+```
+Bienvenida ─▶ ¿Dónde guardamos tus datos? ─┬─▶ iCloud ───────────────────┐
+                                           └─▶ Servidor ─▶ Iniciar sesión ┤
+                                                                         ▼
+                                              ¿Qué IA lee tus nóminas? ─▶ (Tu propia IA: conexión) ─▶ Añade tus nóminas ─▶ app
+```
+
+**1. Bienvenida**
+
+- The app icon (large), "financeBites", then "Entiende a dónde va cada euro de tu sueldo".
+- Three rows with SF Symbols:
+  - `doc.badge.arrow.up` "Sube tus nóminas en PDF": "Los PDF que te da tu empresa, todos a la vez."
+  - `sparkles` "La IA las lee": "Saca cada concepto e importe, sin tu IBAN ni tu DNI, y comprueba que cuadra."
+  - `chart.pie` "Entiende tu dinero": "A dónde va tu bruto, cómo cambia cada año y cuánto te devolverá la renta."
+- Button "Empezar" (`.borderedProminent`, `.controlSize(.large)`).
+
+**2. ¿Dónde guardamos tus datos?**
+
+Two large selectable cards (a `Button` per card with a checkmark when chosen, not a `Picker`):
+
+- `icloud` **En este dispositivo**: "Tus nóminas se guardan en tu iPhone y se sincronizan con iCloud en tus otros
+  dispositivos. Sin cuentas ni servidores."
+- `server.rack` **En mi servidor de financeBites**: "Conéctate al servidor que ya usas en la web y verás las nóminas
+  que ya tienes."
+
+Footnote: "Puedes cambiarlo después en Ajustes › Datos." Then "Continuar".
+
+**3a. iCloud**
+
+Check `CKContainer.accountStatus()`.
+
+- Available: a green check, "Se sincronizará con iCloud ({nombre} si hay)", then go on.
+- Not signed in: "No has iniciado sesión en iCloud. Tus datos se guardarán solo en este dispositivo hasta que lo
+  hagas." Buttons "Continuar así" and "Abrir Ajustes" (`UIApplication.openSettingsURLString` on iOS).
+
+**3b. Servidor**
+
+- A URL field: "Dirección del servidor", placeholder `https://nominas.ejemplo.es`, keyboard `.URL`, no autocapitalise.
+  Add `https://` if no scheme is given.
+- "Conectar" calls `GET /api/native/info` (SERVER_API.md) and handles each answer:
+
+  | Answer | Message |
+  |---|---|
+  | Not financeBites / unreachable | "No encuentro un servidor de financeBites en esa dirección." |
+  | `mode: "lite"` | "Ese servidor es financeBites Lite: guarda las nóminas en el navegador y no tiene cuentas. Elige «En este dispositivo»." |
+  | `setupNeeded` | "Ese servidor aún no está configurado. Termina la configuración en la web: {url}/setup" with a link |
+  | `api` without 1 | "Ese servidor es de una versión anterior: actualízalo para usar la app." |
+  | `minimumBuild` above the app's | "Actualiza la app para conectarte a ese servidor." with an App Store link |
+  | `http://` to a public host | "Usa una dirección https." App Transport Security allows plain http only for local network hosts (`NSAllowsLocalNetworking`) |
+
+- Then sign in: Email, Contraseña, "Entrar". Below it, "¿No tienes cuenta? Crear cuenta" when `signup` is `open`, or
+  "Crear cuenta (solo con invitación)" when it's `invite`. Hide it when `closed`.
+- The create form has Nombre, Email and Contraseña ("Mínimo 8 caracteres").
+- Show server errors as they come (SERVER_API.md lists them). Use `.textContentType(.username / .password /
+  .newPassword)` so Passwords and passkeys autofill works.
+- Signed in: "Hola, {nombre}" and, if the server already has data, "Tienes 41 nóminas de 2023 a 2026".
+
+**4. ¿Qué IA lee tus nóminas?**
+
+The options from AI.md, each a selectable card with a short line:
+
+- `apple.intelligence` **Apple Intelligence**: "En tu iPhone, privado. Si hace falta, con Private Cloud Compute de
+  Apple." (Shown disabled with the reason when it isn't available.)
+- `server.rack` **La IA de tu servidor**: "La que configuraste en el servidor." Server mode with `info.ai.server`
+  only.
+- `key` **Tu propia IA**: "OpenAI, Anthropic, Ollama, LM Studio u otra compatible, con tu clave."
+- **Ahora no**: a text button: "Podrás elegirla después en Ajustes."
+
+Choosing "Tu propia IA" pushes the connection form:
+
+- Proveedor (Compatible con OpenAI / Anthropic);
+- URL de la API (opcional);
+- Clave de API (`SecureField`);
+- "Probar conexión", which lists the models;
+- Modelo (a `Picker`; the first is the default).
+
+The web's AiForm has the same fields and texts.
+
+**5. Añade tus nóminas** (skipped when a server account already has payslips)
+
+- Buttons:
+  - "Elegir PDF" (`.fileImporter`, PDF, multiple);
+  - "Escanear con la cámara" (iOS, VisionKit);
+  - "Importar copia JSON";
+  - "Ver una demo";
+  - "Más tarde".
+- Choosing files starts the upload and opens the app on Nóminas with the upload sheet showing.
+
+## The screens
+
+Each section lists what the web has (`app/pages/…`) and how it's built natively.
+
+### Resumen (`index.vue`)
+
+A `ScrollView` with a `LazyVStack` of sections. On iPad and Mac it's laid out in columns with
+`ViewThatFits` / `Grid`.
+
+1. **Hero.**
+   - "2026 · 11 nóminas" (caption), "Has cobrado" (subheadline), the year's net in `.largeTitle.bold()`.
+   - "netos, de {bruto} brutos. Te quedas el {x %}." with the percentage in green.
+   - The gross split as one horizontal stacked bar (a `Chart` with one `BarMark` per category, `.chartXAxis(.hidden)`,
+     rounded ends, categories under 0,50 € left out).
+   - The legend below as a two-column grid: colour dot, name, %, €.
+   - Caption "Tu bruto, repartido: lo verde llega a tu cuenta."
+2. **Tus cifras (cards).**
+   - iPhone: a horizontal `ScrollView` with `.scrollTargetBehavior(.viewAligned)` and `.containerRelativeFrame` (about
+     2.2 cards on screen). iPad and Mac: a `LazyVGrid` of 3 or 5 columns.
+   - Each card: icon (SF Symbol from the Lucide map), label, value (`.title2.bold()`, green or red by tone), and the
+     hint. A hint starting with `+x %` or `p.p.` becomes a capsule with an arrow (`arrow.up.right` / `arrow.down.right`).
+   - Broken formula: "—" and "Fórmula no válida: …".
+   - **Edit** ("Personalizar tarjetas" in the section's `…` menu, or a long press on a card → "Editar tarjetas"):
+     - each card shows a remove button (`minus.circle.fill`, removes at once) and draggable to
+       reorder (`.draggable` / `.dropDestination`, or `onMove` in an `EditButton` list on iPhone), which is easier than
+       the web's arrows;
+     - a dashed "Añadir tarjeta" tile;
+     - a bar with "Restablecer" (confirm "¿Volver a las tarjetas de siempre? Se borran las que has creado o cambiado.")
+       and "Listo".
+   - Tapping a card in edit mode opens the **card editor** sheet (`CardEditor.vue`):
+     - an AI prompt field ("Pídesela a la IA" / "Pídele un cambio a la IA") with "Crear con IA" / "Cambiar con IA";
+     - a live preview "Vista previa · 2026";
+     - a `Form` with Título, Icono (a searchable SF Symbol picker over the Lucide names in the map), Valor, Detalle and
+       Color (Ninguno / Verde / Rojo, written as `''`, `'success'` and `'error'`);
+     - a `DisclosureGroup` "Qué puedo usar en las fórmulas";
+     - Cancelar / Guardar. Guardar is disabled without a label, without a value, or with a formula error.
+3. **Mes a mes.**
+   - A segmented `Picker` "Reparto" / "Bruto y líquido".
+   - A `Chart` of the year's payslips by month label ("Ene", "Ene 2"):
+     - Reparto: stacked `BarMark`s by category;
+     - the other view: grouped Bruto and Líquido (`.position(by:)`).
+   - Hint: "A dónde fue el bruto de cada nómina. Toca un mes para abrir su nómina."
+   - `chartXSelection` + `.onTapGesture` opens that payslip.
+   - Heights: 240 pt on iPhone, 300 pt on iPad and Mac.
+4. **Tus acciones** (`SharesCard.vue`), only if there's ESPP or RSU:
+   - a ticker field ("Ticker, p. ej. IBM") with "Ver";
+   - the quote line;
+   - four tiles: ESPP aportado, RSU recibidas, Valen hoy, Ganancia;
+   - a per-year table (a `Grid` on iPhone, `Table` on Mac).
+5. **Evolución** (`TrendChart.vue`):
+   - Años / Meses and Valor / Año contra año / Mes contra mes pickers;
+   - metric toggles as capsule buttons (at least one stays on);
+   - bars for years, lines for months;
+   - the second chart "Tipo de retención".
+6. **Año a año.**
+   - A `List` section, one row per year: year, "N nóminas · IRPF €", net, "líquido de {bruto}", and a dot on the
+     selected year. Tapping a row selects the year.
+   - On Mac and iPad, a `Table` with the web's columns: Año, Nóminas, Bruto salarial, Atribuido al año, Líquido, IRPF
+     retenido, Seg. Social, ESPP, Renta estimada.
+7. **iPhone only:** a final row "Desglose de 2026 ›" that pushes Desglose.
+
+### Nóminas (`nominas.vue`, `PayslipDetail.vue`)
+
+- **Toolbar:** the year menu, then "Exportar" as a `Menu` with "CSV (Excel)" and "JSON (copia completa)" through
+  `ShareLink` / `fileExporter`, both covering **all years** as on the web.
+- **Header:** three figures, Nóminas, Bruto and Líquido (whole euros on iPhone).
+- **Review banner:** "Una nómina no cuadra" / "N nóminas no cuadran" (orange), with "Ábrela para ver qué falla y
+  léela de nuevo con otro modelo."
+- **List:** `List` with `.insetGrouped` on iPhone.
+  - Each row: a month tile ("Ene"), the month name, a ⚠ if it needs review, "{tipo} · IRPF x %", then the net and
+    "de {bruto}" on the right.
+  - Swipe actions: "Eliminar" (destructive, with confirmation) and "Releer". The context menu has Abrir PDF,
+    Compartir PDF, Releer, Eliminar.
+- **Mac and iPad:** a `Table` with sortable columns:
+  - Periodo, Bruto, Deducciones, Líquido, IRPF %;
+  - Estado: "Cuadra" with `checkmark.circle.fill` in green, or "Revisar" with `exclamationmark.triangle.fill` in
+    orange;
+  - 📎 as `paperclip`.
+
+  Totals ("Total 2026") go in a footer row under the table.
+- `.searchable` filters by month, type or concept.
+- **Detail** (`.inspector` on iPad/Mac, pushed on iPhone), titled "Nómina de Marzo 2026":
+  - **Toolbar:**
+    - ‹ › to the previous or next payslip across all years (⌘↑ / ⌘↓ on the Mac);
+    - the type badge;
+    - a **PDF** menu with Ver (Quick Look), Compartir, Reemplazar…, or "Añadir PDF" when there is none;
+    - **Releer** (a menu of engines and models);
+    - Eliminar (confirm "¿Eliminar la nómina de {Mes Año}? No se puede deshacer.").
+  - **Review alert** when it doesn't add up: "Revisa esta nómina", with `note` and "No cuenta como fiable hasta que
+    cuadre: prueba «Releer» con otro modelo."
+  - **Summary:**
+    - "Líquido a percibir" with a "Cuadra" badge, and the net, large;
+    - three tiles: Bruto, Deducciones (−€) and Retención IRPF (%).
+  - **Conceptos:** a "Devengos" section with the gross in its header, then its lines; "Deducciones" the same with
+    −total; then a green "Líquido" row.
+  - **Acumulados y bases:** Base de cotización, Cotización acumulada, Base IRPF acumulada, Retención IRPF acumulada,
+    Plan de pensiones (empresa).
+  - **Cotiza la empresa · {total}:** "Lo paga tu empresa aparte: no sale de tu sueldo.", then each line with
+    "(Informativo)" removed.
+  - **Native addition: "Editar".** Only for payslips that need review. A `Form` over the payslip's lines and totals.
+    It recomputes `check` live, saves with `PUT payslips/:id` (server) or locally, and shows "Cuadra" once it adds up.
+- **On the Mac,** a payslip can open in its own window (`WindowGroup(for: Payslip.ID.self)`, double-click a row).
+
+### Upload (`UploadModal.vue`)
+
+A sheet (iPhone `.large`, Mac 520 pt wide). Its title follows its state:
+
+| State | Title |
+|---|---|
+| Choosing files | "Subir nóminas" |
+| Reading | "Leyendo nóminas" |
+| Finished | "Nóminas leídas" |
+| JSON import | "Importar copia JSON" |
+
+**Choosing files:**
+
+- A drop area on iPad and Mac ("Arrastra aquí tus nóminas en PDF") and the buttons "Elegir PDF", "Escanear" (iOS) and
+  "Importar copia JSON".
+- The three explainer steps, Leer / Extraer / Comprobar.
+- The AI line: which engine will read them, with a `Menu` to change it. With Apple Intelligence it says "En tu
+  iPhone, sin enviar nada" or "Con Private Cloud Compute si hace falta".
+- "Leer N PDF" (prominent).
+
+**The queue** (`List`): one row per file, with
+
+- a state icon;
+- the file name;
+- the sub-line ("En cola", "{motor} · 0:42", "No se ha subido: ya estaba", "Falló en el paso «Extraer» · 1:10",
+  "2 nóminas · 1:31");
+- a four-step indicator Enviar · Leer · Extraer · Comprobar. The current step pulses (`.symbolEffect(.pulse)`), and a
+  failed step is red;
+- the live activity text from AI.md's progress (the web's wording).
+
+When a file is finished:
+
+- chips "Marzo 2026 · cuadra" that open the payslip;
+- or the error, with a `DisclosureGroup` "Ver la respuesta de la IA" and the actions "Reintentar" and "Reintentar
+  con…" (a menu of engines).
+
+The upload keeps going when the sheet closes, with the bottom accessory showing progress. On iOS the work runs in a
+`BGContinuedProcessingTask` (iOS 26) so it can finish in the background, with the system's progress UI.
+
+Finishing while the sheet is closed shows a banner "N nóminas leídas de M PDF", with "Ver detalles", and posts a local
+notification if the app is in the background.
+
+Footers:
+
+- while reading: "Puedes cerrar: sigue en segundo plano." / "Cerrar";
+- when finished: "Subir más", "Reintentar N" and "Hecho".
+
+### Desglose (`desglose.vue`)
+
+- Four stat cards:
+  - Acciones ESPP, with "Hoy valen …" when there's a ticker;
+  - RSU devengadas;
+  - Cotiza la empresa ("Lo paga aparte: no sale de tu sueldo");
+  - Plan de pensiones ("Aportación de la empresa").
+- **Reparto del bruto:** a donut (`SectorMark` with `innerRadius: .ratio(0.62)`, `angularInset: 1`) with "Bruto" and
+  the total in the centre (`chartBackground`), and the legend list below.
+- **Todos los conceptos de 2026:**
+  - `.searchable` ("Buscar concepto") and a segmented Todos / Devengos / Deducciones;
+  - iPhone rows show "+€" or "−€" and "{grupo} · N meses";
+  - Mac and iPad use a sortable `Table` (Concepto, Grupo, Devengo, Deducción, Meses);
+  - empty search: `ContentUnavailableView.search`.
+
+### Renta (`renta.vue`, `RentaWizard.vue`, `RentaSources.vue`)
+
+1. **Hero:**
+   - "Renta 2026 · campaña 2027 · estimación";
+   - "Hacienda te devolverá unos" (green) or "Te tocará pagar unos" (red), then the amount, large;
+   - the explanation line, and "Pagas un X % de media; tu último euro, un Y %.";
+   - a breakdown card: Ya te retuvieron / Te corresponde pagar / A devolver or A pagar.
+2. **Afina la estimación con la IA** (the wizard):
+   - Before the first step: "Empezar".
+   - A question card with:
+     - the question (`.headline`) and its "why" (`.footnote`, secondary);
+     - the options as capsule buttons in a flow layout;
+     - a text field ("Importe en euros" with `.keyboardType(.decimalPad)` for number questions, otherwise "Tu
+       respuesta…");
+     - "Responder" and "No lo sé".
+   - While working: "Pensando…" with a `ProgressView`.
+   - When the questions are done: "He terminado las preguntas. ¿Algo más que deba saber?" with the input and "Añadir".
+   - Below: the summary, the items list (label, kind badge, note, amount, and a remove button), and a
+     `DisclosureGroup` "Lo que me has contado (N)".
+   - "Empezar de nuevo" in the section's menu, confirmed with "¿Borrar tus respuestas y partidas de la renta 2026?".
+3. **Tus datos de 2026:**
+   - a `Form` with the 10 fields and their help lines from the web;
+   - euro `TextField`s with `.monospacedDigit()`; two of them allow negatives;
+   - edits are **local only**, as on the web, with "Restablecer" in the section header.
+4. **Tramos del IRPF:** the table (`Grid` on iPhone, `Table` on Mac), with the active bracket highlighted in the
+   accent colour at 12 % opacity.
+5. **Estimación orientativa:** a `GroupBox` with the web's text.
+6. **Normativa y fuentes:** the sources as `Link`s ("título ↗ · publisher · actualizada …") and a `DisclosureGroup`
+   "Ver las N reglas que se aplican".
+
+### Asistente (`asistente.vue`)
+
+- **Layout.** A `ScrollView` of messages anchored to the bottom (`.defaultScrollAnchor(.bottom)`). The prompt bar is
+  a floating **Liquid Glass** capsule (`.glassEffect(.regular.interactive(), in: .capsule)`) above the keyboard, with:
+  - 📎 (`paperclip`): photos, files, or the camera on iOS;
+  - the text field ("Pregunta sobre tus nóminas, acciones o divisas…", multi-line up to 6 lines; Return sends on the
+    Mac, ⇧Return makes a new line);
+  - send (`arrow.up.circle.fill`), which turns into stop (`stop.circle.fill`) while streaming.
+- **Empty state:** "¿Qué quieres saber de tu dinero?" and the web's five suggestion buttons. The renta one uses
+  `rentaYear`.
+- **Messages:**
+  - The user's are right-aligned bubbles in the accent colour.
+  - The assistant's are plain full-width text rendered as Markdown with `AttributedString(markdown:)` for inline
+    styles, plus a small block renderer for headings, lists, tables (`Grid`), code, ` ```chart ` (Swift Charts) and
+    ` ```vue ` (the sandboxed web view in AI.md). Text streams in with a short opacity fade per chunk (none with
+    Reduce Motion).
+  - Context menu: Copiar, Compartir, Volver a generar.
+- **Steps above each answer** (`AssistantSteps.vue`), as `DisclosureGroup`s:
+  - context: "Tus N nóminas · {first} – {last}", expanded to links that open each payslip;
+  - reasoning, which streams;
+  - tool calls, with a spinner until their result arrives.
+- **History.**
+  - iPhone: a toolbar button (`clock.arrow.circlepath`) opens "Conversaciones" as a sheet: a list with swipe to delete
+    and a "Nueva conversación" button.
+  - iPad and Mac: the sidebar's "Conversaciones" section, with a context menu → Eliminar (confirm "¿Eliminar «t»? No
+    se puede deshacer.").
+  - "Nueva" (`square.and.pencil`) in the toolbar.
+- **Engine.** The model or engine picker sits in the toolbar's `…` menu. The current engine shows in small text under
+  the prompt bar ("Apple Intelligence · en tu iPhone").
+
+### Tableros (`tableros.vue`)
+
+- **Toolbar:** the board picker (`Menu` with the boards, newest first), "Nuevo", and a `…` menu with Renombrar and
+  Eliminar tablero (confirm "¿Eliminar el tablero? «t» y sus widgets. No se puede deshacer.").
+- **The board:** the title is editable inline. Widgets sit in a two-column `LazyVGrid` on iPad and Mac (a wide widget
+  spans both) and one column on iPhone.
+  - Each widget is a rounded card with its title and Markdown body.
+  - Its `…` menu has "Rehacer con los datos de hoy", "Ancho" / "Estrecho" and "Eliminar" (banner with "Deshacer").
+  - Widgets can be dragged to reorder: a native addition, kept in `WidgetRecord.order` / the widgets' array order.
+- **Empty board:** "Un tablero a tu medida", the web's text, and its four suggestions.
+- **The prompt bar:** the same glass capsule as the Asistente, with a segmented Tablero / Widget / Gráfico above it
+  and the web's placeholders.
+
+### Buscar (search tab, native)
+
+One `.searchable` field over:
+
+- payslips: by month name, type and concept;
+- concepts: like Desglose, across all years;
+- conversations: by title and text.
+
+Results are grouped by kind and open the item. It's handy on the Mac with ⌘F.
+
+### Ajustes
+
+On iPhone it's a sheet from the account button. On iPad it's the sidebar's bottom button. On the Mac it's the
+`Settings` scene, with tabs General, Datos, Inteligencia, Cuenta and Privacidad. It's a grouped `Form` in all three
+places.
+
+- **Datos:**
+  - "Dónde se guardan tus datos": En este dispositivo (iCloud) or the server's URL, with "Cambiar…" (the moves in
+    DATA_AND_SYNC.md);
+  - the last sync time, and "Sincronizar ahora";
+  - "N nóminas";
+  - "Exportar copia" (JSON) and "Exportar CSV";
+  - "Ver demo" / "Salir de la demo";
+  - "Borrar todos mis datos" (device mode) or "Borrar los datos de este dispositivo" (server mode, cache only).
+- **Inteligencia:**
+  - the engine choice and its state ("Apple Intelligence: listo / descargándose / no disponible: motivo");
+  - the PCC switch, and its daily quota when known;
+  - the own AI's connection form;
+  - "Usar tu IA cuando Apple no pueda";
+  - "Componentes interactivos de la IA".
+- **Cuenta** (server mode):
+  - name, email and server;
+  - "Cambiar contraseña" (Contraseña actual, Nueva contraseña, with "Se cerrarán tus otras sesiones.");
+  - "Cerrar sesión";
+  - **"Eliminar cuenta"** (red). It asks for the password, then a destructive confirmation saying everything that is
+    deleted (SERVER_API.md).
+  - Admins see "Configura el servidor en la web" with a link to `{url}/setup`. Server setup stays on the web.
+- **Privacidad:**
+  - "Ocultar cifras" ("Difumina los importes, para mirar en público");
+  - "Bloquear con Face ID";
+  - "Qué se envía y a dónde" (the privacy table in AI.md, as text).
+- **General:**
+  - Apariencia: Sistema / Claro / Oscuro (`preferredColorScheme`);
+  - the company's ticker;
+  - Acerca de: version, a link to the project, licences.
+
+## Ocultar cifras
+
+When on:
+
+- every amount view (`AmountText`) applies `.blur(radius: 6)` plus `.privacySensitive()`, and reads "Importe oculto"
+  to VoiceOver;
+- chart axes showing amounts are hidden, and tooltips are blurred;
+- the assistant's text and the chat titles are blurred too, as on the web.
+
+The toolbar eye button and ⇧⌘H on the Mac toggle it. `.privacySensitive()` also hides amounts in widgets on the lock
+screen.
+
+## Icons: Lucide → SF Symbols
+
+The web and the card AI use Lucide names. `LucideSymbols.swift` maps them, and falls back to `square.grid.2x2`.
+
+| Lucide | SF Symbol | Lucide | SF Symbol |
+|---|---|---|---|
+| house | `house` | banknote | `banknote` |
+| receipt-text | `doc.text` | wallet | `wallet.bifold` |
+| chart-pie | `chart.pie` | receipt | `receipt` |
+| landmark | `building.columns` | percent | `percent` |
+| sparkles | `sparkles` | scale | `scalemass` |
+| layout-grid | `square.grid.2x2` | trending-up | `chart.line.uptrend.xyaxis` |
+| settings | `gearshape` | trending-down | `chart.line.downtrend.xyaxis` |
+| upload / file-up | `square.and.arrow.up` / `doc.badge.arrow.up` | piggy-bank | `banknote.fill` (no piggy bank in SF Symbols) |
+| download | `arrow.down.circle` | calendar | `calendar` |
+| circle-alert | `exclamationmark.circle` | chart-line | `chart.xyaxis.line` |
+| check | `checkmark` | gauge | `gauge.with.dots.needle.33percent` |
+| hard-drive | `internaldrive` | coins | `dollarsign.circle` |
+| log-out | `rectangle.portrait.and.arrow.right` | briefcase | `briefcase` |
+| moon / sun | `moon` / `sun.max` | heart-pulse | `heart.text.square` |
+| flask-conical | `flask` | shield | `shield` |
+
+Grep `app/` and the AI's icon list in `CARD_PROMPT` for any name not in the table. Check every symbol with SF
+Symbols 7 for availability on iOS/macOS 26.
+
+## Platform features
+
+| Feature | iPhone | iPad | Mac |
+|---|---|---|---|
+| Add PDFs | `.fileImporter`, Files, the share sheet (Share Extension, M9), VisionKit scan | same, plus drag & drop anywhere | ⌘O, drag & drop onto the window or the Dock icon, Services |
+| View PDF | Quick Look | Quick Look | Quick Look (Space), or the default app |
+| Shortcuts | — | hardware keyboard (below) | menus (below) |
+| Windows | one | multiple scenes | multiple windows; payslip windows |
+| Widgets (M9) | "Líquido del mes", "Renta estimada", "Este año" | same | Notification Center widgets |
+| App Intents (M9) | "Subir nómina", "¿Cuánto he cobrado en {año}?", "Abrir la última nómina", Spotlight entities for payslips | same | same |
+| Background reading | `BGContinuedProcessingTask` | same | keeps running while the app is open |
+
+**Mac menus:**
+
+- File: Subir nóminas… ⌘O, Importar copia JSON… ⇧⌘O, Exportar › CSV / JSON, Nueva conversación ⌘N, Nuevo tablero
+  ⇧⌘N.
+- View: Ocultar cifras ⇧⌘H, Ejercicio anterior ⌘[, Ejercicio siguiente ⌘], Resumen ⌘1 … Tableros ⌘5.
+- Payslip: Anterior ⌘↑, Siguiente ⌘↓, Releer ⌘R, Mostrar PDF ⌘Y.
+
+The same `.keyboardShortcut`s work on iPad.
+
+## Accessibility
+
+- **Dynamic Type** up to AX5. Rows that put a label and an amount side by side switch to a vertical stack at
+  accessibility sizes (`ViewThatFits`, or `@Environment(\.dynamicTypeSize).isAccessibilitySize`). Use `@ScaledMetric`
+  for fixed sizes (chart heights, tiles).
+- **VoiceOver:**
+  - Amounts read as Spanish currency ("2.853,17 euros"): set `.accessibilityLabel` from the number, not the formatted
+    text with its NBSP.
+  - Every chart gets an `AXChartDescriptor` (Audio Graphs) and a summary label ("Bruto 2026: 46.176 €, el mayor en
+    marzo").
+  - Status badges speak "Cuadra" / "Revisar".
+- **Colour is never the only signal:** status has an icon and a word; gains and losses have a sign and an arrow.
+- **Reduce Motion:** no numeric transitions, fades or pulses. **Reduce Transparency:** the system handles glass;
+  custom glass uses `.glassEffect` only, so it adapts too.
+- **Targets** of at least 44 × 44 pt on iOS. Every icon-only button gets a label (`Label` + `.labelStyle(.iconOnly)`)
+  and a `.help` tooltip on the Mac.
+
+## SwiftUI previews and screenshots
+
+Every screen has `#Preview`s with `DemoStore` in light and dark, at `.large` and `.accessibility3` type sizes, and with
+"Ocultar cifras" on. The App Store screenshots come from the same demo data, so no real payslip is ever shown.
