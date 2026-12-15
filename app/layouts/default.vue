@@ -81,6 +81,7 @@ const menu = computed<DropdownMenuItem[][]>(() => {
           @click="uploading = true"
         />
         <UNavigationMenu :collapsed="collapsed" :items="nav" orientation="vertical" tooltip />
+        <ChatList v-if="!collapsed" />
         <UTooltip v-if="demo?.on.value" text="Estás viendo nóminas de ejemplo; las tuyas siguen guardadas" :disabled="collapsed">
           <UButton
             icon="i-lucide-flask-conical-off"
