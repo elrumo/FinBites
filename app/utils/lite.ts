@@ -94,8 +94,11 @@ function update(id: string, change: (p: Stored) => Stored) {
   return ps[i]!
 }
 
-/** PDF → payslip, read by the server with the user's AI. `except`: the payslip this PDF is for, when it has one. */
-async function extract(file: Blob, name: string, model?: string, except?: string) {
+/**
+ * PDF → the payslips in it, read by the server with the user's AI. `except`: the payslip this PDF is for, when it has
+ * one. `onStep` hears how far the reading has gone.
+ */
+async function extract(file: Blob, name: string, model?: string, except?: string, onStep?: (p: Partial<Progress>) => void) {
   const ps = readLocal().filter(p => p.id !== except)
   const body = new FormData()
   body.append('file', file, name)
@@ -103,7 +106,7 @@ async function extract(file: Blob, name: string, model?: string, except?: string
   body.append('known', ps.map(p => p.sha256).filter(Boolean).join(','))
   const example = ps.findLast(p => p.status === 'ok')
   if (example) body.append('example', JSON.stringify(example))
-  return $fetch<{ data: ReturnType<typeof clean>, sha256: string }>('/api/lite/extract', { method: 'POST', body, headers: aiHeaders() })
+  return postWithProgress<{ data: ReturnType<typeof clean>[], sha256: string }>('/api/lite/extract', body, onStep, aiHeaders())
 }
 
 /** A payslip with a new PDF: its data becomes the PDF's reading, unless the stored data adds up and the reading doesn't. */
@@ -114,17 +117,21 @@ const withPdf = (p: Stored, data: ReturnType<typeof clean>, file: File, sha256: 
 
 /** The same operations as the server's /api/payslips routes (see serverApi), on this browser's storage. */
 export const localApi = {
-  async upload(file: File, model?: string): Promise<Payslip> {
-    const { data, sha256 } = await extract(file, file.name, model)
+  /** Every payslip in the PDF goes on the one stored for it, or becomes a new one; one that already has a PDF is left alone. */
+  async upload(file: File, model?: string, onStep?: (p: Partial<Progress>) => void): Promise<Payslip[]> {
+    const { data, sha256 } = await extract(file, file.name, model, undefined, onStep)
+    onStep?.({ stage: 'save' })
     return locked(async () => {
       const ps = readLocal() // read after the extraction: parallel uploads saved meanwhile
       if (ps.some(p => p.sha256 === sha256)) throw fail(409, 'Este PDF ya está subido')
-      const same = sameSlip(ps, data)
-      if (same?.hasPdf) throw fail(409, `${periodLabel(data)} ya tiene PDF`)
-      const p = withPdf(same || { id: newId(), createdAt: new Date().toISOString(), ...checked(data) }, data, file, sha256)
-      await pdfs('readwrite', s => s.put(file, p.id))
-      writeLocal(same ? ps.map(x => x.id === p.id ? p : x) : [...ps, p])
-      return p
+      const todo = data.map(d => ({ d, same: sameSlip(ps, d) })).filter(r => !r.same?.hasPdf)
+      if (!todo.length) throw fail(409, `${periodsLabel(data)} ya ${data.length > 1 ? 'tienen' : 'tiene'} PDF`)
+      const saved = todo.map(({ d, same }) => withPdf(same || { id: newId(), createdAt: new Date().toISOString(), ...checked(d) }, d, file, sha256))
+      // ponytail: each payslip of a shared PDF keeps its own copy; key the store by sha256 if browser storage gets tight.
+      for (const p of saved) await pdfs('readwrite', s => s.put(file, p.id))
+      const known = new Set(ps.map(p => p.id))
+      writeLocal([...ps.map(x => saved.find(p => p.id === x.id) ?? x), ...saved.filter(p => !known.has(p.id))])
+      return saved
     })
   },
 
@@ -157,7 +164,10 @@ export const localApi = {
     const pdf = await pdfs<Blob | undefined>('readonly', s => s.get(id))
     if (!p || !pdf) throw fail(400, 'Esta nómina no tiene PDF')
     const { data } = await extract(pdf, p.fileName || 'nomina.pdf', model, id)
-    return locked(async () => update(id, x => ({ ...x, ...checked(data) })))
+    // A PDF with several payslips: this one's. With one, whatever it reads (the period may be what was misread).
+    const d = data.length === 1 ? data[0] : readingFor(data, p)
+    if (!d) throw fail(422, `En su PDF no está la nómina de ${periodLabel(p)} (trae ${periodsLabel(data)})`)
+    return locked(async () => update(id, x => ({ ...x, ...checked(d) })))
   },
 
   /** Replace (or add) a payslip's PDF; it must be for the same period. */
@@ -165,10 +175,11 @@ export const localApi = {
     const p = readLocal().find(x => x.id === id)
     if (!p) throw fail(404, 'Nómina no encontrada')
     const { data, sha256 } = await extract(file, file.name, model, id)
-    if (data.year !== p.year || data.month !== p.month) throw fail(422, `Este PDF es de ${periodLabel(data)}, no de ${periodLabel(p)}`)
+    const d = readingFor(data, p)
+    if (!d) throw fail(422, `Este PDF es de ${periodsLabel(data)}, no de ${periodLabel(p)}`)
     return locked(async () => {
       await pdfs('readwrite', s => s.put(file, id))
-      return update(id, x => withPdf(x, data, file, sha256))
+      return update(id, x => withPdf(x, d, file, sha256))
     })
   },
 

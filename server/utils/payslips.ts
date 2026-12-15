@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { readMultipartFormData, type H3Event } from 'h3'
 import { getDocumentProxy } from 'unpdf'
+import { check, clean, periodLabel } from '../../shared/utils/payroll'
 
 // Payslips live in the Parse class `Payslip`, one object per document, owned by
 // a user (pointer + owner-only ACL). The app talks to Parse with the master key,
@@ -93,13 +94,13 @@ export async function payslipPdf(o: any): Promise<Response> {
 }
 
 const PROMPT = (example: string) => `Extraes los datos de una nómina española (recibo individual de salarios) a partir del texto de su PDF. Puede ser de cualquier empresa, convenio o programa de nóminas.
-El texto conserva la maquetación: cada línea es una fila del documento y las columnas quedan alineadas con espacios, así que la posición de un importe dice en qué columna está (devengo o deducción). Los rótulos de columnas y casillas pueden faltar (a veces van impresos como imagen): dedúcelos por la posición y por cómo cuadran las sumas. Una nómina puede ocupar varias páginas con la cabecera repetida; si el documento trae varias nóminas distintas, extrae solo la primera.
+El texto conserva la maquetación: cada línea es una fila del documento y las columnas quedan alineadas con espacios, así que la posición de un importe dice en qué columna está (devengo o deducción). Los rótulos de columnas y casillas pueden faltar (a veces van impresos como imagen): dedúcelos por la posición y por cómo cuadran las sumas. Una nómina puede ocupar varias páginas con la cabecera repetida. Si el documento trae varias nóminas (la ordinaria y la paga extra, varios meses…), extráelas todas, cada una por separado y en orden.
 
-Responde SOLO con un objeto JSON, sin explicaciones ni markdown, con esta forma:
-{"year":2025,"month":3,"kind":"Ordinaria","items":[["Salario Base",1708.4,0,"fixed"],["Retención IRPF",0,276.33,"tax"]],"employer":[["Contingencias comunes",403.18]],"gross":0,"ded":0,"net":0,"rate":0,"ssbase":0,"ssacc":0,"taxbaseacc":0,"taxacc":0,"pensionMonthly":0}
+Responde SOLO con un objeto JSON, sin explicaciones ni markdown, con una entrada por nómina en "payslips" y esta forma:
+{"payslips":[{"year":2025,"month":3,"kind":"Ordinaria","items":[["Salario Base",1708.4,0,"fixed"],["Retención IRPF",0,276.33,"tax"]],"employer":[["Contingencias comunes",403.18]],"gross":0,"ded":0,"net":0,"rate":0,"ssbase":0,"ssacc":0,"taxbaseacc":0,"taxacc":0,"pensionMonthly":0}]}
 
 Reglas:
-- year/month: el periodo liquidado ("Del 1 al 31 de marzo de 2025", "Periodo 01/03/2025 a 31/03/2025", "MARZO 2025"), no la fecha de pago ni de emisión.
+- year/month: el periodo liquidado ("Del 1 al 31 de marzo de 2025", "Periodo 01/03/2025 a 31/03/2025", "MARZO 2025"), no la fecha de pago ni de emisión. Si abarca varios meses (una paga extra, unos atrasos), su último mes.
 - kind: "Ordinaria", o "Paga extra", "Atrasos", "Complementaria", "Finiquito"… si el documento lo indica.
 - items: cada concepto que suma al total devengado o al total de deducciones, como [concepto, devengo, deducción, tipo]; la columna que no usa va a 0. El concepto tal y como aparece, sin el código ni el número de línea de delante. Las cantidades, precios, bases y porcentajes que acompañan a un concepto no son su importe. Un importe negativo (regularización, devolución) va con su signo. Si un concepto lleva el mismo importe en las dos columnas (p. ej. el ingreso a cuenta de IRPF de una retribución en especie que no se repercute), ponlo en las dos.
 - No pongas en items lo que no suma a los totales: bases de cotización, desgloses, apartados informativos, salario de referencia, cotizaciones o aportaciones de la empresa.
@@ -118,11 +119,11 @@ ${example ? `\nUna nómina anterior de esta persona ya extraída y que cuadra. S
 const mul = (a: number[], b: number[]) => [a[0]! * b[0]! + a[2]! * b[1]!, a[1]! * b[0]! + a[3]! * b[1]!, a[0]! * b[2]! + a[2]! * b[3]!, a[1]! * b[2]! + a[3]! * b[3]!, a[0]! * b[4]! + a[2]! * b[5]! + a[4]!, a[1]! * b[4]! + a[3]! * b[5]! + a[5]!]
 
 /**
- * The PDF's text as laid out on its pages (like pdftotext -layout): a line per row, columns kept apart by spaces
- * (1 character = 4 points), so the model sees which column an amount sits in. Plain extraction runs a row's
- * cells together, and a devengo and a deducción read the same.
+ * Each page's text as laid out on it (like pdftotext -layout), headed `--- Página n ---`: a line per row, columns kept
+ * apart by spaces (1 character = 4 points), so the model sees which column an amount sits in. Plain extraction runs
+ * a row's cells together, and a devengo and a deducción read the same.
  */
-export async function layoutText(pdf: Awaited<ReturnType<typeof getDocumentProxy>>) {
+export async function layoutPages(pdf: Awaited<ReturnType<typeof getDocumentProxy>>) {
   const pages: string[] = []
   for (let n = 1; n <= pdf.numPages; n++) {
     const page = await pdf.getPage(n)
@@ -151,45 +152,123 @@ export async function layoutText(pdf: Awaited<ReturnType<typeof getDocumentProxy
     })
     pages.push(`--- Página ${n} ---\n${lines.join('\n')}${side.length ? `\n${side.join(' ')}` : ''}`)
   }
-  return pages.join('\n\n')
+  return pages
+}
+
+const SPLIT = `Recibes el principio y el final de cada página de un PDF con nóminas españolas. Di qué páginas forman cada nómina: una nómina puede ocupar varias páginas (la cabecera se repite y los totales van en la última), y las páginas que no son una nómina (portada, resumen anual, certificado) se quedan fuera.
+Responde SOLO con JSON, sin explicaciones, con la primera y la última página de cada nómina, en orden. Por ejemplo: {"payslips":[[1,3],[4,6],[7,7]]}`
+
+/** Account numbers and personal ids, out of the text before it leaves the app. */
+const redact = (text: string) => text
+  .replace(/\bES\d{2}(?: {0,3}[\d*]{4}){5}/g, '[IBAN]')
+  .replace(/\b\d{8} ?-?[A-Z]\b|\b[XYZ] ?-?\d{7} ?-?[A-Z]\b/g, '[DNI]')
+  .replace(/\b\d{2}[ /-]?\d{8}[ /-]?\d{2}\b/g, '[NAF]')
+
+/** The JSON in a model's answer: from its first { or [ to its last } or ]. Throws when there's none. */
+const json = (answer: string) => JSON.parse(answer.slice(answer.search(/[[{]/), Math.max(answer.lastIndexOf('}'), answer.lastIndexOf(']')) + 1))
+
+/** The payslips in a model's answer ({ payslips: […] }, an array, or one payslip), cleaned, and what's wrong with any. */
+export function readAnswer(answer: string) {
+  const data: ReturnType<typeof clean>[] = [], problems: string[] = []
+  let list: unknown[] = []
+  try {
+    const j = json(answer)
+    list = Array.isArray(j) ? j : Array.isArray(j?.payslips) ? j.payslips : [j]
+  } catch {
+    problems.push('La respuesta no es un JSON válido con la forma pedida')
+  }
+  for (const x of list) {
+    try {
+      const d = clean(x)
+      data.push(d)
+      const note = check(d)
+      if (note) problems.push(`${periodLabel(d)}: ${note}`)
+    } catch (e: any) {
+      problems.push(String(e?.statusMessage || e?.message))
+    }
+  }
+  if (!list.length && !problems.length) problems.push('No hay ninguna nómina en la respuesta')
+  return { data, problems }
+}
+
+/** The split call's answer → each payslip's [first, last] page, in order, within the document and not overlapping. */
+export function pageRanges(answer: string, pages: number): [number, number][] {
+  let list: unknown
+  try {
+    const j = json(answer)
+    list = Array.isArray(j) ? j : j?.payslips
+  } catch { return [] }
+  const ranges = (Array.isArray(list) ? list : [])
+    .filter((r): r is [number, number] => Array.isArray(r) && Number.isInteger(r[0]) && Number.isInteger(r[1]) && r[0] >= 1 && r[0] <= r[1] && r[1] <= pages)
+    .sort((a, b) => a[0] - b[0])
+  return ranges.filter((r, i) => i === 0 || r[0] > ranges[i - 1]![1])
+}
+
+/** `fn` over `xs`, `n` at a time, the results in order. */
+async function inTurns<T, R>(xs: T[], n: number, fn: (x: T) => Promise<R>): Promise<R[]> {
+  const out: R[] = []
+  let next = 0
+  await Promise.all(Array.from({ length: Math.min(n, xs.length) }, async () => {
+    while (next < xs.length) { const i = next++; out[i] = await fn(xs[i]!) }
+  }))
+  return out
+}
+
+/** The payslips in some pages' text. A reading that doesn't parse or add up gets one more try, told what's wrong. */
+async function readPayslips(text: string, system: string, options: LlmOptions, step: (p: Partial<Progress>) => void) {
+  const messages: ChatMessage[] = [{ role: 'system', content: system }, { role: 'user', content: text.slice(0, 60_000) }]
+  const ask = async (msgs: ChatMessage[]) => {
+    const { text: answer } = await llmChat(msgs, options)
+    return { answer, ...readAnswer(answer) }
+  }
+  const first = await ask(messages)
+  if (!first.problems.length) return first.data
+  step({ retry: first.problems })
+  const second = await ask([...messages, { role: 'assistant', content: first.answer || '(sin respuesta)' }, {
+    role: 'user', content: `${first.problems.join('\n')}\nVuelve a leer el documento (columnas, signos, líneas que faltan o sobran, totales del pie) y responde SOLO con el JSON completo corregido, con todas las nóminas.`
+  }]).catch(() => undefined)
+  step({ retry: [] })
+  // The retry wins when it reads something and the first didn't, or as many payslips with fewer problems.
+  const best = second?.data.length && (!first.data.length || (second.data.length >= first.data.length && second.problems.length < first.problems.length)) ? second : first
+  // data: every problem, and the start of the answer, for the upload dialog's details.
+  if (!best.data.length) throw createError({ statusCode: 502, statusMessage: `El modelo no devolvió una nómina válida (${best.problems[0]})`, data: { problems: best.problems, answer: best.answer.slice(0, 2000) } })
+  return best.data
 }
 
 /**
- * PDF → structured payslip, via LiteLLM or the user's own AI (`ai`). Account numbers and ids are removed before the
- * text leaves the app. A reading that doesn't parse or add up gets one more try, told what's wrong.
+ * PDF → the payslips in it (usually one; a PDF can hold the ordinaria and the paga extra, or a whole year), via
+ * LiteLLM or the user's own AI (`ai`). Account numbers and ids are removed before the text leaves the app.
+ * `step` hears how far it has gone (the upload dialog shows it).
  */
-export async function extractPayslip(bytes: Uint8Array, example?: Omit<Payslip, 'id' | 'status'>, model?: string, ai?: UserAi) {
+export async function extractPayslips(bytes: Uint8Array, example?: Omit<Payslip, 'id' | 'status'>, model?: string, ai?: UserAi, step: (p: Partial<Progress>) => void = () => {}) {
+  step({ stage: 'text' })
   const pdf = await getDocumentProxy(bytes.slice()).catch(() => { throw createError({ statusCode: 422, statusMessage: 'No se puede abrir: no es un PDF o está dañado' }) })
-  const text = await layoutText(pdf)
-  if (text.replace(/--- Página \d+ ---|\s/g, '').length < 80) throw createError({ statusCode: 422, statusMessage: 'El PDF no tiene texto legible (¿está escaneado?)' })
-  const redacted = text
-    .replace(/\bES\d{2}(?: {0,3}[\d*]{4}){5}/g, '[IBAN]')
-    .replace(/\b\d{8} ?-?[A-Z]\b|\b[XYZ] ?-?\d{7} ?-?[A-Z]\b/g, '[DNI]')
-    .replace(/\b\d{2}[ /-]?\d{8}[ /-]?\d{2}\b/g, '[NAF]')
+  const pages = (await layoutPages(pdf)).map(redact)
+  if (pages.join('').replace(/--- Página \d+ ---|\s/g, '').length < 80) throw createError({ statusCode: 422, statusMessage: 'El PDF no tiene texto legible (¿está escaneado?)' })
+  step({ stage: 'ai', pages: pages.length })
   // The example's lines carry their tags (guessed for payslips read before tags), so the model sees them in use.
   const sample = example && JSON.stringify({
     year: example.year, month: example.month, kind: example.kind, items: example.items.map(x => [x[0], x[1], x[2], tagOf(x)]),
     employer: example.employer, ...Object.fromEntries(NUMBERS.map(k => [k, example[k]]))
   })
-  const messages: ChatMessage[] = [{ role: 'system', content: PROMPT(sample || '') }, { role: 'user', content: redacted.slice(0, 60_000) }]
   // ponytail: Claude 5.5 rejects temperature 0 (only 1); others get 0 for stable extraction.
   // maxTokens covers hidden reasoning too (mimo spends ~2-3k before answering).
-  const options = { model, ai, temperature: model?.startsWith('anthropic/') ? undefined : 0, maxTokens: 16_000 }
-  const read = async (msgs: ChatMessage[]) => {
-    const { text: answer } = await llmChat(msgs, options)
-    try {
-      const data = clean(JSON.parse(answer.slice(answer.indexOf('{'), answer.lastIndexOf('}') + 1)))
-      return { answer, data, problem: check(data) }
-    } catch (e: any) {
-      return { answer, problem: e?.statusCode ? String(e.statusMessage) : 'La respuesta no es un JSON válido con la forma pedida' }
-    }
+  const options: LlmOptions = { model, ai, temperature: model?.startsWith('anthropic/') ? undefined : 0, maxTokens: 16_000 }
+  // A long document (a year in one file) is split into its payslips first, so no one answer has to hold them all.
+  // ponytail: past 6 pages; a split that comes back empty reads the whole document at once, which may miss some.
+  let ranges: [number, number][] = []
+  if (pages.length > 6) {
+    step({ split: true })
+    const brief = (page: string) => { const l = page.split('\n'); return l.length > 30 ? [...l.slice(0, 20), '[…]', ...l.slice(-8)].join('\n') : page }
+    const { text } = await llmChat([{ role: 'system', content: SPLIT }, { role: 'user', content: pages.map(brief).join('\n\n').slice(0, 60_000) }], options)
+    ranges = pageRanges(text, pages.length)
   }
-  const first = await read(messages)
-  if (!first.problem) return first.data!
-  const second = await read([...messages, { role: 'assistant', content: first.answer || '(sin respuesta)' }, {
-    role: 'user', content: `${first.problem}. Vuelve a leer el documento (columnas, signos, líneas que faltan o sobran, totales del pie) y responde SOLO con el JSON completo corregido.`
-  }]).catch(() => undefined)
-  const best = second && !second.problem ? second : first.data ? first : second
-  if (!best?.data) throw createError({ statusCode: 502, statusMessage: 'El modelo no devolvió una nómina válida' })
-  return best.data
+  const parts = ranges.length ? ranges.map(([a, b]) => pages.slice(a - 1, b).join('\n\n')) : [pages.join('\n\n')]
+  let read = 0
+  step({ split: false, parts: parts.length, read })
+  return (await inTurns(parts, 3, async (part) => {
+    const data = await readPayslips(part, PROMPT(sample || ''), options, step)
+    step({ read: ++read })
+    return data
+  })).flat()
 }

@@ -37,34 +37,20 @@ export function useLlmStream(endpoint = '/api/llm/chat', headers: () => Record<s
       const res = await fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers() }, body: JSON.stringify(payload), signal: controller.signal })
       if (!res.ok || !res.body) throw new Error((await res.json().catch(() => ({}))).statusMessage || `Request failed (${res.status})`)
 
-      const reader = res.body.pipeThrough(new TextDecoderStream()).getReader()
-      let buffer = ''
-      for (;;) {
-        const { done, value } = await reader.read()
-        if (done) break
-        buffer += value
-        let end: number
-        while ((end = buffer.indexOf('\n\n')) >= 0) {
-          const block = buffer.slice(0, end)
-          buffer = buffer.slice(end + 2)
-          const type = /^event: (.+)$/m.exec(block)?.[1]
-          const data = /^data: (.+)$/m.exec(block)?.[1]
-          if (!type || !data) continue // a heartbeat comment
-          const parsed = JSON.parse(data)
-          if (type === 'token') { text.value += parsed.delta; tool.value = null }
-          else if (type === 'tool') {
-            const known = steps.value.find(x => x.type === 'tool' && x.id === parsed.id)
-            if (known) Object.assign(known, { result: parsed.result }) // done: its result
-            else steps.value.push({ type: 'tool', ...parsed })
-            tool.value = parsed.result === undefined ? parsed : null
-          } else if (type === 'reasoning') {
-            const last = steps.value.at(-1)
-            if (last?.type === 'reasoning') last.text += parsed.delta
-            else steps.value.push({ type: 'reasoning', text: parsed.delta })
-          }
-          else if (type === 'error') throw new Error(parsed.message)
-          else on[type]?.(parsed)
+      for await (const { type, data: parsed } of sseEvents(res.body)) {
+        if (type === 'token') { text.value += parsed.delta; tool.value = null }
+        else if (type === 'tool') {
+          const known = steps.value.find(x => x.type === 'tool' && x.id === parsed.id)
+          if (known) Object.assign(known, { result: parsed.result }) // done: its result
+          else steps.value.push({ type: 'tool', ...parsed })
+          tool.value = parsed.result === undefined ? parsed : null
+        } else if (type === 'reasoning') {
+          const last = steps.value.at(-1)
+          if (last?.type === 'reasoning') last.text += parsed.delta
+          else steps.value.push({ type: 'reasoning', text: parsed.delta })
         }
+        else if (type === 'error') throw new Error(parsed.message)
+        else on[type]?.(parsed)
       }
     } catch (e: any) {
       if (e?.name !== 'AbortError') error.value = e?.message || 'Something went wrong'
@@ -77,4 +63,23 @@ export function useLlmStream(endpoint = '/api/llm/chat', headers: () => Record<s
   const stop = () => controller?.abort()
   onScopeDispose(stop)
   return { text, streaming, error, tool, steps, send, stop }
+}
+
+/** The events in a server-sent-events body (server/utils/sse.ts), as they arrive; heartbeat comments are skipped. */
+export async function* sseEvents(body: ReadableStream<Uint8Array>): AsyncGenerator<{ type: string, data: any }> {
+  const reader = body.pipeThrough(new TextDecoderStream()).getReader()
+  let buffer = ''
+  for (;;) {
+    const { done, value } = await reader.read()
+    if (done) return
+    buffer += value
+    let end: number
+    while ((end = buffer.indexOf('\n\n')) >= 0) {
+      const block = buffer.slice(0, end)
+      buffer = buffer.slice(end + 2)
+      const type = /^event: (.+)$/m.exec(block)?.[1]
+      const data = /^data: (.+)$/m.exec(block)?.[1]
+      if (type && data) yield { type, data: JSON.parse(data) }
+    }
+  }
 }

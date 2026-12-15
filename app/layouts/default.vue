@@ -7,6 +7,7 @@ const demo = lite ? useDemo() : undefined
 const name = computed(() => lite ? (demo?.on.value ? 'Demo' : 'Este navegador') : user.value?.name || user.value?.email)
 const colorMode = useColorMode()
 const uploading = useState('upload', () => false)
+const uploadStatus = useState('upload-status', () => '') // UploadModal's queue: "2/5" while it reads
 
 // Lite, first run: set up the AI (skippable; Ajustes has the same form).
 const route = useRoute()
@@ -91,9 +92,10 @@ const menu = computed<DropdownMenuItem[][]>(() => {
       <template #default="{ collapsed }">
         <UButton
           icon="i-lucide-upload"
-          :label="collapsed ? undefined : 'Subir nóminas'"
+          :label="collapsed ? undefined : uploadStatus ? `Leyendo nóminas… ${uploadStatus}` : 'Subir nóminas'"
           :square="collapsed"
-          aria-label="Subir nóminas"
+          :loading="!!uploadStatus"
+          :aria-label="uploadStatus ? `Leyendo nóminas, ${uploadStatus} listas` : 'Subir nóminas'"
           block
           @click="uploading = true"
         />

@@ -1,4 +1,4 @@
-import { setResponseHeaders, type H3Event } from 'h3'
+import { getHeader, setResponseHeaders, type H3Event } from 'h3'
 
 // Server-sent events from a handler: `return sseStream(event, async (send, signal) => { send('token', {…}) })`.
 //
@@ -31,7 +31,8 @@ export function sseStream(event: H3Event, run: (send: SseSend, signal: AbortSign
       } catch (error) {
         if (!abort.signal.aborted) {
           console.error('[sse]', (error as Error).message)
-          send('error', { message: (error as any).statusMessage || 'Something went wrong' })
+          const { statusMessage, statusCode, data } = error as any
+          send('error', { message: statusMessage || 'Something went wrong', statusCode, data })
         }
       } finally {
         clearInterval(heartbeat)
@@ -43,4 +44,13 @@ export function sseStream(event: H3Event, run: (send: SseSend, signal: AbortSign
       abort.abort()
     }
   })
+}
+
+/**
+ * `work`'s result, as JSON; or, when the client accepts text/event-stream, a `step` event for each update of its
+ * progress (a minutes-long AI reading, say) and then a `result` event. The client: `postWithProgress` (usePayslips.ts).
+ */
+export function withProgress<T>(event: H3Event, work: (step: (p: Partial<Progress>) => void) => Promise<T>) {
+  if (!getHeader(event, 'accept')?.includes('text/event-stream')) return work(() => {})
+  return sseStream(event, async send => send('result', await work(p => send('step', p))))
 }

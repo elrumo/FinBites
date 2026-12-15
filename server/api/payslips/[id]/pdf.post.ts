@@ -7,8 +7,9 @@ export default defineEventHandler(async (event) => {
   await assertNewPdf(user.objectId, sha256, p.id)
 
   const example = (await listPayslips(user.objectId)).findLast(x => x.status === 'ok' && x.id !== p.id)
-  const data = await extractPayslip(new Uint8Array(file.data), example, model)
-  if (data.year !== p.year || data.month !== p.month) throw createError({ statusCode: 422, statusMessage: `Este PDF es de ${periodLabel(data)}, no de ${periodLabel(p)}` })
+  const readings = await extractPayslips(new Uint8Array(file.data), example, model)
+  const data = readingFor(readings, p)
+  if (!data) throw createError({ statusCode: 422, statusMessage: `Este PDF es de ${periodsLabel(readings)}, no de ${periodLabel(p)}` })
   await attachPdf(user.objectId, p, data, await storePdf(file, sha256))
   return toPayslip(await getOwned(user.objectId, p.id))
 })

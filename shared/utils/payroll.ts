@@ -34,6 +34,22 @@ export type Payslip = {
   createdAt?: string
 }
 
+/**
+ * How far the reading of an uploaded PDF has gone, sent while it runs (extractPayslips): each update patches the last.
+ * Stages in order: upload (the browser sending it), text (its text, account numbers and ids taken out), ai, save.
+ */
+export type Progress = {
+  stage: 'upload' | 'text' | 'ai' | 'save'
+  pages?: number
+  /** A long document: the AI is finding where each payslip in it starts. */
+  split?: boolean
+  /** The payslips (or sections of the document) the AI reads, and how many it has read. */
+  parts?: number
+  read?: number
+  /** What didn't add up in a reading while the AI reads it again; [] once it has. */
+  retry?: string[]
+}
+
 export const MONTHS = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre']
 
 const eurFmt = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' })
@@ -94,6 +110,8 @@ const itemSum = (ps: Payslip[], pred: (x: Item) => boolean, col: 1 | 2 = 1) => s
 export const byPeriod = (a: Payslip, b: Payslip) => a.year - b.year || a.month - b.month || String(a.createdAt).localeCompare(String(b.createdAt))
 
 export const periodLabel = (p: Pick<Payslip, 'month' | 'year'>) => `${MONTHS[p.month - 1]} ${p.year}`
+/** The periods of some payslips, each once: "Junio 2025, Julio 2025". */
+export const periodsLabel = (ps: Pick<Payslip, 'month' | 'year'>[]) => [...new Set(ps.map(periodLabel))].join(', ')
 
 type Slip = Pick<Payslip, 'year' | 'month' | 'kind' | 'gross' | 'net'>
 /** The stored payslip a new reading is for: same period and amounts, else same period and kind (none = Ordinaria). */
@@ -102,6 +120,12 @@ export function sameSlip<T extends Slip>(ps: T[], d: Slip): T | undefined {
   const kind = (k?: string) => (k || 'Ordinaria').toLowerCase()
   const period = ps.filter(p => p.year === d.year && p.month === d.month)
   return period.find(p => near(p.gross, d.gross) && near(p.net, d.net)) ?? period.find(p => kind(p.kind) === kind(d.kind))
+}
+
+/** Of the payslips read from a PDF, the one for stored payslip `p`: as sameSlip finds it, else the only one of its period. */
+export function readingFor<T extends Slip>(readings: T[], p: Slip): T | undefined {
+  const period = readings.filter(d => d.year === p.year && d.month === p.month)
+  return sameSlip(readings, p) ?? (period.length === 1 ? period[0] : undefined)
 }
 
 // IRPF 2025 scales: state + Comunidad de Madrid. [upper limit, rate]
