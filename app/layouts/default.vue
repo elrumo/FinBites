@@ -8,6 +8,38 @@ const name = computed(() => lite ? (demo?.on.value ? 'Demo' : 'Este navegador') 
 const colorMode = useColorMode()
 const uploading = useState('upload', () => false)
 
+// Lite, first run: set up the AI (skippable; Ajustes has the same form).
+const route = useRoute()
+const setup = ref(false)
+onMounted(() => {
+  setup.value = lite && !readAi().models.length && !localStorage.getItem('fb:setup-skipped') && route.path !== '/ajustes' && !demo?.on.value
+})
+function skipSetup() {
+  localStorage.setItem('fb:setup-skipped', '1')
+  setup.value = false
+}
+
+// Drop files anywhere to upload them (UploadModal takes them from `dropped`).
+const dropped = useState<File[]>('dropped', () => [])
+const dragging = ref(false)
+let depth = 0 // dragenter and dragleave fire for every element crossed
+const withFiles = (e: DragEvent) => Boolean(e.dataTransfer?.types.includes('Files'))
+const listeners = {
+  dragenter: (e: DragEvent) => { if (withFiles(e)) { depth++; dragging.value = true } },
+  dragleave: (e: DragEvent) => { if (withFiles(e) && --depth <= 0) { depth = 0; dragging.value = false } },
+  dragover: (e: DragEvent) => { if (withFiles(e)) e.preventDefault() },
+  drop: (e: DragEvent) => {
+    depth = 0
+    dragging.value = false
+    if (!withFiles(e) || e.defaultPrevented) return // the upload dialog's own drop zone took it
+    e.preventDefault()
+    dropped.value = [...e.dataTransfer!.files]
+    uploading.value = true
+  }
+}
+onMounted(() => Object.entries(listeners).forEach(([type, f]) => window.addEventListener(type, f as EventListener)))
+onBeforeUnmount(() => Object.entries(listeners).forEach(([type, f]) => window.removeEventListener(type, f as EventListener)))
+
 const nav: NavigationMenuItem[] = [
   { label: 'Resumen', icon: 'i-lucide-layout-dashboard', to: '/' },
   { label: 'Nóminas', icon: 'i-lucide-file-text', to: '/nominas' },
@@ -83,5 +115,32 @@ const menu = computed<DropdownMenuItem[][]>(() => {
     <slot />
 
     <UploadModal v-model:open="uploading" />
+
+    <UModal
+      v-if="lite"
+      v-model:open="setup"
+      title="Bienvenido a financeBites"
+      description="Tus nóminas se quedan en este navegador. Para leer los PDF y usar el Asistente, conecta tu IA."
+      :dismissible="false"
+    >
+      <template #body>
+        <AiForm @saved="setup = false" />
+      </template>
+      <template #footer>
+        <UButton label="Más tarde" color="neutral" variant="ghost" @click="skipSetup" />
+      </template>
+    </UModal>
+
+    <div v-if="dragging" class="fixed inset-0 z-[100] pointer-events-none grid place-items-center bg-default/80 backdrop-blur-sm">
+      <div class="rounded-xl border-2 border-dashed border-primary px-10 py-8 text-center">
+        <UIcon name="i-lucide-file-up" class="size-10 text-primary" />
+        <p class="mt-2 font-medium">
+          Suelta tus nóminas
+        </p>
+        <p class="text-sm text-muted">
+          PDF, o una copia JSON
+        </p>
+      </div>
+    </div>
   </UDashboardGroup>
 </template>

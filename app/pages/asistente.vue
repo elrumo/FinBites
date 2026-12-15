@@ -3,6 +3,7 @@ useHead({ title: 'Asistente · financeBites' })
 const { data } = usePayslips()
 const models = useModels()
 const { lite } = useRuntimeConfig().public
+const chatgpt = lite && readAi().provider === 'chatgpt'
 const model = ref<string>()
 watchEffect(() => { model.value ??= models.value[0] })
 
@@ -76,6 +77,9 @@ const SUGGESTIONS = [
         <UChatPrompt v-model="input" :error="error ? new Error(error) : undefined" placeholder="Pregunta sobre tus nóminas…" :disabled="!data.length" @submit="ask()">
           <UChatPromptSubmit :status="status" @stop="stop" @reload="reload" />
         </UChatPrompt>
+        <p v-if="chatgpt" class="mt-2 text-xs text-muted">
+          Usando tu plan de ChatGPT · <ULink to="https://chatgpt.com/settings/usage" target="_blank" class="underline">Gestionar uso</ULink>
+        </p>
       </UContainer>
     </template>
   </UDashboardPanel>

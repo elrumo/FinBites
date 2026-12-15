@@ -12,7 +12,7 @@ export default defineNuxtConfig({
   ssr: !lite,
   ignore: lite
     ? ['app/pages/{login,signup,account}.vue', 'app/middleware/auth.global.ts', 'app/plugins/auth.ts', 'server/api/{auth,payslips}/**', 'server/api/{ask.post,models.get}.ts']
-    : ['app/pages/ajustes.vue', 'server/api/lite/**'],
+    : ['app/pages/ajustes.vue', 'server/api/lite/**', 'server/routes/auth/**'],
   modules: ['@nuxt/ui', '@comark/vue', '@vite-pwa/nuxt'],
   css: ['~/assets/css/main.css'],
   devtools: { enabled: false },

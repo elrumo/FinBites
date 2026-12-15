@@ -15,6 +15,21 @@ const json = ref<File | null>(null)
 const jobs = ref<Job[]>([])
 const finished = computed(() => jobs.value.filter(j => !['waiting', 'working'].includes(j.state)).length)
 const busy = computed(() => finished.value < jobs.value.length)
+const tab = ref('pdf')
+
+// Files dropped anywhere in the app (layouts/default.vue): PDFs to the list, a JSON backup to its tab.
+const dropped = useState<File[]>('dropped', () => [])
+watch(dropped, (files) => {
+  if (!files.length) return
+  const isPdf = (f: File) => f.type === 'application/pdf' || /\.pdf$/i.test(f.name)
+  const backup = files.find(f => f.type === 'application/json' || /\.json$/i.test(f.name))
+  pdfs.value = [...pdfs.value, ...files.filter(isPdf)]
+  if (backup) json.value = backup
+  tab.value = files.some(isPdf) ? 'pdf' : backup ? 'json' : tab.value
+  const others = files.filter(f => !isPdf(f) && f !== backup).length
+  if (others) toast.add({ title: `${others} archivo${others > 1 ? 's' : ''} ignorado${others > 1 ? 's' : ''}`, description: 'Solo PDF o una copia JSON.', color: 'warning', icon: 'i-lucide-file-x' })
+  dropped.value = []
+})
 
 async function processPdfs() {
   const queue = pdfs.value.map(file => ({ file, job: reactive<Job>({ name: file.name, state: 'waiting' }) }))
@@ -61,15 +76,17 @@ async function importJson() {
 }
 
 const tabs = [
-  { label: 'PDF', icon: 'i-lucide-file-text', slot: 'pdf' as const },
-  { label: 'JSON', icon: 'i-lucide-braces', slot: 'json' as const }
+  { label: 'PDF', icon: 'i-lucide-file-text', slot: 'pdf' as const, value: 'pdf' },
+  { label: 'JSON', icon: 'i-lucide-braces', slot: 'json' as const, value: 'json' }
 ]
+// Read again on each open: Ajustes may have changed it.
+const chatgpt = computed(() => open.value && lite && readAi().provider === 'chatgpt')
 </script>
 
 <template>
   <UModal v-model:open="open" title="Subir nóminas" description="La IA lee cada PDF y comprueba que bruto − deducciones = líquido." :dismissible="!busy">
     <template #body>
-      <UTabs :items="tabs" variant="link" class="w-full">
+      <UTabs v-model="tab" :items="tabs" variant="link" class="w-full">
         <template #pdf>
           <div class="space-y-4 pt-2">
             <UAlert
@@ -78,7 +95,7 @@ const tabs = [
               variant="subtle"
               icon="i-lucide-key-round"
               title="Conecta tu IA para leer los PDF"
-              description="Pon tu endpoint, tu clave y un modelo en Ajustes. Importar un JSON no la necesita."
+              description="Elige tu IA (OpenAI, Anthropic, LiteLLM o ChatGPT) y un modelo en Ajustes. Importar un JSON no la necesita."
               :actions="[{ label: 'Ir a Ajustes', to: '/ajustes', color: 'warning', variant: 'outline', onClick: () => { open = false } }]"
             />
             <UFileUpload
@@ -91,7 +108,7 @@ const tabs = [
               description="PDF, hasta 10 MB cada una. Puedes subir muchas a la vez."
               class="w-full min-h-40"
             />
-            <UFormField label="Modelo" description="Uno más potente si alguna nómina no cuadra.">
+            <UFormField label="Modelo" :description="chatgpt ? 'Usando tu plan de ChatGPT. Uno más potente si alguna nómina no cuadra.' : 'Uno más potente si alguna nómina no cuadra.'">
               <USelect v-model="model" :items="models" class="w-full" />
             </UFormField>
 

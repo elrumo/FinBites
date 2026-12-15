@@ -18,14 +18,17 @@ Duplicating the repo (GitHub "Use this template", a plain copy) works the same a
 docker run -d --name financebites -p 3000:3000 --restart unless-stopped elrumo/financebites-lite
 ```
 
-Open http://localhost:3000, go to **Ajustes** and add your AI: an OpenAI-compatible API (OpenAI, OpenRouter, Ollama, LM Studio…) or Anthropic, its URL (empty = the official one), your API key, and the models to offer ("Probar conexión" lists them). No account, no database, nothing else to run.
+Open http://localhost:3000: the first visit asks for your AI (later, **Ajustes**). Pick OpenAI (or any OpenAI-compatible API: OpenRouter, Ollama, LM Studio…), Anthropic or LiteLLM, then its URL (empty = the official one, or a LiteLLM proxy on your Mac's port 4000), your API key and the models to offer ("Probar conexión" lists them). Or pick **ChatGPT** and «Continuar con ChatGPT» to use your ChatGPT plan instead of a key. No account, no database, nothing else to run.
+
+- **Upload**: drop PDFs (or a JSON backup) anywhere on the app, or use «Subir nóminas».
+- **ChatGPT plan** ([Sign in with ChatGPT](https://developers.openai.com/siwc/token-sharing-open-source)): open the app on the machine running the container (`http://localhost:…` or `http://127.0.0.1:…`), since OpenAI sends you back to `http://127.0.0.1:<port>/auth/callback`. OpenAI asks to keep its tokens out of the browser, so this one sign-in is stored in the container, in `/app/.data` (owner-only file). Add `-v financebites-data:/app/.data` to the `docker run` to keep it when the container is replaced. Usage and limits: [ChatGPT › Settings › Usage](https://chatgpt.com/settings/usage).
 
 - **Demo**: «Ver demo» (on the empty Resumen, or in Ajustes) shows two years of a made-up employee's payslips, so you can look around before adding your AI or PDFs. They live under their own key; your own payslips stay as they are and come back with «Salir de la demo», which also deletes anything uploaded during the demo.
 - **Where the data lives**: in the browser. Payslips in `localStorage`, their PDFs in IndexedDB (`localStorage` holds ~5 MB, too little for years of PDFs), the AI settings in `localStorage`. Another browser or profile starts empty; clearing site data deletes them, so keep a copy (Ajustes › Exportar copia, imported back with Subir nóminas › JSON).
-- **What the server does**: it still runs the app's endpoints, `/api/lite/*`. For each request it reads the PDF's text, removes IBANs and DNI/NIE numbers, sends it to your AI with the key the browser sent, and returns the result. It stores nothing; there is no login, Parse, Redis or MongoDB in this image.
+- **What the server does**: it still runs the app's endpoints, `/api/lite/*`. For each request it reads the PDF's text, removes IBANs and DNI/NIE numbers, sends it to your AI with the key the browser sent, and returns the result. It stores nothing but a ChatGPT sign-in; there is no login, Parse, Redis or MongoDB in this image.
 - **Local models**: Ollama or LM Studio on the same Mac are at `http://host.docker.internal:11434/v1` (or `:1234/v1`) from inside the container.
 - **Run it on your own machine only.** Whoever reaches it can make it call any URL with any key; don't put it on the internet.
-- Build it yourself with `docker build --build-arg LITE=1 -t financebites-lite .`, or develop with `LITE=1 bun run dev`. `LITE=1` makes an SPA (`ssr: false`) and leaves out the account pages and the `auth`/`payslips` routes; the normal build leaves out `/ajustes` and `/api/lite/*` (`nuxt.config.ts`).
+- Build it yourself with `docker build --build-arg LITE=1 -t financebites-lite .`, or develop with `LITE=1 bun run dev`. `LITE=1` makes an SPA (`ssr: false`) and leaves out the account pages and the `auth`/`payslips` routes; the normal build leaves out `/ajustes`, `/api/lite/*` and `/auth/callback` (`nuxt.config.ts`).
 
 ## What is in it
 

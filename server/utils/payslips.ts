@@ -93,7 +93,8 @@ ${example ? `\nEjemplo de una nómina de esta misma persona ya extraída correct
 
 /** PDF → structured payslip, via LiteLLM or the user's own AI (`ai`). Account numbers and ids are removed before the text leaves the app. */
 export async function extractPayslip(bytes: Uint8Array, example?: Omit<Payslip, 'id' | 'status'>, model?: string, ai?: UserAi) {
-  const { text } = await extractText(await getDocumentProxy(bytes.slice()), { mergePages: true })
+  const pdf = await getDocumentProxy(bytes.slice()).catch(() => { throw createError({ statusCode: 422, statusMessage: 'No se puede abrir: no es un PDF o está dañado' }) })
+  const { text } = await extractText(pdf, { mergePages: true })
   if (text.replace(/\s/g, '').length < 80) throw createError({ statusCode: 422, statusMessage: 'El PDF no tiene texto legible (¿está escaneado?)' })
   const redacted = text.replace(/\bES\d{2}[\d *]{10,}/g, '[IBAN]').replace(/\b\d{8}[A-Z]\b|\b[XYZ]\d{7}[A-Z]\b/g, '[DNI]')
   const sample = example && JSON.stringify({ year: example.year, month: example.month, kind: example.kind, items: example.items, employer: example.employer, ...Object.fromEntries(NUMBERS.map(k => [k, example[k]])) })

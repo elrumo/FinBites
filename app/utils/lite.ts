@@ -2,7 +2,7 @@
 // Their data in localStorage; their PDFs in IndexedDB, since localStorage holds ~5 MB and a few years
 // of PDFs don't fit. The server reads a PDF with the user's own AI (/api/lite/extract) and keeps nothing.
 
-export type AiSettings = { provider: 'openai' | 'anthropic', url: string, key: string, models: string[] }
+export type AiSettings = { provider: 'openai' | 'anthropic' | 'litellm' | 'chatgpt', url: string, key: string, models: string[] }
 type Stored = Payslip & { sha256?: string }
 
 const PAYSLIPS = 'fb:payslips'
@@ -19,7 +19,7 @@ const writeLocal = (ps: Stored[]) => localStorage.setItem(inDemo() ? DEMO : PAYS
 
 export const readAi = (): AiSettings => ({ provider: 'openai', url: '', key: '', models: [], ...json<Partial<AiSettings>>(AI, {}) })
 export const writeAi = (s: AiSettings) => localStorage.setItem(AI, JSON.stringify(s))
-/** The user's AI, sent with each lite request; the server uses it for that request only. */
+/** The user's AI, sent with each lite request; the server uses it for that request only (ChatGPT: its sign-in, kept there). */
 export const aiHeaders = (s = readAi()) => ({ 'x-ai-provider': s.provider, 'x-ai-url': s.url, 'x-ai-key': s.key })
 
 let db: Promise<IDBDatabase> | undefined
