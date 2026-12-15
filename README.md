@@ -15,21 +15,22 @@ Duplicating the repo (GitHub "Use this template", a plain copy) works the same a
 ## financeBites lite (one Docker image, your data stays in your browser)
 
 ```bash
-docker run -d --name financebites -p 3000:3000 --restart unless-stopped elrumo/financebites-lite
+docker run -d --name financebites -p 3000:3000 --restart unless-stopped -v financebites-data:/app/.data elrumo/financebites-lite
 ```
 
 Open http://localhost:3000: the first visit asks for your AI (later, **Ajustes**). Pick OpenAI (or any OpenAI-compatible API: OpenRouter, Ollama, LM Studio…), Anthropic or LiteLLM, then its URL (empty = the official one, or a LiteLLM proxy on your Mac's port 4000), your API key and the models to offer ("Probar conexión" lists them). Or pick **ChatGPT** and «Continuar con ChatGPT» to use your ChatGPT plan instead of a key. No account, no database, nothing else to run.
 
 - **Upload**: drop PDFs (or a JSON backup) anywhere on the app, or use «Subir nóminas».
-- **ChatGPT plan** ([Sign in with ChatGPT](https://developers.openai.com/siwc/token-sharing-open-source)): open the app on the machine running the container (`http://localhost:…` or `http://127.0.0.1:…`), since OpenAI sends you back to `http://127.0.0.1:<port>/auth/callback`. OpenAI asks to keep its tokens out of the browser, so this one sign-in is stored in the container, in `/app/.data` (owner-only file). Add `-v financebites-data:/app/.data` to the `docker run` to keep it when the container is replaced. Usage and limits: [ChatGPT › Settings › Usage](https://chatgpt.com/settings/usage).
+- **ChatGPT plan** ([Sign in with ChatGPT](https://developers.openai.com/siwc/token-sharing-open-source)): open the app on the machine running the container (`http://localhost:…` or `http://127.0.0.1:…`), since OpenAI sends you back to `http://127.0.0.1:<port>/auth/callback`. OpenAI asks to keep its tokens out of the browser, so this one sign-in is stored in the container, in `/app/.data` (owner-only file), on the `financebites-data` volume so it outlives the container. Usage and limits: [ChatGPT › Settings › Usage](https://chatgpt.com/settings/usage).
 
 - **Demo**: «Ver demo» (on the empty Resumen, or in Ajustes) shows two years of a made-up employee's payslips, so you can look around before adding your AI or PDFs. They live under their own key; your own payslips stay as they are and come back with «Salir de la demo», which also deletes anything uploaded during the demo.
 - **Where the data lives**: in the browser. Payslips in `localStorage`, their PDFs in IndexedDB (`localStorage` holds ~5 MB, too little for years of PDFs), the AI settings and what you tell the renta wizard or the assistant about your tax return (`fb:renta`, per year) in `localStorage`. Another browser or profile starts empty; clearing site data deletes them, so keep a copy (Ajustes › Exportar copia, imported back with Subir nóminas › JSON).
 - **What the server does**: it still runs the app's endpoints, `/api/lite/*`. For each request it reads the PDF's text, removes IBANs and DNI/NIE numbers, sends it to your AI with the key the browser sent, and returns the result. It stores nothing but a ChatGPT sign-in; there is no login, Parse, Redis or MongoDB in this image.
 - **Share prices and exchange rates**: Resumen › Tus acciones values your ESPP and RSU at today's price (the ticker you type there, in a cookie), and the Asistente looks up live and past prices and currency rates itself. Both come from Yahoo Finance's public API through this server: the symbols go there, your payslips don't.
 - **Local models**: Ollama or LM Studio on the same Mac are at `http://host.docker.internal:11434/v1` (or `:1234/v1`) from inside the container.
+- **Updates**: on every page load the app asks Docker Hub whether there is a newer image and, if so, shows the command that updates to it. It keeps everything: the new container publishes the same port (the browser keeps the data per address, so another port would open empty), and the ChatGPT sign-in stays on its volume, or is copied into `financebites-data` first if the container has it inside. «Exportar copia» in the same alert saves the payslips as JSON beforehand.
 - **Run it on your own machine only.** Whoever reaches it can make it call any URL with any key; don't put it on the internet.
-- Build it yourself with `docker build --build-arg LITE=1 -t financebites-lite .`, or develop with `LITE=1 bun run dev`. `LITE=1` makes an SPA (`ssr: false`) and leaves out the account pages and the `auth`/`payslips` routes; the normal build leaves out `/ajustes`, `/api/lite/*` and `/auth/callback` (`nuxt.config.ts`).
+- Build it yourself with `docker build --build-arg LITE=1 -t financebites-lite .`, or develop with `LITE=1 bun run dev`. Published images also get `--build-arg GIT_SHA=<short sha>`, the tag they carry on Docker Hub, which the update check compares with `latest`. `LITE=1` makes an SPA (`ssr: false`) and leaves out the account pages and the `auth`/`payslips` routes; the normal build leaves out `/ajustes`, `/api/lite/*` and `/auth/callback` (`nuxt.config.ts`).
 
 ## financeBites, the whole app with one command (accounts, database, your server)
 
@@ -50,8 +51,8 @@ Good to know:
 - **Nothing to configure, no secrets in images.** The Parse master key is made on first start and kept in the `secrets` volume; the data lives in the `mongo-data` volume. The settings from /setup are stored in the database (Parse Config, master-key only) and win over env vars.
 - **Switching storage later is safe**: each payslip remembers where its PDF went, so PDFs stored in MongoDB stay readable after you turn S3 on, and the other way round.
 - **Finish /setup before you expose the port**: until an account exists, whoever opens the page first becomes the admin. It listens on port 3000; for another one, `docker compose -f oci://docker.io/elrumo/financebites-compose config > financebites.yml`, change `3000:3000` in it and `docker compose -f financebites.yml up -d`.
-- Manage it as the project `financebites`: `docker compose -p financebites logs -f app`, `… down` (add `-v` to delete the data). Update with `docker compose -f oci://docker.io/elrumo/financebites-compose up -d --pull always`.
-- Publishing a new version: build `elrumo/financebites` for `linux/amd64` and `linux/arm64`, push both, join them with `docker buildx imagetools create` as `latest` and the commit, then `docker compose -f docker-compose.hub.yml publish -y elrumo/financebites-compose:latest`.
+- Manage it as the project `financebites`: `docker compose -p financebites logs -f app`, `… down` (add `-v` to delete the data). Update with `docker compose -f oci://docker.io/elrumo/financebites-compose up -d --pull always` (your own `financebites.yml` if you changed the port); the admin sees an alert with that command when Docker Hub has a newer image. It keeps the data, which is in the project's volumes: never add `-v` to `down`, or `-y` to `up` (it would accept recreating a volume).
+- Publishing a new version: build `elrumo/financebites` for `linux/amd64` and `linux/arm64` with `--build-arg GIT_SHA=<short sha>` (the update alert compares it with `latest`), push both, join them with `docker buildx imagetools create` as `latest` and the commit, then `docker compose -f docker-compose.hub.yml publish -y elrumo/financebites-compose:latest`.
 
 ## What is in it
 

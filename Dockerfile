@@ -5,6 +5,8 @@ WORKDIR /app
 COPY package.json bun.lock* ./
 RUN bun install --frozen-lockfile || bun install
 COPY . .
+# The commit, which is also the image's tag on Docker Hub: the app compares it with `latest` there to offer
+# updates (server/api/version.get.ts). Pass it when publishing: --build-arg GIT_SHA=<short sha>.
 ARG GIT_SHA=
 # --build-arg LITE=1: the lite image (no accounts or database; data in the browser, the user's own AI). See nuxt.config.ts.
 ARG LITE=

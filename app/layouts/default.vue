@@ -19,6 +19,22 @@ function skipSetup() {
   setup.value = false
 }
 
+// A newer image on Docker Hub (server/api/version.get.ts): said on every page load, with the command that
+// updates to it. The command publishes the same port, so this browser's data is still here afterwards.
+type Update = { version: string, command: string }
+const update = ref<Update | null>(null)
+onMounted(async () => {
+  const port = location.port || (location.protocol === 'https:' ? '443' : '80')
+  update.value = await $fetch<Update | null>('/api/version', { query: { port } }).catch(() => null)
+})
+const toast = useToast()
+const copyUpdate = () => navigator.clipboard.writeText(update.value!.command).then(
+  () => toast.add({ title: 'Comando copiado', color: 'success', icon: 'i-lucide-check' }),
+  () => toast.add({ title: 'No se pudo copiar: selecciónalo y cópialo', color: 'error', icon: 'i-lucide-circle-alert' })
+)
+// Lite: the user's own payslips (not the demo's), as Ajustes › Exportar copia saves them.
+const backup = () => download('nominas.json', localStorage.getItem('fb:payslips') || '[]')
+
 // Drop files anywhere to upload them (UploadModal takes them from `dropped`).
 const dropped = useState<File[]>('dropped', () => [])
 const dragging = ref(false)
@@ -117,6 +133,32 @@ const menu = computed<DropdownMenuItem[][]>(() => {
     <slot />
 
     <UploadModal v-model:open="uploading" />
+
+    <UAlert
+      v-if="update"
+      :title="`Hay una versión nueva de financeBites (${update.version})`"
+      icon="i-lucide-circle-arrow-up"
+      color="info"
+      variant="subtle"
+      close
+      :actions="lite ? [{ label: 'Exportar copia (JSON)', icon: 'i-lucide-download', color: 'neutral', variant: 'outline', onClick: backup }] : undefined"
+      class="fixed bottom-4 right-4 z-50 w-[min(36rem,calc(100vw-2rem))] shadow-lg"
+      @update:open="update = null"
+    >
+      <template #description>
+        <p>Para actualizar, ejecuta esto en una terminal del ordenador donde corre Docker:</p>
+        <div class="flex items-start gap-1 my-2">
+          <pre class="flex-1 rounded bg-elevated p-2 text-xs whitespace-pre-wrap wrap-anywhere select-all"><code>{{ update.command }}</code></pre>
+          <UButton icon="i-lucide-copy" size="sm" color="neutral" variant="ghost" aria-label="Copiar el comando" @click="copyUpdate" />
+        </div>
+        <p v-if="lite">
+          No se pierde nada: tus nóminas, ajustes y chats siguen en este navegador, en esta misma dirección, y tu sesión de ChatGPT, si la hay, pasa al nuevo contenedor.
+        </p>
+        <p v-else>
+          No se pierde nada: los datos están en los volúmenes de Docker del proyecto financebites, y el comando los conserva.
+        </p>
+      </template>
+    </UAlert>
 
     <UModal
       v-if="lite"
