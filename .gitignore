@@ -12,3 +12,4 @@ dist
 .vscode
 .claude
 startbites.json
+*.tmp.ts
