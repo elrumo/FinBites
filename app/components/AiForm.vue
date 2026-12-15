@@ -15,15 +15,23 @@ const PROVIDERS = [
   { label: 'OpenAI', description: 'O compatible: OpenRouter, Ollama, LM Studio…', value: 'openai' },
   { label: 'Anthropic', description: 'Claude, con tu clave de API', value: 'anthropic' },
   { label: 'LiteLLM', description: 'Tu proxy LiteLLM', value: 'litellm' },
-  { label: 'ChatGPT', description: 'Tu plan de ChatGPT, sin clave', value: 'chatgpt' }
+  { label: 'ChatGPT', description: 'Tu plan de ChatGPT, sin clave', value: 'chatgpt' },
+  { label: 'IBM Bob', description: 'Tu cuenta de Bob, con Bob Shell', value: 'bob' }
 ]
 const URLS = {
   openai: { placeholder: 'https://api.openai.com/v1', description: 'Vacía para la oficial. Ollama en tu Mac, desde Docker: http://host.docker.internal:11434/v1' },
   anthropic: { placeholder: 'https://api.anthropic.com/v1', description: 'Vacía para la oficial.' },
   litellm: { placeholder: 'http://host.docker.internal:4000', description: 'Vacía para un LiteLLM en tu Mac, en el puerto 4000.' },
-  chatgpt: { placeholder: '', description: '' }
+  chatgpt: { placeholder: '', description: '' },
+  bob: { placeholder: 'http://host.docker.internal:4001', description: 'Vacía para el puente en este ordenador, en el puerto 4001. Sin Docker: http://localhost:4001' }
 }
-const KEYS = { openai: 'sk-…', anthropic: 'sk-ant-…', litellm: 'Clave de LiteLLM (opcional)', chatgpt: '' }
+const KEYS = { openai: 'sk-…', anthropic: 'sk-ant-…', litellm: 'Clave de LiteLLM (opcional)', chatgpt: '', bob: 'KEY del puente (opcional)' }
+// The Bob bridge (public/bob-bridge.mjs) runs on this machine, where Bob Shell is signed in; this app serves it.
+const bridge = `curl -fsSO ${location.origin}/bob-bridge.mjs && node bob-bridge.mjs`
+const copyBridge = () => navigator.clipboard.writeText(bridge).then(
+  () => toast.add({ title: 'Comando copiado', color: 'success', icon: 'i-lucide-check' }),
+  () => toast.add({ title: 'No se pudo copiar: selecciónalo y cópialo', color: 'error', icon: 'i-lucide-circle-alert' })
+)
 const current = () => ({ ...form, url: form.url.trim(), key: form.key.trim(), models: [...form.models] })
 // Models belong to a provider.
 watch(() => form.provider, () => { available.value = []; form.models = [] })
@@ -32,7 +40,7 @@ async function test(quiet = false) {
   testing.value = true
   try {
     available.value = await $fetch<string[]>('/api/lite/models', { headers: aiHeaders(current()) })
-    if (form.provider === 'chatgpt' && !form.models.length && available.value[0]) form.models = [available.value[0]]
+    if ((form.provider === 'chatgpt' || form.provider === 'bob') && !form.models.length && available.value[0]) form.models = [available.value[0]]
     if (!quiet) toast.add({ title: 'Conexión correcta', description: `${available.value.length} modelos disponibles: elige en «Modelos».`, color: 'success', icon: 'i-lucide-plug' })
   } catch (e) {
     toast.add({ title: errorMessage(e), color: 'error', icon: 'i-lucide-circle-alert' })
@@ -128,6 +136,35 @@ if (route.query.chatgpt) router.replace({ query: {} })
     </div>
 
     <template v-else>
+      <div v-if="form.provider === 'bob'" class="rounded-md border border-default p-3 space-y-3 text-sm">
+        <p class="text-muted">
+          Bob no tiene una API para la app: un pequeño puente en este ordenador le pasa las peticiones a Bob Shell, con tu cuenta.
+        </p>
+        <ol class="list-decimal pl-5 space-y-3">
+          <li>
+            Instala <ULink to="https://nodejs.org/es/download" target="_blank" class="underline">Node.js</ULink> (22.15 o posterior) y Bob Shell:
+            <code class="text-xs">npm install -g @ibm/bob</code>
+            (<ULink to="https://bob.ibm.com/docs/shell/getting-started/install-and-setup" target="_blank" class="underline">guía de IBM</ULink>).
+          </li>
+          <li class="space-y-2">
+            <p>En una terminal, descarga y arranca el puente; déjala abierta mientras uses la IA:</p>
+            <div class="flex items-start gap-1">
+              <pre class="flex-1 whitespace-pre-wrap break-all rounded bg-elevated p-2 text-xs select-all"><code>{{ bridge }}</code></pre>
+              <UButton icon="i-lucide-copy" size="sm" color="neutral" variant="ghost" aria-label="Copiar el comando" @click="copyBridge" />
+            </div>
+            <p class="text-muted">
+              O <ULink to="/bob-bridge.mjs" download="bob-bridge.mjs" external class="underline">descarga bob-bridge.mjs</ULink>
+              y ejecuta <code class="text-xs">node bob-bridge.mjs</code> en la carpeta donde lo guardaste.
+            </p>
+          </li>
+          <li>
+            La primera vez, Bob abre tu navegador para iniciar sesión con IBM. Cuando la terminal diga «Bob listo.», pulsa «Probar conexión» y «Guardar».
+          </li>
+        </ol>
+        <p class="text-muted">
+          Las nóminas y tus preguntas pasan por Bob (IBM) y gastan de tu equipo de Bob. Bob no puede usar las herramientas del Asistente (cotizaciones, renta).
+        </p>
+      </div>
       <UFormField label="URL de la API" name="url" :hint="form.url ? undefined : 'Opcional'" :description="URLS[form.provider].description">
         <UInput v-model="form.url" type="url" :placeholder="URLS[form.provider].placeholder" class="w-full" />
       </UFormField>

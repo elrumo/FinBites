@@ -95,7 +95,7 @@ const chatgpt = computed(() => open.value && lite && readAi().provider === 'chat
               variant="subtle"
               icon="i-lucide-key-round"
               title="Conecta tu IA para leer los PDF"
-              description="Elige tu IA (OpenAI, Anthropic, LiteLLM o ChatGPT) y un modelo en Ajustes. Importar un JSON no la necesita."
+              description="Elige tu IA (OpenAI, Anthropic, LiteLLM, ChatGPT o IBM Bob) y un modelo en Ajustes. Importar un JSON no la necesita."
               :actions="[{ label: 'Ir a Ajustes', to: '/ajustes', color: 'warning', variant: 'outline', onClick: () => { open = false } }]"
             />
             <UFileUpload

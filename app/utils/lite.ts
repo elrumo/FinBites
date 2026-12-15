@@ -2,7 +2,7 @@
 // Their data in localStorage; their PDFs in IndexedDB, since localStorage holds ~5 MB and a few years
 // of PDFs don't fit. The server reads a PDF with the user's own AI (/api/lite/extract) and keeps nothing.
 
-export type AiSettings = { provider: 'openai' | 'anthropic' | 'litellm' | 'chatgpt', url: string, key: string, models: string[] }
+export type AiSettings = { provider: 'openai' | 'anthropic' | 'litellm' | 'chatgpt' | 'bob', url: string, key: string, models: string[] }
 type Stored = Payslip & { sha256?: string }
 
 const PAYSLIPS = 'fb:payslips'
