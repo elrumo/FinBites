@@ -49,7 +49,7 @@ function restart() {
           </p>
         </div>
         <div class="flex gap-2">
-          <USelect v-model="model" :items="models" icon="i-lucide-cpu" aria-label="Modelo" size="sm" class="w-44" />
+          <ModelSelect v-model="model" size="sm" class="w-44" />
           <UButton v-if="p" icon="i-lucide-trash-2" label="Empezar de nuevo" color="neutral" variant="ghost" size="sm" :disabled="busy" @click="restart" />
         </div>
       </div>

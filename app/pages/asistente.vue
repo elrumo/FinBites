@@ -125,7 +125,7 @@ const SUGGESTIONS = [
     <template #header>
       <AppNavbar title="Asistente" :years="false">
         <UButton v-if="chat.messages.length" icon="i-lucide-square-pen" label="Nueva" color="neutral" variant="ghost" @click="fresh" />
-        <USelect v-model="model" :items="models" icon="i-lucide-cpu" aria-label="Modelo" class="w-48 max-sm:hidden" />
+        <ModelSelect v-model="model" class="w-48 max-sm:hidden" />
       </AppNavbar>
     </template>
 

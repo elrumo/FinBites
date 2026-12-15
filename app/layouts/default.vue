@@ -10,7 +10,7 @@ const uploading = useState('upload', () => false)
 
 // Lite, first run: set up the AI (skippable; Ajustes has the same form).
 const route = useRoute()
-const setup = ref(false)
+const setup = useState('ai-setup', () => false)
 onMounted(() => {
   setup.value = lite && !readAi().models.length && !localStorage.getItem('fb:setup-skipped') && route.path !== '/ajustes' && !demo?.on.value
 })

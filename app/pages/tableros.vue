@@ -180,7 +180,7 @@ const SUGGESTIONS = [
         <UDropdownMenu v-if="board" :items="[[{ label: 'Eliminar tablero', icon: 'i-lucide-trash-2', color: 'error', onSelect: () => { confirming = true } }]]">
           <UButton icon="i-lucide-ellipsis-vertical" color="neutral" variant="ghost" aria-label="Más acciones del tablero" />
         </UDropdownMenu>
-        <USelect v-model="model" :items="models" icon="i-lucide-cpu" aria-label="Modelo" class="w-48 max-sm:hidden" />
+        <ModelSelect v-model="model" class="w-48 max-sm:hidden" />
       </AppNavbar>
     </template>
 
