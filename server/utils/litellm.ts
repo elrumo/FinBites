@@ -17,6 +17,8 @@ export type UserAi = { provider: 'openai' | 'anthropic' | 'chatgpt', url: string
 export type Tool = { name: string, description: string, parameters: Record<string, unknown>, run: (args: any) => Promise<unknown> }
 export type LlmOptions = {
   model?: string, temperature?: number, maxTokens?: number, signal?: AbortSignal, ai?: UserAi
+  /** reasoning_effort, sent to the gateway only (its models take it; mimo thinks ~3× less on low). */
+  reasoning?: 'low' | 'medium' | 'high'
   tools?: Tool[]
   /** Told of each tool call twice: before it runs, then with its `result` (`{ error }` when it failed). */
   onTool?: (call: ToolEvent) => void
@@ -87,7 +89,7 @@ function post(messages: ChatMessage[], o: LlmOptions, stream: boolean, after: un
   const fn = (t: Tool) => ({ name: t.name, description: t.description, parameters: t.parameters })
   const tools = o.tools?.length ? o.tools : undefined
   const openaiTools = tools?.map(t => ({ type: 'function', function: fn(t) }))
-  if (!o.ai) return call('/chat/completions', o, { model: resolveModel(o.model), messages: [...messages, ...after], stream, temperature: o.temperature, max_tokens: o.maxTokens, tools: openaiTools })
+  if (!o.ai) return call('/chat/completions', o, { model: resolveModel(o.model), messages: [...messages, ...after], stream, temperature: o.temperature, max_tokens: o.maxTokens, reasoning_effort: o.reasoning, tools: openaiTools })
   if (!o.model) throw createError({ statusCode: 400, statusMessage: 'Elige un modelo en Ajustes' })
   if (o.ai.provider === 'anthropic') {
     const system = messages.filter(m => m.role === 'system').map(m => m.content).join('\n\n')
