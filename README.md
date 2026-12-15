@@ -27,6 +27,28 @@ Open http://localhost:3000, go to **Ajustes** and add your AI: an OpenAI-compati
 - **Run it on your own machine only.** Whoever reaches it can make it call any URL with any key; don't put it on the internet.
 - Build it yourself with `docker build --build-arg LITE=1 -t financebites-lite .`, or develop with `LITE=1 bun run dev`. `LITE=1` makes an SPA (`ssr: false`) and leaves out the account pages and the `auth`/`payslips` routes; the normal build leaves out `/ajustes` and `/api/lite/*` (`nuxt.config.ts`).
 
+## financeBites, the whole app with one command (accounts, database, your server)
+
+```bash
+docker compose -f oci://docker.io/elrumo/financebites-compose up -d
+```
+
+Open http://localhost:3000: until the first account exists every page leads to **/setup**, which asks for
+
+- **your account**: name, email, password. It becomes the admin, the only account that can come back to these settings later (Cuenta › Servidor);
+- **the AI** (optional): the base URL of any OpenAI-compatible API (OpenAI, OpenRouter, LiteLLM, Ollama, LM Studio…), its key and the model ("Probar conexión" lists them). Without it you can sign in and import JSON, but not read PDFs;
+- **where PDFs go**: in MongoDB (default, nothing else needed), or an **S3 bucket** (AWS S3, Cloudflare R2, MinIO, RustFS…): bucket, region, endpoint (empty for AWS), access key and secret key. The app checks it by writing and deleting a small object. The bucket can stay private: the app serves the PDFs to their owner, so there is no public URL to give;
+- **other accounts**: whether other people may sign up (off by default).
+
+Good to know:
+
+- It is a Compose application published on Docker Hub (needs Docker Compose 2.34 or newer, as in current Docker Desktop): MongoDB, Redis, Parse Server and the app image `elrumo/financebites`. The file is [`docker-compose.hub.yml`](docker-compose.hub.yml); `docker compose -f docker-compose.hub.yml up -d` from a checkout does the same.
+- **Nothing to configure, no secrets in images.** The Parse master key is made on first start and kept in the `secrets` volume; the data lives in the `mongo-data` volume. The settings from /setup are stored in the database (Parse Config, master-key only) and win over env vars.
+- **Switching storage later is safe**: each payslip remembers where its PDF went, so PDFs stored in MongoDB stay readable after you turn S3 on, and the other way round.
+- **Finish /setup before you expose the port**: until an account exists, whoever opens the page first becomes the admin. Another port: `FINANCEBITES_PORT=8080 docker compose -f oci://docker.io/elrumo/financebites-compose up -d`.
+- Manage it as the project `financebites`: `docker compose -p financebites logs -f app`, `… down` (add `-v` to delete the data). Update with `docker compose -f oci://docker.io/elrumo/financebites-compose up -d --pull always`.
+- Publishing a new version: build `elrumo/financebites` for `linux/amd64` and `linux/arm64`, push both, join them with `docker buildx imagetools create` as `latest` and the commit, then `docker compose -f docker-compose.hub.yml publish -y elrumo/financebites-compose:latest`.
+
 ## What is in it
 
 | | Default | Switch on with | Where |

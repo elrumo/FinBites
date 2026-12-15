@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import { readMultipartFormData, type H3Event } from 'h3'
 import { extractText, getDocumentProxy } from 'unpdf'
 
@@ -10,7 +10,7 @@ const owner = (userId: string) => ({ __type: 'Pointer', className: '_User', obje
 export const toPayslip = (o: any): Payslip => ({
   id: o.objectId, year: o.year, month: o.month, kind: o.kind || '', items: o.items || [], employer: o.employer || [],
   ...Object.fromEntries(NUMBERS.map(k => [k, o[k] || 0])) as Record<typeof NUMBERS[number], number>,
-  status: o.status, note: o.note || '', fileName: o.fileName || '', hasPdf: Boolean(o.file), createdAt: o.createdAt
+  status: o.status, note: o.note || '', fileName: o.fileName || '', hasPdf: Boolean(o.file || o.pdfKey), createdAt: o.createdAt
 })
 
 export async function listPayslips(userId: string): Promise<Payslip[]> {
@@ -55,10 +55,21 @@ export async function assertNewPdf(userId: string, sha256: string, except?: stri
   if (count) throw createError({ statusCode: 409, statusMessage: 'Este PDF ya está subido' })
 }
 
-/** Store the PDF in Parse files → the fields that point a payslip at it. */
+/**
+ * Store the PDF → the fields that point a payslip at it: `pdfKey` in the S3 bucket chosen in /setup, else
+ * `file` in Parse files (GridFS, or Parse's own S3 when PARSE_FILES=s3). Each payslip keeps where its PDF
+ * went, so turning S3 on or off later leaves the PDFs stored before readable.
+ */
 export async function storePdf(file: { data: Buffer, filename?: string }, sha256: string) {
+  const meta = { fileName: (file.filename || '').slice(0, 200), sha256 }
+  const s3 = s3Client((await settings()).s3)
+  if (s3) {
+    const key = `pdfs/${randomUUID()}.pdf`
+    await s3.write(key, file.data, { type: 'application/pdf' }).catch(() => { throw createError({ statusCode: 502, statusMessage: 'No se pudo guardar el PDF en S3' }) })
+    return { pdfKey: key, file: null, ...meta }
+  }
   const stored = await parseUploadFile(`${sha256.slice(0, 20)}.pdf`, file.data, 'application/pdf')
-  return { file: { __type: 'File', name: stored.name }, fileName: (file.filename || '').slice(0, 200), sha256 }
+  return { file: { __type: 'File', name: stored.name }, pdfKey: null, ...meta }
 }
 
 /** Put a PDF on a stored payslip. Its data becomes the PDF's reading, unless the stored data adds up and the reading doesn't. */
@@ -68,8 +79,14 @@ export async function attachPdf(userId: string, p: Pick<Payslip, 'id' | 'status'
   return savePayslip(userId, data, pdf, p.id)
 }
 
-/** The stored PDF, read from Parse over the private network (GridFS by default). */
+/** The stored PDF: from the S3 bucket, else from Parse over the private network (GridFS by default). 404 without one. */
 export async function payslipPdf(o: any): Promise<Response> {
+  if (o.pdfKey) {
+    const s3 = s3Client((await settings()).s3)
+    if (!s3) throw createError({ statusCode: 502, statusMessage: 'Este PDF está en S3, que ya no está configurado' })
+    return new Response(await s3.file(o.pdfKey).arrayBuffer().catch(() => { throw createError({ statusCode: 502, statusMessage: 'No se pudo leer el PDF de S3' }) }))
+  }
+  if (!o.file) throw createError({ statusCode: 404, statusMessage: 'Esta nómina no tiene PDF' })
   const res = await fetch(`${parseEndpoints()[0]}/files/${process.env.PARSE_ID}/${encodeURIComponent(o.file.name)}`)
   if (!res.ok) throw createError({ statusCode: 502, statusMessage: 'No se pudo leer el PDF' })
   return res
@@ -93,7 +110,8 @@ ${example ? `\nEjemplo de una nómina de esta misma persona ya extraída correct
 
 /** PDF → structured payslip, via LiteLLM or the user's own AI (`ai`). Account numbers and ids are removed before the text leaves the app. */
 export async function extractPayslip(bytes: Uint8Array, example?: Omit<Payslip, 'id' | 'status'>, model?: string, ai?: UserAi) {
-  const { text } = await extractText(await getDocumentProxy(bytes.slice()), { mergePages: true })
+  const pdf = await getDocumentProxy(bytes.slice()).catch(() => { throw createError({ statusCode: 422, statusMessage: 'No se puede abrir: no es un PDF o está dañado' }) })
+  const { text } = await extractText(pdf, { mergePages: true })
   if (text.replace(/\s/g, '').length < 80) throw createError({ statusCode: 422, statusMessage: 'El PDF no tiene texto legible (¿está escaneado?)' })
   const redacted = text.replace(/\bES\d{2}[\d *]{10,}/g, '[IBAN]').replace(/\b\d{8}[A-Z]\b|\b[XYZ]\d{7}[A-Z]\b/g, '[DNI]')
   const sample = example && JSON.stringify({ year: example.year, month: example.month, kind: example.kind, items: example.items, employer: example.employer, ...Object.fromEntries(NUMBERS.map(k => [k, example[k]])) })
