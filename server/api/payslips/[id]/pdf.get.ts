@@ -5,7 +5,7 @@ export default defineEventHandler(async (event) => {
   const res = await payslipPdf(o)
   setResponseHeaders(event, {
     'Content-Type': 'application/pdf',
-    'Content-Disposition': `inline; filename="${encodeURIComponent(o.fileName || `nomina-${o.year}-${o.month}.pdf`)}"`,
+    'Content-Disposition': `inline; filename="nomina-${o.year}-${o.month}.pdf"; filename*=UTF-8''${encodeURIComponent(o.fileName || `nomina-${o.year}-${o.month}.pdf`)}`,
     'Cache-Control': 'private, max-age=3600'
   })
   return res.body

@@ -30,8 +30,6 @@ export function download(name: string, text: string, type = 'application/json') 
 export const delta = (now: number, before?: number) =>
   before ? `${now >= before ? '+' : ''}${((now - before) / Math.abs(before) * 100).toLocaleString('es-ES', { maximumFractionDigits: 1 })} % vs año anterior` : ''
 
-export const periodLabel = (p: Pick<Payslip, 'month' | 'year'>) => `${MONTHS[p.month - 1]} ${p.year}`
-
 /** A right-aligned euro column for UTable. */
 export const money = <T>(key: string, header: string, get: (row: T) => number = (r: any) => r[key], total?: () => number) => ({
   id: key, header, meta: { class: { th: 'text-right', td: 'text-right num', tf: 'text-right num font-semibold' } },

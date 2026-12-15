@@ -63,6 +63,17 @@ const itemSum = (ps: Payslip[], pred: (n: string) => boolean, col: 1 | 2 = 1) =>
 
 export const byPeriod = (a: Payslip, b: Payslip) => a.year - b.year || a.month - b.month || String(a.createdAt).localeCompare(String(b.createdAt))
 
+export const periodLabel = (p: Pick<Payslip, 'month' | 'year'>) => `${MONTHS[p.month - 1]} ${p.year}`
+
+type Slip = Pick<Payslip, 'year' | 'month' | 'kind' | 'gross' | 'net'>
+/** The stored payslip a new reading is for: same period and amounts, else same period and kind (none = Ordinaria). */
+export function sameSlip<T extends Slip>(ps: T[], d: Slip): T | undefined {
+  const near = (a: number, b: number) => Math.abs(a - b) < 0.05
+  const kind = (k?: string) => (k || 'Ordinaria').toLowerCase()
+  const period = ps.filter(p => p.year === d.year && p.month === d.month)
+  return period.find(p => near(p.gross, d.gross) && near(p.net, d.net)) ?? period.find(p => kind(p.kind) === kind(d.kind))
+}
+
 // IRPF 2025 scales: state + Comunidad de Madrid. [upper limit, rate]
 export const STATE: [number, number][] = [[12450, 0.095], [20200, 0.12], [35200, 0.15], [60000, 0.185], [300000, 0.225], [Infinity, 0.245]]
 export const MADRID: [number, number][] = [[13362.22, 0.085], [19004.63, 0.107], [35425.68, 0.128], [57320.40, 0.174], [Infinity, 0.205]]

@@ -44,6 +44,24 @@ const remove = () => run(async () => {
   await navigateTo({ query: {} }, { replace: true })
 }, 'Nómina eliminada')
 const reparseItems = computed<DropdownMenuItem[]>(() => models.value.map(m => ({ label: m, icon: 'i-lucide-cpu', onSelect: () => reparse(m) })))
+
+const pdfUrl = computed(() => `/api/payslips/${props.p.id}/pdf`)
+const picker = useTemplateRef<HTMLInputElement>('fileInput')
+function replacePdf(e: Event) {
+  const input = e.target as HTMLInputElement
+  const file = input.files?.[0]
+  input.value = ''
+  if (!file) return
+  const body = new FormData()
+  body.append('file', file)
+  if (models.value[0]) body.append('model', models.value[0])
+  run(() => $fetch(pdfUrl.value, { method: 'POST', body }), props.p.hasPdf ? 'PDF reemplazado' : 'PDF añadido')
+}
+const pdfItems = computed<DropdownMenuItem[]>(() => [
+  { label: 'Abrir', icon: 'i-lucide-external-link', to: pdfUrl.value, target: '_blank', external: true },
+  { label: 'Descargar', icon: 'i-lucide-download', onSelect: () => Object.assign(document.createElement('a'), { href: pdfUrl.value, download: '' }).click() },
+  { label: 'Reemplazar…', icon: 'i-lucide-file-up', onSelect: () => picker.value?.click() }
+])
 </script>
 
 <template>
@@ -53,7 +71,11 @@ const reparseItems = computed<DropdownMenuItem[]>(() => models.value.map(m => ({
       <UButton icon="i-lucide-chevron-right" color="neutral" variant="outline" aria-label="Nómina siguiente" :disabled="idx >= ordered.length - 1" @click="go(1)" />
       <UBadge v-if="p.kind && p.kind !== 'Ordinaria'" :label="p.kind" color="neutral" variant="subtle" />
       <div class="ml-auto flex gap-2">
-        <UButton v-if="p.hasPdf" :to="`/api/payslips/${p.id}/pdf`" target="_blank" external icon="i-lucide-file-text" label="PDF" color="neutral" variant="outline" />
+        <input ref="fileInput" type="file" accept="application/pdf" class="hidden" @change="replacePdf">
+        <UDropdownMenu v-if="p.hasPdf" :items="pdfItems">
+          <UButton icon="i-lucide-file-text" label="PDF" trailing-icon="i-lucide-chevron-down" color="neutral" variant="outline" :loading="busy" />
+        </UDropdownMenu>
+        <UButton v-else icon="i-lucide-file-up" label="Añadir PDF" color="neutral" variant="outline" :loading="busy" @click="picker?.click()" />
         <UDropdownMenu v-if="p.hasPdf" :items="reparseItems">
           <UButton icon="i-lucide-refresh-cw" label="Releer" color="neutral" variant="outline" :loading="busy" />
         </UDropdownMenu>

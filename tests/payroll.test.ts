@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { annual, charge, check, STATE, taxcalc, type Payslip } from '../shared/utils/payroll'
+import { annual, charge, check, sameSlip, STATE, taxcalc, type Payslip } from '../shared/utils/payroll'
 
 test('progressive scale', () => {
   expect(charge(12450, STATE)).toBeCloseTo(1182.75)
@@ -24,4 +24,14 @@ test('check and annual', () => {
   const a = annual(2025, [p])
   expect(a.cats).toEqual({ net: 2000, tax: 600, ss: 200, espp: 200, cps: 0, kind: 0, benefit: 0 })
   expect(a.pension).toBe(1200)
+})
+
+test('sameSlip: an upload finds its stored payslip by period, then amounts, then kind', () => {
+  const s = (id: string, month: number, kind: string, gross: number, net: number) => ({ id, year: 2025, month, kind, gross, net })
+  const stored = [s('mar', 3, '', 3000, 2000), s('marExtra', 3, 'Paga extra', 2500, 1800), s('apr', 4, 'Ordinaria', 3000, 2000)]
+  expect(sameSlip(stored, s('', 3, 'Paga extra', 3000, 2000))?.id).toBe('mar') // same amounts win over a mislabelled kind
+  expect(sameSlip(stored, s('', 3, 'Ordinaria', 3010, 2010))?.id).toBe('mar') // a reading that doesn't add up: no kind = Ordinaria
+  expect(sameSlip(stored, s('', 3, 'paga EXTRA', 1, 1))?.id).toBe('marExtra')
+  expect(sameSlip(stored, s('', 3, 'Atrasos', 1, 1))).toBeUndefined()
+  expect(sameSlip(stored, s('', 5, 'Ordinaria', 3000, 2000))).toBeUndefined()
 })

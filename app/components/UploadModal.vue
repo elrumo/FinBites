@@ -6,12 +6,12 @@ const { data: models } = useFetch<string[]>('/api/models', { key: 'models', defa
 const model = ref<string>()
 watchEffect(() => { model.value ??= models.value[0] })
 
-type Job = { name: string, state: 'waiting' | 'working' | 'done' | 'error', message?: string }
-const ICONS = { waiting: 'i-lucide-clock', working: 'i-lucide-loader-circle', done: 'i-lucide-circle-check', error: 'i-lucide-circle-x' }
+type Job = { name: string, state: 'waiting' | 'working' | 'done' | 'skipped' | 'error', message?: string }
+const ICONS = { waiting: 'i-lucide-clock', working: 'i-lucide-loader-circle', done: 'i-lucide-circle-check', skipped: 'i-lucide-circle-minus', error: 'i-lucide-circle-x' }
 const pdfs = ref<File[]>([])
 const json = ref<File | null>(null)
 const jobs = ref<Job[]>([])
-const finished = computed(() => jobs.value.filter(j => j.state === 'done' || j.state === 'error').length)
+const finished = computed(() => jobs.value.filter(j => !['waiting', 'working'].includes(j.state)).length)
 const busy = computed(() => finished.value < jobs.value.length)
 
 async function processPdfs() {
@@ -27,15 +27,21 @@ async function processPdfs() {
       try {
         const p = await $fetch<Payslip>('/api/payslips', { method: 'POST', body })
         Object.assign(q.job, { state: 'done', message: `${periodLabel(p)} · ${p.status === 'ok' ? 'cuadra' : 'revisar'}` })
-      } catch (e) {
-        Object.assign(q.job, { state: 'error', message: errorMessage(e) })
+      } catch (e: any) {
+        // 409: this PDF, or another one for the same payslip, is already stored. Nothing uploaded.
+        Object.assign(q.job, { state: e?.statusCode === 409 ? 'skipped' : 'error', message: errorMessage(e) })
       }
     }
   }
   await Promise.all([worker(), worker(), worker()])
   await refresh()
-  const ok = jobs.value.filter(j => j.state === 'done').length
-  toast.add({ title: `${ok} de ${jobs.value.length} nóminas procesadas`, color: ok === jobs.value.length ? 'success' : 'warning', icon: 'i-lucide-file-check' })
+  const count = (s: Job['state']) => jobs.value.filter(j => j.state === s).length
+  const [ok, skipped] = [count('done'), count('skipped')]
+  toast.add({
+    title: `${ok} de ${jobs.value.length} nóminas procesadas`,
+    description: skipped ? `${skipped} ya tenían PDF y no se han subido. Para cambiarlo, usa «PDF › Reemplazar» en la nómina.` : undefined,
+    color: ok === jobs.value.length ? 'success' : 'warning', icon: 'i-lucide-file-check'
+  })
 }
 
 const importing = ref(false)
@@ -88,10 +94,10 @@ const tabs = [
                   <UIcon
                     :name="ICONS[j.state]"
                     class="size-4 shrink-0"
-                    :class="{ 'animate-spin text-primary': j.state === 'working', 'text-success': j.state === 'done', 'text-error': j.state === 'error', 'text-dimmed': j.state === 'waiting' }"
+                    :class="{ 'animate-spin text-primary': j.state === 'working', 'text-success': j.state === 'done', 'text-warning': j.state === 'skipped', 'text-error': j.state === 'error', 'text-dimmed': j.state === 'waiting' }"
                   />
                   <span class="truncate flex-1">{{ j.name }}</span>
-                  <span class="text-xs text-muted truncate max-w-48">{{ j.message }}</span>
+                  <span class="text-xs text-muted truncate max-w-48" :title="j.message">{{ j.message }}</span>
                 </li>
               </ul>
             </div>

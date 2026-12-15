@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto'
+import { readMultipartFormData, type H3Event } from 'h3'
 import { extractText, getDocumentProxy } from 'unpdf'
 
 // Payslips live in the Parse class `Payslip`, one object per document, owned by
@@ -50,6 +52,36 @@ export async function savePayslip(userId: string, data: ReturnType<typeof clean>
 }
 
 export const deletePayslip = (id: string) => parseRequest(`/classes/Payslip/${id}`, { method: 'DELETE', master: true })
+
+/** The PDF of a multipart upload (field `file`, optional `model`), validated, with its hash. */
+export async function readPdfUpload(event: H3Event) {
+  const form = await readMultipartFormData(event)
+  const file = form?.find(f => f.name === 'file')
+  const model = form?.find(f => f.name === 'model')?.data.toString()
+  if (!file?.data.length || !(file.type === 'application/pdf' || /\.pdf$/i.test(file.filename || ''))) throw createError({ statusCode: 400, statusMessage: 'Sube un PDF' })
+  if (file.data.length > 10_000_000) throw createError({ statusCode: 413, statusMessage: 'El PDF supera 10 MB' })
+  return { file, model, sha256: createHash('sha256').update(file.data).digest('hex') }
+}
+
+/** 409 when this user already stored the same PDF, on any payslip but `except`. */
+export async function assertNewPdf(userId: string, sha256: string, except?: string) {
+  const where = encodeURIComponent(JSON.stringify({ owner: owner(userId), sha256, ...(except && { objectId: { $ne: except } }) }))
+  const { count } = await parseRequest<{ count: number }>(`/classes/Payslip?where=${where}&count=1&limit=0`, { master: true })
+  if (count) throw createError({ statusCode: 409, statusMessage: 'Este PDF ya está subido' })
+}
+
+/** Store the PDF in Parse files → the fields that point a payslip at it. */
+export async function storePdf(file: { data: Buffer, filename?: string }, sha256: string) {
+  const stored = await parseUploadFile(`${sha256.slice(0, 20)}.pdf`, file.data, 'application/pdf')
+  return { file: { __type: 'File', name: stored.name }, fileName: (file.filename || '').slice(0, 200), sha256 }
+}
+
+/** Put a PDF on a stored payslip. Its data becomes the PDF's reading, unless the stored data adds up and the reading doesn't. */
+export async function attachPdf(userId: string, p: Pick<Payslip, 'id' | 'status'>, data: ReturnType<typeof clean>, pdf: Record<string, unknown>) {
+  // ponytail: a replaced PDF stays in GridFS, like a deleted payslip's; delete the old file if storage matters.
+  if (p.status === 'ok' && check(data)) return parseRequest(`/classes/Payslip/${p.id}`, { method: 'PUT', body: pdf, master: true })
+  return savePayslip(userId, data, pdf, p.id)
+}
 
 /** The stored PDF, read from Parse over the private network (GridFS by default). */
 export async function payslipPdf(o: any): Promise<Response> {
