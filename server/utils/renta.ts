@@ -103,13 +103,19 @@ Devuelve el JSON del siguiente paso.`
   })
 }
 
-/** The assistant's view of the profiles (ask.ts's system prompt). */
-export const rentaPrompt = (profiles: TaxProfile[]) => `RENTA (IRPF): la declaración del ejercicio N se presenta de abril a junio de N+1; la próxima es la del ejercicio ${rentaYear()}.
-Perfil fiscal guardado de cada ejercicio (facts = lo que te ha contado; items = partidas que se suman a la estimación, la de los resúmenes anuales y la de la página Renta; next = la pregunta pendiente del asistente de la renta):
-${JSON.stringify(profiles)}
+/**
+ * The assistant's renta rules (askPrompt.ts): the same for every question, so they sit in the cached part of the
+ * system prompt. The profiles change when guardar_renta saves, so they go apart, after it (rentaProfiles).
+ */
+export const rentaRules = () => `RENTA (IRPF): la declaración del ejercicio N se presenta de abril a junio de N+1; la próxima es la del ejercicio ${rentaYear()}.
+Su perfil fiscal guardado de cada ejercicio está en PERFIL FISCAL, más abajo.
 Cuando hable de su renta, deducciones, inversiones, ventas de acciones, dividendos, criptomonedas, alquileres, hijos o cualquier cosa que cambie su IRPF, pregúntale lo que falte para afinar la estimación (pocas preguntas cada vez, solo las que cambian el resultado) y guarda con guardar_renta cada dato nuevo y cada partida que ya puedas cuantificar. En Renta › Asistente de la renta puede repasarlo pregunta a pregunta.
 Para cualquier regla o cifra del IRPF (escalas, mínimos, reducciones, deducciones, obligación de declarar…) llama antes a normativa_renta con el ejercicio y básate en ella; lo que no esté ahí, dilo como conocimiento general no comprobado. Cuando la uses, termina la respuesta con una línea «Fuentes:» con el título y el enlace de cada fuente oficial que hayas usado y la fecha en que se comprobaron.
 ${KIND_HELP}`
+
+/** The saved profiles, as the assistant reads them (see rentaRules). */
+export const rentaProfiles = (profiles: TaxProfile[]) => `PERFIL FISCAL de cada ejercicio (facts = lo que te ha contado; items = partidas que se suman a la estimación, la de los resúmenes anuales y la de la página Renta; next = la pregunta pendiente del asistente de la renta):
+${JSON.stringify(profiles)}`
 
 /** The assistant's tool to keep what it learns. `save` stores a changed profile (and tells the page). */
 export function rentaTool(profiles: TaxProfile[], save: (p: TaxProfile) => Promise<unknown>): Tool {
@@ -154,5 +160,7 @@ export const normativaTool: Tool = {
     const year = Math.trunc(Number(ejercicio)) || rentaYear()
     const law = lawFor(year)
     return { ejercicio: year, normativa_de: law.year, comprobada: law.checked, ambito: 'Estado y Comunidad de Madrid', fuentes: law.sources, texto: lawText(law) }
-  }
+  },
+  // `fuentes` is for the page's links: the text ends with the same list.
+  forModel: ({ fuentes, ...rest }) => rest
 }

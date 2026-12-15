@@ -94,7 +94,8 @@ async function ask(q = input.value, attached?: Attachment[]) {
   input.value = ''
   liveContext.value = context()
   live.value = true
-  const answer = await send({ messages: c.messages.map(({ role, content, files }) => ({ role, content, files })), model: model.value, payslips: lite ? data.value : undefined, renta: lite ? renta.profiles.value : undefined })
+  // Older questions' attachments go by name only (shared/utils/chat.ts): the model was given them already.
+  const answer = await send({ messages: recentFiles(c.messages.map(({ role, content, files }) => ({ role, content, files }))), model: model.value, payslips: lite ? data.value : undefined, renta: lite ? renta.profiles.value : undefined })
   live.value = false // in the same tick as the push below
   if (!answer) return
   c.messages.push({ role: 'assistant', content: answer, steps: [liveContext.value, ...finished(steps.value)] })

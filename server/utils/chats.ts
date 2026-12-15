@@ -28,10 +28,19 @@ export function cleanFiles(files: unknown): ChatFile[] {
   })
 }
 
-/** What the model gets for a turn: its text with the documents' text after it, and its images as image parts. */
+/**
+ * What the model gets for a turn: its text with the documents' text after it, and its images as image parts.
+ * Attachments of older questions come by name only (shared/utils/chat.ts recentFiles): the model is told so.
+ */
 export function withFiles(text: string, files: unknown): ChatMessage['content'] {
   const fs = cleanFiles(files)
-  const all = [text, ...fs.filter(f => f.text !== undefined).map(f => `[Adjunto: ${f.name}]\n${f.text}`)].filter(Boolean).join('\n\n')
+  const old = (Array.isArray(files) ? files : []).slice(0, 10)
+    .filter((f: any) => f?.name && f.url === undefined && f.text === undefined).map((f: any) => String(f.name).slice(0, 200))
+  const all = [
+    text,
+    ...fs.filter(f => f.text !== undefined).map(f => `[Adjunto: ${f.name}]\n${f.text}`),
+    ...old.map(name => `[Adjunto de una pregunta anterior, que ya no se envía: ${name}. Si lo necesitas, pide que lo vuelva a adjuntar]`)
+  ].filter(Boolean).join('\n\n')
   const images = fs.filter(f => f.url)
   return images.length ? [{ type: 'text', text: all || '(imagen adjunta)' }, ...images.map(f => ({ type: 'image' as const, url: f.url! }))] : all
 }
