@@ -11,11 +11,11 @@ const idx = computed(() => ordered.value.findIndex(x => x.id === props.p.id))
 const go = (d: number) => { const n = ordered.value[idx.value + d]; if (n) navigateTo({ query: { id: n.id } }, { replace: true }) }
 
 const dash = (v: number) => v ? eur(v) : '—'
-const right = { class: { th: 'text-right', td: 'text-right num', tf: 'text-right num font-semibold' } }
+const right = { class: { th: 'text-right', td: 'text-right num' } }
 const columns: TableColumn<Item>[] = [
-  { id: 'concept', header: 'Concepto', cell: ({ row }) => row.original[0], footer: 'Total', meta: { class: { td: 'whitespace-normal', tf: 'font-semibold' } } },
-  { id: 'earning', header: 'Devengo', cell: ({ row }) => dash(row.original[1]), footer: () => eur(props.p.gross), meta: right },
-  { id: 'deduction', header: 'Deducción', cell: ({ row }) => dash(row.original[2]), footer: () => eur(props.p.ded), meta: right }
+  { id: 'concept', header: 'Concepto', cell: ({ row }) => row.original[0], footer: 'Total', meta: { class: { td: 'whitespace-normal' } } },
+  { id: 'earning', header: 'Devengo', cell: ({ row }) => dash(row.original[1]), footer: () => totalCell(props.p.gross), meta: right },
+  { id: 'deduction', header: 'Deducción', cell: ({ row }) => dash(row.original[2]), footer: () => totalCell(props.p.ded), meta: right }
 ]
 const facts = computed(() => [
   ['Base de cotización', props.p.ssbase],

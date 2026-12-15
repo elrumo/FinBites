@@ -32,10 +32,13 @@ export const delta = (now: number, before?: number) =>
 
 /** A right-aligned euro column for UTable. */
 export const money = <T>(key: string, header: string, get: (row: T) => number = (r: any) => r[key], total?: () => number) => ({
-  id: key, header, meta: { class: { th: 'text-right', td: 'text-right num', tf: 'text-right num font-semibold' } },
+  id: key, header, meta: { class: { th: 'text-right', td: 'text-right num' } },
   cell: ({ row }: { row: { original: T } }) => { const v = get(row.original); return Math.abs(v) < 0.005 ? '—' : eur(v) },
-  footer: total && (() => eur(total()))
+  footer: total && (() => totalCell(total()))
 })
+
+/** A table total. Footer cells take the column's `th` class, so the amount carries its own `num`. */
+export const totalCell = (v: number) => h('span', { class: 'num' }, eur(v))
 
 /** Whole euros, for chart axes and tooltips. */
 export const eur0 = (v: number) => v.toLocaleString('es-ES', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 })

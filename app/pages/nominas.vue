@@ -14,11 +14,11 @@ watch(selected, (p) => { if (p) year.value = p.year }, { immediate: true })
 // Phones keep Periodo, Bruto and Líquido; the rest live in the slideover.
 const wide = (c: TableColumn<Payslip>): TableColumn<Payslip> => {
   const k = (c.meta?.class ?? {}) as Record<string, string>
-  return { ...c, meta: { class: { th: `${k.th ?? ''} max-sm:hidden`, td: `${k.td ?? ''} max-sm:hidden`, tf: `${k.tf ?? ''} max-sm:hidden` } } }
+  return { ...c, meta: { class: { th: `${k.th ?? ''} max-sm:hidden`, td: `${k.td ?? ''} max-sm:hidden` } } }
 }
 const columns: TableColumn<Payslip>[] = [
   {
-    id: 'period', header: 'Periodo', footer: () => `Total ${year.value}`, meta: { class: { tf: 'font-semibold' } },
+    id: 'period', header: 'Periodo', footer: () => `Total ${year.value}`,
     cell: ({ row: { original: p } }) => h('div', [
       h('p', { class: 'font-medium text-highlighted' }, MONTHS[p.month - 1]),
       p.kind && p.kind !== 'Ordinaria' ? h('p', { class: 'text-xs text-muted' }, p.kind) : null
