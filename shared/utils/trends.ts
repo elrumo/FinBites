@@ -1,7 +1,7 @@
 // "Evolución" on Resumen: payslip figures per year or per month, as they are or as change on an earlier period.
-import { byPeriod, byYear, cats, MONTHS, sum, type Payslip } from './payroll'
+import { byPeriod, byYear, cats, MONTHS, sum, tagOf, type Payslip, type Tag } from './payroll'
 
-const earned = (p: Payslip, names: string[]) => sum(p.items, x => names.includes(x[0]) ? x[1] : 0)
+const earned = (p: Payslip, tags: Tag[]) => sum(p.items, x => tags.includes(tagOf(x)) ? x[1] : 0)
 
 /** Colours are checked as a set: any two stay apart for colour-blind readers. A new metric needs a new check. */
 export const METRICS = [
@@ -10,8 +10,8 @@ export const METRICS = [
   { key: 'tax', label: 'IRPF retenido', color: 'var(--chart-2)', get: (p: Payslip) => cats(p).tax },
   { key: 'ss', label: 'Seguridad Social', color: 'var(--chart-3)', get: (p: Payslip) => cats(p).ss },
   { key: 'espp', label: 'Acciones ESPP', color: 'var(--chart-4)', get: (p: Payslip) => cats(p).espp },
-  { key: 'rsu', label: 'Acciones RSU', color: 'var(--chart-8)', get: (p: Payslip) => earned(p, ['Acciones RSU (Especie)']) },
-  { key: 'bonus', label: 'Incentivos', color: 'var(--chart-9)', get: (p: Payslip) => earned(p, ['Incentivos', 'Incentivo Año Anterior']) }
+  { key: 'rsu', label: 'Acciones RSU', color: 'var(--chart-8)', get: (p: Payslip) => earned(p, ['shares']) },
+  { key: 'bonus', label: 'Incentivos', color: 'var(--chart-9)', get: (p: Payslip) => earned(p, ['variable', 'prior']) }
 ] as const
 export type Metric = typeof METRICS[number]['key']
 /** value: as they are. yoy: change on the same period a year before. mom: on the month before (months only). */

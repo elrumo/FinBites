@@ -13,7 +13,13 @@ export function usePayslips() {
   })
 
   const list = computed(() => (year.value && grouped.value.get(year.value)) || [])
-  const summary = (y: number) => grouped.value.has(y) ? annual(y, grouped.value.get(y)!, grouped.value.get(y + 1)) : undefined
+  // The renta estimate counts what the renta wizard or the assistant added for that year (useRenta).
+  const renta = useRenta().profiles
+  const summary = (y: number) => {
+    if (!grouped.value.has(y)) return undefined
+    const a = annual(y, grouped.value.get(y)!, grouped.value.get(y + 1))
+    return { ...a, estimate: taxcalc(withProfile(a.taxIn, renta.value.find(p => p.year === y))) }
+  }
   const current = computed(() => year.value ? summary(year.value) : undefined)
   const previous = computed(() => year.value ? summary(year.value - 1) : undefined)
   const all = computed(() => [...years.value].reverse().map(summary).filter(a => !!a))
@@ -50,10 +56,6 @@ export function download(name: string, text: string, type = 'application/json') 
   a.click()
   URL.revokeObjectURL(a.href)
 }
-
-/** "+3,2 %" change between two amounts, for KPI hints. */
-export const delta = (now: number, before?: number) =>
-  before ? `${now >= before ? '+' : ''}${((now - before) / Math.abs(before) * 100).toLocaleString('es-ES', { maximumFractionDigits: 1 })} % vs año anterior` : ''
 
 /** A right-aligned euro column for UTable. */
 export const money = <T>(key: string, header: string, get: (row: T) => number = (r: any) => r[key], total?: () => number) => ({

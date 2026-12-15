@@ -11,7 +11,7 @@ export default defineNuxtConfig({
   // Lite renders in the browser: the data is there, not on the server.
   ssr: !lite,
   ignore: lite
-    ? ['app/pages/{login,signup,account}.vue', 'app/middleware/auth.global.ts', 'app/plugins/auth.ts', 'server/api/{auth,payslips,chats}/**', 'server/api/{ask.post,models.get}.ts']
+    ? ['app/pages/{login,signup,account,setup}.vue', 'app/middleware/auth.global.ts', 'app/plugins/auth.ts', 'server/api/{auth,payslips,chats}/**', 'server/api/{ask.post,models.get}.ts']
     : ['app/pages/ajustes.vue', 'server/api/lite/**', 'server/routes/auth/**'],
   modules: ['@nuxt/ui', '@comark/vue', '@vite-pwa/nuxt'],
   css: ['~/assets/css/main.css'],

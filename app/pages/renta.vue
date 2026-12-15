@@ -4,21 +4,26 @@ import type { TableColumn } from '@nuxt/ui'
 useHead({ title: 'Renta · financeBites' })
 const { data, current: a } = usePayslips()
 
-// What the payslips say, plus whatever the user changed (cleared on reset or another year).
+// What the payslips say, plus what the renta wizard or the assistant added (RentaWizard), plus whatever the user
+// changed here (cleared on reset or another year).
+const { profiles } = useRenta()
 const edits = ref<Partial<TaxInput>>({})
-const form = computed<TaxInput>(() => ({ ...a.value!.taxIn, ...edits.value }))
+const form = computed<TaxInput>(() => ({ ...withProfile(a.value!.taxIn, profiles.value.find(p => p.year === a.value!.year)), ...edits.value }))
 const reset = () => { edits.value = {} }
 watch(() => a.value?.year, reset)
 const r = computed(() => taxcalc(form.value))
 
 const FIELDS: { key: keyof TaxInput, label: string, help: string }[] = [
   { key: 'income', label: 'Rendimiento del trabajo', help: 'Base IRPF acumulada de diciembre + ingresos a cuenta no repercutidos' },
+  { key: 'general', label: 'Otros ingresos de la base general', help: 'Otro pagador, paro, alquileres, imputación de inmuebles' },
   { key: 'ss', label: 'Cotizaciones a la Seguridad Social', help: 'Gasto deducible' },
   { key: 'contrib', label: 'Contribución de la empresa al plan', help: 'Se imputa como rendimiento' },
-  { key: 'reduction', label: 'Reducción por plan de pensiones', help: 'Normalmente igual a la contribución' },
-  { key: 'expenses', label: 'Otros gastos deducibles', help: '2.000 € generales (art. 19 LIRPF)' },
+  { key: 'reduction', label: 'Reducciones de la base', help: 'Planes de pensiones (normalmente igual a la contribución), tributación conjunta' },
+  { key: 'expenses', label: 'Otros gastos deducibles', help: '2.000 € generales (art. 19 LIRPF), cuotas sindicales, colegio profesional' },
+  { key: 'family', label: 'Mínimo familiar y por discapacidad', help: 'Hijos, ascendientes, edad, discapacidad; además del mínimo personal' },
+  { key: 'savings', label: 'Base del ahorro', help: 'Ganancias (o pérdidas) por ventas, dividendos, intereses. Tributa al 19–30 %' },
   { key: 'extraDed', label: 'Deducciones en la cuota', help: 'Alquiler, donativos, autonómicas…' },
-  { key: 'withheld', label: 'Retenciones e ingresos a cuenta', help: 'Lo que ya te han retenido' }
+  { key: 'withheld', label: 'Retenciones e ingresos a cuenta', help: 'Lo que ya te han retenido, y deducciones reembolsables (maternidad)' }
 ]
 const euro = { style: 'currency', currency: 'EUR' } as const
 
@@ -51,7 +56,7 @@ const rowClass = ({ original: b }: { original: Bracket }) => b.active ? 'bg-prim
       <NoData v-if="!data.length" />
       <template v-else-if="a">
         <div class="grid-stats">
-          <StatCard label="Base liquidable" icon="i-lucide-scale" :value="eur(r.base)" :hint="`Tramo marginal ${pct(r.marginal)}`" />
+          <StatCard label="Base liquidable" icon="i-lucide-scale" :value="eur(r.base)" :hint="`Tramo marginal ${pct(r.marginal)}${r.savings ? ` · Ahorro ${eur0(r.savings)}` : ''}`" />
           <StatCard label="Cuota estimada" icon="i-lucide-calculator" :value="eur(r.tax)" :hint="`Estatal ${eur0(r.state)} · Madrid ${eur0(r.madrid)}`" />
           <StatCard label="Ya retenido" icon="i-lucide-receipt" :value="eur(form.withheld)" :hint="`Tipo efectivo ${pct(r.effective)}`" />
           <StatCard
@@ -63,20 +68,22 @@ const rowClass = ({ original: b }: { original: Bracket }) => b.active ? 'bg-prim
           />
         </div>
 
+        <RentaWizard :year="a.year" />
+
         <div class="grid gap-4 lg:grid-cols-5">
           <UCard class="lg:col-span-2">
             <template #header>
               <div class="flex items-center justify-between gap-2">
                 <div>
                   <h2 class="card-title">Escenario {{ a.year }}</h2>
-                  <p class="text-xs text-muted">Rellenado con tus nóminas. Cambia lo que quieras.</p>
+                  <p class="text-xs text-muted">Rellenado con tus nóminas y el asistente de la renta. Cambia lo que quieras.</p>
                 </div>
                 <UButton icon="i-lucide-rotate-ccw" label="Restablecer" color="neutral" variant="ghost" size="sm" @click="reset" />
               </div>
             </template>
             <div class="space-y-4">
               <UFormField v-for="f in FIELDS" :key="f.key" :label="f.label" :description="f.help">
-                <UInputNumber :model-value="form[f.key]" @update:model-value="v => edits[f.key] = v ?? 0" :min="0" :step="100" :format-options="euro" locale="es-ES" class="w-full private" />
+                <UInputNumber :model-value="form[f.key]" @update:model-value="v => edits[f.key] = v ?? 0" :min="f.key === 'savings' || f.key === 'general' ? undefined : 0" :step="100" :format-options="euro" locale="es-ES" class="w-full private" />
               </UFormField>
             </div>
           </UCard>
@@ -94,7 +101,7 @@ const rowClass = ({ original: b }: { original: Bracket }) => b.active ? 'bg-prim
               variant="subtle"
               icon="i-lucide-info"
               title="Estimación orientativa"
-              description="Solo rendimientos del trabajo, con el mínimo personal general. No incluye otros ingresos, ventas de acciones, dividendos ni deducciones que no introduzcas. No sustituye al borrador de la Agencia Tributaria."
+              description="Tus nóminas más lo que le cuentes al asistente de la renta, con la escala estatal, la de la Comunidad de Madrid y la del ahorro. Si vives en otra comunidad, la cuota autonómica cambia. No sustituye al borrador de la Agencia Tributaria."
             />
           </div>
         </div>

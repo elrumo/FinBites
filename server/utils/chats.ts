@@ -4,18 +4,52 @@ import { createError } from 'h3'
 // payslips (pointer + owner-only ACL; the master key is used, so the owner filter is the access control).
 // Lite keeps them in the browser instead (app/composables/useChats.ts).
 
-export type ChatTurn = { role: 'user' | 'assistant', content: string }
+/**
+ * An attachment, as the page reads it (useChats readAttachment): an image as a data: URL (scaled down there), or a
+ * document's text (PDFs read in the browser, text files as they are). Stored inside the conversation.
+ */
+export type ChatFile = { name: string, type: string, url?: string, text?: string }
+export type ChatTurn = { role: 'user' | 'assistant', content: string, files?: ChatFile[], steps?: unknown[] }
+/** An answer's steps (its context, reasoning and tool calls, shown above it) when they're small enough to keep. */
+const cleanSteps = (v: unknown) => {
+  const json = Array.isArray(v) ? JSON.stringify(v.slice(0, 40)) : ''
+  return json && json.length <= 60_000 ? JSON.parse(json) as unknown[] : undefined
+}
 const owner = (userId: string) => ({ __type: 'Pointer', className: '_User', objectId: userId })
+
+/** A turn's attachments, safe to store and send: at most 10, images (data: URLs under ~3.7 MB) or text (50k characters). */
+export function cleanFiles(files: unknown): ChatFile[] {
+  return (Array.isArray(files) ? files : []).slice(0, 10).flatMap((f: any) => {
+    const name = String(f?.name || 'archivo').slice(0, 200)
+    const type = String(f?.type || '').slice(0, 100)
+    if (typeof f?.url === 'string' && /^data:image\/(png|jpeg|webp|gif);base64,/.test(f.url) && f.url.length <= 5_000_000) return [{ name, type, url: f.url }]
+    if (typeof f?.text === 'string') return [{ name, type, text: f.text.slice(0, 50_000) }]
+    return []
+  })
+}
+
+/** What the model gets for a turn: its text with the documents' text after it, and its images as image parts. */
+export function withFiles(text: string, files: unknown): ChatMessage['content'] {
+  const fs = cleanFiles(files)
+  const all = [text, ...fs.filter(f => f.text !== undefined).map(f => `[Adjunto: ${f.name}]\n${f.text}`)].filter(Boolean).join('\n\n')
+  const images = fs.filter(f => f.url)
+  return images.length ? [{ type: 'text', text: all || '(imagen adjunta)' }, ...images.map(f => ({ type: 'image' as const, url: f.url! }))] : all
+}
 
 /** A conversation as the page sent it, safe to store: user and assistant turns only, bounded in count and size. */
 export function cleanChat(body: any) {
-  // ponytail: keeps the last 200 turns (~4 MB at most, under MongoDB's 16 MB per object); split long chats if anyone gets there.
+  // ponytail: images live inside the conversation, under MongoDB's 16 MB per object; move them to Parse files if chats outgrow it.
   const messages = (Array.isArray(body?.messages) ? body.messages : [])
     .filter((m: any) => (m?.role === 'user' || m?.role === 'assistant') && typeof m.content === 'string')
     .slice(-200)
-    .map((m: any) => ({ role: m.role, content: m.content.slice(0, 20_000) }) as ChatTurn)
+    .map((m: any) => {
+      const files = cleanFiles(m.files)
+      const steps = m.role === 'assistant' ? cleanSteps(m.steps) : undefined
+      return { role: m.role, content: m.content.slice(0, 20_000), ...(files.length && { files }), ...(steps && { steps }) } as ChatTurn
+    })
   if (!messages.length) throw createError({ statusCode: 400, statusMessage: 'La conversación está vacía' })
-  return { title: String(body?.title || messages[0]!.content).slice(0, 100), messages }
+  if (JSON.stringify(messages).length > 12_000_000) throw createError({ statusCode: 413, statusMessage: 'La conversación es demasiado grande: empieza una nueva' })
+  return { title: String(body?.title || messages[0]!.content || messages[0]!.files?.[0]?.name || 'Conversación').slice(0, 100), messages }
 }
 
 /** Newest first, without their messages. */

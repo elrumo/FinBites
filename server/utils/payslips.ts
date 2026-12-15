@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { readMultipartFormData, type H3Event } from 'h3'
-import { extractText, getDocumentProxy } from 'unpdf'
+import { getDocumentProxy } from 'unpdf'
 
 // Payslips live in the Parse class `Payslip`, one object per document, owned by
 // a user (pointer + owner-only ACL). The app talks to Parse with the master key,
@@ -92,38 +92,104 @@ export async function payslipPdf(o: any): Promise<Response> {
   return res
 }
 
-const PROMPT = (example: string) => `Extraes los datos de una nómina española a partir del texto de su PDF.
+const PROMPT = (example: string) => `Extraes los datos de una nómina española (recibo individual de salarios) a partir del texto de su PDF. Puede ser de cualquier empresa, convenio o programa de nóminas.
+El texto conserva la maquetación: cada línea es una fila del documento y las columnas quedan alineadas con espacios, así que la posición de un importe dice en qué columna está (devengo o deducción). Los rótulos de columnas y casillas pueden faltar (a veces van impresos como imagen): dedúcelos por la posición y por cómo cuadran las sumas. Una nómina puede ocupar varias páginas con la cabecera repetida; si el documento trae varias nóminas distintas, extrae solo la primera.
+
 Responde SOLO con un objeto JSON, sin explicaciones ni markdown, con esta forma:
-{"year":2025,"month":3,"kind":"Ordinaria","items":[["Salario Base",1708.4,0],["Retención I.R.P.F.",0,1176.33]],"employer":[["Cot.Cont.Comun.Emp.(Informativo)",885.19]],"gross":0,"ded":0,"net":0,"rate":0,"ssbase":0,"ssacc":0,"taxbaseacc":0,"taxacc":0,"pensionMonthly":0}
+{"year":2025,"month":3,"kind":"Ordinaria","items":[["Salario Base",1708.4,0,"fixed"],["Retención IRPF",0,276.33,"tax"]],"employer":[["Contingencias comunes",403.18]],"gross":0,"ded":0,"net":0,"rate":0,"ssbase":0,"ssacc":0,"taxbaseacc":0,"taxacc":0,"pensionMonthly":0}
 
 Reglas:
-- year/month: el periodo liquidado ("Del 1 al 31 de Marzo de 2025"), no la fecha de pago.
-- kind: "Ordinaria", o "Complementaria", "Atrasos", "Paga extra"… si el documento lo indica.
-- items: cada línea de la tabla de conceptos, como [concepto, devengo, deducción]; una de las dos columnas es 0. En plantillas con código, "1 -", "2 -" y "5 -" son devengos y "3 -" y "4 -" deducciones. Las líneas "Retención IRPF Pagos Esp. No Reperc." llevan el mismo importe en ambas columnas. Usa el nombre del concepto tal y como aparece, sin el código. No incluyas líneas informativas (sección "Informativos", desglose de complementos, "Sueldo Total/Mes Completo", "Total Salario Referencia", "Contribución Definida Cotización", cotizaciones de empresa).
-- employer: las líneas "Cotizaciones Empresa. Informativo" como [concepto, importe].
-- gross = total devengado, ded = total deducciones, net = líquido a percibir. Deben cumplir gross − ded = net y coincidir con la suma de las columnas de items.
-- rate: porcentaje de retención IRPF del mes. ssbase: base de cotización por contingencias comunes del mes.
-- ssacc, taxbaseacc, taxacc: acumulados del año en el pie (cotización del trabajador acumulada, base IRPF acumulada, retención IRPF acumulada).
-- pensionMonthly: importe de "Contribución Definida Cotización" (plan de pensiones de empresa), 0 si no aparece.
-- Importes como números con punto decimal. Si un dato no aparece, 0.
-${example ? `\nEjemplo de una nómina de esta misma persona ya extraída correctamente (misma plantilla, mismos nombres de concepto):\n${example}` : ''}`
+- year/month: el periodo liquidado ("Del 1 al 31 de marzo de 2025", "Periodo 01/03/2025 a 31/03/2025", "MARZO 2025"), no la fecha de pago ni de emisión.
+- kind: "Ordinaria", o "Paga extra", "Atrasos", "Complementaria", "Finiquito"… si el documento lo indica.
+- items: cada concepto que suma al total devengado o al total de deducciones, como [concepto, devengo, deducción, tipo]; la columna que no usa va a 0. El concepto tal y como aparece, sin el código ni el número de línea de delante. Las cantidades, precios, bases y porcentajes que acompañan a un concepto no son su importe. Un importe negativo (regularización, devolución) va con su signo. Si un concepto lleva el mismo importe en las dos columnas (p. ej. el ingreso a cuenta de IRPF de una retribución en especie que no se repercute), ponlo en las dos.
+- No pongas en items lo que no suma a los totales: bases de cotización, desgloses, apartados informativos, salario de referencia, cotizaciones o aportaciones de la empresa.
+- tipo, según la columna:
+  devengos: "fixed" (salario base, complementos fijos o de convenio, antigüedad, pagas extra prorrateadas o no), "variable" (incentivos, bonus, comisiones, horas extra, productividad, objetivos, guardias, pagas de beneficios), "prior" (variable de un año anterior al de la nómina), "arrears" (atrasos de meses anteriores), "kind" (retribución en especie: seguro médico o de vida, coche, vivienda…), "shares" (acciones recibidas: RSU, stock awards), "allowance" (percepciones no salariales: dietas, kilometraje, plus transporte, indemnizaciones, suplidos), "tax" (ingreso a cuenta de IRPF no repercutido), "other".
+  deducciones: "tax" (retenciones e ingresos a cuenta de IRPF), "ss" (cotización del trabajador a la Seguridad Social: contingencias comunes, desempleo, formación profesional, MEI, horas extra, solidaridad), "shares" (compra de acciones de la empresa: ESPP), "advance" (anticipos), "kind" (descuento del valor de la retribución en especie), "other" (resto: plan de pensiones del trabajador, seguros, retribución flexible, cuota sindical, embargos, préstamos…).
+- employer: lo que cotiza la empresa a la Seguridad Social, concepto a concepto, como [concepto, importe]; [] si no aparece.
+- gross = total devengado, ded = total a deducir, net = líquido total a percibir. Deben cumplir gross − ded = net y coincidir con la suma de cada columna de items.
+- rate: porcentaje de retención de IRPF del mes. ssbase: base de cotización por contingencias comunes del mes (también puede ir en el pie sin rótulo).
+- ssacc, taxbaseacc, taxacc: acumulados del año (cotización del trabajador, base sujeta a IRPF, retención de IRPF). Suelen ir en el pie, a menudo sin rótulo: reconócelos por su tamaño (la cotización acumulada ronda la del mes por los meses transcurridos del año; la base y la retención acumuladas son al menos las del mes). 0 solo si la nómina no los trae.
+- pensionMonthly: aportación de la empresa al plan de pensiones del trabajador este mes (suele ir en informativos o en especie); 0 si no aparece.
+- Importes como números con punto decimal: "1.234,56" es 1234.56. Si un dato no aparece, 0.
+${example ? `\nUna nómina anterior de esta persona ya extraída y que cuadra. Si el documento es de la misma empresa y plantilla, usa sus mismos nombres de concepto y tipos; si no, guíate solo por el documento:\n${example}` : ''}`
 
-/** PDF → structured payslip, via LiteLLM or the user's own AI (`ai`). Account numbers and ids are removed before the text leaves the app. */
+// pdf.js text matrix × the page's view (which applies its rotation): where an item sits on the page as shown.
+const mul = (a: number[], b: number[]) => [a[0]! * b[0]! + a[2]! * b[1]!, a[1]! * b[0]! + a[3]! * b[1]!, a[0]! * b[2]! + a[2]! * b[3]!, a[1]! * b[2]! + a[3]! * b[3]!, a[0]! * b[4]! + a[2]! * b[5]! + a[4]!, a[1]! * b[4]! + a[3]! * b[5]! + a[5]!]
+
+/**
+ * The PDF's text as laid out on its pages (like pdftotext -layout): a line per row, columns kept apart by spaces
+ * (1 character = 4 points), so the model sees which column an amount sits in. Plain extraction runs a row's
+ * cells together, and a devengo and a deducción read the same.
+ */
+export async function layoutText(pdf: Awaited<ReturnType<typeof getDocumentProxy>>) {
+  const pages: string[] = []
+  for (let n = 1; n <= pdf.numPages; n++) {
+    const page = await pdf.getPage(n)
+    const view = page.getViewport({ scale: 1 }).transform
+    const rows: { y: number, cells: { x: number, end: number, size: number, s: string }[] }[] = []
+    const side: string[] = [] // vertical text (margin notes): after the page
+    for (const it of (await page.getTextContent()).items) {
+      if (!('str' in it) || !it.str.trim()) continue
+      const [a, b, , , x, y] = mul(view, it.transform) as [number, number, number, number, number, number]
+      if (Math.abs(b) > Math.abs(a)) { side.push(it.str.trim()); continue }
+      const size = Math.hypot(a, b) || 8
+      let row = rows.find(r => Math.abs(r.y - y) < size * 0.4)
+      if (!row) rows.push(row = { y, cells: [] })
+      row.cells.push({ x, end: x + it.width, size, s: it.str })
+    }
+    const lines = rows.sort((p, q) => p.y - q.y).map((r) => {
+      let line = '', end = -Infinity
+      for (const c of r.cells.sort((p, q) => p.x - q.x)) {
+        const gap = c.x - end
+        // Pieces of one phrase: joined (a space if there's room for one). The next column: at its place.
+        line = gap < c.size ? line + (gap > c.size * 0.15 && !line.endsWith(' ') ? ' ' : '') : line.padEnd(Math.max(Math.round(c.x / 4), line.length + 1))
+        line += c.s
+        end = c.end
+      }
+      return line.trimEnd()
+    })
+    pages.push(`--- Página ${n} ---\n${lines.join('\n')}${side.length ? `\n${side.join(' ')}` : ''}`)
+  }
+  return pages.join('\n\n')
+}
+
+/**
+ * PDF → structured payslip, via LiteLLM or the user's own AI (`ai`). Account numbers and ids are removed before the
+ * text leaves the app. A reading that doesn't parse or add up gets one more try, told what's wrong.
+ */
 export async function extractPayslip(bytes: Uint8Array, example?: Omit<Payslip, 'id' | 'status'>, model?: string, ai?: UserAi) {
   const pdf = await getDocumentProxy(bytes.slice()).catch(() => { throw createError({ statusCode: 422, statusMessage: 'No se puede abrir: no es un PDF o está dañado' }) })
-  const { text } = await extractText(pdf, { mergePages: true })
-  if (text.replace(/\s/g, '').length < 80) throw createError({ statusCode: 422, statusMessage: 'El PDF no tiene texto legible (¿está escaneado?)' })
-  const redacted = text.replace(/\bES\d{2}[\d *]{10,}/g, '[IBAN]').replace(/\b\d{8}[A-Z]\b|\b[XYZ]\d{7}[A-Z]\b/g, '[DNI]')
-  const sample = example && JSON.stringify({ year: example.year, month: example.month, kind: example.kind, items: example.items, employer: example.employer, ...Object.fromEntries(NUMBERS.map(k => [k, example[k]])) })
+  const text = await layoutText(pdf)
+  if (text.replace(/--- Página \d+ ---|\s/g, '').length < 80) throw createError({ statusCode: 422, statusMessage: 'El PDF no tiene texto legible (¿está escaneado?)' })
+  const redacted = text
+    .replace(/\bES\d{2}(?: {0,3}[\d*]{4}){5}/g, '[IBAN]')
+    .replace(/\b\d{8} ?-?[A-Z]\b|\b[XYZ] ?-?\d{7} ?-?[A-Z]\b/g, '[DNI]')
+    .replace(/\b\d{2}[ /-]?\d{8}[ /-]?\d{2}\b/g, '[NAF]')
+  // The example's lines carry their tags (guessed for payslips read before tags), so the model sees them in use.
+  const sample = example && JSON.stringify({
+    year: example.year, month: example.month, kind: example.kind, items: example.items.map(x => [x[0], x[1], x[2], tagOf(x)]),
+    employer: example.employer, ...Object.fromEntries(NUMBERS.map(k => [k, example[k]]))
+  })
+  const messages: ChatMessage[] = [{ role: 'system', content: PROMPT(sample || '') }, { role: 'user', content: redacted.slice(0, 60_000) }]
   // ponytail: Claude 5.5 rejects temperature 0 (only 1); others get 0 for stable extraction.
   // maxTokens covers hidden reasoning too (mimo spends ~2-3k before answering).
-  const { text: answer } = await llmChat([
-    { role: 'system', content: PROMPT(sample || '') },
-    { role: 'user', content: redacted.slice(0, 30_000) }
-  ], { model, ai, temperature: model?.startsWith('anthropic/') ? undefined : 0, maxTokens: 16_000 })
-  try {
-    return clean(JSON.parse(answer.slice(answer.indexOf('{'), answer.lastIndexOf('}') + 1)))
-  } catch (e: any) {
-    throw e?.statusCode ? e : createError({ statusCode: 502, statusMessage: 'El modelo no devolvió una nómina válida' })
+  const options = { model, ai, temperature: model?.startsWith('anthropic/') ? undefined : 0, maxTokens: 16_000 }
+  const read = async (msgs: ChatMessage[]) => {
+    const { text: answer } = await llmChat(msgs, options)
+    try {
+      const data = clean(JSON.parse(answer.slice(answer.indexOf('{'), answer.lastIndexOf('}') + 1)))
+      return { answer, data, problem: check(data) }
+    } catch (e: any) {
+      return { answer, problem: e?.statusCode ? String(e.statusMessage) : 'La respuesta no es un JSON válido con la forma pedida' }
+    }
   }
+  const first = await read(messages)
+  if (!first.problem) return first.data!
+  const second = await read([...messages, { role: 'assistant', content: first.answer || '(sin respuesta)' }, {
+    role: 'user', content: `${first.problem}. Vuelve a leer el documento (columnas, signos, líneas que faltan o sobran, totales del pie) y responde SOLO con el JSON completo corregido.`
+  }]).catch(() => undefined)
+  const best = second && !second.problem ? second : first.data ? first : second
+  if (!best?.data) throw createError({ statusCode: 502, statusMessage: 'El modelo no devolvió una nómina válida' })
+  return best.data
 }

@@ -1,0 +1,99 @@
+<script setup lang="ts">
+import type { Step } from '~/composables/useLlmStream'
+
+// Above an answer, so it can be checked: the data the assistant was given (the payslips, the company's price), its
+// reasoning when the model sends it, and each tool call with what it asked, what came back and from where.
+defineProps<{ steps: Step[], thinking?: boolean }>()
+
+type ToolStep = Extract<Step, { type: 'tool' }>
+const money = (v: number, currency = 'EUR') => Number.isFinite(v) ? v.toLocaleString('es-ES', { style: 'currency', currency, maximumFractionDigits: 4 }) : '—'
+const when = (iso?: string) => iso ? new Date(iso).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' }) : '—'
+const show = (v: unknown) => typeof v === 'object' && v !== null ? JSON.stringify(v) : String(v)
+const ICONS: Record<string, string> = { cotizacion: 'i-lucide-chart-line', buscar_valor: 'i-lucide-search', guardar_renta: 'i-lucide-save' }
+
+function title({ name, args: a }: ToolStep) {
+  const pair = /^([A-Z]{3})([A-Z]{3})=X$/.exec(String(a.simbolo || '').toUpperCase()) // USDEUR=X: 1 USD in EUR
+  if (name === 'cotizacion') return pair ? `Tipo de cambio ${pair[1]} → ${pair[2]}` : `Cotización de ${a.simbolo}`
+  if (name === 'buscar_valor') return `Búsqueda de «${a.texto}»`
+  if (name === 'guardar_renta') return `Datos de tu renta ${a.ejercicio ?? ''}`
+  return name
+}
+
+function suffix({ name, result: r }: ToolStep) {
+  if (r === undefined) return ''
+  if (r?.error) return r.error
+  if (name === 'cotizacion') return `${money(r.price, r.currency)} · ${r.fuente}`
+  if (name === 'buscar_valor') return `${r.resultados?.length ?? 0} resultados · ${r.fuente}`
+  if (name === 'guardar_renta') return 'guardados'
+  return ''
+}
+
+/** What it asked for, then what came back, as label/value rows. */
+function rows({ name, args, result: r }: ToolStep): [string, string][] {
+  const asked: [string, string] = ['Consulta', Object.entries(args).map(([k, v]) => `${k}: ${show(v)}`).join(' · ') || '—']
+  if (r === undefined) return [asked]
+  if (r?.error) return [asked, ['Error', r.error]]
+  if (name === 'cotizacion') {
+    const closes = Array.isArray(r.points) ? r.points.length : Number.parseInt(r.points) || 0
+    return [
+      asked,
+      ['Valor', `${r.name} (${r.symbol})${r.exchange ? ` · ${r.exchange}` : ''}`],
+      ['Precio', money(r.price, r.currency)],
+      ...(r.currency !== 'EUR' ? [['En euros', `${money(r.eur)} · 1 ${r.currency} = ${money(r.rate)}`] as [string, string]] : []),
+      ['Dato de', when(r.time)],
+      ...(closes ? [['Histórico', `${r.desde} – ${r.hasta} · ${closes} cierres (${({ '1d': 'diarios', '1wk': 'semanales', '1mo': 'mensuales' } as Record<string, string>)[r.interval] || r.interval})`] as [string, string]] : [])
+    ]
+  }
+  if (name === 'buscar_valor') return [asked, ...(r.resultados || []).map((x: any) => [x.symbol, [x.name, x.exchange, x.type].filter(Boolean).join(' · ')] as [string, string])]
+  return [asked, ['Resultado', show(r)]]
+}
+</script>
+
+<template>
+  <div v-if="steps.length" class="mb-3 space-y-1.5">
+    <template v-for="(s, i) in steps" :key="i">
+      <UChatTool
+        v-if="s.type === 'context'"
+        icon="i-lucide-files"
+        :text="`Tus ${s.payslips.length} nóminas${s.company ? ` y la cotización de ${s.company.symbol}` : ''}`"
+        :suffix="s.payslips.length ? `${s.payslips[0]!.label} – ${s.payslips.at(-1)!.label}` : ''"
+        :ui="{ body: 'whitespace-normal' }"
+      >
+        <p class="text-xs">Recibe los datos extraídos de todas tus nóminas, no relee los PDF. Cada una abre con su PDF:</p>
+        <ul class="mt-1 text-xs columns-2 sm:columns-3">
+          <li v-for="p in s.payslips" :key="p.id" class="truncate">
+            <ULink :to="{ path: '/nominas', query: { id: p.id } }" class="hover:underline">{{ p.label }}</ULink>
+            <span v-if="p.file" class="text-dimmed"> · {{ p.file }}</span>
+          </li>
+        </ul>
+        <p v-if="s.company" class="mt-2 text-xs private">
+          {{ s.company.name }} ({{ s.company.symbol }}): {{ money(s.company.price, s.company.currency) }} = {{ money(s.company.eur) }} · {{ when(s.company.time) }} ·
+          <ULink :to="`https://finance.yahoo.com/quote/${encodeURIComponent(s.company.symbol)}`" target="_blank" class="underline">Yahoo Finance</ULink>
+        </p>
+      </UChatTool>
+
+      <UChatReasoning v-else-if="s.type === 'reasoning'" :text="s.text" :streaming="thinking && i === steps.length - 1" :ui="{ body: 'private' }" />
+
+      <UChatTool
+        v-else
+        :text="title(s)"
+        :suffix="suffix(s)"
+        :icon="ICONS[s.name] || 'i-lucide-wrench'"
+        :loading="s.result === undefined"
+        :streaming="s.result === undefined"
+        :error="Boolean(s.result?.error)"
+        :ui="{ body: 'whitespace-normal', suffix: 'private' }"
+      >
+        <dl class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-xs">
+          <template v-for="[k, v] in rows(s)" :key="k">
+            <dt class="text-muted">{{ k }}</dt>
+            <dd class="private break-words">{{ v }}</dd>
+          </template>
+        </dl>
+        <ULink v-if="s.result?.url" :to="s.result.url" target="_blank" class="mt-1 inline-flex items-center gap-1 text-xs underline">
+          Ver en {{ s.result.fuente }}<UIcon name="i-lucide-external-link" class="size-3" aria-hidden="true" />
+        </ULink>
+      </UChatTool>
+    </template>
+  </div>
+</template>

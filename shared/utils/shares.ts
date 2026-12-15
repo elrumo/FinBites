@@ -1,0 +1,45 @@
+// The company's shares, from the payslips: ESPP bought with deductions and RSU received in kind. Each lot is
+// priced at its payslip month's close and valued at today's price, both in euros at their own day's exchange
+// rate (server/utils/market.ts), so the dollar's moves count too.
+// ponytail: the payslip month's close, without the plan's discount or exact purchase date (ESPP plans usually
+// buy at the end of an offering period, a few % off); add both if the figures must match the broker's.
+import { byPeriod, sum, tagOf, type Payslip } from './payroll'
+
+export type PricePoint = { date: string, close: number, eur: number }
+/** A symbol's live price and closes, in its currency and in euros. `rate` = euros for 1 unit of its currency now. */
+export type Quote = { symbol: string, name: string, exchange: string, currency: string, price: number, eur: number, rate: number, time: string, points: PricePoint[] }
+export type Lot = { year: number, month: number, kind: 'espp' | 'rsu', cost: number, price?: PricePoint, shares: number, value: number }
+
+/** One lot per payslip with ESPP deductions or RSU in kind. Without a price (no quote, or before it listed), shares and value are NaN. */
+export function lots(ps: Payslip[], q?: Quote | null): Lot[] {
+  return [...ps].sort(byPeriod).flatMap((p) => {
+    const month = `${p.year}-${String(p.month).padStart(2, '0')}`
+    const price = q?.points.findLast(x => x.date.slice(0, 7) <= month)
+    const lot = (kind: Lot['kind'], cost: number): Lot[] => {
+      if (cost < 0.005) return []
+      const shares = price ? cost / price.eur : NaN
+      return [{ year: p.year, month: p.month, kind, cost, price, shares, value: shares * (q?.eur ?? NaN) }]
+    }
+    const shares = p.items.filter(x => tagOf(x) === 'shares')
+    return [...lot('espp', sum(shares, x => x[2])), ...lot('rsu', sum(shares, x => x[1]))]
+  })
+}
+
+export type Holding = ReturnType<typeof holding>
+
+/** Lots added up: ESPP put in, RSU received, shares, their average price in the share's currency, value today and the gain. */
+export function holding(ls: Lot[]) {
+  const priced = ls.filter(l => l.price)
+  const shares = sum(priced, l => l.shares)
+  const value = sum(priced, l => l.value)
+  const cost = sum(priced, l => l.cost)
+  return {
+    espp: sum(ls, l => l.kind === 'espp' ? l.cost : 0), rsu: sum(ls, l => l.kind === 'rsu' ? l.cost : 0),
+    shares, value, gain: value - cost, pct: cost ? (value - cost) / cost * 100 : 0,
+    avg: shares ? sum(priced, l => l.shares * l.price!.close) / shares : 0
+  }
+}
+
+/** One holding per year with lots, newest first. */
+export const holdingsByYear = (ls: Lot[]) =>
+  [...new Set(ls.map(l => l.year))].sort((a, b) => b - a).map(year => ({ year, ...holding(ls.filter(l => l.year === year)) }))

@@ -45,6 +45,7 @@ const nav: NavigationMenuItem[] = [
   { label: 'Nóminas', icon: 'i-lucide-file-text', to: '/nominas' },
   { label: 'Desglose', icon: 'i-lucide-chart-pie', to: '/desglose' },
   { label: 'Renta', icon: 'i-lucide-landmark', to: '/renta' },
+  { label: 'Tableros', icon: 'i-lucide-layout-grid', to: '/tableros' },
   { label: 'Asistente', icon: 'i-lucide-sparkles', to: '/asistente' }
 ]
 

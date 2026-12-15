@@ -10,6 +10,7 @@
         "@nuxt/ui": "^4.13.2",
         "@tanstack/charts": "^1.5.0",
         "@vite-pwa/nuxt": "^2.0.5",
+        "comark": "0.10.1",
         "ioredis": "^6.0.0",
         "nuxt": "^4.7.1",
         "tailwindcss": "^4.3.5",

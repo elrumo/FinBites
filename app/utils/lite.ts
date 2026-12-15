@@ -23,19 +23,27 @@ export const writeAi = (s: AiSettings) => localStorage.setItem(AI, JSON.stringif
 export const aiHeaders = (s = readAi()) => ({ 'x-ai-provider': s.provider, 'x-ai-url': s.url, 'x-ai-key': s.key })
 
 let db: Promise<IDBDatabase> | undefined
-function pdfs<T = unknown>(mode: IDBTransactionMode, op: (s: IDBObjectStore) => IDBRequest): Promise<T> {
+function idb<T = unknown>(store: 'pdfs' | 'chatFiles', mode: IDBTransactionMode, op: (s: IDBObjectStore) => IDBRequest): Promise<T> {
   db ??= new Promise((resolve, reject) => {
-    const open = indexedDB.open('financeBites', 1)
-    open.onupgradeneeded = () => open.result.createObjectStore('pdfs')
-    open.onsuccess = () => resolve(open.result)
+    const open = indexedDB.open('financeBites', 2) // 2: chatFiles
+    open.onupgradeneeded = () => {
+      for (const s of ['pdfs', 'chatFiles']) if (!open.result.objectStoreNames.contains(s)) open.result.createObjectStore(s)
+    }
+    open.onsuccess = () => {
+      open.result.onversionchange = () => { open.result.close(); db = undefined } // a newer version in another tab: let it upgrade, reopen later
+      resolve(open.result)
+    }
     open.onerror = () => reject(open.error)
   })
   return db.then(d => new Promise<T>((resolve, reject) => {
-    const req = op(d.transaction('pdfs', mode).objectStore('pdfs'))
+    const req = op(d.transaction(store, mode).objectStore(store))
     req.onsuccess = () => resolve(req.result)
     req.onerror = () => reject(req.error)
   }))
 }
+const pdfs = <T = unknown>(mode: IDBTransactionMode, op: (s: IDBObjectStore) => IDBRequest) => idb<T>('pdfs', mode, op)
+/** The contents of the assistant's attachments (useChats), by key: { url } or { text }. */
+export const chatFiles = <T = unknown>(mode: IDBTransactionMode, op: (s: IDBObjectStore) => IDBRequest) => idb<T>('chatFiles', mode, op)
 
 /** The payslips, as shared state that `refresh` reloads after a change. */
 export function useLocalPayslips() {
@@ -51,6 +59,7 @@ export const clearLocal = () => locked(async () => {
     return localStorage.removeItem(PAYSLIPS)
   }
   for (const p of readLocal()) if (p.hasPdf) await pdfs('readwrite', s => s.delete(p.id))
+  localStorage.removeItem('fb:demo:renta') // what the renta wizard was told during the demo (useRenta)
   localStorage.removeItem(DEMO)
 })
 

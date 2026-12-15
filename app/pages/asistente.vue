@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import type { Chat, Turn } from '~/composables/useChats'
+import type { Attachment, Chat, Turn } from '~/composables/useChats'
+import type { Step } from '~/composables/useLlmStream'
 
 useHead({ title: 'Asistente · financeBites' })
 const { data } = usePayslips()
@@ -17,13 +18,36 @@ const chats = useChats()
 const blank = (): Chat => ({ id: '', title: '', messages: [] })
 const chat = useState<Chat>('chat', blank)
 const input = ref('')
-// Lite: the payslips and the user's AI go along with each question; the server keeps neither.
-const { text, streaming, error, send, stop } = useLlmStream(lite ? '/api/lite/ask' : '/api/ask', lite ? aiHeaders : undefined)
-const status = computed(() => error.value ? 'error' : streaming.value ? (text.value ? 'streaming' : 'submitted') : 'ready')
-const ui = (m: Turn, id: string) => ({ id, role: m.role, parts: [{ type: 'text' as const, text: m.content }] })
+// Attached files (UChatPrompt: the paperclip, dropped on the prompt, or pasted), read when the question is sent.
+const files = ref<File[]>([])
+const reading = ref(false)
+const prompt = useTemplateRef('prompt')
+// Lite: the payslips, renta profiles and the user's AI go along with each question; the server keeps none of them.
+// What the assistant saves for the renta (guardar_renta) comes back as `renta` events (lite: stored here).
+const renta = useRenta()
+const { text, streaming, error, steps, send, stop } = useLlmStream(lite ? '/api/lite/ask' : '/api/ask', lite ? aiHeaders : undefined, { renta: p => renta.keep(cleanProfile(p)) })
+const status = computed(() => error.value ? 'error' : streaming.value || reading.value ? (text.value || steps.value.length ? 'streaming' : 'submitted') : 'ready')
+// Shown above each answer (AssistantSteps): the data it was given, its reasoning and its tool calls, with their sources.
+// The context is the same for every question: all the payslips, and the company's price when the ticker is set.
+const { quote } = useShares()
+const context = (): Step => ({
+  type: 'context',
+  payslips: [...data.value].sort(byPeriod).map(p => ({ id: p.id, label: periodLabel(p) + (p.kind && p.kind !== 'Ordinaria' ? ` (${p.kind})` : ''), file: p.fileName || undefined })),
+  company: quote.value ? { symbol: quote.value.symbol, name: quote.value.name, price: quote.value.price, currency: quote.value.currency, eur: quote.value.eur, time: quote.value.time } : undefined
+})
+const liveContext = ref<Step>()
+// ponytail: reasoning kept to 4 000 characters in saved conversations (lite's localStorage holds ~5 MB).
+const finished = (ss: Step[]): Step[] => ss.map(x => x.type === 'reasoning' ? { ...x, text: x.text.length > 4000 ? `${x.text.slice(0, 4000)}…` : x.text }
+  : x.type === 'tool' && x.result === undefined ? { ...x, result: { error: 'Interrumpida' } } : x)
+const ui = (m: Turn, id: string) => ({ id, role: m.role, parts: [{ type: 'text' as const, text: m.content }, ...(m.files || []).map(f => ({ type: 'file' as const, filename: f.name, mediaType: f.type, url: f.url ?? '' }))], metadata: { steps: m.steps || [] } })
+// The answer being streamed, until it joins the conversation. It takes the id it will have there,
+// so it is not re-mounted when it lands and its last words finish fading in.
+const live = ref(false)
 const shown = computed(() => [
   ...chat.value.messages.map((m, i) => ui(m, String(i))),
-  ...streaming.value && text.value ? [ui({ role: 'assistant', content: text.value }, 'live')] : []
+  ...live.value && (text.value || steps.value.length)
+    ? [ui({ role: 'assistant', content: text.value, steps: [liveContext.value!, ...steps.value] }, String(chat.value.messages.length))]
+    : []
 ])
 
 async function open(id = '') {
@@ -42,38 +66,57 @@ function fresh() {
 let saving = Promise.resolve()
 function persist(c: Chat) {
   saving = saving.then(async () => {
-    c.title ||= c.messages[0]!.content.slice(0, 80)
+    c.title ||= (c.messages[0]!.content || c.messages[0]!.files?.[0]?.name || 'Conversación').slice(0, 80)
     c.id = await chats.save(c)
     if (chat.value === c && route.query.c !== c.id) await router.replace({ query: { c: c.id } })
   }).catch(() => { toast.add({ title: 'No se pudo guardar la conversación', color: 'error', icon: 'i-lucide-circle-alert' }) })
   return saving
 }
 
-async function ask(q = input.value) {
-  if (!q.trim() || streaming.value) return
+/** `attached`: files already read (asking again); else the prompt's, read now. */
+async function ask(q = input.value, attached?: Attachment[]) {
+  if ((!q.trim() && !(attached || files.value).length) || streaming.value || reading.value) return
+  let read = attached
+  if (!read) {
+    reading.value = true
+    try {
+      read = await Promise.all(files.value.map(readAttachment))
+    } catch (e: any) { // the files stay, so the one that failed can be removed
+      toast.add({ title: e?.message || 'No se pudo leer un archivo', color: 'error', icon: 'i-lucide-circle-alert' })
+      return
+    } finally {
+      reading.value = false
+    }
+    files.value = []
+  }
   const c = chat.value // the answer goes to this one, even if another is opened meanwhile
-  c.messages.push({ role: 'user', content: q.trim() })
+  c.messages.push({ role: 'user', content: q.trim(), ...(read.length && { files: read }) })
   input.value = ''
-  const answer = await send({ messages: c.messages, model: model.value, payslips: lite ? data.value : undefined })
+  liveContext.value = context()
+  live.value = true
+  const answer = await send({ messages: c.messages.map(({ role, content, files }) => ({ role, content, files })), model: model.value, payslips: lite ? data.value : undefined, renta: lite ? renta.profiles.value : undefined })
+  live.value = false // in the same tick as the push below
   if (!answer) return
-  c.messages.push({ role: 'assistant', content: answer })
+  c.messages.push({ role: 'assistant', content: answer, steps: [liveContext.value, ...finished(steps.value)] })
   await persist(c)
 }
 function reload() {
   const ms = chat.value.messages
   if (ms.at(-1)?.role === 'assistant') ms.pop()
   const last = ms.pop()
-  if (last) ask(last.content)
+  if (last) ask(last.content, last.files ?? [])
 }
 
 await open(String(route.query.c || '')) // on the server too, so the page renders the conversation
 watch(() => route.query.c, c => open(String(c || '')))
 
+const now = new Date()
 const SUGGESTIONS = [
+  `Ayúdame a preparar mi renta ${now.getMonth() < 6 ? now.getFullYear() - 1 : now.getFullYear()}: ¿qué deducciones o ingresos me faltan?`,
   '¿Cuánto he cobrado en incentivos cada año?',
   'Compara mi líquido medio mensual entre años',
   '¿Qué mes tuvo la retención de IRPF más alta y por qué?',
-  '¿Cuánto he aportado a acciones ESPP en total?'
+  '¿Cuánto valen hoy mis acciones ESPP y RSU?'
 ]
 </script>
 
@@ -93,7 +136,7 @@ const SUGGESTIONS = [
           v-else-if="!chat.messages.length"
           icon="i-lucide-sparkles"
           title="Pregunta lo que quieras sobre tus nóminas"
-          :description="`Conozco tus ${data.length} nóminas, concepto a concepto.`"
+          :description="`Conozco tus ${data.length} nóminas, concepto a concepto, y consulto cotizaciones y tipos de cambio en tiempo real.`"
           variant="naked"
           class="py-12"
         >
@@ -103,10 +146,14 @@ const SUGGESTIONS = [
             </div>
           </template>
         </UEmpty>
-        <UChatMessages v-else :messages="shown" :status="status" should-auto-scroll :assistant="{ side: 'left', variant: 'naked' }">
-          <template #content="{ message }">
-            <Markdown v-if="message.role === 'assistant'" :value="(message.parts[0] as any).text" :streaming="message.id === 'live'" class="private *:first:mt-0 *:last:mb-0" />
-            <p v-else class="private whitespace-pre-wrap">{{ (message.parts[0] as any).text }}</p>
+        <UChatMessages v-else :messages="shown" :status="status" should-auto-scroll :assistant="{ side: 'left', variant: 'naked' }" :ui="{ indicator: '*:bg-(--ui-text-muted)' }">
+          <template #content="{ message, streaming: live }">
+            <AssistantSteps v-if="message.role === 'assistant'" :steps="(message.metadata as any)?.steps || []" :thinking="live && !(message.parts[0] as any).text" />
+            <AiMarkdown v-if="message.role === 'assistant'" :value="(message.parts[0] as any).text" :streaming="live" class="private *:first:mt-0 *:last:mb-0" />
+            <p v-else-if="(message.parts[0] as any).text" class="private whitespace-pre-wrap">{{ (message.parts[0] as any).text }}</p>
+          </template>
+          <template #files="{ parts }">
+            <UChatAttachment v-for="(p, i) in parts" :key="i" :name="p.filename" :type="p.mediaType" :url="p.url || undefined" class="private" />
           </template>
         </UChatMessages>
       </UContainer>
@@ -114,7 +161,10 @@ const SUGGESTIONS = [
 
     <template #footer>
       <UContainer class="max-w-3xl pb-4">
-        <UChatPrompt v-model="input" :error="error ? new Error(error) : undefined" placeholder="Pregunta sobre tus nóminas…" :disabled="!data.length" @submit="ask()">
+        <UChatPrompt ref="prompt" v-model="input" v-model:files="files" :accept="ATTACHABLE" :error="error ? new Error(error) : undefined" placeholder="Pregunta sobre tus nóminas, acciones o divisas…" :disabled="!data.length" @submit="ask()">
+          <UTooltip text="Adjuntar imágenes, PDF o archivos de texto">
+            <UButton icon="i-lucide-paperclip" color="neutral" variant="ghost" aria-label="Adjuntar archivos" :disabled="!data.length" @click="prompt?.open()" />
+          </UTooltip>
           <UChatPromptSubmit :status="status" @stop="stop" @reload="reload" />
         </UChatPrompt>
         <p v-if="chatgpt" class="mt-2 text-xs text-muted">

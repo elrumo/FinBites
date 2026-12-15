@@ -1,0 +1,136 @@
+<script setup lang="ts">
+// Resumen › a top card, new or changed: asked of the AI (useCards().ask) or written by hand, with a preview on the
+// year being looked at. Formulas: shared/utils/cards.ts.
+const props = defineProps<{ card?: Card, data: object, year: number }>()
+const emit = defineEmits<{ save: [card: Card] }>()
+const open = defineModel<boolean>('open', { default: false })
+
+const { ask } = useCards()
+const { lite } = useRuntimeConfig().public
+const models = useModels()
+const model = ref<string>()
+watchEffect(() => { model.value ??= models.value[0] })
+
+const blank = (): Card => ({ id: '', label: '', icon: 'i-lucide-sparkles', value: '', hint: '', tone: '' })
+const draft = ref<Card>(blank())
+const prompt = ref('')
+const busy = ref(false)
+const error = ref('')
+watch(open, (on) => {
+  if (!on) return
+  draft.value = { ...(props.card ?? blank()) }
+  prompt.value = ''
+  error.value = ''
+})
+
+const preview = computed(() => showCard(draft.value, props.data))
+// Only a whole-looking name, so typing one doesn't fetch every prefix of it.
+const icon = computed(() => /^i-lucide-[a-z0-9]+(-[a-z0-9]+)*$/.test(draft.value.icon) ? draft.value.icon : 'i-lucide-sparkles')
+const ready = computed(() => draft.value.label.trim() && draft.value.value.trim() && !preview.value.error)
+
+async function generate() {
+  if (!prompt.value.trim() || busy.value) return
+  busy.value = true
+  error.value = ''
+  try {
+    const card = await ask({ prompt: prompt.value.trim(), card: draft.value.value ? draft.value : undefined, year: props.year, model: model.value })
+    draft.value = { ...card, id: draft.value.id }
+    prompt.value = ''
+  } catch (e) {
+    error.value = errorMessage(e) // the request stays in the box, to send again
+  } finally {
+    busy.value = false
+  }
+}
+
+function save() {
+  emit('save', cleanCards([draft.value])[0]!)
+  open.value = false
+}
+
+const FIELDS = 'a = el año que ves, p = el anterior (puede no haber). gross, net, withheld, ss, salary, count, rate (retenido / bruto, %), printed (retención media en nómina, %), last.rate (retención de la última nómina), estimate.refund, estimate.marginal, estimate.effective, estimate.base, cats.espp… · c = cambio sobre los mismos meses del año anterior (c.gross en %, c.rate en puntos).'
+const FUNCTIONS = 'eur(x), pct(x), num(x, decimales), signed(x), change(ahora, antes), abs, min, max, round(x, decimales) · + - * / · cond ? \'sí\' : \'no\''
+</script>
+
+<template>
+  <UModal
+    v-model:open="open"
+    :title="card ? 'Editar tarjeta' : 'Nueva tarjeta'"
+    description="Pídesela a la IA o escribe tú las fórmulas: se recalculan con el año que estés viendo."
+    :dismissible="!busy"
+    :ui="{ content: 'sm:max-w-2xl' }"
+  >
+    <template #body>
+      <div class="space-y-5">
+        <form class="space-y-2" @submit.prevent="generate">
+          <UFormField :label="draft.value ? 'Pídele un cambio a la IA' : 'Pídesela a la IA'">
+            <UTextarea
+              v-model="prompt"
+              :rows="2"
+              autoresize
+              autofocus
+              :placeholder="draft.value ? 'P. ej. «compáralo con el año anterior»' : 'P. ej. «mi tramo real de IRPF frente a la retención que me aplicaron el último ejercicio»'"
+              :disabled="busy"
+              class="w-full"
+              @keydown.enter.exact.prevent="generate"
+            />
+          </UFormField>
+          <div class="flex flex-wrap items-center gap-2">
+            <UButton type="submit" icon="i-lucide-sparkles" :label="draft.value ? 'Cambiar con IA' : 'Crear con IA'" :loading="busy" :disabled="!prompt.trim() || (lite && !models.length)" />
+            <USelect v-if="models.length > 1" v-model="model" :items="models" icon="i-lucide-cpu" aria-label="Modelo" size="sm" class="w-44" />
+          </div>
+          <UAlert
+            v-if="lite && !models.length"
+            color="warning"
+            variant="subtle"
+            icon="i-lucide-key-round"
+            title="Conecta tu IA para crear tarjetas con ella"
+            :actions="[{ label: 'Ir a Ajustes', to: '/ajustes', color: 'warning', variant: 'outline' }]"
+          />
+          <UAlert v-if="error" color="error" variant="subtle" icon="i-lucide-circle-alert" :title="error" />
+        </form>
+
+        <div>
+          <p class="eyebrow mb-2">Vista previa · {{ year }}</p>
+          <StatCard :label="preview.label || 'Sin título'" :value="preview.value" :hint="preview.hint" :tone="preview.tone" :icon="icon" class="max-w-xs" aria-live="polite" />
+        </div>
+
+        <div class="grid gap-3 sm:grid-cols-2">
+          <UFormField label="Título">
+            <UInput v-model="draft.label" placeholder="Tramo real {p.year}" class="w-full" />
+          </UFormField>
+          <UFormField label="Icono" hint="de Lucide">
+            <UInput v-model="draft.icon" :icon="icon" placeholder="i-lucide-percent" class="w-full" />
+          </UFormField>
+          <UFormField label="Valor" class="sm:col-span-2">
+            <UInput v-model="draft.value" placeholder="{pct(a.estimate.marginal)}" class="w-full font-mono" />
+          </UFormField>
+          <UFormField label="Detalle" class="sm:col-span-2">
+            <UInput v-model="draft.hint" placeholder="En nómina {pct(a.printed)}" class="w-full font-mono" />
+          </UFormField>
+          <UFormField label="Color" hint="'success' verde, 'error' rojo" class="sm:col-span-2">
+            <UInput v-model="draft.tone" placeholder="{a.estimate.refund >= 0 ? 'success' : 'error'}" class="w-full font-mono" />
+          </UFormField>
+        </div>
+
+        <UCollapsible>
+          <UButton label="Qué puedo usar en las fórmulas" color="neutral" variant="link" size="sm" trailing-icon="i-lucide-chevron-down" class="px-0" />
+          <template #content>
+            <div class="mt-2 space-y-1 text-xs text-muted">
+              <p>Las fórmulas van entre llaves: <code>{eur(a.gross)}</code>.</p>
+              <p>{{ FIELDS }}</p>
+              <p>{{ FUNCTIONS }}</p>
+            </div>
+          </template>
+        </UCollapsible>
+      </div>
+    </template>
+
+    <template #footer>
+      <div class="flex w-full justify-end gap-2">
+        <UButton label="Cancelar" color="neutral" variant="ghost" :disabled="busy" @click="open = false" />
+        <UButton label="Guardar" icon="i-lucide-check" :disabled="!ready || busy" @click="save" />
+      </div>
+    </template>
+  </UModal>
+</template>

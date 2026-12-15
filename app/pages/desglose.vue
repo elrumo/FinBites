@@ -5,6 +5,12 @@ useHead({ title: 'Desglose · financeBites' })
 const UBadge = resolveComponent('UBadge')
 const { data, list, current: a } = usePayslips()
 const search = ref('')
+// The year's ESPP and RSU at today's price (Resumen › Tus acciones has the ticker).
+const { quote, lots } = useShares()
+const today = (kind: Lot['kind'], fallback: string) => {
+  const t = holding(lots.value.filter(l => l.year === a.value?.year && l.kind === kind))
+  return quote.value && t.shares ? `Hoy valen ${eur(t.value)} (${t.pct >= 0 ? '+' : ''}${pct(t.pct)})` : fallback
+}
 
 const donut = computed(() => CATEGORIES.map(c => ({ name: c.label, value: Math.round(a.value?.cats[c.key] || 0) })).filter(d => d.value > 0))
 const colorOf = Object.fromEntries(CATEGORIES.map(c => [c.label, c.color]))
@@ -13,8 +19,9 @@ type Row = { concept: string, cat: string, earning: number, deduction: number, m
 const LABEL = Object.fromEntries(CATEGORIES.map(c => [c.key, c.label])) as Record<Cat, string>
 const concepts = computed(() => {
   const map = new Map<string, Row>()
-  for (const p of list.value) for (const [concept, e, d] of p.items) {
-    const r = map.get(concept) || { concept, cat: d ? LABEL[category(concept)] : 'Devengo', earning: 0, deduction: 0, months: 0 }
+  for (const p of list.value) for (const x of p.items) {
+    const [concept, e, d] = x
+    const r = map.get(concept) || { concept, cat: d ? LABEL[category(x)] : 'Devengo', earning: 0, deduction: 0, months: 0 }
     Object.assign(r, { earning: r.earning + e, deduction: r.deduction + d, months: r.months + 1 })
     map.set(concept, r)
   }
@@ -40,8 +47,8 @@ const columns: TableColumn<Row>[] = [
       <NoData v-if="!data.length" />
       <template v-else-if="a">
         <div class="grid-stats">
-          <StatCard label="Acciones ESPP" icon="i-lucide-chart-candlestick" :value="eur(a.espp)" hint="Aportado desde la nómina" />
-          <StatCard label="RSU devengadas" icon="i-lucide-gem" :value="eur(a.rsu)" hint="Bruto en especie, no acciones netas" />
+          <StatCard label="Acciones ESPP" icon="i-lucide-chart-candlestick" :value="eur(a.espp)" :hint="today('espp', 'Aportado desde la nómina')" />
+          <StatCard label="RSU devengadas" icon="i-lucide-gem" :value="eur(a.rsu)" :hint="today('rsu', 'Bruto en especie, no acciones netas')" />
           <StatCard label="Cotiza la empresa" icon="i-lucide-building-2" :value="eur(a.employerSS)" hint="Informativo, no sale de tu sueldo" />
           <StatCard label="Plan de pensiones" icon="i-lucide-piggy-bank" :value="eur(a.pension)" hint="Aportación de la empresa" />
         </div>
