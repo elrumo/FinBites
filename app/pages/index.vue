@@ -105,6 +105,8 @@ const columns: TableColumn<Annual>[] = [
           </UCard>
         </div>
 
+        <TrendChart />
+
         <UCard :ui="{ body: 'p-0 sm:p-0' }">
           <template #header>
             <h2 class="card-title">Comparativa anual</h2>

@@ -18,6 +18,10 @@
   --chart-5: var(--color-slate-400);
   --chart-6: var(--color-rose-400);
   --chart-7: var(--color-teal-300);
+  /* Evolución only: with chart-1..4, any two stay apart for colour-blind readers. */
+  --chart-8: var(--color-rose-700);
+  --chart-9: var(--color-sky-700);
+  --chart-10: var(--color-indigo-700);
 }
 
 /* Dark mode keeps Nuxt UI's lighter defaults. */
