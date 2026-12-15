@@ -1,6 +1,8 @@
-// The signed-in user's payslips and the year being looked at, shared by every page.
+// The signed-in user's payslips (lite: this browser's) and the year being looked at, shared by every page.
 export function usePayslips() {
-  const { data, status, refresh } = useFetch<Payslip[]>('/api/payslips', { key: 'payslips', default: () => [] })
+  const { data, status, refresh } = useRuntimeConfig().public.lite
+    ? useLocalPayslips()
+    : useFetch<Payslip[]>('/api/payslips', { key: 'payslips', default: () => [] })
   const grouped = computed(() => byYear(data.value))
   const years = computed(() => [...grouped.value.keys()].sort((a, b) => b - a))
   // Derived, not synced by a watcher: the server render and the client agree on the year.
@@ -17,6 +19,29 @@ export function usePayslips() {
   const all = computed(() => [...years.value].reverse().map(summary).filter(a => !!a))
 
   return { data, status, refresh, years, year, list, current, previous, all }
+}
+
+const pdfForm = (file: File, model?: string) => {
+  const body = new FormData()
+  body.append('file', file)
+  if (model) body.append('model', model)
+  return body
+}
+/** The account's payslips on the server. `localApi` (app/utils/lite.ts) does the same in the browser. */
+const serverApi: typeof localApi = {
+  upload: (file, model) => $fetch<Payslip>('/api/payslips', { method: 'POST', body: pdfForm(file, model) }),
+  importRows: body => $fetch<{ imported: number, skipped: number }>('/api/payslips/import', { method: 'POST', body: body as any }),
+  remove: async (id) => { await $fetch(`/api/payslips/${id}`, { method: 'DELETE' }) },
+  reparse: (id, model) => $fetch<Payslip>(`/api/payslips/${id}/reparse`, { method: 'POST', body: { model } }),
+  replacePdf: (id, file, model) => $fetch<Payslip>(`/api/payslips/${id}/pdf`, { method: 'POST', body: pdfForm(file, model) }),
+  pdfUrl: async id => `/api/payslips/${id}/pdf`
+}
+export const usePayslipApi = () => useRuntimeConfig().public.lite ? localApi : serverApi
+
+/** Models the user may pick, default first: the server's allowed list, or (lite) the ones saved in Ajustes. */
+export function useModels() {
+  if (useRuntimeConfig().public.lite) return useState<string[]>('models', () => readAi().models)
+  return useFetch<string[]>('/api/models', { key: 'models', default: () => [], server: false }).data
 }
 
 /** Download text as a file. */

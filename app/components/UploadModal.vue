@@ -1,8 +1,10 @@
 <script setup lang="ts">
 const open = defineModel<boolean>('open', { default: false })
 const { refresh } = usePayslips()
+const api = usePayslipApi()
+const { lite } = useRuntimeConfig().public
 const toast = useToast()
-const { data: models } = useFetch<string[]>('/api/models', { key: 'models', default: () => [], server: false })
+const models = useModels()
 const model = ref<string>()
 watchEffect(() => { model.value ??= models.value[0] })
 
@@ -21,11 +23,8 @@ async function processPdfs() {
   const worker = async () => {
     for (let q = queue.shift(); q; q = queue.shift()) {
       q.job.state = 'working'
-      const body = new FormData()
-      body.append('file', q.file)
-      if (model.value) body.append('model', model.value)
       try {
-        const p = await $fetch<Payslip>('/api/payslips', { method: 'POST', body })
+        const p = await api.upload(q.file, model.value)
         Object.assign(q.job, { state: 'done', message: `${periodLabel(p)} · ${p.status === 'ok' ? 'cuadra' : 'revisar'}` })
       } catch (e: any) {
         // 409: this PDF, or another one for the same payslip, is already stored. Nothing uploaded.
@@ -49,7 +48,7 @@ async function importJson() {
   if (!json.value) return
   importing.value = true
   try {
-    const r = await $fetch<{ imported: number, skipped: number }>('/api/payslips/import', { method: 'POST', body: JSON.parse(await json.value.text()) })
+    const r = await api.importRows(JSON.parse(await json.value.text()))
     await refresh()
     toast.add({ title: `${r.imported} nóminas importadas`, description: r.skipped ? `${r.skipped} ya estaban` : undefined, color: 'success', icon: 'i-lucide-check' })
     json.value = null
@@ -73,6 +72,15 @@ const tabs = [
       <UTabs :items="tabs" variant="link" class="w-full">
         <template #pdf>
           <div class="space-y-4 pt-2">
+            <UAlert
+              v-if="lite && !models.length"
+              color="warning"
+              variant="subtle"
+              icon="i-lucide-key-round"
+              title="Conecta tu IA para leer los PDF"
+              description="Pon tu endpoint, tu clave y un modelo en Ajustes. Importar un JSON no la necesita."
+              :actions="[{ label: 'Ir a Ajustes', to: '/ajustes', color: 'warning', variant: 'outline', onClick: () => { open = false } }]"
+            />
             <UFileUpload
               v-model="pdfs"
               multiple

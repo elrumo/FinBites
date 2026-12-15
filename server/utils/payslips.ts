@@ -7,26 +7,11 @@ import { extractText, getDocumentProxy } from 'unpdf'
 // so every query here filters by owner: that filter is the access control.
 
 const owner = (userId: string) => ({ __type: 'Pointer', className: '_User', objectId: userId })
-const num = (v: unknown) => { const n = Number(v); return Number.isFinite(n) ? Math.round(n * 100) / 100 : 0 }
-const str = (v: unknown, max = 120) => String(v ?? '').trim().slice(0, max)
-const NUMBERS = ['gross', 'ded', 'net', 'rate', 'ssbase', 'ssacc', 'taxbaseacc', 'taxacc', 'pensionMonthly'] as const
-
 export const toPayslip = (o: any): Payslip => ({
   id: o.objectId, year: o.year, month: o.month, kind: o.kind || '', items: o.items || [], employer: o.employer || [],
   ...Object.fromEntries(NUMBERS.map(k => [k, o[k] || 0])) as Record<typeof NUMBERS[number], number>,
   status: o.status, note: o.note || '', fileName: o.fileName || '', hasPdf: Boolean(o.file), createdAt: o.createdAt
 })
-
-/** Untrusted input (LLM output, an imported JSON) → the fields we store. */
-export function clean(i: any) {
-  const year = Math.trunc(Number(i?.year)), month = Math.trunc(Number(i?.month))
-  if (!(year >= 1990 && year <= 2100 && month >= 1 && month <= 12)) throw createError({ statusCode: 422, statusMessage: 'No se reconoce el periodo de la nómina' })
-  const items = (Array.isArray(i.items) ? i.items : []).slice(0, 200)
-    .filter((x: any) => Array.isArray(x) && x[0]).map((x: any) => [str(x[0]), num(x[1]), num(x[2])] as Item)
-  const employer = (Array.isArray(i.employer) ? i.employer : []).slice(0, 50)
-    .filter((x: any) => Array.isArray(x) && x[0]).map((x: any) => [str(x[0]), num(x[1])] as [string, number])
-  return { year, month, kind: str(i.kind, 40), items, employer, ...Object.fromEntries(NUMBERS.map(k => [k, num(i[k])])) as Record<typeof NUMBERS[number], number> }
-}
 
 export async function listPayslips(userId: string): Promise<Payslip[]> {
   const where = encodeURIComponent(JSON.stringify({ owner: owner(userId) }))
@@ -43,8 +28,7 @@ export async function getOwned(userId: string, id: string) {
 
 /** Create (no id) or replace the data of a payslip. Status comes from the arithmetic check, never from the caller. */
 export async function savePayslip(userId: string, data: ReturnType<typeof clean>, extra: Record<string, unknown> = {}, id?: string) {
-  const note = check(data)
-  const body = { ...data, status: note ? 'review' : 'ok', note: note || '', ...extra }
+  const body = { ...checked(data), ...extra }
   if (id) return parseRequest(`/classes/Payslip/${id}`, { method: 'PUT', body, master: true })
   return parseRequest<{ objectId: string }>('/classes/Payslip', {
     body: { ...body, owner: owner(userId), ACL: { [userId]: { read: true, write: true } } }, master: true
@@ -53,14 +37,15 @@ export async function savePayslip(userId: string, data: ReturnType<typeof clean>
 
 export const deletePayslip = (id: string) => parseRequest(`/classes/Payslip/${id}`, { method: 'DELETE', master: true })
 
-/** The PDF of a multipart upload (field `file`, optional `model`), validated, with its hash. */
+/** The PDF of a multipart upload (field `file`, optional `model`), validated, with its hash and the other fields. */
 export async function readPdfUpload(event: H3Event) {
   const form = await readMultipartFormData(event)
   const file = form?.find(f => f.name === 'file')
   const model = form?.find(f => f.name === 'model')?.data.toString()
   if (!file?.data.length || !(file.type === 'application/pdf' || /\.pdf$/i.test(file.filename || ''))) throw createError({ statusCode: 400, statusMessage: 'Sube un PDF' })
   if (file.data.length > 10_000_000) throw createError({ statusCode: 413, statusMessage: 'El PDF supera 10 MB' })
-  return { file, model, sha256: createHash('sha256').update(file.data).digest('hex') }
+  const field = (name: string) => form?.find(f => f.name === name)?.data.toString() || ''
+  return { file, model, field, sha256: createHash('sha256').update(file.data).digest('hex') }
 }
 
 /** 409 when this user already stored the same PDF, on any payslip but `except`. */
@@ -106,8 +91,8 @@ Reglas:
 - Importes como números con punto decimal. Si un dato no aparece, 0.
 ${example ? `\nEjemplo de una nómina de esta misma persona ya extraída correctamente (misma plantilla, mismos nombres de concepto):\n${example}` : ''}`
 
-/** PDF → structured payslip, via LiteLLM. Account numbers and ids are removed before the text leaves the app. */
-export async function extractPayslip(bytes: Uint8Array, example?: Payslip, model?: string) {
+/** PDF → structured payslip, via LiteLLM or the user's own AI (`ai`). Account numbers and ids are removed before the text leaves the app. */
+export async function extractPayslip(bytes: Uint8Array, example?: Omit<Payslip, 'id' | 'status'>, model?: string, ai?: UserAi) {
   const { text } = await extractText(await getDocumentProxy(bytes.slice()), { mergePages: true })
   if (text.replace(/\s/g, '').length < 80) throw createError({ statusCode: 422, statusMessage: 'El PDF no tiene texto legible (¿está escaneado?)' })
   const redacted = text.replace(/\bES\d{2}[\d *]{10,}/g, '[IBAN]').replace(/\b\d{8}[A-Z]\b|\b[XYZ]\d{7}[A-Z]\b/g, '[DNI]')
@@ -117,7 +102,7 @@ export async function extractPayslip(bytes: Uint8Array, example?: Payslip, model
   const { text: answer } = await llmChat([
     { role: 'system', content: PROMPT(sample || '') },
     { role: 'user', content: redacted.slice(0, 30_000) }
-  ], { model, temperature: model?.startsWith('anthropic/') ? undefined : 0, maxTokens: 16_000 })
+  ], { model, ai, temperature: model?.startsWith('anthropic/') ? undefined : 0, maxTokens: 16_000 })
   try {
     return clean(JSON.parse(answer.slice(answer.indexOf('{'), answer.lastIndexOf('}') + 1)))
   } catch (e: any) {

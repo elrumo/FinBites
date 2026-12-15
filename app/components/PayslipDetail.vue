@@ -3,7 +3,8 @@ import type { DropdownMenuItem, TableColumn } from '@nuxt/ui'
 
 const props = defineProps<{ p: Payslip }>()
 const { data, refresh } = usePayslips()
-const { data: models } = useFetch<string[]>('/api/models', { key: 'models', default: () => [], server: false })
+const api = usePayslipApi()
+const models = useModels()
 const toast = useToast()
 
 const ordered = computed(() => [...data.value].sort(byPeriod))
@@ -38,28 +39,33 @@ async function run(fn: () => Promise<unknown>, done: string) {
     busy.value = false
   }
 }
-const reparse = (model: string) => run(() => $fetch(`/api/payslips/${props.p.id}/reparse`, { method: 'POST', body: { model } }), 'Nómina leída de nuevo')
+const reparse = (model: string) => run(() => api.reparse(props.p.id, model), 'Nómina leída de nuevo')
 const remove = () => run(async () => {
-  await $fetch(`/api/payslips/${props.p.id}`, { method: 'DELETE' })
+  await api.remove(props.p.id)
   await navigateTo({ query: {} }, { replace: true })
 }, 'Nómina eliminada')
 const reparseItems = computed<DropdownMenuItem[]>(() => models.value.map(m => ({ label: m, icon: 'i-lucide-cpu', onSelect: () => reparse(m) })))
 
-const pdfUrl = computed(() => `/api/payslips/${props.p.id}/pdf`)
+// A server path, or (lite) a blob: URL for the PDF in IndexedDB, made again when the payslip changes.
+const pdfUrl = ref('')
+const revoke = () => { if (pdfUrl.value.startsWith('blob:')) URL.revokeObjectURL(pdfUrl.value) }
+watch(() => props.p, async (p) => {
+  const url = p.hasPdf ? await api.pdfUrl(p.id) : ''
+  revoke()
+  pdfUrl.value = url
+}, { immediate: true })
+onScopeDispose(revoke)
 const picker = useTemplateRef<HTMLInputElement>('fileInput')
 function replacePdf(e: Event) {
   const input = e.target as HTMLInputElement
   const file = input.files?.[0]
   input.value = ''
   if (!file) return
-  const body = new FormData()
-  body.append('file', file)
-  if (models.value[0]) body.append('model', models.value[0])
-  run(() => $fetch(pdfUrl.value, { method: 'POST', body }), props.p.hasPdf ? 'PDF reemplazado' : 'PDF añadido')
+  run(() => api.replacePdf(props.p.id, file, models.value[0]), props.p.hasPdf ? 'PDF reemplazado' : 'PDF añadido')
 }
 const pdfItems = computed<DropdownMenuItem[]>(() => [
   { label: 'Abrir', icon: 'i-lucide-external-link', to: pdfUrl.value, target: '_blank', external: true },
-  { label: 'Descargar', icon: 'i-lucide-download', onSelect: () => Object.assign(document.createElement('a'), { href: pdfUrl.value, download: '' }).click() },
+  { label: 'Descargar', icon: 'i-lucide-download', onSelect: () => Object.assign(document.createElement('a'), { href: pdfUrl.value, download: props.p.fileName || `nomina-${props.p.year}-${props.p.month}.pdf` }).click() },
   { label: 'Reemplazar…', icon: 'i-lucide-file-up', onSelect: () => picker.value?.click() }
 ])
 </script>

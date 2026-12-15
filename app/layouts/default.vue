@@ -2,6 +2,8 @@
 import type { DropdownMenuItem, NavigationMenuItem } from '@nuxt/ui'
 
 const { user, logout } = useAuth()
+const { lite } = useRuntimeConfig().public
+const name = computed(() => lite ? 'Este navegador' : user.value?.name || user.value?.email)
 const colorMode = useColorMode()
 const uploading = useState('upload', () => false)
 
@@ -13,18 +15,20 @@ const nav: NavigationMenuItem[] = [
   { label: 'Asistente', icon: 'i-lucide-sparkles', to: '/asistente' }
 ]
 
-const menu = computed<DropdownMenuItem[][]>(() => [
-  [{ label: user.value?.email, type: 'label' }],
-  [
-    { label: 'Cuenta', icon: 'i-lucide-user-round', to: '/account' },
-    {
-      label: colorMode.value === 'dark' ? 'Tema claro' : 'Tema oscuro',
-      icon: colorMode.value === 'dark' ? 'i-lucide-sun' : 'i-lucide-moon',
-      onSelect: () => { colorMode.preference = colorMode.value === 'dark' ? 'light' : 'dark' }
-    }
-  ],
-  [{ label: 'Cerrar sesión', icon: 'i-lucide-log-out', onSelect: logout }]
-])
+const menu = computed<DropdownMenuItem[][]>(() => {
+  const theme: DropdownMenuItem = {
+    label: colorMode.value === 'dark' ? 'Tema claro' : 'Tema oscuro',
+    icon: colorMode.value === 'dark' ? 'i-lucide-sun' : 'i-lucide-moon',
+    onSelect: () => { colorMode.preference = colorMode.value === 'dark' ? 'light' : 'dark' }
+  }
+  // Lite: no account; the data is in this browser.
+  if (lite) return [[{ label: 'Ajustes', icon: 'i-lucide-settings', to: '/ajustes' }, theme]]
+  return [
+    [{ label: user.value?.email, type: 'label' }],
+    [{ label: 'Cuenta', icon: 'i-lucide-user-round', to: '/account' }, theme],
+    [{ label: 'Cerrar sesión', icon: 'i-lucide-log-out', onSelect: logout }]
+  ]
+})
 </script>
 
 <template>
@@ -49,8 +53,8 @@ const menu = computed<DropdownMenuItem[][]>(() => [
       <template #footer="{ collapsed }">
         <UDropdownMenu :items="menu" :content="{ align: 'start', side: 'top' }" class="w-full">
           <UButton
-            :avatar="{ alt: user?.name || user?.email }"
-            :label="collapsed ? undefined : user?.name || user?.email"
+            :avatar="lite ? { icon: 'i-lucide-hard-drive' } : { alt: name }"
+            :label="collapsed ? undefined : name"
             :trailing-icon="collapsed ? undefined : 'i-lucide-chevrons-up-down'"
             color="neutral"
             variant="ghost"

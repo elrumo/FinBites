@@ -1,0 +1,152 @@
+// Lite mode (LITE=1 build, see nuxt.config.ts): the payslips live in this browser and nowhere else.
+// Their data in localStorage; their PDFs in IndexedDB, since localStorage holds ~5 MB and a few years
+// of PDFs don't fit. The server reads a PDF with the user's own AI (/api/lite/extract) and keeps nothing.
+
+export type AiSettings = { provider: 'openai' | 'anthropic', url: string, key: string, models: string[] }
+type Stored = Payslip & { sha256?: string }
+
+const PAYSLIPS = 'fb:payslips'
+const AI = 'fb:ai'
+const json = <T>(key: string, fallback: T): T => {
+  try { return JSON.parse(localStorage.getItem(key) || 'null') ?? fallback } catch { return fallback }
+}
+const readLocal = () => json<Stored[]>(PAYSLIPS, [])
+const writeLocal = (ps: Stored[]) => localStorage.setItem(PAYSLIPS, JSON.stringify(ps))
+
+export const readAi = (): AiSettings => ({ provider: 'openai', url: '', key: '', models: [], ...json<Partial<AiSettings>>(AI, {}) })
+export const writeAi = (s: AiSettings) => localStorage.setItem(AI, JSON.stringify(s))
+/** The user's AI, sent with each lite request; the server uses it for that request only. */
+export const aiHeaders = (s = readAi()) => ({ 'x-ai-provider': s.provider, 'x-ai-url': s.url, 'x-ai-key': s.key })
+
+let db: Promise<IDBDatabase> | undefined
+function pdfs<T = unknown>(mode: IDBTransactionMode, op: (s: IDBObjectStore) => IDBRequest): Promise<T> {
+  db ??= new Promise((resolve, reject) => {
+    const open = indexedDB.open('financeBites', 1)
+    open.onupgradeneeded = () => open.result.createObjectStore('pdfs')
+    open.onsuccess = () => resolve(open.result)
+    open.onerror = () => reject(open.error)
+  })
+  return db.then(d => new Promise<T>((resolve, reject) => {
+    const req = op(d.transaction('pdfs', mode).objectStore('pdfs'))
+    req.onsuccess = () => resolve(req.result)
+    req.onerror = () => reject(req.error)
+  }))
+}
+
+/** The payslips, as shared state that `refresh` reloads after a change. */
+export function useLocalPayslips() {
+  const data = useState<Payslip[]>('payslips', readLocal)
+  return { data, status: ref('success' as const), refresh: async () => { data.value = readLocal() } }
+}
+
+/** Remove every payslip and PDF (the AI settings stay). */
+export async function clearLocal() {
+  localStorage.removeItem(PAYSLIPS)
+  await pdfs('readwrite', s => s.clear())
+}
+
+const fail = (statusCode: number, statusMessage: string) => createError({ statusCode, statusMessage })
+const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8)
+
+// Store changes run one at a time (three uploads run in parallel), so none overwrites another's.
+// ponytail: per tab; two tabs uploading at once can still lose one write.
+let queue: Promise<unknown> = Promise.resolve()
+function locked<T>(change: () => Promise<T>): Promise<T> {
+  const run = queue.then(change)
+  queue = run.catch(() => {})
+  return run
+}
+
+function update(id: string, change: (p: Stored) => Stored) {
+  const ps = readLocal()
+  const i = ps.findIndex(p => p.id === id)
+  if (i < 0) throw fail(404, 'Nómina no encontrada')
+  ps[i] = change(ps[i]!)
+  writeLocal(ps)
+  return ps[i]!
+}
+
+/** PDF → payslip, read by the server with the user's AI. `except`: the payslip this PDF is for, when it has one. */
+async function extract(file: Blob, name: string, model?: string, except?: string) {
+  const ps = readLocal().filter(p => p.id !== except)
+  const body = new FormData()
+  body.append('file', file, name)
+  if (model) body.append('model', model)
+  body.append('known', ps.map(p => p.sha256).filter(Boolean).join(','))
+  const example = ps.findLast(p => p.status === 'ok')
+  if (example) body.append('example', JSON.stringify(example))
+  return $fetch<{ data: ReturnType<typeof clean>, sha256: string }>('/api/lite/extract', { method: 'POST', body, headers: aiHeaders() })
+}
+
+/** A payslip with a new PDF: its data becomes the PDF's reading, unless the stored data adds up and the reading doesn't. */
+const withPdf = (p: Stored, data: ReturnType<typeof clean>, file: File, sha256: string): Stored => ({
+  ...(p.status === 'ok' && check(data) ? p : { ...p, ...checked(data) }),
+  hasPdf: true, fileName: file.name.slice(0, 200), sha256
+})
+
+/** The same operations as the server's /api/payslips routes (see serverApi), on this browser's storage. */
+export const localApi = {
+  async upload(file: File, model?: string): Promise<Payslip> {
+    const { data, sha256 } = await extract(file, file.name, model)
+    return locked(async () => {
+      const ps = readLocal() // read after the extraction: parallel uploads saved meanwhile
+      if (ps.some(p => p.sha256 === sha256)) throw fail(409, 'Este PDF ya está subido')
+      const same = sameSlip(ps, data)
+      if (same?.hasPdf) throw fail(409, `${periodLabel(data)} ya tiene PDF`)
+      const p = withPdf(same || { id: newId(), createdAt: new Date().toISOString(), ...checked(data) }, data, file, sha256)
+      await pdfs('readwrite', s => s.put(file, p.id))
+      writeLocal(same ? ps.map(x => x.id === p.id ? p : x) : [...ps, p])
+      return p
+    })
+  },
+
+  /** The original "Mi nómina" JSON ({ years: { "2025": [ … ] } }) or this app's export (an array). Same period and amounts = skipped. */
+  importRows: (body: unknown) => locked(async () => {
+    const rows: unknown[] = Array.isArray(body) ? body : Object.values((body as any)?.years || {}).flat()
+    if (!rows.length) throw fail(400, 'No hay nóminas en el JSON')
+    const key = (p: { year: number, month: number, gross: number, net: number }) => `${p.year}-${p.month}-${p.gross}-${p.net}`
+    const ps = readLocal()
+    const seen = new Set(ps.map(key))
+    for (const row of rows) {
+      const data = clean(row)
+      if (seen.has(key(data))) continue
+      ps.push({ id: newId(), createdAt: new Date().toISOString(), ...checked(data) })
+      seen.add(key(data))
+    }
+    const imported = ps.length - readLocal().length
+    writeLocal(ps)
+    return { imported, skipped: rows.length - imported }
+  }),
+
+  remove: (id: string) => locked(async () => {
+    writeLocal(readLocal().filter(p => p.id !== id))
+    await pdfs('readwrite', s => s.delete(id))
+  }),
+
+  /** Read the stored PDF again, with another model, say. */
+  async reparse(id: string, model?: string) {
+    const p = readLocal().find(x => x.id === id)
+    const pdf = await pdfs<Blob | undefined>('readonly', s => s.get(id))
+    if (!p || !pdf) throw fail(400, 'Esta nómina no tiene PDF')
+    const { data } = await extract(pdf, p.fileName || 'nomina.pdf', model, id)
+    return locked(async () => update(id, x => ({ ...x, ...checked(data) })))
+  },
+
+  /** Replace (or add) a payslip's PDF; it must be for the same period. */
+  async replacePdf(id: string, file: File, model?: string) {
+    const p = readLocal().find(x => x.id === id)
+    if (!p) throw fail(404, 'Nómina no encontrada')
+    const { data, sha256 } = await extract(file, file.name, model, id)
+    if (data.year !== p.year || data.month !== p.month) throw fail(422, `Este PDF es de ${periodLabel(data)}, no de ${periodLabel(p)}`)
+    return locked(async () => {
+      await pdfs('readwrite', s => s.put(file, id))
+      return update(id, x => withPdf(x, data, file, sha256))
+    })
+  },
+
+  /** A blob: URL for the stored PDF ('' when there is none). Revoke it when done. */
+  async pdfUrl(id: string) {
+    const pdf = await pdfs<Blob | undefined>('readonly', s => s.get(id))
+    return pdf ? URL.createObjectURL(pdf) : ''
+  }
+}

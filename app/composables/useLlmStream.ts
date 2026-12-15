@@ -6,20 +6,20 @@ type Turn = { role: 'user' | 'assistant', content: string }
  *   const { text, streaming, error, send, stop } = useLlmStream()
  *   await send({ prompt: 'Hello' })      // `text` fills in as tokens arrive
  */
-export function useLlmStream(endpoint = '/api/llm/chat') {
+export function useLlmStream(endpoint = '/api/llm/chat', headers: () => Record<string, string> = () => ({})) {
   const text = ref('')
   const streaming = ref(false)
   const error = ref('')
   let controller: AbortController | null = null
 
-  async function send(payload: { prompt?: string, messages?: Turn[], system?: string, model?: string }): Promise<string> {
+  async function send(payload: { prompt?: string, messages?: Turn[], system?: string, model?: string, payslips?: Payslip[] }): Promise<string> {
     stop()
     text.value = ''
     error.value = ''
     streaming.value = true
     controller = new AbortController()
     try {
-      const res = await fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload), signal: controller.signal })
+      const res = await fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers() }, body: JSON.stringify(payload), signal: controller.signal })
       if (!res.ok || !res.body) throw new Error((await res.json().catch(() => ({}))).statusMessage || `Request failed (${res.status})`)
 
       const reader = res.body.pipeThrough(new TextDecoderStream()).getReader()

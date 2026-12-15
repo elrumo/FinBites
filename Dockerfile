@@ -6,6 +6,8 @@ COPY package.json bun.lock* ./
 RUN bun install --frozen-lockfile || bun install
 COPY . .
 ARG GIT_SHA=
+# --build-arg LITE=1: the lite image (no accounts or database; data in the browser, the user's own AI). See nuxt.config.ts.
+ARG LITE=
 RUN bun run build
 # Ops scripts (reindex, search-push, cluster-status…) as standalone bundles, so
 # `docker compose exec app bun scripts/reindex.js` works without node_modules.

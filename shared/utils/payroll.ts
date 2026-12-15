@@ -145,3 +145,27 @@ export function check(p: Pick<Payslip, 'items' | 'gross' | 'ded' | 'net'>): stri
   if (!near(sum(p.items, x => x[1]), p.gross)) return `La suma de devengos (${eur(sum(p.items, x => x[1]))}) no cuadra con el bruto (${eur(p.gross)})`
   if (!near(sum(p.items, x => x[2]), p.ded)) return `La suma de deducciones (${eur(sum(p.items, x => x[2]))}) no cuadra con el total (${eur(p.ded)})`
 }
+
+/** A reading with its status: trusted ('ok') only when `check` holds. */
+export function checked<T extends Pick<Payslip, 'items' | 'gross' | 'ded' | 'net'>>(d: T) {
+  const note = check(d)
+  return { ...d, status: (note ? 'review' : 'ok') as Payslip['status'], note: note || '' }
+}
+
+export const NUMBERS = ['gross', 'ded', 'net', 'rate', 'ssbase', 'ssacc', 'taxbaseacc', 'taxacc', 'pensionMonthly'] as const
+const num = (v: unknown) => { const n = Number(v); return Number.isFinite(n) ? Math.round(n * 100) / 100 : 0 }
+const str = (v: unknown, max = 120) => String(v ?? '').trim().slice(0, max)
+
+/** Untrusted input (LLM output, an imported JSON) → the fields we store. Throws a 422 (h3 reads statusCode) on a bad period. */
+export function clean(i: any) {
+  const year = Math.trunc(Number(i?.year)), month = Math.trunc(Number(i?.month))
+  if (!(year >= 1990 && year <= 2100 && month >= 1 && month <= 12)) {
+    const statusMessage = 'No se reconoce el periodo de la nómina'
+    throw Object.assign(new Error(statusMessage), { statusCode: 422, statusMessage })
+  }
+  const items = (Array.isArray(i.items) ? i.items : []).slice(0, 200)
+    .filter((x: any) => Array.isArray(x) && x[0]).map((x: any) => [str(x[0]), num(x[1]), num(x[2])] as Item)
+  const employer = (Array.isArray(i.employer) ? i.employer : []).slice(0, 50)
+    .filter((x: any) => Array.isArray(x) && x[0]).map((x: any) => [str(x[0]), num(x[1])] as [string, number])
+  return { year, month, kind: str(i.kind, 40), items, employer, ...Object.fromEntries(NUMBERS.map(k => [k, num(i[k])])) as Record<typeof NUMBERS[number], number> }
+}

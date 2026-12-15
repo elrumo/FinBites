@@ -1,7 +1,8 @@
 <script setup lang="ts">
 useHead({ title: 'Asistente · financeBites' })
 const { data } = usePayslips()
-const { data: models } = useFetch<string[]>('/api/models', { key: 'models', default: () => [], server: false })
+const models = useModels()
+const { lite } = useRuntimeConfig().public
 const model = ref<string>()
 watchEffect(() => { model.value ??= models.value[0] })
 
@@ -9,7 +10,8 @@ type Msg = { id: string, role: 'user' | 'assistant', parts: { type: 'text', text
 const msg = (role: Msg['role'], text: string, id: string = crypto.randomUUID()): Msg => ({ id, role, parts: [{ type: 'text', text }] })
 const messages = useState<Msg[]>('chat', () => [])
 const input = ref('')
-const { text, streaming, error, send, stop } = useLlmStream('/api/ask')
+// Lite: the payslips and the user's AI go along with each question; the server keeps neither.
+const { text, streaming, error, send, stop } = useLlmStream(lite ? '/api/lite/ask' : '/api/ask', lite ? aiHeaders : undefined)
 const status = computed(() => error.value ? 'error' : streaming.value ? (text.value ? 'streaming' : 'submitted') : 'ready')
 const shown = computed(() => streaming.value && text.value ? [...messages.value, msg('assistant', text.value, 'live')] : messages.value)
 
@@ -17,7 +19,7 @@ async function ask(q = input.value) {
   if (!q.trim() || streaming.value) return
   messages.value.push(msg('user', q.trim()))
   input.value = ''
-  const answer = await send({ messages: messages.value.map(m => ({ role: m.role, content: m.parts[0]!.text })), model: model.value })
+  const answer = await send({ messages: messages.value.map(m => ({ role: m.role, content: m.parts[0]!.text })), model: model.value, payslips: lite ? data.value : undefined })
   if (answer) messages.value.push(msg('assistant', answer))
 }
 function reload() {

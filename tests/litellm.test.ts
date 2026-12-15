@@ -1,0 +1,53 @@
+import { afterAll, expect, test } from 'bun:test'
+import { type ChatMessage, llmChat, llmModels, llmStream } from '../server/utils/litellm'
+
+// A fake provider: Anthropic's Messages API under /anthropic, OpenAI's chat completions elsewhere. Records each request.
+const seen: { path: string, headers: Headers, body: any }[] = []
+const sse = (events: unknown[]) => new Response(events.map(e => `data: ${typeof e === 'string' ? e : JSON.stringify(e)}\n\n`).join(''), { headers: { 'Content-Type': 'text/event-stream' } })
+const server = Bun.serve({
+  port: 0,
+  async fetch(req) {
+    const url = new URL(req.url)
+    const body = req.method === 'POST' ? await req.json() as any : undefined
+    seen.push({ path: url.pathname + url.search, headers: req.headers, body })
+    if (url.pathname.endsWith('/models')) return Response.json({ data: [{ id: 'b' }, { id: 'a' }] })
+    if (req.headers.get('x-api-key') === 'bad') return Response.json({ type: 'error', error: { message: 'invalid x-api-key' } }, { status: 401 })
+    const text = (t: string) => ({ type: 'content_block_delta', delta: { type: 'text_delta', text: t } })
+    if (url.pathname === '/anthropic/messages') return body.stream ? sse([text('Ho'), text('la')]) : Response.json({ model: body.model, content: [{ type: 'text', text: 'Hola' }] })
+    const chunk = (t: string) => ({ choices: [{ delta: { content: t } }] })
+    return body.stream ? sse([chunk('Ho'), chunk('la'), '[DONE]']) : Response.json({ model: body.model, choices: [{ message: { content: 'Hola' } }] })
+  }
+})
+afterAll(() => server.stop())
+
+const base = `http://localhost:${server.port}`
+const msgs: ChatMessage[] = [{ role: 'system', content: 'S' }, { role: 'user', content: 'Q' }]
+const all = async (it: AsyncGenerator<string>) => { let s = ''; for await (const d of it) s += d; return s }
+
+test('anthropic: system on its own, key in x-api-key, answers and streams', async () => {
+  const ai = { provider: 'anthropic', url: `${base}/anthropic`, key: 'k' } as const
+  expect((await llmChat(msgs, { ai, model: 'claude-x', temperature: 0 })).text).toBe('Hola')
+  const req = seen.at(-1)!
+  expect(req.headers.get('x-api-key')).toBe('k')
+  expect(req.headers.get('anthropic-version')).toBe('2023-06-01')
+  expect(req.body).toEqual({ model: 'claude-x', system: 'S', messages: [{ role: 'user', content: 'Q' }], stream: false, max_tokens: 8192 })
+  expect(await all(llmStream(msgs, { ai, model: 'claude-x' }))).toBe('Hola')
+  expect(await llmModels(ai)).toEqual(['a', 'b'])
+  expect(seen.at(-1)!.path).toBe('/anthropic/models?limit=1000')
+})
+
+test('openai-compatible: bearer key, no temperature or max_tokens', async () => {
+  const ai = { provider: 'openai', url: `${base}/v1/`, key: 'k' } as const
+  expect((await llmChat(msgs, { ai, model: 'gpt-x', temperature: 0, maxTokens: 10 })).text).toBe('Hola')
+  const req = seen.at(-1)!
+  expect(req.path).toBe('/v1/chat/completions')
+  expect(req.headers.get('authorization')).toBe('Bearer k')
+  expect(req.body).toEqual({ model: 'gpt-x', messages: msgs, stream: false })
+  expect(await all(llmStream(msgs, { ai, model: 'gpt-x' }))).toBe('Hola')
+})
+
+test('the user hears why their AI refused, and that a model is needed', async () => {
+  const ai = { provider: 'anthropic', url: `${base}/anthropic`, key: 'bad' } as const
+  await expect(llmChat(msgs, { ai, model: 'm' })).rejects.toMatchObject({ statusMessage: 'Tu IA respondió 401: invalid x-api-key' })
+  await expect(llmChat(msgs, { ai })).rejects.toMatchObject({ statusMessage: 'Elige un modelo en Ajustes' })
+})
