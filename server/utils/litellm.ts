@@ -9,8 +9,8 @@ import { createError } from 'h3'
 // OpenAI-compatible API, Anthropic's Messages API, or their ChatGPT plan (see chatgpt.ts).
 // Pass `tools` to llmStream to let the model call functions (on every provider); it streams the final answer.
 
-/** Text, or (a user's turn with images attached) text and images, as data: URLs. */
-export type ChatPart = { type: 'text', text: string } | { type: 'image', url: string }
+/** Text, or (a user's turn with images or a PDF attached) text and files, as data: URLs. */
+export type ChatPart = { type: 'text', text: string } | { type: 'image', url: string } | { type: 'pdf', url: string, name: string }
 export type ChatMessage = { role: 'system' | 'user' | 'assistant', content: string | ChatPart[] }
 export type UserAi = { provider: 'openai' | 'anthropic' | 'chatgpt', url: string, key: string }
 /** A function the model may call: JSON-schema `parameters`; whatever `run` returns goes back to it as JSON. */
@@ -60,18 +60,22 @@ async function call(path: string, o: LlmOptions, body?: Record<string, unknown>)
     // Someone's own endpoint and key: say why it refused (bad key, unknown model…), from its JSON error only.
     let why = ''
     try { const j = JSON.parse(detail); why = reason(j.error) || String(j.detail || '').slice(0, 200) } catch { /* not JSON */ }
-    throw createError({ statusCode: 502, statusMessage: o.ai ? `Tu IA respondió ${res.status}${why ? `: ${why}` : ''}` : 'The AI service rejected the request' })
+    throw createError({ statusCode: 502, statusMessage: o.ai ? `Tu IA respondió ${res.status}${why ? `: ${why}` : ''}` : 'The AI service rejected the request', data: { status: res.status } })
   }
   return res
 }
 
 /** `after`: this provider's own items that follow the conversation (tool calls and their results, see `toolTurn`). */
-/** Images in the shape this provider takes them; text-only messages pass as they are. */
+/** Images and PDFs in the shape this provider takes them; text-only messages pass as they are. */
 export function withImages(messages: ChatMessage[], provider: UserAi['provider']): ChatMessage[] {
   return messages.map(m => typeof m.content === 'string' ? m : {
     ...m,
     content: m.content.map((p) => {
       if (p.type === 'text') return provider === 'chatgpt' ? { type: 'input_text', text: p.text } : p
+      if (p.type === 'pdf') {
+        if (provider === 'anthropic') return { type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: p.url.slice(p.url.indexOf(',') + 1) } }
+        return provider === 'chatgpt' ? { type: 'input_file', filename: p.name, file_data: p.url } : { type: 'file', file: { filename: p.name, file_data: p.url } }
+      }
       if (provider === 'anthropic') return { type: 'image', source: { type: 'base64', media_type: p.url.slice(5, p.url.indexOf(';')), data: p.url.slice(p.url.indexOf(',') + 1) } }
       return provider === 'chatgpt' ? { type: 'input_image', image_url: p.url } : { type: 'image_url', image_url: { url: p.url } }
     }) as any

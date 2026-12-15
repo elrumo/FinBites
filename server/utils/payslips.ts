@@ -214,9 +214,9 @@ async function inTurns<T, R>(xs: T[], n: number, fn: (x: T) => Promise<R>): Prom
   return out
 }
 
-/** The payslips in some pages' text. A reading that doesn't parse or add up gets one more try, told what's wrong. */
-async function readPayslips(text: string, system: string, options: LlmOptions, step: (p: Partial<Progress>) => void) {
-  const messages: ChatMessage[] = [{ role: 'system', content: system }, { role: 'user', content: text.slice(0, 60_000) }]
+/** The payslips in some pages' text (or a whole PDF). A reading that doesn't parse or add up gets one more try, told what's wrong. */
+async function readPayslips(content: ChatMessage['content'], system: string, options: LlmOptions, step: (p: Partial<Progress>) => void) {
+  const messages: ChatMessage[] = [{ role: 'system', content: system }, { role: 'user', content }]
   const ask = async (msgs: ChatMessage[]) => {
     const { text: answer } = await llmChat(msgs, options)
     return { answer, ...readAnswer(answer) }
@@ -237,14 +237,15 @@ async function readPayslips(text: string, system: string, options: LlmOptions, s
 
 /**
  * PDF → the payslips in it (usually one; a PDF can hold the ordinaria and the paga extra, or a whole year), via
- * LiteLLM or the user's own AI (`ai`). Account numbers and ids are removed before the text leaves the app.
+ * LiteLLM or the user's own AI (`ai`). Account numbers and ids are removed before the text leaves the app; a PDF with
+ * no text (scanned, photographed) goes whole, unredacted, for the model to read (the upload dialog says so).
  * `step` hears how far it has gone (the upload dialog shows it).
  */
 export async function extractPayslips(bytes: Uint8Array, example?: Omit<Payslip, 'id' | 'status'>, model?: string, ai?: UserAi, step: (p: Partial<Progress>) => void = () => {}) {
   step({ stage: 'text' })
   const pdf = await getDocumentProxy(bytes.slice()).catch(() => { throw createError({ statusCode: 422, statusMessage: 'No se puede abrir: no es un PDF o está dañado' }) })
   const pages = (await layoutPages(pdf)).map(redact)
-  if (pages.join('').replace(/--- Página \d+ ---|\s/g, '').length < 80) throw createError({ statusCode: 422, statusMessage: 'El PDF no tiene texto legible (¿está escaneado?)' })
+  const scanned = pages.join('').replace(/--- Página \d+ ---|\s/g, '').length < 80
   step({ stage: 'ai', pages: pages.length })
   // The example's lines carry their tags (guessed for payslips read before tags), so the model sees them in use.
   const sample = example && JSON.stringify({
@@ -254,6 +255,18 @@ export async function extractPayslips(bytes: Uint8Array, example?: Omit<Payslip,
   // ponytail: Claude 5.5 rejects temperature 0 (only 1); others get 0 for stable extraction.
   // maxTokens covers hidden reasoning too (mimo spends ~2-3k before answering).
   const options: LlmOptions = { model, ai, temperature: model?.startsWith('anthropic/') ? undefined : 0, maxTokens: 16_000 }
+  // ponytail: a scan is read in one call, however many pages (no text to split it by).
+  if (scanned) {
+    step({ parts: 1, read: 0 })
+    const file = { type: 'pdf' as const, url: `data:application/pdf;base64,${Buffer.from(bytes).toString('base64')}`, name: 'nomina.pdf' }
+    const data = await readPayslips([file, { type: 'text', text: 'Este PDF no tiene capa de texto (está escaneado): lee las nóminas del documento adjunto.' }], PROMPT(sample || ''), options, step).catch((e) => {
+      // A provider or model that takes no PDF refuses it: say why the PDF can't be read (and, from one's own AI, its reason).
+      if ([400, 413, 415, 422].includes(e?.data?.status)) throw createError({ statusCode: 422, statusMessage: `El PDF no tiene texto legible (¿está escaneado?) y el modelo no aceptó el PDF${ai ? ` (${e.statusMessage})` : ''}` })
+      throw e
+    })
+    step({ read: 1 })
+    return data
+  }
   // A long document (a year in one file) is split into its payslips first, so no one answer has to hold them all.
   // ponytail: past 6 pages; a split that comes back empty reads the whole document at once, which may miss some.
   let ranges: [number, number][] = []
@@ -267,7 +280,7 @@ export async function extractPayslips(bytes: Uint8Array, example?: Omit<Payslip,
   let read = 0
   step({ split: false, parts: parts.length, read })
   return (await inTurns(parts, 3, async (part) => {
-    const data = await readPayslips(part, PROMPT(sample || ''), options, step)
+    const data = await readPayslips(part.slice(0, 60_000), PROMPT(sample || ''), options, step)
     step({ read: ++read })
     return data
   })).flat()

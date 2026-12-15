@@ -150,7 +150,7 @@ function meta(j: Job) {
 /** What to do about an error. Ajustes exists in lite only. */
 function hint(e: NonNullable<Job['error']>) {
   if (e.problems?.length) return 'Lo intentó dos veces. Prueba con un modelo más potente.'
-  if (e.status === 422) return 'Usa el PDF original de tu portal de nóminas: uno escaneado, fotografiado o dañado no tiene texto que leer.'
+  if (e.status === 422) return 'Usa el PDF original de tu portal de nóminas o, si solo lo tienes escaneado, un modelo que lea PDF.'
   if (e.status === 413) return 'Cada PDF puede ocupar hasta 10 MB.'
   if (e.status === 429) return 'Has subido muchos PDF en poco tiempo. Espera un rato y reinténtalo.'
   if (!e.status) return 'Comprueba tu conexión y reinténtalo.'
@@ -248,6 +248,10 @@ const description = computed(() => view.value === 'json'
             </div>
           </li>
         </ol>
+        <p class="flex items-center gap-1.5 text-xs text-muted">
+          <UIcon name="i-lucide-info" class="size-3.5 shrink-0" />
+          Un PDF escaneado (sin texto) se envía entero a la IA, con IBAN y DNI, y necesita un modelo que lea PDF.
+        </p>
 
         <UFormField label="Modelo de IA" :description="modelHint">
           <ModelSelect v-model="model" class="w-full" />

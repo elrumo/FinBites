@@ -47,6 +47,14 @@ test('the model gets documents as text and images as parts, in each provider\'s 
   expect(withImages([{ role: 'user', content: 'solo texto' }], 'anthropic')[0]!.content).toBe('solo texto')
 })
 
+test('a scanned PDF goes to each provider as a file part', () => {
+  const url = 'data:application/pdf;base64,JVBE'
+  const m = [{ role: 'user' as const, content: [{ type: 'pdf' as const, url, name: 'n.pdf' }] }]
+  expect((withImages(m, 'anthropic')[0]!.content as any)[0]).toEqual({ type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: 'JVBE' } })
+  expect((withImages(m, 'openai')[0]!.content as any)[0]).toEqual({ type: 'file', file: { filename: 'n.pdf', file_data: url } })
+  expect((withImages(m, 'chatgpt')[0]!.content as any)[0]).toEqual({ type: 'input_file', filename: 'n.pdf', file_data: url })
+})
+
 test('a stored chat keeps its attachments', () => {
   const c = cleanChat({ messages: [{ role: 'user', content: '', files: [{ name: 'n.txt', type: 'text/plain', text: 't' }] }] })
   expect(c.messages[0]!.files).toEqual([{ name: 'n.txt', type: 'text/plain', text: 't' }])
