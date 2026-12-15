@@ -77,7 +77,7 @@ const FUNCTIONS = 'eur(x), pct(x), num(x, decimales), signed(x), change(ahora, a
           </UFormField>
           <div class="flex flex-wrap items-center gap-2">
             <UButton type="submit" icon="i-lucide-sparkles" :label="draft.value ? 'Cambiar con IA' : 'Crear con IA'" :loading="busy" :disabled="!prompt.trim() || (lite && !models.length)" />
-            <USelect v-if="models.length > 1" v-model="model" :items="models" icon="i-lucide-cpu" aria-label="Modelo" size="sm" class="w-44" />
+            <ModelSelect v-if="models.length > 1 || (lite && !models.length)" v-model="model" size="sm" class="w-44" />
           </div>
           <UAlert
             v-if="lite && !models.length"
