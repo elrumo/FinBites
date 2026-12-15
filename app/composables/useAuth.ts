@@ -5,10 +5,14 @@ export type AuthUser = { objectId: string, email: string, username: string, name
 export function useAuth() {
   const user = useState<AuthUser | null>('auth:user', () => null)
   const loaded = useState('auth:loaded', () => false)
+  // No account exists yet: every page leads to /setup (first run).
+  const setup = useState('auth:setup', () => false)
   const request = useRequestFetch()
 
   async function refresh() {
-    user.value = (await request<{ user: AuthUser | null }>('/api/auth/me').catch(() => ({ user: null }))).user
+    const me = await request<{ user: AuthUser | null, setup?: boolean }>('/api/auth/me').catch(() => ({ user: null, setup: false }))
+    user.value = me.user
+    setup.value = Boolean(me.setup)
     loaded.value = true
   }
 
@@ -27,7 +31,7 @@ export function useAuth() {
     await reloadNuxtApp({ path: '/', force: true })
   }
 
-  return { user, loaded, refresh, login, signup, logout }
+  return { user, loaded, setup, refresh, login, signup, logout }
 }
 
 /** Message from a failed $fetch, ready to show. */

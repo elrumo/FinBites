@@ -4,6 +4,8 @@ const { user } = useAuth()
 const toast = useToast()
 const form = reactive({ current: '', next: '' })
 const loading = ref(false)
+// The account made in /setup may change the server's AI and storage there.
+const { data: server } = await useFetch<{ admin: boolean }>('/api/auth/setup', { pick: ['admin'] })
 
 async function changePassword() {
   loading.value = true
@@ -29,6 +31,7 @@ async function changePassword() {
         <UPageCard title="Tu cuenta" variant="subtle">
           <UUser :name="user?.name || user?.email" :description="user?.email" :avatar="{ alt: user?.name || user?.email }" size="lg" />
         </UPageCard>
+        <UPageCard v-if="server?.admin" title="Servidor" description="La IA, dónde se guardan los PDF y si otras personas pueden crear cuenta." to="/setup" icon="i-lucide-server" variant="subtle" />
         <UPageCard title="Cambiar contraseña" description="Se cerrarán tus otras sesiones." variant="subtle">
           <UForm :state="form" class="space-y-4" @submit="changePassword">
             <UFormField label="Contraseña actual" name="current" required>

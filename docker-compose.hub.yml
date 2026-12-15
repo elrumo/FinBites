@@ -1,0 +1,102 @@
+# financeBites on one machine, with nothing to configure: published to Docker Hub as a Compose artifact,
+#   docker compose publish -y elrumo/financebites-compose:latest -f docker-compose.hub.yml
+# so anyone starts the whole app (accounts, MongoDB, Parse, Redis) with one command:
+#   docker compose -f oci://docker.io/elrumo/financebites-compose up -d
+# then opens http://localhost:3000 and answers /setup: the first account (the admin), the AI, and where PDFs
+# go (in MongoDB, or an optional S3 bucket). Those settings live in the database, not here.
+#
+# The only secret, the Parse master key, is made on first start (service `secrets`) and kept in the
+# `secrets` volume: never in an image or in this file. Nothing but the app publishes a port.
+# No ${VARIABLES} on purpose: with any, `-f oci://` stops to ask whether to proceed with them.
+# Another port: `docker compose -f oci://… config > financebites.yml`, edit it, `up -d` that file.
+name: financebites
+
+services:
+  mongo:
+    image: mongo:8
+    restart: unless-stopped
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.runCommand({ ping: 1 }).ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:8-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # Runs once: writes a random master key into the volume unless one is there already.
+  secrets:
+    image: parseplatform/parse-server:9.10.5
+    user: root
+    restart: "no"
+    entrypoint: ["node", "-e", "const fs = require('fs'), f = '/secrets/parse-master-key'; if (!fs.existsSync(f)) fs.writeFileSync(f, require('crypto').randomBytes(32).toString('hex'), { mode: 0o644 })"]
+    volumes:
+      - secrets:/secrets
+
+  parse:
+    image: parseplatform/parse-server:9.10.5
+    restart: unless-stopped
+    depends_on:
+      secrets:
+        condition: service_completed_successfully
+      mongo:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    entrypoint: ["sh", "-c", "export PARSE_SERVER_MASTER_KEY=\"$$(cat /secrets/parse-master-key)\"; exec node ./bin/parse-server"]
+    environment:
+      PARSE_SERVER_APPLICATION_ID: financebites
+      PARSE_SERVER_DATABASE_URI: mongodb://mongo:27017/financebites
+      PARSE_SERVER_MOUNT_PATH: /parse
+      PARSE_SERVER_URL: http://parse:1337/parse
+      # Only the app, on this private network, reaches Parse; Parse 7+ wants the master key's IPs named.
+      PARSE_SERVER_MASTER_KEY_IPS: 0.0.0.0/0,::/0
+      PARSE_SERVER_ALLOW_CLIENT_CLASS_CREATION: "false"
+      PARSE_SERVER_ENABLE_ANONYMOUS_USERS: "false"
+      PARSE_SERVER_SESSION_LENGTH: "2592000"
+      # The app writes files with the master key; nobody else may upload. Files go to GridFS (MongoDB),
+      # unless /setup picks an S3 bucket: then the app writes PDFs there itself.
+      PARSE_SERVER_FILE_UPLOAD_OPTIONS: '{"enableForPublic":false,"enableForAnonymousUser":false,"enableForAuthenticatedUser":false}'
+      PARSE_SERVER_CACHE_ADAPTER: '{"module":"/parse-server/lib/Adapters/Cache/RedisCacheAdapter","options":{"url":"redis://redis:6379"}}'
+    volumes:
+      - secrets:/secrets:ro
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:1337/parse/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+
+  app:
+    image: elrumo/financebites:latest
+    restart: unless-stopped
+    depends_on:
+      parse:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    ports:
+      - "3000:3000"
+    command: ["sh", "-c", "export PARSE_MASTER_KEY=\"$$(cat /secrets/parse-master-key)\"; exec bun .output/server/index.mjs"]
+    environment:
+      PARSE_URL: http://parse:1337/parse
+      PARSE_ID: financebites
+      REDIS_URL: redis://redis:6379
+    volumes:
+      - secrets:/secrets:ro
+
+volumes:
+  mongo-data:
+  redis-data:
+  secrets:

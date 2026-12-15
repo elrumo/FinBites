@@ -25,7 +25,7 @@ export const UNITS = {
   basicauth: { files: ['server/middleware/basicAuth.ts'] },
   accounts: {
     needs: ['http', 'endpoints', 'cachelib', 'ratelimit'],
-    files: ['server/utils/parse.ts', 'server/utils/session.ts', 'server/api/auth', 'app/composables/useAuth.ts', 'app/middleware/auth.ts', 'app/plugins/auth.ts', 'app/pages/login.vue', 'app/pages/signup.vue', 'app/pages/account.vue', 'scripts/create-user.mjs'],
+    files: ['server/utils/parse.ts', 'server/utils/session.ts', 'server/api/auth', 'app/composables/useAuth.ts', 'app/middleware/auth.ts', 'app/plugins/auth.ts', 'app/pages/login.vue', 'app/pages/signup.vue', 'app/pages/account.vue', 'app/pages/setup.vue', 'server/utils/settings.ts', 'server/middleware/settings.ts', 'scripts/create-user.mjs'],
     scripts: ['create-user']
   },
   cache: { needs: ['cachelib'], files: ['server/api/examples'] },
@@ -41,7 +41,7 @@ export const UNITS = {
   sentry: { files: ['app/plugins/sentry.client.ts', 'server/plugins/sentry.ts'], deps: ['@sentry/bun', '@sentry/vue'] },
   // the bundled stack and the template's own tooling: only the full project has them
   full: {
-    files: ['server/utils/cluster.ts', 'cluster', 'parse', 'docker-compose.yml', 'docker-compose.dev.yml', 'docs/CLUSTER.md', 'cli', 'tests', 'README.md', 'scripts/cluster-status.mjs', 'scripts/gen-icons.mjs', 'scripts/install-cli.mjs'],
+    files: ['server/utils/cluster.ts', 'cluster', 'parse', 'docker-compose.yml', 'docker-compose.dev.yml', 'docker-compose.hub.yml', 'docs/CLUSTER.md', 'cli', 'tests', 'README.md', 'scripts/cluster-status.mjs', 'scripts/gen-icons.mjs', 'scripts/install-cli.mjs'],
     scripts: ['startbites', 'cli:install', 'cli:uninstall', 'icons', 'test', 'cluster:status']
   }
 }
