@@ -114,7 +114,7 @@ export async function readStatement(event: H3Event, userId: string) {
   const account = accountId && accountId !== 'new' ? await ownedAccount(userId, accountId) : undefined
   const currency = account && account.currency !== 'XXX' ? account.currency : undefined
   const pdf = file.data.subarray(0, 5).toString() === '%PDF-'
-  const parsed = pdf
+  const parsed: Omit<ReturnType<typeof parseStatement>, 'format'> & { format: 'n43' | 'csv' | 'pdf' } = pdf
     ? fromAiStatement(await pdfParts(userId, file.data), currency)
     : parseStatement(statementText(file.data), { mapping: readMapping(field('mapping')), account: field('pick') || undefined, currency })
   if (parsed.rows.length > 20_000) throw createError({ statusCode: 413, statusMessage: 'Demasiados movimientos en un fichero: divídelo por años' })
