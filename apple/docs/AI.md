@@ -37,18 +37,37 @@ public protocol AIEngine: Sendable {
   func stream(_ request: AIRequest) -> AsyncThrowingStream<AIEvent, Error>
 }
 
-public enum AIEvent: Sendable {          // the same events as the server's ask stream (SERVER_API.md)
-  case token(String), reasoning(String)
-  case tool(ToolEvent)                   // sent when it starts, then again with `result`
-  case renta(TaxProfile)                 // guardar_renta saved a profile
-  case memories([Memory])                // guardar_memoria changed the memories
+public enum AIEvent: Sendable { case token(String), reasoning(String), done(model: String) }
+```
+
+The Asistente doesn't go through `stream`: it has its own entry point, because it needs the user's data and the app's
+stores (Ask.swift):
+
+```swift
+public func ask(_ input: AskInput, on engine: any AIEngine, tools: AskTools) -> AsyncThrowingStream<AskEvent, Error>
+
+public enum AskEvent: Sendable, Equatable {      // the same events as the server's ask stream (SERVER_API.md)
+  case reasoning(String)
+  case tool(id: String, name: String, args: JSONValue, result: JSONValue?)   // when it starts, then with its result
+  case token(String)
+  case renta(TaxProfile)                         // guardar_renta (or the device's renta) saved a profile
+  case memories([Memory])                        // guardar_memoria changed the memories: the whole list
   case done(model: String)
+}
+public struct AskInput {   // who, messages (the question last), payslips, profiles, memories, company: Quote?, mode, today
+}
+public struct AskTools {   // what FinanceAI can't import: the app wires FinanceServer's MarketClient and its stores
+  var quote: @Sendable (String, String, String?, String?) async throws -> Quote   // symbol, interval, from, to
+  var search: @Sendable (String) async throws -> JSONValue                        // [{symbol, name, exchange, type}]
+  var saveProfile: @Sendable (TaxProfile) async throws -> Void
+  var changeMemory: @Sendable (MemoryChange) async throws -> [Memory]             // returns every memory
 }
 ```
 
 `ServerAI` implements `stream` by reading the server's SSE (`POST /api/native/v1/ask`): the server runs the tools.
-The other three run the tool loop in the app (`ToolRunner`, below), so the tools are the same Swift code for all of
-them.
+`ask` runs them in the app for `CustomEndpoint` and `AppleOnDevice` (the `ToolRunner` actor holds their code, for
+both); any other engine gets the full prompt through `stream`. PCC gets it that way too, without tools, until it runs
+the device's tool adapters.
 
 ### Token counts
 
@@ -93,9 +112,11 @@ mode). The custom endpoint's key goes in the Keychain: service `financeBites.ai`
    on), then the custom endpoint (if its switch is on).
 2. Skip engines that aren't `.ready`, and engines that can't do the task (the table below).
 3. Pick the first whose `contextTokens` holds `size + reserve`. `size` comes from `tokenCount`.
-4. None fits: for payslips, try the **chunked** reading on the on-device model (below). Otherwise throw
-   `AIError.tooBig(suggestion:)`. The UI says what would work ("Esta pregunta necesita más contexto del que tiene el
-   modelo de tu iPhone. Activa Private Cloud Compute o elige tu propia IA en Ajustes.").
+4. None fits: for payslips, try the **chunked** reading on the on-device model (below); for the Asistente and
+   dashboards, the on-device model too, with its compact prompt and retrieval tools (`size` is the full prompt's, so
+   PCC or the custom endpoint still win when they hold it). Otherwise throw `AIError.tooBig(suggestion:)`. The UI
+   says what would work ("Esto necesita más contexto del que tiene el modelo de tu iPhone. Activa Private Cloud
+   Compute o elige tu propia IA en Ajustes.").
 
 When the engine fails mid-task with a context error (`exceededContextWindowSize` on 26,
 `LanguageModelError.contextSizeExceeded` on 27), the router moves to the next engine once. Never switch silently
@@ -318,6 +339,12 @@ Port `llmStream`'s tool loop as `ToolRunner`:
     user message with `tool_result` blocks.
   - Images: OpenAI `image_url` parts, Anthropic `image` blocks with base64 `source`. PDFs are sent as their text,
     never as files.
+    Status: not done. `AIMessage` is text, so a turn's documents go as text (the app's `withFiles`) and images
+    don't go.
+  - As the web: an endpoint that refuses the first request with tools is asked again without them; after 6 rounds the
+    answer ends with "_(Demasiadas consultas seguidas; prueba con una pregunta más concreta.)_".
+  - Tested in `AskTests` with SSE bodies in each provider's shape through a `URLProtocol` stub (written by hand, not
+    recorded from the real APIs).
 - On PCC, run the same loop through `LanguageModelSession(model: PrivateCloudComputeLanguageModel(), tools:
   instructions:)`. Foundation Models runs the tools itself; the `Tool` adapters below emit the `.tool` events from
   inside `call(arguments:)`.
@@ -333,22 +360,41 @@ The full prompt doesn't fit in 4K or 8K. The on-device Asistente gets:
 - `AskPrompts.compactSystem(...)`: who it is, today's date, the drawing rules shortened to the chart fence only (no Vue
   components on device), the yearly summaries for at most the last 3 years in a short table, and the renta rules in 3
   lines. Budget ≤ 1,500 tokens; measure it in a test.
-- Fewer than 6 tools: each definition costs context.
+  Measured on a Mac with a 4,096-token model: 856 tokens with 3 years, the company's shares and the memories.
+- Fewer than 6 tools: each definition costs context. The five cost 635 tokens together (1,113 at first: short
+  descriptions, few `@Guide`s, and no nested `partidas` schema, which alone cost ~400).
 
 ```swift
-struct ResumenAnual: Tool { … }        // "resumen_anual" (año) → annual() + estimate, compact
-struct Nominas: Tool { … }             // "nominas" (año, mes?) → the payslips of a year or month, items included
-struct Conceptos: Tool { … }           // "conceptos" (año, texto?) → the Desglose rows, filtered
-struct Cotizacion: Tool { … }          // the market tool, fewer points (30)
-struct Renta: Tool { … }               // "renta" (año, datos?, partidas?) → normativa + guardar in one, fewer fields
+DeviceTool<YearArgs>      // "resumen_anual" (año) → the year's entry of AskPrompts.summaries, numbers to 2 decimals
+DeviceTool<PayslipsArgs>  // "nominas" (año, mes?) → a row per payslip [month name, kind, gross, ded, net, IRPF, %];
+                          //   with mes, that month's payslips whole, items included
+DeviceTool<ConceptsArgs>  // "conceptos" (año, texto?) → Desglose's rows [concept, kind, earned, deducted, months];
+                          //   any word of texto, dots ignored; at most 30
+DeviceTool<QuoteArgs>     // "cotizacion" (simbolo, desde?, hasta?) → the market tool, 30 points
+DeviceTool<RentaArgs>     // "renta" (año, tema?, datos?) → what's saved, the LawRules whose topic or text has a word of
+                          //   tema (at most 6, with their sources), else the topics; datos are saved as guardar_renta
 ```
 
-- Answers are short. If a context error happens mid-conversation, start a new session with
-  `Transcript` = system + a one-paragraph summary of the conversation so far (ask the model for it, or take the last
-  user and assistant turns) + the new question.
+  `DeviceTool` is one generic `Tool` whose `call` goes to `ToolRunner`, which emits the `.tool` events. Left out on
+  device: `buscar_valor`, and `partidas` (the Renta wizard turns the saved facts into items). The month goes by name
+  because the model misread a numeric month column ("julio" for the 3rd row).
+- Answers are short. The conversation so far (its last 6 turns, each cut at 1,000 characters) goes in the prompt. If
+  the context overflows before anything was streamed, a new session gets the system + a summary (the last user and
+  assistant turns, cut at 300 characters) + the question; after text was streamed, the error goes to the UI.
 - Streaming: `session.streamResponse(to:)` gives cumulative snapshots; send `.token(newSuffix)` for the UI's
   fade-in.
-- `prewarm(promptPrefix:)` when the Asistente opens.
+- `prewarm(promptPrefix:)` when the Asistente opens. Status: not done (it's the app's call to make).
+- Quality, measured with the demo data: "¿Cuánto he cobrado en incentivos cada año?" answers right (3.600 € and
+  2.808 €, from `resumen_anual`). "¿Qué mes tuvo la retención de IRPF más alta y por qué?" reads the right rows with
+  `nominas` but can still name the wrong month: a limit of the model, not of the data it gets.
+  In the app (iOS 27.1 simulator, one payslip), "Compara mi líquido medio mensual entre años" never called a tool:
+  it wrote `call:nominas{año:2026}` and a made-up result as text, and took the chart example's 48.355,21 € and
+  51.200 € as the user's 2024 and 2025. So the compact prompt's chart example has no figures (`…`), and it says to
+  call tools rather than write them, and not to call one when the table has the answer. After that, no invented
+  years, but the sums are still wrong ("líquido = bruto − neto"). The Asistente's engine line says "comprueba sus
+  cuentas" on device.
+- What it writes wrong, repaired by the Markdown renderer for every engine: Markdown inside a plain ```` ``` ```` fence
+  (rendered as Markdown when it has `**`, `#` or `|`), and a chart left unfenced or fenced as `json` (drawn).
 
 ### What the UI renders
 
@@ -422,6 +468,10 @@ by `toWidgets`.
 
 - On device, ask for **one widget per call**: the first call asks for up to 6 widget titles (`@Generable [String]`),
   then one call per title with `mode: "widget"`. Each widget then appears as it is ready.
+  As built (`AppleOnDevice.dashboard`): the titles come from `@Generable WidgetTitles` (at most 6); for each, `ask`
+  streams `## Title` itself, then the model writes only the widget's content (no mode text: its `## Título` rule
+  would repeat the heading). A direct `mode: "widget"` request gets `ASK_MODES.widget` as on the web. The demo's
+  "Mi sueldo año a año…" gave 4 widgets in about 90 s on a Mac.
 - "Rehacer con los datos de hoy" re-runs the widget's stored `prompt`.
 
 ## Market data

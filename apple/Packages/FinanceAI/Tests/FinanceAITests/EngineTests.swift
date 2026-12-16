@@ -151,9 +151,12 @@ struct Fake: AIEngine {
     let alone = router(AIPreferences(primary: .appleOnDevice, usePCC: false, custom: custom))
     #expect(try await alone.engine(for: .payslip, size: 50_000).id == .appleOnDevice)
     #expect(try await alone.engine(for: .split, size: 50_000).id == .appleOnDevice)
-    await #expect { try await alone.engine(for: .ask, size: 50_000) } throws: { e in
+    // The Asistente too: the device answers with its compact prompt and retrieval tools.
+    #expect(try await alone.engine(for: .ask, size: 50_000).id == .appleOnDevice)
+    #expect(try await alone.engine(for: .dashboard, size: 50_000).id == .appleOnDevice)
+    await #expect { try await alone.engine(for: .card, size: 50_000) } throws: { e in
       guard case AIError.tooBig(let s) = e else { return false }
-      return s.hasPrefix("Esta pregunta necesita más contexto del que tiene el modelo de tu Mac") && s.hasSuffix("elige tu propia IA en Ajustes.")
+      return s.hasPrefix("Esto necesita más contexto del que tiene el modelo de tu Mac") && s.hasSuffix("elige tu propia IA en Ajustes.")
     }
     // Never the custom endpoint without its switch.
     await #expect(throws: AIError.self) { try await alone.engine(for: .renta, size: 50_000) }

@@ -115,6 +115,56 @@ public enum AskPrompts {
                       slips: slips, company: company, owned: lots(payslips, company, discount ?? 0), discount: discount,
                       memories: memories, profiles: profiles, mode: modeText)
   }
+
+  /// The on-device model's instructions (AI.md, "On AppleOnDevice"): `system` doesn't fit 4K, so the last 3 years in a
+  /// short table, the chart fence only, the renta in 3 lines; the rest comes from the retrieval tools. ≤ 1,500 tokens.
+  public static func compactSystem(who: String, payslips: [Payslip], company: Quote? = nil, profiles: [TaxProfile],
+                                   memories: [Memory] = [], mode: String? = nil, today: Date = Date(),
+                                   calendar: Calendar = .current) -> String {
+    let n = { (v: Double) in jsString(jsRound(v * 100) / 100) }
+    let years = summaries(payslips, profiles: profiles).array ?? []
+    let rows = years.suffix(3).map { y in
+      (["year", "count", "gross", "net", "withheld", "ss", "variable"].map { y[$0]?.number.map(n) ?? "" }
+        + [y["estimate"]?["refund"]?.number.map(n) ?? ""]).joined(separator: " | ")
+    }
+    let all = years.compactMap { $0["year"]?.number.map { String(Int($0)) } }.joined(separator: ", ")
+    let owned = holding(lots(payslips, company, memoryValue(memories, .esppDiscount) ?? 0))
+    let shares = company.map { q in
+      "ACCIONES DE SU EMPRESA (\(q.symbol), \(q.name)): hoy \(jsString(q.price)) \(q.currency) = \(jsToFixed(q.eur, 2)) € (\(q.time)). "
+        + (owned.espp + owned.rsu > 0
+          ? "Sus lotes de las nóminas (espp comprado con deducciones, rsu recibido en especie): \(n(owned.shares)) acciones, coste \(n(owned.espp + owned.rsu)) €, valor hoy \(n(owned.value)) € (aproximado)."
+          : "Sus nóminas no tienen acciones.")
+    } ?? "El ticker de su empresa no está configurado (Resumen › Tus acciones): sin él no puedes valorar sus acciones ESPP o RSU."
+    let saved = profiles.filter { !$0.facts.isEmpty || !$0.items.isEmpty }
+      .map { "\($0.year): \($0.facts.count) datos y \($0.items.count) partidas" }.joined(separator: "; ")
+    let known = memories.suffix(8).map { "- \(jsSlice($0.text, 160))" }.joined(separator: "\n")
+    let modeText = mode.flatMap { modes[$0] }.map { "\n\n\($0)" } ?? ""
+    return """
+Eres el asistente financiero de \(who) en financeBites, en su dispositivo. Respondes con precisión y brevedad, en markdown (tablas cortas cuando ayuden). Importes en euros con formato español.
+Usa solo estos datos y los de tus herramientas; si algo no está, dilo. Muestra la operación cuando hagas cuentas. No eres asesor fiscal: las estimaciones de IRPF son orientativas.
+Hoy es \(day(today)).
+
+Lo que no esté aquí, búscalo con tus herramientas. Nunca inventes un precio: consúltalo con cotizacion y di la fecha del dato.
+Usa una herramienta llamándola; nunca escribas la llamada ni su resultado en tu respuesta. Si la tabla de abajo ya tiene el dato, no llames a ninguna.
+
+GRÁFICOS: cuando un gráfico explique mejor la respuesta, dibújalo con un bloque ```chart (no ```json) y da también las cifras clave en texto:
+```chart
+{"type":"bar","title":"Bruto por año","index":"año","categories":[{"key":"bruto","label":"Bruto"}],"format":"eur","data":[{"año":"…","bruto":…}]}
+```
+type: bar, line, area o donut (index = cada parte, una categoría). format: eur, pct o num. Números sin formato. No dibujes un solo dato. Sin componentes vue. El ejemplo no lleva sus datos: rellénalo con los de la tabla.
+
+AÑOS CON NÓMINAS: \(all.isEmpty ? "ninguno todavía" : all)
+LOS ÚLTIMOS (euros; renta = estimación, > 0 a devolver, < 0 a pagar):
+año | nóminas | bruto | neto | IRPF retenido | Seguridad Social | variable (incentivos, bonus) | renta
+\(rows.joined(separator: "\n"))
+
+\(shares)
+\(known.isEmpty ? "" : "\nLO QUE SABES DE LA PERSONA:\n\(known)\n")
+RENTA (IRPF): la del ejercicio N se presenta de abril a junio de N+1; la próxima es la de \(RentaPrompts.rentaYear(today, calendar)). Guardado: \(saved.isEmpty ? "nada todavía" : saved).
+Antes de dar reglas o cifras del IRPF, consulta con renta la normativa del tema; lo que no esté ahí, dilo como conocimiento general no comprobado.
+Cuando te cuente algo que cambie su renta, pregúntale lo que falte (poco cada vez) y guarda cada dato nuevo con renta.\(modeText)
+"""
+  }
 }
 
 /// The memories in the prompts (server/utils/memories.ts).

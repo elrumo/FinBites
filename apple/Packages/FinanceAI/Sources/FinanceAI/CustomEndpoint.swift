@@ -81,8 +81,41 @@ public struct CustomEndpoint: AIEngine {
 
   /// One request (a GET without `body`), its JSON answer; errors as the web words them.
   func call(_ path: String, _ body: JSONValue?) async throws -> JSONValue {
-    let base = config.base
-    guard let url = URL(string: base + path) else { throw AIError.failed("No se pudo conectar con \(base)") }
+    let (data, response): (Data, URLResponse)
+    do {
+      (data, response) = try await session.data(for: urlRequest(path, body))
+    } catch let e as URLError where e.code == .cancelled {
+      throw CancellationError()
+    } catch {
+      throw AIError.failed("No se pudo conectar con \(config.base)")
+    }
+    let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+    let text = String(decoding: data, as: UTF8.self)
+    guard (200..<300).contains(status) else { throw Self.refused(status, text) }
+    do { return try JSONValue.parse(text) } catch { throw AIError.failed("La respuesta de tu IA no es JSON") }
+  }
+
+  /// A streamed POST: its server-sent event lines.
+  func stream(_ path: String, _ body: JSONValue) async throws -> AsyncLineSequence<URLSession.AsyncBytes> {
+    let (bytes, response): (URLSession.AsyncBytes, URLResponse)
+    do {
+      (bytes, response) = try await session.bytes(for: urlRequest(path, body))
+    } catch let e as URLError where e.code == .cancelled {
+      throw CancellationError()
+    } catch {
+      throw AIError.failed("No se pudo conectar con \(config.base)")
+    }
+    let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+    guard (200..<300).contains(status) else {
+      var data = Data()
+      for try await b in bytes { data.append(b); if data.count >= 500 { break } }
+      throw Self.refused(status, String(decoding: data, as: UTF8.self))
+    }
+    return bytes.lines
+  }
+
+  func urlRequest(_ path: String, _ body: JSONValue?) throws -> URLRequest {
+    guard let url = URL(string: config.base + path) else { throw AIError.failed("No se pudo conectar con \(config.base)") }
     var r = URLRequest(url: url, timeoutInterval: 300)
     r.httpMethod = body == nil ? "GET" : "POST"
     r.setValue("application/json", forHTTPHeaderField: "Content-Type")
@@ -93,23 +126,14 @@ public struct CustomEndpoint: AIEngine {
       r.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization")
     }
     r.httpBody = body.map { Data($0.stringify().utf8) }
-    let (data, response): (Data, URLResponse)
-    do {
-      (data, response) = try await session.data(for: r)
-    } catch let e as URLError where e.code == .cancelled {
-      throw CancellationError()
-    } catch {
-      throw AIError.failed("No se pudo conectar con \(base)")
-    }
-    let status = (response as? HTTPURLResponse)?.statusCode ?? 0
-    let text = String(decoding: data, as: UTF8.self)
-    guard (200..<300).contains(status) else {
-      // Why it refused (bad key, unknown model…), from its JSON error only.
-      let j = try? JSONValue.parse(String(text.prefix(500)))
-      let e = j?["error"]
-      let why = e?["message"]?.string ?? e?["code"]?.string ?? e?.string ?? j?["detail"]?.string ?? ""
-      throw AIError.provider(status: status, message: String(why.prefix(200)))
-    }
-    do { return try JSONValue.parse(text) } catch { throw AIError.failed("La respuesta de tu IA no es JSON") }
+    return r
+  }
+
+  /// Why it refused (bad key, unknown model…), from its JSON error only.
+  static func refused(_ status: Int, _ text: String) -> AIError {
+    let j = try? JSONValue.parse(String(text.prefix(500)))
+    let e = j?["error"]
+    let why = e?["message"]?.string ?? e?["code"]?.string ?? e?.string ?? j?["detail"]?.string ?? ""
+    return AIError.provider(status: status, message: String(why.prefix(200)))
   }
 }

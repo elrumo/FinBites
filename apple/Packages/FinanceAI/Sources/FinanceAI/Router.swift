@@ -63,7 +63,8 @@ public struct AIRouter: Sendable {
   }
 
   /// The first ready engine whose context holds `size` tokens and the answer. None: payslips go to the on-device model,
-  /// which reads them in chunks; anything else is too big.
+  /// which reads them in chunks, and the Asistente too, with its compact prompt and retrieval tools (`ask`); anything
+  /// else is too big.
   public func engine(for task: AITask, size: Int) async throws -> any AIEngine {
     let list = await engines(for: task)
     guard !list.isEmpty else {
@@ -75,7 +76,7 @@ public struct AIRouter: Sendable {
       }
     }
     for e in list where await e.contextTokens >= size + Self.reserve(task) { return e }
-    if task == .payslip || task == .split, let device = list.first(where: { $0.id == .appleOnDevice }) { return device }
+    if [.payslip, .split, .ask, .dashboard].contains(task), let device = list.first(where: { $0.id == .appleOnDevice }) { return device }
     guard list.contains(where: { $0.id == .appleOnDevice }) else {
       throw AIError.tooBig(suggestion: "Es demasiado largo para \(list[0].displayName).")
     }
@@ -84,7 +85,6 @@ public struct AIRouter: Sendable {
     #else
     let device = "tu iPhone"
     #endif
-    let what = task == .ask || task == .dashboard ? "Esta pregunta necesita" : "Esto necesita"
-    throw AIError.tooBig(suggestion: "\(what) más contexto del que tiene el modelo de \(device). Activa Private Cloud Compute o elige tu propia IA en Ajustes.")
+    throw AIError.tooBig(suggestion: "Esto necesita más contexto del que tiene el modelo de \(device). Activa Private Cloud Compute o elige tu propia IA en Ajustes.")
   }
 }

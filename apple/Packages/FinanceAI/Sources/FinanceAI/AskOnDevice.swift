@@ -1,0 +1,123 @@
+#if canImport(FoundationModels)
+import FinanceCore
+import Foundation
+import FoundationModels
+
+// The Asistente on Apple Intelligence (AI.md, "On AppleOnDevice"): the full prompt doesn't fit 4K or 8K, so the
+// compact one and five retrieval tools, whose code is ToolRunner's.
+
+extension AppleOnDevice {
+  func ask(_ input: AskInput, _ runner: ToolRunner, emit: @Sendable (AskEvent) -> Void) async throws {
+    let question = input.messages.last!.content
+    if input.mode == "dashboard" {
+      try await dashboard(input, question, runner, emit: emit)
+    } else {
+      try await answer(input, question, earlier: input.messages.dropLast(), mode: input.mode, runner, emit: emit)
+    }
+    emit(.done(model: displayName))
+  }
+
+  /// One answer, streamed. The conversation so far goes in the prompt; if the context overflows before anything was
+  /// said, a new session gets only a summary of it (its last two turns, cut) and the question.
+  func answer(_ input: AskInput, _ question: String, earlier: ArraySlice<AIMessage>, mode: String?, _ runner: ToolRunner,
+              emit: @Sendable (AskEvent) -> Void) async throws {
+    let system = Self.spanish + AskPrompts.compactSystem(who: input.who, payslips: input.payslips, company: input.company,
+                                                         profiles: input.profiles, memories: input.memories, mode: mode, today: input.today)
+    let talk = { (turns: ArraySlice<AIMessage>, cut: Int) in
+      turns.map { "\($0.role == "user" ? "Usuario" : "Tú"): \(jsSlice($0.content, cut))" }.joined(separator: "\n")
+    }
+    let prompt = earlier.isEmpty ? question : "La conversación hasta ahora:\n\(talk(earlier.suffix(6), 1_000))\n\nSu pregunta ahora: \(question)"
+    var said = false
+    do {
+      try await stream(LanguageModelSession(model: .default, tools: Self.tools(runner), instructions: system), prompt, emit: emit, said: &said)
+    } catch AIError.tooBig where !said && !earlier.isEmpty {
+      let summary = "\n\nRESUMEN DE LA CONVERSACIÓN HASTA AHORA:\n" + talk(earlier.suffix(2), 300)
+      try await stream(LanguageModelSession(model: .default, tools: Self.tools(runner), instructions: system + summary), question,
+                       emit: emit, said: &said)
+    }
+  }
+
+  /// `streamResponse`'s snapshots are cumulative: each new suffix goes out as a token.
+  func stream(_ session: LanguageModelSession, _ prompt: String, emit: @Sendable (AskEvent) -> Void, said: inout Bool) async throws {
+    var shown = ""
+    do {
+      for try await s in session.streamResponse(to: prompt) {
+        let t = s.content
+        guard t.count > shown.count, t.hasPrefix(shown) else { continue }
+        emit(.token(String(t.dropFirst(shown.count))))
+        shown = t
+        said = true
+      }
+    } catch {
+      throw Self.map(error)
+    }
+  }
+
+  /// A dashboard one widget per call (AI.md, "Dashboards"): its titles first, then each widget under its `## Title`.
+  func dashboard(_ input: AskInput, _ question: String, _ runner: ToolRunner, emit: @Sendable (AskEvent) -> Void) async throws {
+    let system = Self.spanish + AskPrompts.compactSystem(who: input.who, payslips: input.payslips, company: input.company,
+                                                         profiles: input.profiles, memories: input.memories, today: input.today)
+    let titles = try await Self.run {
+      try await LanguageModelSession(model: .default, instructions: system).respond(
+        to: "Propón los widgets de un tablero que responda a esto: \(question)", generating: WidgetTitles.self)
+    }.content.titles
+    for (i, title) in titles.prefix(6).enumerated() {
+      emit(.token("\(i == 0 ? "" : "\n\n")## \(title)\n\n"))
+      try await answer(input, "\(question)\n\nAhora solo el widget «\(title)» de ese tablero: su contenido, sin título, introducción ni cierre. Breve: una cifra clave en negrita con una línea de contexto, una tabla corta o un gráfico en un bloque ```chart. Ningún otro bloque ```.",
+                       earlier: [], mode: nil, runner, emit: emit)
+    }
+  }
+
+  /// Five tools, said briefly: each definition costs context (about 600 tokens for the five).
+  static func tools(_ r: ToolRunner) -> [any Tool] {
+    [
+      DeviceTool<YearArgs>(name: "resumen_anual", description: "Las cifras de un año y su renta estimada.", runner: r),
+      DeviceTool<PayslipsArgs>(name: "nominas", description: "Las nóminas de un año, una fila por mes con bruto, neto e IRPF; con mes, esa con sus conceptos.", runner: r),
+      DeviceTool<ConceptsArgs>(name: "conceptos", description: "Los conceptos de las nóminas de un año, sumados; texto los filtra.", runner: r),
+      DeviceTool<QuoteArgs>(name: "cotizacion", description: "Precio de hoy y cierres de un símbolo de Yahoo Finance (IBM, SAN.MC, ^IBEX, USDEUR=X), también en euros.", runner: r),
+      DeviceTool<RentaArgs>(name: "renta", description: "Su renta (IRPF) de un ejercicio: lo guardado, la normativa de un tema y guardar datos nuevos.", runner: r),
+    ]
+  }
+}
+
+/// A Foundation Models tool whose code is ToolRunner's: it tells the chat from inside `call`.
+struct DeviceTool<Arguments: Generable>: Tool {
+  let name: String
+  let description: String
+  let runner: ToolRunner
+  func call(arguments: Arguments) async throws -> String {
+    let args = (try? JSONValue.parse(arguments.generatedContent.jsonString)) ?? [:]
+    return await runner.call(UUID().uuidString, name, args).stringify()
+  }
+}
+
+@Generable struct YearArgs { var año: Int }
+
+@Generable struct PayslipsArgs {
+  var año: Int
+  @Guide(.range(1...12)) var mes: Int?
+}
+
+@Generable struct ConceptsArgs {
+  var año: Int
+  var texto: String?
+}
+
+@Generable struct QuoteArgs {
+  var simbolo: String
+  @Guide(description: "YYYY-MM-DD; sin él, la última semana") var desde: String?
+  @Guide(description: "YYYY-MM-DD") var hasta: String?
+}
+
+/// guardar_renta's `partidas` are left out: their schema alone costs ~400 tokens. The facts are saved; the Renta
+/// wizard turns them into items.
+@Generable struct RentaArgs {
+  var año: Int
+  @Guide(description: "p. ej. alquiler, hijos, planes de pensiones") var tema: String?
+  @Guide(description: "Hechos nuevos que te ha contado, uno por frase") var datos: [String]?
+}
+
+@Generable struct WidgetTitles {
+  @Guide(description: "Entre 4 y 6 títulos cortos, uno por widget", .maximumCount(6)) var titles: [String]
+}
+#endif
