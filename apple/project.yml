@@ -59,10 +59,15 @@ targets:
       path: App/Info.plist
       properties:
         CFBundleDisplayName: FinBites
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CFBundleDevelopmentRegion: es
         ITSAppUsesNonExemptEncryption: false
         LSApplicationCategoryType: public.app-category.finance
         UILaunchScreen: {}
+        UISupportedInterfaceOrientations~iphone: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        # iPad multitasking needs all four (App Store Connect rejects the upload otherwise: 90474).
+        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: true
         NSCameraUsageDescription: Para escanear tus nóminas en papel.
@@ -102,6 +107,8 @@ targets:
       path: Widgets/Info.plist
       properties:
         CFBundleDisplayName: FinBites
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         FBAppGroup: group.$(FB_BUNDLE_ID)
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
@@ -122,6 +129,8 @@ targets:
       path: Share/Info.plist
       properties:
         CFBundleDisplayName: FinBites
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         FBAppGroup: group.$(FB_BUNDLE_ID)
         NSExtension:
           NSExtensionPointIdentifier: com.apple.share-services
