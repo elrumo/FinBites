@@ -1,0 +1,314 @@
+<script setup lang="ts">
+import type { DropdownMenuItem } from '@nuxt/ui'
+import { useIntervalFn } from '@vueuse/core'
+import { ACCOUNT_TYPES, fmtMoney, shownName, type Account, type AccountType } from '../../shared/utils/money'
+import type { Connection } from '~/composables/useAccounts'
+
+useHead({ title: 'Cuentas · financeBites' })
+const { data, accounts, refresh } = useAccounts()
+const toast = useToast()
+
+const editing = ref<Account | undefined>()
+const formOpen = ref(false)
+const importOpen = ref(false)
+const importInto = ref<string | undefined>()
+const showArchived = ref(false)
+
+const ORDER: AccountType[] = ['checking', 'savings', 'wallet', 'cash', 'brokerage', 'card', 'loan']
+const groups = computed(() => ORDER.map(type => ({
+  type, ...ACCOUNT_TYPES[type],
+  list: accounts.value.filter(a => a.type === type && (showArchived.value || !a.archived))
+})).filter(g => g.list.length))
+const archived = computed(() => accounts.value.filter(a => a.archived).length)
+
+const nw = computed(() => data.value.netWorth)
+const when = (iso?: string) => iso ? new Date(iso).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' }) : ''
+
+function add() { editing.value = undefined; formOpen.value = true }
+const addItems = computed<DropdownMenuItem[]>(() => [
+  ...(data.value.banking ? [{ label: 'Conectar banco', icon: 'i-lucide-landmark', onSelect: () => { connectOpen.value = true } }] : []),
+  { label: 'Importar extracto', icon: 'i-lucide-file-down', onSelect: () => importTo() },
+  { label: 'Añadir cuenta', icon: 'i-lucide-plus', onSelect: add }
+])
+function edit(a: Account) { editing.value = a; formOpen.value = true }
+function importTo(id?: string) { importInto.value = id; importOpen.value = true }
+
+// --- Banks ---
+const connectOpen = ref(false)
+const connections = computed(() => data.value.connections)
+const route = useRoute()
+// Back from the bank: say how it went, then keep the URL clean.
+onMounted(() => {
+  const { bank, why } = route.query
+  if (bank === 'connected') toast.add({ title: 'Banco conectado', description: 'Leyendo saldos y movimientos…', color: 'success', icon: 'i-lucide-check' })
+  if (bank === 'error') toast.add({ title: 'No se pudo conectar el banco', description: String(why || ''), color: 'error', icon: 'i-lucide-circle-alert' })
+  if (bank) navigateTo({ query: {} }, { replace: true })
+})
+// A connection's first read runs on the server after the bank sends you back: look again until it's done.
+let polls = 0
+const reading = computed(() => connections.value.some(c => c.status === 'active' && !c.lastSyncAt))
+useIntervalFn(() => { if (reading.value && polls++ < 30) refresh() }, 4000)
+
+const DAY = 86_400_000
+const daysLeft = (c: Connection) => c.validUntil ? Math.floor((Date.parse(c.validUntil) - Date.now()) / DAY) : Infinity
+const health = (c: Connection) =>
+  c.status === 'expired' ? { color: 'error' as const, label: 'Permiso caducado' }
+    : c.status === 'error' ? { color: 'warning' as const, label: 'Error al leer' }
+      : !c.lastSyncAt ? { color: 'info' as const, label: 'Leyendo…' }
+        : daysLeft(c) <= 7 ? { color: 'warning' as const, label: `Caduca en ${Math.max(daysLeft(c), 0)} d` }
+          : { color: 'success' as const, label: 'Al día' }
+const ago = (iso?: string) => {
+  if (!iso) return 'nunca'
+  const min = Math.round((Date.now() - Date.parse(iso)) / 60_000)
+  return min < 1 ? 'ahora' : min < 60 ? `hace ${min} min` : min < 1440 ? `hace ${Math.round(min / 60)} h` : `el ${when(iso)}`
+}
+
+const busy = ref('')
+async function bankAction(c: Connection, what: 'refresh' | 'reauth') {
+  busy.value = c.id
+  try {
+    if (what === 'reauth') {
+      window.location.href = (await $fetch<{ url: string }>(`/api/banking/connections/${c.id}/reauth`, { method: 'POST' })).url
+      return
+    }
+    const run = await $fetch<{ ok: boolean, inserted: number, error?: string }>(`/api/banking/connections/${c.id}/refresh`, { method: 'POST' })
+    await refresh()
+    toast.add(run.ok
+      ? { title: run.inserted ? `${run.inserted} movimientos nuevos` : 'Al día', color: 'success', icon: 'i-lucide-check' }
+      : { title: 'No se pudo leer todo', description: run.error, color: 'warning', icon: 'i-lucide-triangle-alert' })
+  } catch (e) {
+    toast.add({ title: errorText(e), color: 'error', icon: 'i-lucide-circle-alert' })
+  }
+  busy.value = ''
+}
+const disconnecting = ref<Connection | null>(null)
+const keepData = ref(true)
+async function disconnect() {
+  const c = disconnecting.value!
+  busy.value = c.id
+  try {
+    const { revoked } = await $fetch<{ revoked: boolean }>(`/api/banking/connections/${c.id}`, { method: 'DELETE', query: keepData.value ? { keep: 1 } : {} })
+    disconnecting.value = null
+    await refresh()
+    toast.add(revoked
+      ? { title: `${c.institution.name} desconectado`, color: 'success', icon: 'i-lucide-check' }
+      : { title: `${c.institution.name} desconectado aquí`, description: 'El banco no confirmó que retirara el permiso: puedes retirarlo también desde su app.', color: 'warning', icon: 'i-lucide-triangle-alert' })
+  } catch (e) {
+    toast.add({ title: errorText(e), color: 'error', icon: 'i-lucide-circle-alert' })
+  }
+  busy.value = ''
+}
+const bankMenu = (c: Connection): DropdownMenuItem[][] => [
+  [
+    { label: 'Actualizar ahora', icon: 'i-lucide-refresh-cw', disabled: c.status === 'expired', onSelect: () => bankAction(c, 'refresh') },
+    { label: 'Renovar permiso', icon: 'i-lucide-key-round', onSelect: () => bankAction(c, 'reauth') }
+  ],
+  [{ label: 'Desconectar', icon: 'i-lucide-unplug', color: 'error' as const, onSelect: () => { keepData.value = true; disconnecting.value = c } }]
+]
+
+async function change(a: Account, patch: Partial<Account>, done: string) {
+  try {
+    await $fetch(`/api/accounts/${a.id}`, { method: 'PUT', body: patch })
+    await refresh()
+    toast.add({ title: done, color: 'success', icon: 'i-lucide-check' })
+  } catch (e) {
+    toast.add({ title: errorText(e), color: 'error', icon: 'i-lucide-circle-alert' })
+  }
+}
+const confirming = ref<Account | null>(null)
+async function remove() {
+  const a = confirming.value!
+  try {
+    await $fetch(`/api/accounts/${a.id}`, { method: 'DELETE' })
+    confirming.value = null
+    await refresh()
+    toast.add({ title: `${shownName(a)} eliminada`, color: 'success', icon: 'i-lucide-check' })
+  } catch (e) {
+    toast.add({ title: errorText(e), color: 'error', icon: 'i-lucide-circle-alert' })
+  }
+}
+
+const menu = (a: Account): DropdownMenuItem[][] => [
+  [
+    { label: 'Ver movimientos', icon: 'i-lucide-arrow-left-right', to: `/movimientos?account=${a.id}` },
+    { label: 'Importar extracto', icon: 'i-lucide-file-down', onSelect: () => importTo(a.id) },
+    { label: a.provider === 'manual' ? 'Editar' : 'Renombrar', icon: 'i-lucide-pencil', onSelect: () => edit(a) }
+  ],
+  [
+    a.inNetWorth
+      ? { label: 'No contar en el patrimonio', icon: 'i-lucide-circle-minus', onSelect: () => change(a, { inNetWorth: false }, 'Ya no cuenta en el patrimonio') }
+      : { label: 'Contar en el patrimonio', icon: 'i-lucide-circle-plus', onSelect: () => change(a, { inNetWorth: true }, 'Cuenta en el patrimonio') },
+    a.hidden
+      ? { label: 'Mostrar en movimientos', icon: 'i-lucide-eye', onSelect: () => change(a, { hidden: false }, 'Sus movimientos se ven') }
+      : { label: 'Ocultar en movimientos', icon: 'i-lucide-eye-off', onSelect: () => change(a, { hidden: true }, 'Sus movimientos se ocultan') },
+    a.archived
+      ? { label: 'Desarchivar', icon: 'i-lucide-archive-restore', onSelect: () => change(a, { archived: false }, 'Desarchivada') }
+      : { label: 'Archivar', icon: 'i-lucide-archive', onSelect: () => change(a, { archived: true }, 'Archivada: se guarda, pero no cuenta') }
+  ],
+  ...(a.connection ? [] : [[{ label: 'Eliminar', icon: 'i-lucide-trash-2', color: 'error' as const, onSelect: () => { confirming.value = a } }]])
+]
+</script>
+
+<template>
+  <UDashboardPanel id="accounts">
+    <template #header>
+      <AppNavbar title="Cuentas" description="Tus bancos, tarjetas, efectivo e inversiones, y lo que suman." :years="false">
+        <div class="flex gap-2 max-lg:hidden">
+          <UButton v-if="accounts.length" icon="i-lucide-file-down" label="Importar extracto" color="neutral" variant="ghost" @click="importTo()" />
+          <UButton v-if="data.banking && accounts.length" icon="i-lucide-landmark" label="Conectar banco" color="neutral" variant="outline" @click="connectOpen = true" />
+          <UButton icon="i-lucide-plus" label="Añadir cuenta" @click="add" />
+        </div>
+        <!-- Phones: the bar already has the upload "+", so the three ways in share one menu. -->
+        <UDropdownMenu :items="addItems" :content="{ align: 'end' }" class="lg:hidden">
+          <UButton icon="i-lucide-wallet" color="neutral" variant="outline" class="hit lg:hidden" aria-label="Añadir o conectar cuentas" />
+        </UDropdownMenu>
+      </AppNavbar>
+    </template>
+
+    <template #body>
+      <!-- First visit: what this page is for, and the two ways in. -->
+      <div v-if="!accounts.length" class="surface mx-auto mt-6 max-w-xl space-y-4 p-6 text-center sm:p-8">
+        <span class="mx-auto grid size-12 place-items-center rounded-2xl bg-primary/10 text-primary">
+          <UIcon name="i-lucide-wallet" class="size-6" />
+        </span>
+        <div class="space-y-1.5">
+          <h2 class="display text-xl text-highlighted">
+            Todo tu dinero, en un sitio
+          </h2>
+          <p class="text-sm text-muted">
+            {{ data.banking ? 'Conecta tus bancos (solo lectura), importa extractos (CSV o Norma 43) o añade cuentas a mano para ver en qué se va el dinero.' : 'Añade tus cuentas, tarjetas y efectivo, e importa los extractos de tu banco (CSV o Norma 43) para ver en qué se va el dinero.' }}
+          </p>
+        </div>
+        <div class="flex flex-wrap justify-center gap-2">
+          <UButton v-if="data.banking" icon="i-lucide-landmark" label="Conectar un banco" @click="connectOpen = true" />
+          <UButton icon="i-lucide-file-down" label="Importar un extracto" :color="data.banking ? 'neutral' : 'primary'" :variant="data.banking ? 'outline' : 'solid'" @click="importTo()" />
+          <UButton icon="i-lucide-plus" label="Añadir una cuenta" color="neutral" variant="outline" @click="add" />
+        </div>
+      </div>
+
+      <template v-else>
+        <dl class="grid shrink-0 grid-cols-3 gap-2 sm:gap-3">
+          <div class="surface rise px-4 py-3 sm:px-5 sm:py-4">
+            <dt class="text-xs text-muted sm:text-sm">
+              Patrimonio
+            </dt>
+            <dd class="num display mt-0.5 text-lg text-highlighted sm:text-2xl">
+              {{ fmtMoney(nw.total) }}
+            </dd>
+          </div>
+          <div class="surface rise px-4 py-3 sm:px-5 sm:py-4" style="--i: 1">
+            <dt class="text-xs text-muted sm:text-sm">
+              Tienes
+            </dt>
+            <dd class="num display mt-0.5 text-lg text-success sm:text-2xl">
+              {{ fmtMoney(nw.assets) }}
+            </dd>
+          </div>
+          <div class="surface rise px-4 py-3 sm:px-5 sm:py-4" style="--i: 2">
+            <dt class="text-xs text-muted sm:text-sm">
+              Debes
+            </dt>
+            <dd class="num display mt-0.5 text-lg sm:text-2xl" :class="nw.debts ? 'text-error' : 'text-highlighted'">
+              {{ fmtMoney(nw.debts) }}
+            </dd>
+          </div>
+        </dl>
+        <UAlert
+          v-if="nw.missing.length"
+          color="warning"
+          variant="subtle"
+          icon="i-lucide-triangle-alert"
+          :title="`Sin cambio a euros para ${nw.missing.join(', ')}`"
+          description="Esas cuentas no suman en el patrimonio hasta que haya cambio."
+          class="shrink-0"
+        />
+
+        <section v-if="connections.length" class="shrink-0 space-y-2">
+          <h2 class="eyebrow px-1">
+            Bancos conectados
+          </h2>
+          <ul class="surface divide-y divide-default overflow-hidden">
+            <li v-for="c in connections" :key="c.id" class="flex items-center gap-3 py-3 ps-4 pe-2">
+              <img v-if="c.institution.logo" :src="c.institution.logo" alt="" class="size-10 shrink-0 rounded-xl bg-white object-contain p-1 ring ring-default">
+              <span v-else class="grid size-10 shrink-0 place-items-center rounded-xl bg-elevated text-toned"><UIcon name="i-lucide-landmark" class="size-5" /></span>
+              <span class="min-w-0 flex-1">
+                <span class="flex items-center gap-2 font-medium text-highlighted">
+                  <span class="truncate">{{ c.institution.name }}</span>
+                  <UBadge :label="health(c).label" :color="health(c).color" variant="subtle" size="sm" />
+                </span>
+                <span class="block truncate text-xs text-muted" :title="c.lastError">
+                  Leído {{ ago(c.lastSyncAt) }}<template v-if="c.status !== 'active' && c.lastError"> · {{ c.lastError }}</template>
+                </span>
+              </span>
+              <UButton v-if="c.status === 'expired' || daysLeft(c) <= 7" label="Renovar" size="sm" :loading="busy === c.id" @click="bankAction(c, 'reauth')" />
+              <UDropdownMenu :items="bankMenu(c)" :content="{ align: 'end' }">
+                <UButton :icon="busy === c.id ? 'i-lucide-loader-circle' : 'i-lucide-ellipsis'" color="neutral" variant="ghost" class="hit" :ui="{ leadingIcon: busy === c.id ? 'animate-spin' : '' }" :aria-label="`Opciones de ${c.institution.name}`" />
+              </UDropdownMenu>
+            </li>
+          </ul>
+        </section>
+
+        <section v-for="g in groups" :key="g.type" class="shrink-0 space-y-2">
+          <h2 class="eyebrow px-1">
+            {{ g.label }}
+          </h2>
+          <ul class="surface divide-y divide-default overflow-hidden">
+            <li v-for="a in g.list" :key="a.id" class="flex items-center gap-1 pe-2" :class="{ 'opacity-60': a.archived }">
+              <NuxtLink :to="`/movimientos?account=${a.id}`" class="pressable flex min-w-0 flex-1 items-center gap-3 px-4 py-3 active:bg-elevated/60">
+                <img v-if="a.institution?.logo" :src="a.institution.logo" alt="" class="size-10 shrink-0 rounded-xl bg-white object-contain p-1 ring ring-default">
+                <span v-else class="grid size-10 shrink-0 place-items-center rounded-xl bg-elevated text-toned">
+                  <UIcon :name="ACCOUNT_TYPES[a.type].icon" class="size-5" />
+                </span>
+                <span class="min-w-0 flex-1">
+                  <span class="flex items-center gap-1.5 font-medium text-highlighted">
+                    <span class="truncate">{{ shownName(a) }}</span>
+                    <span v-if="a.mask" class="num shrink-0 text-xs font-normal text-muted">·{{ a.mask }}</span>
+                    <UIcon v-if="!a.inNetWorth" name="i-lucide-circle-minus" class="size-3.5 shrink-0 text-dimmed" aria-label="No cuenta en el patrimonio" />
+                    <UIcon v-if="a.hidden" name="i-lucide-eye-off" class="size-3.5 shrink-0 text-dimmed" aria-label="Oculta en movimientos" />
+                  </span>
+                  <span class="block truncate text-xs text-muted">
+                    {{ a.institution?.name || (a.provider === 'manual' ? 'Manual' : a.provider) }}
+                    <template v-if="a.balanceAt"> · saldo a {{ when(a.balanceAt) }}</template>
+                    <template v-if="a.archived"> · archivada</template>
+                  </span>
+                </span>
+                <span class="num shrink-0 text-right font-semibold" :class="(a.balance ?? 0) < 0 ? 'text-error' : 'text-highlighted'">
+                  {{ a.balance == null ? '—' : fmtMoney(a.balance, a.currency) }}
+                </span>
+              </NuxtLink>
+              <UDropdownMenu :items="menu(a)" :content="{ align: 'end' }">
+                <UButton icon="i-lucide-ellipsis" color="neutral" variant="ghost" class="hit" :aria-label="`Opciones de ${shownName(a)}`" />
+              </UDropdownMenu>
+            </li>
+          </ul>
+        </section>
+        <UButton v-if="archived" :label="showArchived ? 'Ocultar archivadas' : `Ver archivadas (${archived})`" color="neutral" variant="link" class="self-start" @click="showArchived = !showArchived" />
+      </template>
+
+      <BankConnect v-if="data.banking" v-model:open="connectOpen" />
+      <AppSheet :open="!!disconnecting" :title="`¿Desconectar ${disconnecting?.institution.name || ''}?`" description="Retiramos el permiso en el banco y dejamos de leer sus cuentas." @update:open="v => { if (!v) disconnecting = null }">
+        <template #body>
+          <URadioGroup
+            v-model="keepData"
+            :items="[
+              { value: true, label: 'Guardar sus cuentas y movimientos', description: 'Quedan como cuentas manuales. Si lo vuelves a conectar, se enlazan de nuevo.' },
+              { value: false, label: 'Borrar sus cuentas y movimientos', description: 'No se puede deshacer.' }
+            ]"
+          />
+        </template>
+        <template #footer>
+          <UButton label="Cancelar" color="neutral" variant="ghost" @click="disconnecting = null" />
+          <UButton label="Desconectar" :color="keepData ? 'primary' : 'error'" icon="i-lucide-unplug" :loading="!!disconnecting && busy === disconnecting.id" @click="disconnect" />
+        </template>
+      </AppSheet>
+      <AccountForm v-model:open="formOpen" :account="editing" @saved="refresh()" />
+      <StatementImport v-model:open="importOpen" :accounts="accounts" :account="importInto" @done="refresh()" />
+      <AppSheet :open="!!confirming" :title="`¿Eliminar ${confirming ? shownName(confirming) : ''}?`" description="Se borran la cuenta, sus movimientos y su historial de saldos. No se puede deshacer." @update:open="v => { if (!v) confirming = null }">
+        <template #footer>
+          <UButton label="Cancelar" color="neutral" variant="ghost" @click="confirming = null" />
+          <UButton label="Eliminar" color="error" icon="i-lucide-trash-2" @click="remove" />
+        </template>
+      </AppSheet>
+    </template>
+  </UDashboardPanel>
+</template>

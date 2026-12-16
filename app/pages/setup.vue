@@ -10,6 +10,7 @@ type Setup = { first: boolean, admin: boolean, settings: null | {
   signup: boolean
   ai: null | { url: string, model: string, hasKey: boolean }
   s3: null | { bucket: string, region: string, endpoint: string, accessKey: string, hasSecret: boolean }
+  banking: null | { appId: string, hasKey: boolean }
 } }
 const { data } = await useFetch<Setup>('/api/auth/setup')
 const first = computed(() => Boolean(data.value?.first))
@@ -20,7 +21,8 @@ const form = reactive({
   ai: { url: stored?.ai?.url || '', key: '', model: stored?.ai?.model || '' },
   storage: stored?.s3 ? 's3' : 'db',
   s3: { bucket: '', region: 'us-east-1', endpoint: '', accessKey: '', secretKey: '', ...stored?.s3 },
-  signup: Boolean(stored?.signup)
+  signup: Boolean(stored?.signup),
+  banking: { appId: stored?.banking?.appId || '', key: '' }
 })
 const storageItems = [
   { value: 'db', label: 'En la base de datos', description: 'MongoDB, en este mismo servidor. No necesitas nada más.' },
@@ -50,8 +52,9 @@ async function save() {
   saving.value = true
   error.value = ''
   try {
-    const { storage, s3, ...rest } = form
-    await $fetch('/api/auth/setup', { method: 'POST', body: { ...rest, s3: storage === 's3' ? s3 : null } })
+    const { storage, s3, banking, ...rest } = form
+    await $fetch('/api/auth/setup', { method: 'POST', body: { ...rest, s3: storage === 's3' ? s3 : null, banking: banking.appId ? banking : null } })
+    form.banking.key = ''
     if (!first.value) return toast.add({ title: 'Guardado', color: 'success', icon: 'i-lucide-check' })
     await refresh()
     await navigateTo('/')
@@ -135,6 +138,10 @@ async function save() {
               </UFormField>
             </div>
           </template>
+        </UPageCard>
+
+        <UPageCard title="Bancos" description="Para que cada cuenta conecte sus bancos (solo lectura) con Enable Banking. Opcional: sin esto se pueden importar extractos." variant="outline">
+          <EbAppFields v-model:app-id="form.banking.appId" v-model:pem="form.banking.key" :has-key="stored?.banking?.hasKey && stored.banking.appId === form.banking.appId" />
         </UPageCard>
 
         <UPageCard title="Otras cuentas" variant="outline">

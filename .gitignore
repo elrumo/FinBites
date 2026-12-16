@@ -13,3 +13,6 @@ dist
 .claude
 startbites.json
 *.tmp.ts
+
+# Enable Banking (and other) private keys: never in git or in the image
+*.pem

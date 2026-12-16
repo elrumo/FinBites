@@ -2,10 +2,29 @@
 useHead({ title: 'Ajustes · financeBites' })
 const { user } = useAuth()
 const toast = useToast()
+const legal = useLegal()
 const form = reactive({ current: '', next: '' })
 const loading = ref(false)
 // The account made in /setup may change the server's AI and storage there.
 const { data: server } = await useFetch<{ admin: boolean }>('/api/auth/setup', { pick: ['admin'] })
+
+// Your own Enable Banking application, for when this server has none (or you'd rather use yours).
+type BankApp = { own: { appId: string } | null, server: boolean }
+const { data: bank } = await useFetch<BankApp>('/api/banking/app')
+const bankForm = reactive({ appId: bank.value?.own?.appId || '', key: '' })
+const bankSaving = ref(false)
+async function saveBank(remove = false) {
+  bankSaving.value = true
+  try {
+    bank.value = await $fetch<BankApp>('/api/banking/app', remove ? { method: 'DELETE' } : { method: 'PUT', body: bankForm })
+    Object.assign(bankForm, { appId: bank.value.own?.appId || '', key: '' })
+    toast.add({ title: remove ? 'Aplicación quitada' : 'Aplicación guardada', color: 'success', icon: 'i-lucide-check' })
+  } catch (e) {
+    toast.add({ title: errorMessage(e), color: 'error', icon: 'i-lucide-circle-alert' })
+  } finally {
+    bankSaving.value = false
+  }
+}
 
 async function changePassword() {
   loading.value = true
@@ -40,7 +59,7 @@ async function changePassword() {
               </span>
               <span class="min-w-0 flex-1 text-sm text-muted">
                 <span class="block font-medium text-highlighted">Servidor</span>
-                La IA, dónde se guardan los PDF y si otras personas pueden crear cuenta.
+                La IA, dónde se guardan los PDF, los bancos y si otras personas pueden crear cuenta.
               </span>
               <UIcon name="i-lucide-chevron-right" class="size-4 shrink-0 text-dimmed" aria-hidden="true" />
             </NuxtLink>
@@ -67,12 +86,35 @@ async function changePassword() {
           </div>
         </section>
 
+        <section v-if="bank" aria-labelledby="s-bank" class="space-y-2">
+          <h2 id="s-bank" class="eyebrow px-1">
+            Bancos
+          </h2>
+          <div class="surface p-5 sm:p-6">
+            <p class="mb-5 text-sm text-muted">
+              {{ bank.server ? 'Este servidor ya conecta bancos. Si prefieres usar tu propia aplicación de Enable Banking (gratis para uso personal), ponla aquí: tus conexiones nuevas irán por ella.' : 'Este servidor no conecta bancos. Puedes usar tu propia aplicación de Enable Banking (gratis para uso personal, enablebanking.com).' }}
+            </p>
+            <UForm :state="bankForm" class="space-y-4" @submit="saveBank()">
+              <EbAppFields v-model:app-id="bankForm.appId" v-model:pem="bankForm.key" :has-key="bank.own?.appId === bankForm.appId" />
+              <div class="flex flex-wrap gap-2">
+                <UButton type="submit" label="Guardar" :loading="bankSaving" :disabled="!bankForm.appId || !bankForm.key" class="max-sm:w-full max-sm:justify-center" />
+                <UButton v-if="bank.own" label="Quitar" color="neutral" variant="ghost" :disabled="bankSaving" @click="saveBank(true)" />
+              </div>
+            </UForm>
+          </div>
+        </section>
+
         <section aria-labelledby="s-prefs" class="space-y-2">
           <h2 id="s-prefs" class="eyebrow px-1">
             Preferencias
           </h2>
           <AppPreferences class="surface overflow-hidden" />
         </section>
+
+        <p class="flex justify-center gap-4 text-xs text-muted">
+          <ULink :to="legal.privacy" target="_blank">Política de privacidad</ULink>
+          <ULink :to="legal.terms" target="_blank">Términos</ULink>
+        </p>
       </div>
     </template>
   </UDashboardPanel>

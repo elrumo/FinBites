@@ -1,0 +1,215 @@
+<script setup lang="ts">
+import { ACCOUNT_TYPES, fmtMoney, type Account, type AccountType, type Incoming } from '../../shared/utils/money'
+import type { CsvMapping } from '../../shared/utils/statements'
+
+// Cuentas › Importar extracto: a bank's CSV or Norma 43 file → a preview (the columns found, the first movements, how
+// many are already there) → the movements stored in an account, existing or new. The server reads the file both
+// times, so what is stored is what was previewed.
+const props = defineProps<{ accounts: Account[], account?: string }>()
+const open = defineModel<boolean>('open', { default: false })
+const emit = defineEmits<{ done: [] }>()
+const toast = useToast()
+
+type Preview = {
+  format: 'n43' | 'csv', fileName: string, header?: string[], mapping?: CsvMapping, accounts?: string[]
+  statement?: { mask: string, name: string, currency: string, from: string, to: string, opening: number, closing: number }
+  count: number, from: string, to: string, problems: string[], duplicates: number, rows: Incoming[]
+}
+const file = ref<File | null>(null)
+const target = ref<string>('new')
+const fresh = reactive({ name: '', type: 'checking' as AccountType, currency: 'EUR' })
+const mapping = ref<CsvMapping | undefined>()
+const pick = ref<string | undefined>()
+const preview = ref<Preview | null>(null)
+const busy = ref(false)
+
+watch(open, (o) => {
+  if (!o) return
+  file.value = null
+  preview.value = null
+  mapping.value = undefined
+  pick.value = undefined
+  target.value = props.account || (props.accounts.find(a => a.provider === 'manual' && !a.archived)?.id ?? 'new')
+  Object.assign(fresh, { name: '', type: 'checking', currency: 'EUR' })
+})
+
+const targets = computed(() => [
+  ...props.accounts.filter(a => !a.archived).map(a => ({ value: a.id, label: `${a.customName || a.name}${a.mask ? ` ·${a.mask}` : ''}` })),
+  { value: 'new', label: 'Una cuenta nueva' }
+])
+const types = Object.entries(ACCOUNT_TYPES).map(([value, t]) => ({ value, label: t.label }))
+
+function form() {
+  const body = new FormData()
+  body.append('file', file.value!)
+  body.append('account', target.value)
+  if (mapping.value) body.append('mapping', JSON.stringify(mapping.value))
+  if (pick.value) body.append('pick', pick.value)
+  if (target.value === 'new') for (const [k, v] of Object.entries(fresh)) body.append(k, v)
+  return body
+}
+
+async function read() {
+  if (!file.value) return
+  busy.value = true
+  try {
+    preview.value = await $fetch<Preview>('/api/imports/preview', { method: 'POST', body: form() })
+    mapping.value ??= preview.value.mapping
+    if (preview.value.statement && !fresh.name) fresh.name = preview.value.statement.name ? `${preview.value.statement.name} ·${preview.value.statement.mask}` : `Cuenta ·${preview.value.statement.mask}`
+  } catch (e) {
+    preview.value = null
+    toast.add({ title: errorText(e, 'No se pudo leer el fichero'), color: 'error', icon: 'i-lucide-circle-alert' })
+  } finally {
+    busy.value = false
+  }
+}
+watch(file, () => { mapping.value = undefined; pick.value = undefined; read() })
+watch(target, () => { if (preview.value) read() })
+watch(pick, () => { if (preview.value) read() })
+// A column changed by hand: read again with it (a little later, so several changes read once).
+let timer: ReturnType<typeof setTimeout> | undefined
+watch(mapping, (m, before) => { if (before && m) { clearTimeout(timer); timer = setTimeout(read, 300) } }, { deep: true })
+
+const columns = computed(() => [{ value: -1, label: '—' }, ...(preview.value?.header || []).map((h, i) => ({ value: i, label: h || `Columna ${i + 1}` }))])
+// USelect can't hold undefined: −1 stands for "no column".
+const col = (k: 'date' | 'valueDate' | 'description' | 'counterparty' | 'amount' | 'debit' | 'credit' | 'currency') => computed({
+  get: () => mapping.value?.[k] ?? -1,
+  set: (v: number) => { if (mapping.value) mapping.value = { ...mapping.value, [k]: v < 0 ? undefined : v } }
+})
+const cols = { date: col('date'), description: col('description'), counterparty: col('counterparty'), amount: col('amount'), debit: col('debit'), credit: col('credit') }
+
+const fresh_ = computed(() => (preview.value?.count || 0) - (preview.value?.duplicates || 0))
+async function commit() {
+  busy.value = true
+  try {
+    const r = await $fetch<{ inserted: number, skipped: number }>('/api/imports/commit', { method: 'POST', body: form() })
+    toast.add({
+      title: r.inserted ? `${r.inserted} movimientos importados` : 'Nada nuevo que importar',
+      description: r.skipped ? `${r.skipped} ya estaban` : undefined,
+      color: 'success', icon: 'i-lucide-check'
+    })
+    emit('done')
+    open.value = false
+  } catch (e) {
+    toast.add({ title: errorText(e, 'No se pudo importar'), color: 'error', icon: 'i-lucide-circle-alert' })
+  } finally {
+    busy.value = false
+  }
+}
+const pickFile = (e: Event) => { file.value = (e.target as HTMLInputElement).files?.[0] ?? null }
+</script>
+
+<template>
+  <AppSheet v-model:open="open" title="Importar extracto" description="El CSV o el fichero Norma 43 (cuaderno 43) que descargas de la web de tu banco. Lo que ya estaba no se duplica." width="sm:max-w-2xl">
+    <template #body>
+      <div class="space-y-5">
+        <label class="flex cursor-pointer items-center gap-3 rounded-xl border border-dashed border-accented p-4 hover:bg-elevated/50">
+          <UIcon name="i-lucide-file-spreadsheet" class="size-6 shrink-0 text-primary" />
+          <span class="min-w-0 flex-1">
+            <span class="block truncate font-medium text-highlighted">{{ file ? file.name : 'Elige un fichero' }}</span>
+            <span class="block text-xs text-muted">CSV, TXT, N43 · hasta 5 MB</span>
+          </span>
+          <input type="file" accept=".csv,.txt,.n43,.q43,.aeb,.dat,text/csv,text/plain" class="sr-only" @change="pickFile">
+        </label>
+
+        <div class="grid gap-3 sm:grid-cols-2">
+          <UFormField label="A la cuenta">
+            <USelect v-model="target" :items="targets" class="w-full" />
+          </UFormField>
+          <UFormField v-if="preview?.accounts && preview.accounts.length > 1" label="Cuenta del fichero">
+            <USelect :model-value="pick ?? preview.accounts[0]" :items="preview.accounts.map(m => ({ value: m, label: `Acabada en ${m}` }))" class="w-full" @update:model-value="pick = $event" />
+          </UFormField>
+        </div>
+        <div v-if="target === 'new'" class="grid grid-cols-[1fr_auto_5.5rem] gap-3">
+          <UFormField label="Nombre">
+            <UInput v-model="fresh.name" placeholder="Cuenta nómina" class="w-full" />
+          </UFormField>
+          <UFormField label="Tipo">
+            <USelect v-model="fresh.type" :items="types" />
+          </UFormField>
+          <UFormField label="Divisa">
+            <UInput v-model="fresh.currency" maxlength="3" class="uppercase" />
+          </UFormField>
+        </div>
+
+        <!-- A CSV's columns, as found: the user fixes any that are wrong. -->
+        <details v-if="preview?.format === 'csv' && mapping" class="rounded-xl bg-elevated/50 ring ring-default" :open="!preview.count">
+          <summary class="cursor-pointer px-4 py-3 text-sm font-medium text-highlighted">
+            Columnas del CSV
+          </summary>
+          <div class="grid gap-3 px-4 pb-4 sm:grid-cols-3">
+            <UFormField label="Fecha">
+              <USelect v-model="cols.date.value" :items="columns" class="w-full" />
+            </UFormField>
+            <UFormField label="Concepto">
+              <USelect v-model="cols.description.value" :items="columns" class="w-full" />
+            </UFormField>
+            <UFormField label="Contraparte">
+              <USelect v-model="cols.counterparty.value" :items="columns" class="w-full" />
+            </UFormField>
+            <UFormField label="Importe" hint="o Cargo y Abono">
+              <USelect v-model="cols.amount.value" :items="columns" class="w-full" />
+            </UFormField>
+            <UFormField label="Cargo">
+              <USelect v-model="cols.debit.value" :items="columns" class="w-full" />
+            </UFormField>
+            <UFormField label="Abono">
+              <USelect v-model="cols.credit.value" :items="columns" class="w-full" />
+            </UFormField>
+            <UFormField label="Fechas">
+              <USelect v-model="mapping.dates" :items="[{ value: 'dmy', label: 'Día/mes/año' }, { value: 'mdy', label: 'Mes/día/año' }, { value: 'ymd', label: 'Año-mes-día' }]" class="w-full" />
+            </UFormField>
+            <UFormField label="Decimales">
+              <USelect v-model="mapping.decimal" :items="[{ value: ',', label: 'Coma (1.234,56)' }, { value: '.', label: 'Punto (1,234.56)' }]" class="w-full" />
+            </UFormField>
+          </div>
+        </details>
+
+        <div v-if="busy && !preview" class="flex items-center gap-2 text-sm text-muted">
+          <UIcon name="i-lucide-loader-circle" class="size-4 animate-spin" /> Leyendo…
+        </div>
+        <template v-if="preview">
+          <p class="text-sm text-toned">
+            <template v-if="preview.count">
+              <strong class="text-highlighted">{{ preview.count }} movimientos</strong> del {{ preview.from }} al {{ preview.to }}<template v-if="preview.duplicates">
+                · {{ preview.duplicates }} ya están en la cuenta
+              </template>
+              <template v-if="preview.statement">
+                · saldo final <span class="num">{{ fmtMoney(preview.statement.closing, preview.statement.currency) }}</span>
+              </template>
+            </template>
+            <template v-else>
+              No hay movimientos que leer.
+            </template>
+          </p>
+          <UAlert v-if="preview.problems.length" color="warning" variant="subtle" icon="i-lucide-triangle-alert" :title="preview.problems.length === 1 ? preview.problems[0] : `${preview.problems.length} avisos`">
+            <template v-if="preview.problems.length > 1" #description>
+              <ul class="list-disc ps-4">
+                <li v-for="p in preview.problems" :key="p">
+                  {{ p }}
+                </li>
+              </ul>
+            </template>
+          </UAlert>
+          <ul v-if="preview.rows.length" class="max-h-72 divide-y divide-default overflow-auto rounded-xl ring ring-default" aria-label="Primeros movimientos">
+            <li v-for="r in preview.rows.slice(0, 20)" :key="r.externalId" class="flex items-center gap-3 px-3 py-2 text-sm">
+              <span class="num w-20 shrink-0 text-xs text-muted">{{ r.bookingDate }}</span>
+              <span class="min-w-0 flex-1 truncate">{{ r.description }}<span v-if="r.counterparty && r.counterparty !== r.description" class="text-muted"> · {{ r.counterparty }}</span></span>
+              <span class="num shrink-0 font-medium" :class="r.amount > 0 ? 'text-success' : 'text-highlighted'">{{ fmtMoney(r.amount, r.currency, true) }}</span>
+            </li>
+          </ul>
+        </template>
+      </div>
+    </template>
+    <template #footer>
+      <UButton label="Cancelar" color="neutral" variant="ghost" @click="open = false" />
+      <UButton
+        :label="preview && fresh_ > 0 ? `Importar ${fresh_} movimientos` : 'Importar'"
+        icon="i-lucide-download"
+        :loading="busy && !!preview"
+        :disabled="!preview?.count || (target === 'new' && !fresh.name.trim())"
+        @click="commit"
+      />
+    </template>
+  </AppSheet>
+</template>
