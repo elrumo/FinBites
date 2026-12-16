@@ -127,3 +127,20 @@ test('investmentSummary: value, cost, gains, income and cash in euros; history f
   expect(s.history).toEqual([{ date: '2026-12-01', value: 100000 }, { date: '2026-12-02', value: 150000 }, { date: '2026-12-03', value: 160000 }])
   expect(historyOf([])).toEqual([])
 })
+
+test('investmentSummary: a movement in dollars at its own day\'s rate, what is held at today\'s; multi-currency cash', () => {
+  const accounts = [
+    acc({ id: 'pp', currency: 'XXX', balance: null, balances: [{ currency: 'EUR', amount: 1000 }, { currency: 'USD', amount: 1000 }] }),
+    acc({ id: 'ib', type: 'brokerage', cashAccount: 'pp' })
+  ]
+  const holdings = [hold({ account: 'ib', isin: 'US0378331005', quantity: 1, price: 20000, currency: 'USD' })]
+  const ts = [
+    tx({ account: 'ib', bookingDate: '2026-03-02', amount: 1000, currency: 'USD', kind: 'dividend', isin: 'US0378331005' }),
+    tx({ account: 'ib', bookingDate: '2026-04-01', amount: 500, currency: 'GBP', kind: 'dividend', isin: 'US0378331005' })
+  ]
+  const dayRates = { USD: [['2026-02-27', 0.8], ['2026-03-05', 0.85]] as [string, number][] }
+  const s = investmentSummary({ accounts, holdings, ts, snapshots: [], rates: { USD: 0.9 }, dayRates, today: '2026-12-16' })
+  // $10 on 2 March at Friday's 0.80 (not today's 0.90); the pounds have no rate: left out and said.
+  expect(s.portfolios[0]).toMatchObject({ value: 18000, dividends: 800, cashAccount: { id: 'pp', balance: 1000 + 900 } })
+  expect(s.missing).toEqual(['GBP'])
+})

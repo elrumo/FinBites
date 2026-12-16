@@ -140,10 +140,10 @@ Análisis counts a buy or a dividend once: from the cash account, as saving or i
   is pinned to a tested commit (`traderepublic/Dockerfile`).
 - **N26** gives no CSV or API for its stocks and ETFs, only PDFs: a confirmation per order (*Invertir › Cartera ›
   Historial*; the copies in *Mensajes* are images and can't be read), a quarterly statement of the securities account
-  (the only list of positions) and dividend notices. *Importar PDF de N26* reads them with the server's AI like
-  payslips: account, customer and statement numbers are taken out first, the documents are treated as data, and every
+  (the only list of positions) and dividend notices. *Importar PDF de N26* reads them with the server's AI through the
+  bank statements' PDF reader: account, card, customer and statement numbers are taken out first, the documents are treated as data, and every
   ISIN, unit × price, fee and total is checked before the preview. The positions are the latest statement's plus every
-  trade after it. Needs LiteLLM (`LITELLM_BROKER_MODEL` picks the model).
+  trade after it. Needs LiteLLM (`LITELLM_PAYSLIP_MODEL` picks the model).
 
 The pure parts (`shared/utils/investments.ts`, `tradeRepublic.ts`, `brokerStatements.ts`) are tested on made-up data
 in `tests/fixtures/investments/`.

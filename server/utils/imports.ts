@@ -31,18 +31,32 @@ function answerJson(text: string): AiStatementPart | undefined {
   } catch { return undefined }
 }
 
+/**
+ * A bank's or a broker's PDF → each page's text as laid out, without account, card or id numbers (and whatever
+ * `redact` also takes out), for the server's AI. A scan is refused with `scanned` (where to get one with text): it
+ * would have to go whole, account numbers and all. `name` goes before the messages (one of several files).
+ */
+export async function pdfText(bytes: Uint8Array, o: { scanned: string, redact?: (text: string) => string, name?: string }) {
+  const say = (m: string) => o.name ? `${o.name}: ${m}` : m[0]!.toUpperCase() + m.slice(1)
+  const pdf = await getDocumentProxy(bytes.slice()).catch(() => { throw createError({ statusCode: 422, statusMessage: say('no se puede abrir: no es un PDF o está dañado') }) })
+  if (pdf.numPages > PDF_PAGES) throw createError({ statusCode: 413, statusMessage: say(`el PDF tiene más de ${PDF_PAGES} páginas: descárgalo por meses`) })
+  const pages = (await layoutPages(pdf)).map(p => (o.redact ?? (s => s))(redactStatement(redactIds(p))))
+  if (pages.join('').replace(/--- Página \d+ ---|\s/g, '').length < 80) throw createError({ statusCode: 422, statusMessage: say(o.scanned) })
+  return pages
+}
+
+/** How documents are read (as payslips.ts). ponytail: Claude rejects temperature 0; the rest get 0 for stable extraction. */
+export function pdfModel() {
+  const model = process.env.LITELLM_PAYSLIP_MODEL || undefined
+  return { model, temperature: model?.startsWith('anthropic/') ? undefined : 0, maxTokens: 16_000, reasoning: 'low' as const }
+}
+
 /** A PDF statement's text, three pages per call (a year of movements doesn't fit one answer), read by the server's AI. */
 async function readPdf(userId: string, bytes: Uint8Array): Promise<AiStatementPart[]> {
   if (!llmConfigured()) throw createError({ statusCode: 503, statusMessage: 'Para leer un PDF hace falta la IA del servidor: importa el CSV o el Norma 43 del banco' })
-  const pdf = await getDocumentProxy(bytes.slice()).catch(() => { throw createError({ statusCode: 422, statusMessage: 'No se puede abrir: no es un PDF o está dañado' }) })
-  if (pdf.numPages > PDF_PAGES) throw createError({ statusCode: 413, statusMessage: `El PDF tiene más de ${PDF_PAGES} páginas: descárgalo por meses` })
-  const pages = (await layoutPages(pdf)).map(p => redactStatement(redactIds(p)))
-  // A scan would have to go whole, account numbers and all: not for a bank statement.
-  if (pages.join('').replace(/--- Página \d+ ---|\s/g, '').length < 80) throw createError({ statusCode: 422, statusMessage: 'El PDF no tiene texto (¿está escaneado?): descarga el extracto de la web del banco, o en CSV o Norma 43' })
+  const pages = await pdfText(bytes, { scanned: 'el PDF no tiene texto (¿está escaneado?): descarga el extracto de la web del banco, o en CSV o Norma 43' })
   await rateLimit(`statement-pdf:${userId}`, 30, 3600)
-  const model = process.env.LITELLM_PAYSLIP_MODEL || undefined
-  // ponytail: Claude rejects temperature 0; the rest get 0 for stable extraction (as payslips.ts).
-  const options = { model, temperature: model?.startsWith('anthropic/') ? undefined : 0, maxTokens: 16_000, reasoning: 'low' as const }
+  const options = pdfModel()
   const parts = Array.from({ length: Math.ceil(pages.length / 3) }, (_, i) => pages.slice(i * 3, i * 3 + 3).join('\n\n'))
   return inTurns(parts, 3, async (part) => {
     const messages: ChatMessage[] = [{ role: 'system', content: STATEMENT_PROMPT }, { role: 'user', content: part.slice(0, 60_000) }]

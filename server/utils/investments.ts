@@ -1,4 +1,4 @@
-import { cleanAccount, fromMinor, type Account } from '../../shared/utils/money'
+import { balancesOf, cleanAccount, foreign, fromMinor, type Account } from '../../shared/utils/money'
 import { findCashAccount, investmentSummary, worth, type PortfolioHolding } from '../../shared/utils/investments'
 
 // Portfolios in Parse: an `Account` of type brokerage, its positions as `PortfolioHolding` objects (one per security, replaced
@@ -118,6 +118,11 @@ export async function investmentsFor(userId: string) {
         ownedAll('BalanceSnapshot', userId, { account: { $in: ids } }, 'account,date,balance', 'date')
       ])
     : [[], [], []]
-  const rates = await eurRates([...holdings.map(h => h.currency), ...ts.map(t => t.currency), ...accounts.map(a => a.currency)])
-  return investmentSummary({ accounts, holdings, ts, snapshots, rates, today: today() })
+  // What's held at today's rate; each movement at its own day's.
+  const other = ts.filter(t => foreign(t.currency))
+  const [rates, dayRates] = await Promise.all([
+    eurRates([...holdings.map(h => h.currency), ...accounts.flatMap(a => balancesOf(a).map(b => b.currency))]),
+    eurHistory(other.map(t => t.currency), other.reduce((d, t) => t.bookingDate < d ? t.bookingDate : d, today()))
+  ])
+  return investmentSummary({ accounts, holdings, ts, snapshots, rates, dayRates, today: today() })
 }

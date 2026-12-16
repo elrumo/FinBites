@@ -1,13 +1,12 @@
 import { createError, readMultipartFormData, type H3Event } from 'h3'
-import { getDocumentProxy } from 'unpdf'
 import { holdingsOf, mergeReadings, positionsFrom, readBrokerAnswer, redactAccounts, type Position, type Reading } from '../../shared/utils/brokerStatements'
 import { worth } from '../../shared/utils/investments'
 import type { Account } from '../../shared/utils/money'
 
 // A broker's PDFs (N26: order confirmations, the quarterly securities account statement, dividend notices) read by the
-// AI, like payslips (payslips.ts): each page's text as laid out, account numbers and ids out first, the documents
-// given as data, the answer checked (brokerStatements.ts) and read once more when it doesn't add up. The preview is
-// sealed and handed back, so saving needs no second reading (and no cache).
+// AI with the bank statements' reader (imports.ts pdfText: each page's text as laid out, account numbers and ids out
+// first), the documents given as data, the answer checked (brokerStatements.ts) and read once more when it doesn't
+// add up. The preview is sealed and handed back, so saving needs no second reading (and no cache).
 
 const PREVIEW_FOR = 30 * 60_000
 
@@ -41,13 +40,9 @@ export async function readPdfUploads(event: H3Event) {
  * go whole, account numbers and all, so it's refused with where to get one that has text.
  */
 export async function readBrokerPdf(bytes: Uint8Array, fileName = 'PDF') {
-  const pdf = await getDocumentProxy(bytes.slice()).catch(() => { throw createError({ statusCode: 422, statusMessage: `${fileName}: no es un PDF o está dañado` }) })
-  const pages = (await layoutPages(pdf)).map(p => redactAccounts(redactIds(p)))
-  if (pages.join('').replace(/--- Página \d+ ---|\s/g, '').length < 80) {
-    throw createError({ statusCode: 422, statusMessage: `${fileName} no tiene texto (es una imagen). Descarga la confirmación desde la app de N26: Invertir › Cartera › Historial, en cada orden.` })
-  }
-  const model = process.env.LITELLM_BROKER_MODEL || process.env.LITELLM_PAYSLIP_MODEL || undefined
-  const options: LlmOptions = { model, temperature: model?.startsWith('anthropic/') ? undefined : 0, maxTokens: 16_000, reasoning: 'low' }
+  const scanned = 'no tiene texto (es una imagen). Descarga la confirmación desde la app de N26: Invertir › Cartera › Historial, en cada orden.'
+  const pages = await pdfText(bytes, { scanned, redact: redactAccounts, name: fileName })
+  const options = pdfModel()
   const messages: ChatMessage[] = [{ role: 'system', content: BROKER_PROMPT }, { role: 'user', content: `Documento: ${fileName}\n\n${pages.join('\n\n')}` }]
   const first = await llmChat(messages, options)
   const one = readBrokerAnswer(first.text)
@@ -63,9 +58,7 @@ type Sealed = { userId: string, until: number, reading: Reading, files: string[]
 /** Read the uploaded PDFs as one reading, sealed for the commit, with how many of its movements are already stored. */
 export async function previewBrokerImport(userId: string, files: { data: Buffer, filename?: string }[]) {
   if (!llmConfigured()) throw createError({ statusCode: 503, statusMessage: 'Leer PDF necesita la IA del servidor (LiteLLM)' })
-  const readings: Reading[] = []
-  for (const f of files) readings.push(await readBrokerPdf(new Uint8Array(f.data), f.filename))
-  const reading = mergeReadings(readings)
+  const reading = mergeReadings(await inTurns(files, 3, f => readBrokerPdf(new Uint8Array(f.data), f.filename)))
   const ids = reading.transactions.map(t => t.externalId)
   const duplicates = ids.length ? (await ownedAll('Transaction', userId, { externalId: { $in: ids } }, 'objectId')).length : 0
   const names = files.map(f => (f.filename || 'documento.pdf').slice(0, 120))

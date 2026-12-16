@@ -7,7 +7,7 @@
 // a buy is −, a dividend +. Those of a linked portfolio are the same money as movements of its cash account, so
 // Análisis counts the cash account's side (filed by mirrors()) and never the portfolio's.
 
-import { exponent, fromMinor, type Account, type Txn, type TxnKind } from './money'
+import { accountInEuros, balancesOf, exponent, fromMinor, inEuros, type Account, type DayRates, type Txn, type TxnKind } from './money'
 
 export type PortfolioHolding = {
   id?: string
@@ -188,15 +188,21 @@ const year = (today: string) => `${Number(today.slice(0, 4)) - 1}${today.slice(4
 
 /**
  * Everything the Inversiones page shows, in euros (minor units): each portfolio's value, cost, gains, cash, income and
- * return, their total, what's held across them (allocation) and their value over time (snapshots). `rates`: euros for
- * one unit of each other currency; a holding in a currency without one is left out and listed in `missing`.
+ * return, their total, what's held across them (allocation) and their value over time (snapshots). What's held is in
+ * euros at today's `rates`, each movement at its own day's (`dayRates`, money.ts inEuros); a currency without a rate
+ * is left out and listed in `missing`.
  */
-export function investmentSummary(o: { accounts: Account[], holdings: PortfolioHolding[], ts: Txn[], snapshots: Snapshot[], rates: Record<string, number>, today: string }) {
+export function investmentSummary(o: { accounts: Account[], holdings: PortfolioHolding[], ts: Txn[], snapshots: Snapshot[], rates: Record<string, number>, dayRates?: DayRates, today: string }) {
   const missing = new Set<string>()
   const eur = (minor: number, currency: string) => {
     const rate = currency === 'EUR' ? 1 : o.rates[currency]
     if (!rate) { missing.add(currency); return 0 }
     return rate === 1 ? minor : Math.round(fromMinor(minor, currency) * rate * 100)
+  }
+  const eurOn = (t: Txn) => {
+    const v = inEuros(t, o.dayRates || {})
+    if (v === undefined) missing.add(t.currency)
+    return v ?? 0
   }
   const byId = new Map(o.accounts.map(a => [a.id, a]))
   const sum = <T>(xs: T[], f: (x: T) => number) => xs.reduce((n, x) => n + f(x), 0)
@@ -205,14 +211,16 @@ export function investmentSummary(o: { accounts: Account[], holdings: PortfolioH
   const portfolios = o.accounts.filter(a => a.type === 'brokerage' && !a.archived).map((a) => {
     const holdings = o.holdings.filter(h => h.account === a.id).map(h => ({ ...h, eur: eur(h.value, h.currency), costEur: h.avgCost == null ? null : eur(worth(h.quantity, h.avgCost), h.currency) }))
     const events = o.ts.filter(t => t.account === a.id && isInvestmentKind(t.kind))
-    const total = (kind: TxnKind, from = '') => sum(events.filter(t => t.kind === kind && t.bookingDate >= from), t => eur(t.amount, t.currency))
+    const total = (kind: TxnKind, from = '') => sum(events.filter(t => t.kind === kind && t.bookingDate >= from), eurOn)
     const value = sum(holdings, h => h.eur)
     const priced = holdings.filter(h => h.costEur !== null)
     const complete = flowsComplete(holdings, events)
     const cash = a.cashAccount ? byId.get(a.cashAccount) : undefined
+    const cashEur = cash && balancesOf(cash).length ? accountInEuros(cash, o.rates) : undefined
+    cashEur?.missing.forEach(c => missing.add(c))
     return {
       id: a.id, name: a.customName || a.name, provider: a.provider, connection: a.connection, institution: a.institution, currency: a.currency,
-      cashAccount: cash ? { id: cash.id, name: cash.customName || cash.name, balance: cash.balance == null ? null : eur(cash.balance, cash.currency) } : null,
+      cashAccount: cash ? { id: cash.id, name: cash.customName || cash.name, balance: cashEur ? cashEur.eur : null } : null,
       value, cost: sum(priced, h => h.costEur!), gain: sum(priced, h => h.eur - h.costEur!), costKnown: priced.length === holdings.length,
       dividends: total('dividend'), interest: total('interest'), fees: -total('fee'), taxes: -total('tax'),
       income12m: total('dividend', since) + total('interest', since),
@@ -239,7 +247,7 @@ export function investmentSummary(o: { accounts: Account[], holdings: PortfolioH
     dividends: sum(portfolios, p => p.dividends), interest: sum(portfolios, p => p.interest), fees: sum(portfolios, p => p.fees), taxes: sum(portfolios, p => p.taxes),
     income12m: sum(portfolios, p => p.income12m),
     complete: allComplete,
-    mwr: allComplete ? moneyWeighted(o.ts.filter(t => ids.has(t.account)).map(t => ({ ...t, amount: eur(t.amount, t.currency), currency: 'EUR' })), value, 'EUR', o.today) : null
+    mwr: allComplete ? moneyWeighted(o.ts.filter(t => ids.has(t.account)).map(t => ({ ...t, amount: eurOn(t), currency: 'EUR' })), value, 'EUR', o.today) : null
   }
   const history = historyOf(o.snapshots.filter(s => ids.has(s.account)), (m, account) => eur(m, byId.get(account)?.currency || 'EUR'))
   return { portfolios, totals, allocation, history, missing: [...missing] }

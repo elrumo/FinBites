@@ -133,4 +133,7 @@ test('PDF statements: the AI\'s reading checked, balances must add up, numbers o
   expect(pp.rows[0]).toMatchObject({ amount: -3960, currency: 'GBP' })
   expect(fromAiStatement([{ rows: [] }]).problems).toEqual(['No encuentro movimientos en el PDF'])
   expect(redactStatement('IBAN DE89 3704 0044 0532 0130 00 · tarjeta 4111 1111 1111 1111 · ref 12345678901 · 1.234,56')).toBe('IBAN [IBAN] · tarjeta [TARJETA] · ref [NÚMERO] · 1.234,56')
+  // A broker's: the securities stay (an ISIN, even before units), the account doesn't, spaced or not.
+  expect(redactStatement('Compra IE00B4L5Y983 1000 títulos · US0378331005 · ES9121000418450200051332 · ES91 2100 0418 4502 0005 1332'))
+    .toBe('Compra IE00B4L5Y983 1000 títulos · US0378331005 · [IBAN] · [IBAN]')
 })
