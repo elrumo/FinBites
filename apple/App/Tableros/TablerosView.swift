@@ -31,7 +31,8 @@ struct TablerosView: View {
   @State private var newTitle = ""
   @State private var removed: (widget: Widget, index: Int, board: String)?
 
-  var board: Dashboard? { model.store.dashboards.first { $0.id == selected } ?? (selected == nil ? model.store.dashboards.first : nil) }
+  /// The chosen board, else the newest (a board made offline changes id once the server has it).
+  var board: Dashboard? { model.store.dashboards.first { $0.id == selected } ?? model.store.dashboards.first }
 
   var body: some View {
     NavigationStack {

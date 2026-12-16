@@ -15,6 +15,7 @@ struct PayslipDetail: View {
   @State private var pdf: URL?
   @State private var rereading = false
   @State private var pickingPDF = false
+  @State private var comparing: Payslip?
 
   func showPDF() { Task { await model.run { pdf = try await model.store.pdf(for: p.id) } } }
 
@@ -41,6 +42,18 @@ struct PayslipDetail: View {
           tile("Bruto", eur(p.gross))
           tile("Deducciones", p.ded < 0 ? "+" + eur(-p.ded) : "−" + eur(p.ded))
           tile("Retención IRPF", pct(p.rate))
+        }
+      }
+      if let theirs = model.store.conflicts[p.id] {
+        Section {
+          Label {
+            VStack(alignment: .leading, spacing: 6) {
+              Text("Cambiada en otro dispositivo").fontWeight(.semibold)
+              Text("La cambiaste aquí y en otro sitio a la vez. Elige con qué versión te quedas.")
+                .font(.subheadline).foregroundStyle(.secondary)
+              Button("Comparar las dos versiones") { comparing = theirs }.buttonStyle(.bordered)
+            }
+          } icon: { Image(systemName: "arrow.triangle.branch").foregroundStyle(.orange) }
         }
       }
       if p.status != .ok {
@@ -84,6 +97,7 @@ struct PayslipDetail: View {
     #if os(iOS)
     .navigationBarTitleDisplayMode(.inline)
     #endif
+    .sheet(item: $comparing) { theirs in ConflictSheet(mine: p, theirs: theirs) }
     .toolbar {
       ToolbarItem {
         Menu {
@@ -159,5 +173,63 @@ struct PayslipDetail: View {
       AmountText(minus ? -v : v, format: { minus && $0 != 0 ? "−" + eur(-$0) : eur($0) }).fontWeight(bold ? .semibold : .regular)
     }
     .accessibilityElement(children: .combine)
+  }
+}
+
+/// A payslip changed on two devices (DATA_AND_SYNC.md, "Conflicts"): both versions side by side, each with
+/// "Usar esta".
+private struct ConflictSheet: View {
+  let mine, theirs: Payslip
+  @Environment(AppModel.self) private var model
+  @Environment(\.dismiss) private var dismiss
+
+  var body: some View {
+    NavigationStack {
+      ScrollView {
+        HStack(alignment: .top, spacing: 12) {
+          column("En este dispositivo", mine, keepMine: true)
+          column("En el servidor", theirs, keepMine: false)
+        }
+        .padding()
+      }
+      .navigationTitle("Dos versiones")
+      #if os(iOS)
+      .navigationBarTitleDisplayMode(.inline)
+      #endif
+      .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cerrar") { dismiss() } } }
+    }
+    .macSheet(width: 640, height: 520)
+  }
+
+  func column(_ title: String, _ p: Payslip, keepMine: Bool) -> some View {
+    let other = keepMine ? theirs : mine
+    return VStack(alignment: .leading, spacing: 8) {
+      Text(title).font(.headline)
+      row("Periodo", periodLabel(p), periodLabel(other))
+      row("Tipo", p.kind ?? "Ordinaria", other.kind ?? "Ordinaria")
+      row("Bruto", eur(p.gross), eur(other.gross))
+      row("Deducciones", eur(p.ded), eur(other.ded))
+      row("Líquido", eur(p.net), eur(other.net))
+      row("IRPF", pct(p.rate), pct(other.rate))
+      row("Conceptos", "\(p.items.count)", "\(other.items.count)")
+      if let note = p.note, !note.isEmpty { row("Nota", note, other.note ?? "") }
+      Button("Usar esta") {
+        Task { await model.run { try await model.store.resolve(conflict: mine.id, keepMine: keepMine) }; dismiss() }
+      }
+      .buttonStyle(.borderedProminent).padding(.top, 4)
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .padding().background(Color.card, in: .rect(cornerRadius: 14))
+  }
+
+  /// A figure, marked when the other version has a different one.
+  func row(_ label: String, _ value: String, _ other: String) -> some View {
+    VStack(alignment: .leading, spacing: 1) {
+      Text(label).font(.caption).foregroundStyle(.secondary)
+      Text(value).fontWeight(value == other ? .regular : .semibold).foregroundStyle(value == other ? Color.primary : Color.orange)
+        .privateAmount()
+    }
+    .accessibilityElement(children: .combine)
+    .accessibilityHint(value == other ? "" : "Distinto en la otra versión")
   }
 }

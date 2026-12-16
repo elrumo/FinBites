@@ -8,11 +8,24 @@ import Testing
 final class StubProtocol: URLProtocol, @unchecked Sendable {
   nonisolated(unsafe) static var handler: @Sendable (URLRequest) -> (Int, JSONValue) = { _ in (500, .null) }
   nonisolated(unsafe) static var requests: [URLRequest] = []
+  /// Each request's JSON body, in order (nil for none).
+  nonisolated(unsafe) static var bodies: [JSONValue?] = []
+  /// No network: every request fails as if offline.
+  nonisolated(unsafe) static var offline = false
 
   override class func canInit(with request: URLRequest) -> Bool { true }
   override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
   override func startLoading() {
+    if Self.offline { return client!.urlProtocol(self, didFailWithError: URLError(.notConnectedToInternet)) }
     Self.requests.append(request)
+    var data = request.httpBody ?? Data()
+    if let stream = request.httpBodyStream {
+      stream.open()
+      var buffer = [UInt8](repeating: 0, count: 4096)
+      while case let n = stream.read(&buffer, maxLength: buffer.count), n > 0 { data.append(buffer, count: n) }
+      stream.close()
+    }
+    Self.bodies.append(try? JSONValue.parse(data))
     let (status, body) = Self.handler(request)
     let res = HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: nil, headerFields: ["Content-Type": "application/json"])!
     client?.urlProtocol(self, didReceive: res, cacheStoragePolicy: .notAllowed)
@@ -34,6 +47,8 @@ final class StubProtocol: URLProtocol, @unchecked Sendable {
     let config = URLSessionConfiguration.ephemeral
     config.protocolClasses = [StubProtocol.self]
     StubProtocol.requests = []
+    StubProtocol.bodies = []
+    StubProtocol.offline = false
     let client = APIClient(base: URL(string: "https://nominas.test")!, token: "r:abc", session: URLSession(configuration: config))
     store = ServerStore(client: client, user: ServerUser(["objectId": "u1", "email": "ana@example.es"]), cache: nil)
   }
@@ -119,5 +134,95 @@ final class StubProtocol: URLProtocol, @unchecked Sendable {
     await again.refresh()
     #expect(StubProtocol.requests.last?.url?.query()?.hasPrefix("since=") == true)
     #expect(ServerStore.cacheURL(base: URL(string: "https://a.es")!, userId: "u1").lastPathComponent.count == 64 + 6)
+  }
+
+  // MARK: The outbox
+
+  func sent() -> [String] { StubProtocol.requests.map { "\($0.httpMethod!) \($0.url!.path())" } }
+
+  @Test func offlineEditIsSentLater() async throws {
+    let a1 = syncAnswer(changed: slips, ids: slips.map(\.id), time: "2026-12-15T10:00:00.000Z"); StubProtocol.handler = { _ in (200, a1) }
+    await store.refresh()
+    var p = store.payslips.first { $0.id == "srv0" }!
+    p.kind = "Paga extra"
+    StubProtocol.offline = true
+    try await store.update(p)
+    #expect(store.status == .offline(pending: 1))
+    #expect(store.payslips.first { $0.id == "srv0" }?.kind == "Paga extra")
+
+    StubProtocol.offline = false
+    var saved = p
+    saved.updatedAt = "2026-12-15T12:00:00.000Z"
+    let a2 = syncAnswer(changed: [saved], ids: slips.map(\.id), time: "2026-12-15T12:00:00.000Z")
+    let answer = saved.json
+    StubProtocol.handler = { r in r.httpMethod == "PUT" ? (200, answer) : (200, a2) }
+    StubProtocol.requests = []
+    StubProtocol.bodies = []
+    await store.refresh()
+    #expect(store.pending == 0 && store.status == .idle)
+    #expect(sent() == ["PUT /api/native/v1/payslips/srv0", "GET /api/native/v1/sync"])
+    #expect(StubProtocol.bodies.first??["baseUpdatedAt"]?.string == "2026-12-01T10:00:00.000Z")
+    #expect(store.payslips.first { $0.id == "srv0" }?.updatedAt == "2026-12-15T12:00:00.000Z")
+  }
+
+  @Test func conflictKeepsBothCopies() async throws {
+    let a1 = syncAnswer(changed: slips, ids: slips.map(\.id), time: "2026-12-15T10:00:00.000Z"); StubProtocol.handler = { _ in (200, a1) }
+    await store.refresh()
+    var mine = store.payslips.first { $0.id == "srv0" }!
+    mine.kind = "Mía"
+    var theirs = mine
+    theirs.kind = "Suya"
+    theirs.updatedAt = "2026-12-14T09:00:00.000Z"
+    let current = theirs.json
+    StubProtocol.handler = { _ in (409, ["statusCode": 409, "statusMessage": "Cambiada en otro dispositivo", "data": ["current": current]]) }
+    try await store.update(mine)
+    #expect(store.conflicts["srv0"]?.kind == "Suya")
+    #expect(store.payslips.first { $0.id == "srv0" }?.kind == "Mía" && store.pending == 0)
+
+    var kept = mine
+    kept.updatedAt = "2026-12-15T13:00:00.000Z"
+    let answer = kept.json
+    StubProtocol.handler = { _ in (200, answer) }
+    StubProtocol.bodies = []
+    try await store.resolve(conflict: "srv0", keepMine: true)
+    #expect(store.conflicts.isEmpty && store.pending == 0)
+    #expect(StubProtocol.bodies.first??["baseUpdatedAt"]?.string == "2026-12-14T09:00:00.000Z")
+    #expect(store.payslips.first { $0.id == "srv0" }?.kind == "Mía")
+  }
+
+  @Test func chatMadeOfflineGetsItsServerId() async throws {
+    StubProtocol.offline = true
+    let c = try await store.save(chat: Chat(messages: [ChatTurn(role: "user", content: "Hola")]))
+    #expect(c.id.hasPrefix("local-") && store.chats.first?.id == c.id && store.pending == 1)
+    #expect(try await store.chat(c.id).messages.map(\.content) == ["Hola"])
+
+    StubProtocol.offline = false
+    StubProtocol.handler = { r in
+      r.httpMethod == "POST" ? (200, ["id": "c1", "updatedAt": "2026-12-15T10:00:00.000Z"]) : (200, ["id": "c1", "updatedAt": "2026-12-15T11:00:00.000Z"])
+    }
+    var next = c
+    next.messages.append(ChatTurn(role: "assistant", content: "¿Qué tal?"))
+    let saved = try await store.save(chat: next)
+    #expect(saved.id == "c1" && store.chats.map(\.id) == ["c1"] && store.pending == 0)
+    #expect(sent() == ["POST /api/native/v1/chats", "PUT /api/native/v1/chats/c1"])
+    #expect(StubProtocol.bodies.last??["baseUpdatedAt"]?.string == "2026-12-15T10:00:00.000Z")
+  }
+
+  @Test func refusedEditThrowsAndIsDropped() async throws {
+    let a1 = syncAnswer(changed: slips, ids: slips.map(\.id), time: "2026-12-15T10:00:00.000Z")
+    StubProtocol.handler = { r in r.httpMethod == "PUT" ? (422, ["statusCode": 422, "statusMessage": "El mes no es válido"]) : (200, a1) }
+    await store.refresh()
+    var p = store.payslips.first { $0.id == "srv0" }!
+    p.kind = "Rara"
+    await #expect(throws: APIError.self) { try await store.update(p) }
+    #expect(store.pending == 0)
+    #expect(store.payslips.first { $0.id == "srv0" }?.kind == slips[0].kind) // the server's copy is back
+  }
+
+  @Test func mergeKeepsBothSidesTurns() {
+    let t = { (r: String, c: String) -> JSONValue in ["role": .string(r), "content": .string(c)] }
+    let merged = mergeTurns(server: [t("user", "a"), t("assistant", "b"), t("user", "s")],
+                            local: [t("user", "a"), t("assistant", "b"), t("user", "l"), t("assistant", "m")])
+    #expect(merged.map { $0["content"]?.string } == ["a", "b", "s", "l", "m"])
   }
 }

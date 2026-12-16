@@ -27,6 +27,10 @@ public protocol FinanceStore: AnyObject, Observable {
   var status: SyncStatus { get }
   /// The last change seen from iCloud or the server.
   var lastSync: Date? { get }
+  /// Server mode: payslips changed here and on another device, with the server's copy (the cache has this device's).
+  var conflicts: [String: Payslip] { get }
+  /// "Usar esta" on one of them.
+  func resolve(conflict id: String, keepMine: Bool) async throws
 
   /// The web's two JSON shapes: a `Payslip` array, or `{ years: { "2025": [...] } }`. Duplicates (same year, month,
   /// gross and net) are skipped.
@@ -62,4 +66,6 @@ public protocol FinanceStore: AnyObject, Observable {
 
 public extension FinanceStore {
   func hasPDF(sha256: String) -> Bool { false }
+  var conflicts: [String: Payslip] { [:] }
+  func resolve(conflict id: String, keepMine: Bool) async throws {}
 }

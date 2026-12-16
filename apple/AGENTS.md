@@ -269,7 +269,10 @@ items change the estimate exactly as on the web.
 
 - [x] Ajustes complete: Inteligencia, Cuenta, Privacidad (Face ID lock, app-switcher blur).
 - [x] Moving between modes, both ways, with progress.
-- [ ] The outbox and the conflict UI. Offline use in server mode.
+- [x] The outbox and the conflict UI. Offline use in server mode.
+      Status: edits, deletes, renta, cards, chats and boards queue offline and go out in order when the network is
+      back; a payslip conflict shows both versions; chats merge; a board conflict keeps this device's board whole.
+      PDF uploads are not queued: offline they fail with the connection error.
 - [ ] The Mac: menus and shortcuts, `Table`s, payslip windows, drag & drop, Services, the Settings scene.
       Status: menus, shortcuts, drag & drop and the Settings scene are done; `Table`s, payslip windows and
       Services are not.

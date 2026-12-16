@@ -96,6 +96,8 @@ private struct PayslipList: View {
 
 private struct PayslipRow: View {
   let p: Payslip
+  @Environment(AppModel.self) private var model
+  var conflicted: Bool { model.store.conflicts[p.id] != nil }
   var body: some View {
     HStack(spacing: 12) {
       Text(MONTHS[p.month - 1].prefix(3))
@@ -107,6 +109,7 @@ private struct PayslipRow: View {
           Text(periodLabel(p)).fontWeight(.medium)
           if p.status != .ok { Image(systemName: "exclamationmark.triangle.fill").font(.caption).foregroundStyle(.orange).accessibilityLabel("Revisar") }
           if p.hasPdf == true { Image(systemName: "paperclip").font(.caption).foregroundStyle(.tertiary).accessibilityLabel("Con PDF") }
+          if conflicted { Image(systemName: "arrow.triangle.branch").font(.caption).foregroundStyle(.orange).accessibilityLabel("Cambiada en otro dispositivo") }
         }
         Text((p.kind.map { $0 != "Ordinaria" ? "\($0) · " : "" } ?? "") + "IRPF \(pct(p.rate))")
           .font(.caption).foregroundStyle(.secondary).lineLimit(1)

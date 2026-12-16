@@ -2,21 +2,24 @@ import CryptoKit
 import FinanceCore
 import FinanceServer
 import Foundation
+import Network
 import Observation
 import SwiftData
 
 /// Server mode (DATA_AND_SYNC.md, "Server mode"): a financeBites server is the truth, and a local SwiftData cache
 /// (never synced to iCloud) keeps the last sync so the app opens and reads offline.
-/// ponytail: no outbox yet; writes go straight to the server and fail offline. The outbox and conflict UI are M8.
+/// Writes go to the cache at once and to the outbox (Outbox.swift), which sends them when the server can be reached.
 @MainActor @Observable
 public final class ServerStore: FinanceStore {
   public private(set) var payslips: [Payslip] = []
   public private(set) var profiles: [TaxProfile] = []
-  public private(set) var cards: [Card]?
+  public internal(set) var cards: [Card]?
   public private(set) var memories: [Memory] = []
-  public private(set) var chats: [ChatSummary] = []
-  public private(set) var dashboards: [Dashboard] = []
-  public private(set) var status: SyncStatus = .idle
+  public internal(set) var chats: [ChatSummary] = []
+  public internal(set) var dashboards: [Dashboard] = []
+  public internal(set) var status: SyncStatus = .idle
+  /// Payslips edited here and on another device: the server's copy, by id. The cache keeps this device's.
+  public internal(set) var conflicts: [String: Payslip] = [:]
   public private(set) var lastSync: Date?
   public private(set) var user: ServerUser
 
@@ -30,6 +33,15 @@ public final class ServerStore: FinanceStore {
   @ObservationIgnored private let meta: URL?
   @ObservationIgnored private var since: String?
   @ObservationIgnored private var running: Task<Void, Never>?
+  @ObservationIgnored var outbox: [OutboxOp] = []
+  /// Ops the server refused, by `seq`, for the write that queued them.
+  @ObservationIgnored var rejections: [Int: APIError] = [:]
+  /// `local-…` ids of objects made offline → the server's, once their POST answered.
+  @ObservationIgnored var aliases: [String: String] = [:]
+  @ObservationIgnored var flushing: Task<Void, Never>?
+  /// A refused write: the next sync is a full one, to get the server's copy back (an incremental one wouldn't resend it).
+  @ObservationIgnored var needsFullSync = false
+  @ObservationIgnored private var monitor: NWPathMonitor?
 
   /// One cache per server account: `Application Support/financeBites/servers/<sha256(baseURL + userId)>.store`.
   public static func cacheURL(base: URL, userId: String) -> URL {
@@ -66,7 +78,19 @@ public final class ServerStore: FinanceStore {
     self.status = status
     readMeta()
     reload()
+    if cache != nil {
+      // Back online: send what's queued and pull.
+      let monitor = NWPathMonitor()
+      monitor.pathUpdateHandler = { [weak self] path in
+        guard path.status == .satisfied else { return }
+        Task { @MainActor in if let self, !self.outbox.isEmpty { await self.refresh() } }
+      }
+      monitor.start(queue: .main)
+      self.monitor = monitor
+    }
   }
+
+  public var pending: Int { outbox.count }
 
   // MARK: Reading
 
@@ -86,9 +110,13 @@ public final class ServerStore: FinanceStore {
     chats = Self.summaries(j["chats"])
     dashboards = (j["dashboards"]?.array ?? []).map(Self.dashboard)
     if let u = j["user"], u["objectId"]?.string == user.objectId { user = ServerUser(u) }
+    outbox = (j["outbox"]?.array ?? []).compactMap(OutboxOp.init)
+    for (id, v) in j["conflicts"]?.object ?? JSONObject() {
+      if let p = try? JSONDecoder().decode(Payslip.self, from: Data(v.stringify().utf8)) { conflicts[id] = p }
+    }
   }
 
-  private func writeMeta() {
+  func writeMeta() {
     guard let meta else { return }
     let j: JSONValue = [
       "since": since.map(JSONValue.string), "cards": cards.map { .array($0.map(\.json)) } ?? .null,
@@ -96,6 +124,8 @@ public final class ServerStore: FinanceStore {
       "chats": .array(chats.map { ["id": .string($0.id), "title": .string($0.title), "updatedAt": .string(isoString($0.updatedAt))] }),
       "dashboards": .array(dashboards.map { d in ["id": .string(d.id), "title": .string(d.title), "widgets": .array(d.widgets.map(\.json)), "updatedAt": d.updatedAt.map(JSONValue.string)] }),
       "user": ["objectId": .string(user.objectId), "email": .string(user.email), "username": .string(user.username), "name": .string(user.name)],
+      "outbox": .array(outbox.map(\.json)),
+      "conflicts": .object(JSONObject(conflicts.map { ($0.key, $0.value.json) })),
     ]
     try? Data(j.stringify().utf8).write(to: meta, options: .atomic)
   }
@@ -112,6 +142,9 @@ public final class ServerStore: FinanceStore {
   }
 
   private func sync() async {
+    await flush()
+    if !outbox.isEmpty { return } // offline, or signed out: `flush` set the status
+    if needsFullSync { since = nil; needsFullSync = false }
     status = .syncing
     do {
       let j = try await call { try await client.sync(since: since) }
@@ -129,28 +162,31 @@ public final class ServerStore: FinanceStore {
   /// One sync answer into the cache. Not private: tests feed it directly.
   func apply(_ j: JSONValue) throws {
     if j["user"]?["objectId"] != nil { user = ServerUser(j["user"]) }
-    // 1. Upserts. The server's copy wins (no outbox yet).
+    // 1. Upserts. The server's copy wins, except over an edit still queued or in conflict.
+    let queued = Set(outbox.map(\.target))
     for v in j["payslips"]?["changed"]?.array ?? [] {
       let p = try JSONDecoder().decode(Payslip.self, from: Data(v.stringify().utf8))
-      upsert(p)
+      if conflicts[p.id] != nil { conflicts[p.id] = p } else if !queued.contains(p.id) { upsert(p) }
     }
     // 2. Everything the server has now: what's not listed was deleted elsewhere.
     if let ids = j["payslips"]?["ids"]?.array {
       let keep = Set(ids.compactMap(\.string))
-      for r in try context.fetch(FetchDescriptor<PayslipRecord>()) where !keep.contains(r.id) { drop(r) }
+      for r in try context.fetch(FetchDescriptor<PayslipRecord>()) where !keep.contains(r.id) { drop(r); conflicts[r.id] = nil }
     }
     // 3. Dashboards upserted and pruned like payslips; chats as the whole list without turns (fetched when opened).
     // ponytail: dashboards and the chat list live in the meta file, not SwiftData; fine for dozens, not thousands.
     for v in j["dashboards"]?["changed"]?.array ?? [] {
       let d = Self.dashboard(v)
-      dashboards = [d] + dashboards.filter { $0.id != d.id }
+      if !queued.contains(d.id) { dashboards = [d] + dashboards.filter { $0.id != d.id } }
     }
     if let ids = j["dashboards"]?["ids"]?.array {
       let keep = Set(ids.compactMap(\.string))
-      dashboards.removeAll { !keep.contains($0.id) }
+      dashboards.removeAll { !keep.contains($0.id) && !$0.id.hasPrefix("local-") }
     }
     dashboards.sort { ($0.updatedAt ?? "") > ($1.updatedAt ?? "") }
-    if let c = j["chats"] { chats = Self.summaries(c) }
+    if let c = j["chats"] {
+      chats = (Self.summaries(c) + chats.filter { $0.id.hasPrefix("local-") }).sorted { $0.updatedAt > $1.updatedAt }
+    }
     // 4. Renta: every profile, whole.
     if let renta = j["renta"] {
       for r in try context.fetch(FetchDescriptor<TaxProfileRecord>()) { context.delete(r) }
@@ -171,7 +207,7 @@ public final class ServerStore: FinanceStore {
 
   /// A payslip as the server has it. Its PDF is a record without data (the file is fetched on demand); a new version
   /// of the payslip forgets the file's ETag, in case the PDF was replaced.
-  private func upsert(_ p: Payslip) {
+  func upsert(_ p: Payslip) {
     let r = (try? record(p.id)) ?? {
       let r = PayslipRecord()
       context.insert(r)
@@ -219,21 +255,19 @@ public final class ServerStore: FinanceStore {
   public func update(_ p: Payslip) async throws {
     guard case .object(var body) = p.json else { return }
     body["baseUpdatedAt"] = p.updatedAt.map(JSONValue.string)
-    let j = try await call { try await client.send("PUT", "payslips/\(p.id)", json: .object(body)) }
-    upsert(try JSONDecoder().decode(Payslip.self, from: Data(j.stringify().utf8)))
+    upsert(p)
     try context.save()
     reload()
+    try await enqueue(.updatePayslip, p.id, .object(body))
   }
 
   public func delete(payslip id: String) async throws {
-    do {
-      try await call { try await client.send("DELETE", "payslips/\(id)") }
-    } catch let e as APIError where e.status == 404 {
-      // Already gone on the server.
-    }
     if let r = try record(id) { drop(r) }
+    conflicts[id] = nil
+    outbox.removeAll { $0.target == id && $0.kind == .updatePayslip && $0.seq != outbox.first?.seq }
     try context.save()
     reload()
+    try await enqueue(.deletePayslip, id, nil)
   }
 
   /// The PDF, from `Caches/pdf/<sha256>.pdf` when its ETag is known and the file is still there, else downloaded.
@@ -255,21 +289,24 @@ public final class ServerStore: FinanceStore {
   static func pdfFile(_ name: String) -> URL { URL.cachesDirectory.appending(path: "pdf/\(name).pdf") }
 
   public func save(profile: TaxProfile) async throws {
-    let j = try await call { try await client.send("PUT", "renta/\(profile.year)", json: profile.json) }
-    let p = try cleanProfile(j)
+    store(profile: profile)
+    try await enqueue(.putRenta, String(profile.year), profile.json)
+  }
+
+  func store(profile p: TaxProfile) {
     let year = p.year
-    for r in try context.fetch(FetchDescriptor<TaxProfileRecord>(predicate: #Predicate { $0.year == year })) { context.delete(r) }
+    for r in (try? context.fetch(FetchDescriptor<TaxProfileRecord>(predicate: #Predicate { $0.year == year }))) ?? [] { context.delete(r) }
     let r = TaxProfileRecord()
     r.apply(p)
     context.insert(r)
-    try context.save()
+    try? context.save()
     reload()
   }
 
   public func save(cards: [Card]?) async throws {
-    let j = try await call { try await client.send("PUT", "cards", json: ["cards": cards.map { .array($0.map(\.json)) } ?? .null]) }
-    self.cards = j["cards"].flatMap { $0.isNull ? nil : cleanCards($0) }
+    self.cards = cards
     writeMeta()
+    try await enqueue(.putCards, "cards", ["cards": cards.map { .array($0.map(\.json)) } ?? .null])
   }
 
   /// This device's copy only: the account and its data stay on the server.
@@ -285,6 +322,8 @@ public final class ServerStore: FinanceStore {
     memories = []
     chats = []
     dashboards = []
+    outbox = []
+    conflicts = [:]
     lastSync = nil
     if let meta { try? FileManager.default.removeItem(at: meta) }
     reload()
@@ -370,7 +409,10 @@ public final class ServerStore: FinanceStore {
 
   /// `GET chats/:id`. ponytail: not cached, so a conversation opens only online.
   public func chat(_ id: String) async throws -> Chat {
-    let j = try await call { try await client.send("GET", "chats/\(id)") }
+    let id = aliases[id] ?? id
+    // Saved offline and not sent yet: the queued copy.
+    let queued = outbox.last { $0.kind == .putChat && $0.target == id }?.body
+    let j = if let queued { queued } else { try await call { try await client.send("GET", "chats/\(id)") } }
     let turns = (j["messages"]?.array ?? []).map { m in
       ChatTurn(role: m["role"]?.string ?? "user", content: m["content"]?.string ?? "",
                files: (m["files"]?.array ?? []).map { f in ChatFile(name: f["name"]?.string ?? "archivo", type: f["type"]?.string ?? "", url: f["url"]?.string, text: f["text"]?.string) },
@@ -381,44 +423,52 @@ public final class ServerStore: FinanceStore {
 
   public func save(chat c: Chat) async throws -> Chat {
     var c = try cleanChat(c)
+    c.id = c.id.isEmpty ? "local-\(UUID().uuidString)" : aliases[c.id] ?? c.id
+    let known = chats.first { $0.id == c.id }
     let body: JSONValue = ["title": .string(c.title), "messages": .array(c.messages.map(\.json)),
-                           "baseUpdatedAt": c.id.isEmpty ? nil : c.updatedAt.map { .string(isoString($0)) }]
-    let j = try await call { try await c.id.isEmpty ? client.send("POST", "chats", json: body) : client.send("PUT", "chats/\(c.id)", json: body) }
-    c.id = j["id"]?.string ?? c.id
-    c.updatedAt = j["updatedAt"]?.string.flatMap(parseISODate) ?? .now
-    chats = [ChatSummary(id: c.id, title: c.title, updatedAt: c.updatedAt!)] + chats.filter { $0.id != c.id }
-    writeMeta()
+                           "baseUpdatedAt": c.id.hasPrefix("local-") ? nil : known.map { .string(isoString($0.updatedAt)) }]
+    // The list shows it at once; its `updatedAt` stays the server's until the PUT answers.
+    chats = [ChatSummary(id: c.id, title: c.title, updatedAt: known?.updatedAt ?? .now)] + chats.filter { $0.id != c.id }
+    let local = c.id
+    try await enqueue(.putChat, c.id, body)
+    c.id = aliases[local] ?? local
+    c.updatedAt = chats.first { $0.id == c.id }?.updatedAt
     return c
   }
 
   public func delete(chat id: String) async throws {
-    do { try await call { _ = try await client.send("DELETE", "chats/\(id)") } } catch let e as APIError where e.status == 404 {}
+    let id = aliases[id] ?? id
     chats.removeAll { $0.id == id }
+    outbox.removeAll { $0.target == id && $0.seq != outbox.first?.seq }
     writeMeta()
+    if !id.hasPrefix("local-") { try await enqueue(.deleteChat, id, nil) }
   }
 
   public func save(dashboard d: Dashboard) async throws -> Dashboard {
-    let known = dashboards.first { $0.id == d.id }
+    let id = aliases[d.id] ?? d.id
+    let known = dashboards.first { $0.id == id }
+    let target = known == nil ? "local-\(UUID().uuidString)" : id
     let body: JSONValue = ["title": .string(d.title), "widgets": .array(d.widgets.map(\.json)),
-                           "baseUpdatedAt": known?.updatedAt.map(JSONValue.string)]
-    let j = try await call { try await known == nil ? client.send("POST", "dashboards", json: body) : client.send("PUT", "dashboards/\(d.id)", json: body) }
+                           "baseUpdatedAt": target.hasPrefix("local-") ? nil : known?.updatedAt.map(JSONValue.string)]
     let c = cleanDashboard(body)
-    let next = Dashboard(id: j["id"]?.string ?? d.id, title: c.title, widgets: c.widgets, updatedAt: j["updatedAt"]?.string)
-    dashboards = [next] + dashboards.filter { $0.id != next.id && $0.id != d.id }
-    writeMeta()
-    return next
+    dashboards = [Dashboard(id: target, title: c.title, widgets: c.widgets, updatedAt: known?.updatedAt)] + dashboards.filter { $0.id != target }
+    try await enqueue(.putDashboard, target, body)
+    let now = aliases[target] ?? target
+    return dashboards.first { $0.id == now } ?? Dashboard(id: now, title: c.title, widgets: c.widgets, updatedAt: nil)
   }
 
   public func delete(dashboard id: String) async throws {
-    do { try await call { _ = try await client.send("DELETE", "dashboards/\(id)") } } catch let e as APIError where e.status == 404 {}
+    let id = aliases[id] ?? id
     dashboards.removeAll { $0.id == id }
+    outbox.removeAll { $0.target == id && $0.seq != outbox.first?.seq }
     writeMeta()
+    if !id.hasPrefix("local-") { try await enqueue(.deleteDashboard, id, nil) }
   }
 
   // MARK: Plumbing
 
   /// A server call; a 401 signs the user out of this store (the cache stays readable) and tells the app.
-  private func call<T>(_ op: () async throws -> T) async throws -> T {
+  func call<T>(_ op: () async throws -> T) async throws -> T {
     do {
       return try await op()
     } catch let e as APIError where e.isUnauthorized {

@@ -21,7 +21,7 @@ FinBites is a native SwiftUI app that does everything the financeBites web app d
 | M5: renta wizard and cards | Done on every engine with the full prompt; the on-device `normativa` tool is still to do |
 | M6: Asistente | Conversations, history, steps, attachments, regenerate and stop; Markdown with ` ```chart ` as Swift Charts. Answers through your server or your own AI (no tools yet). Still to do: the tool loop for your own AI, the on-device compact prompt with retrieval tools (until then Apple Intelligence says the question needs more context), ` ```vue ` |
 | M7: Tableros | Done: boards from a prompt, a widget or a chart, Rehacer, wide or narrow, drag to reorder, delete with undo, rename, delete a board |
-| M8: settings, moving, the Mac | Ajustes, Face ID lock, moving device ↔ server with progress, Mac menus and shortcuts. Still to do: the outbox and conflict UI, `Table`s, payslip windows, Services, the PCC quota UI |
+| M8: settings, moving, the Mac | Ajustes, Face ID lock, moving device ↔ server with progress, Mac menus and shortcuts. The outbox (offline edits, sent in order) and the payslip conflict view. Still to do: queued PDF uploads, `Table`s, payslip windows, Services, the PCC quota UI |
 | M9: extras | Widgets (from a snapshot in the App Group), three App Intents with Siri phrases, a Share extension for PDFs (iOS). Still to do: Spotlight entities, the accessibility audit, the release checklist |
 
 ## What's here
