@@ -1159,5 +1159,8 @@
     "other": "{n} moviments més amb la mateixa categoria"
   },
   "{payee} ha subido de {from} a {to}.": "{payee} ha pujat de {from} a {to}.",
-  "Últimos 12 meses": "Últims 12 mesos"
+  "Últimos 12 meses": "Últims 12 mesos",
+  "En euros: lo que está en {list}, al cambio del día de cada movimiento.": "En euros: el que és en {list}, al canvi del dia de cada moviment.",
+  "Lo que está en {list} no suma aquí: no hay cambio a euros.": "El que és en {list} no suma aquí: no hi ha canvi a euros.",
+  "≈ {amount} al cambio de ese día": "≈ {amount} al canvi d’aquell dia"
 }

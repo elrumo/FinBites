@@ -1159,5 +1159,8 @@
     "other": "Kategoria bereko {n} mugimendu gehiago"
   },
   "{payee} ha subido de {from} a {to}.": "{payee} {from}tik {to}ra igo da.",
-  "Últimos 12 meses": "Azken 12 hilabeteak"
+  "Últimos 12 meses": "Azken 12 hilabeteak",
+  "En euros: lo que está en {list}, al cambio del día de cada movimiento.": "Eurotan: {list} txanponean dagoena, mugimendu bakoitzaren eguneko kanbioan.",
+  "Lo que está en {list} no suma aquí: no hay cambio a euros.": "{list} txanponean dagoena ez da hemen batzen: ez dago euroetarako kanbiorik.",
+  "≈ {amount} al cambio de ese día": "≈ {amount} egun hartako kanbioan"
 }

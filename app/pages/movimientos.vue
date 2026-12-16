@@ -36,8 +36,9 @@ async function loadMore() {
   } finally { loadingMore.value = false }
 }
 const items = computed(() => [...data.value.items, ...more.value])
-const eur = computed(() => data.value.sums.EUR || { in: 0, out: 0 })
-const otherCurrencies = computed(() => Object.keys(data.value.sums).filter(c => c !== 'EUR'))
+const eur = computed(() => data.value.eur || { in: 0, out: 0, converted: [], missing: [] })
+// "≈" when some of it is pounds or dollars at their day's rate.
+const approx = (cents: number, signed = false) => `${eur.value.converted.length ? '≈ ' : ''}${fmtMoney(cents, 'EUR', signed)}`
 
 // Grouped by day, as banks show them.
 const days = computed(() => {
@@ -133,7 +134,7 @@ const exportUrl = (format: 'csv' | 'json') => `/api/transactions/export?${new UR
               Entradas
             </dt>
             <dd class="num mt-0.5 text-lg font-semibold text-success">
-              {{ fmtMoney(eur.in) }}
+              {{ approx(eur.in) }}
             </dd>
           </div>
           <div class="surface px-4 py-3">
@@ -141,7 +142,7 @@ const exportUrl = (format: 'csv' | 'json') => `/api/transactions/export?${new UR
               Salidas
             </dt>
             <dd class="num mt-0.5 text-lg font-semibold text-highlighted">
-              {{ fmtMoney(eur.out) }}
+              {{ approx(eur.out) }}
             </dd>
           </div>
           <div class="surface px-4 py-3">
@@ -149,12 +150,17 @@ const exportUrl = (format: 'csv' | 'json') => `/api/transactions/export?${new UR
               Neto · {{ data.total }} mov.
             </dt>
             <dd class="num mt-0.5 text-lg font-semibold" :class="eur.in + eur.out < 0 ? 'text-error' : 'text-highlighted'">
-              {{ fmtMoney(eur.in + eur.out, 'EUR', true) }}
+              {{ approx(eur.in + eur.out, true) }}
             </dd>
           </div>
         </dl>
-        <p v-if="otherCurrencies.length" class="-mt-2 shrink-0 text-xs text-muted">
-          En euros. Además hay movimientos en {{ otherCurrencies.join(', ') }}, que no suman aquí.
+        <p v-if="eur.converted.length || eur.missing.length" class="-mt-2 shrink-0 text-xs text-muted">
+          <template v-if="eur.converted.length">
+            {{ t('En euros: lo que está en {list}, al cambio del día de cada movimiento.', { list: eur.converted.join(', ') }) }}
+          </template>
+          <template v-if="eur.missing.length">
+            {{ t('Lo que está en {list} no suma aquí: no hay cambio a euros.', { list: eur.missing.join(', ') }) }}
+          </template>
         </p>
 
         <div v-if="selected.size" class="sticky top-0 z-10 flex shrink-0 items-center gap-2 rounded-xl bg-primary/10 px-3 py-2 ring ring-primary/20 backdrop-blur">
@@ -190,6 +196,7 @@ const exportUrl = (format: 'csv' | 'json') => `/api/transactions/export?${new UR
                 </span>
                 <span class="num shrink-0 text-right font-semibold" :class="t.amount > 0 ? 'text-success' : 'text-highlighted'">
                   {{ fmtMoney(t.amount, t.currency, true) }}
+                  <span v-if="t.currency !== 'EUR' && t.eur !== undefined" class="block text-xs font-normal text-muted">≈ {{ fmtMoney(t.eur, 'EUR', true) }}</span>
                 </span>
               </button>
             </li>
@@ -207,6 +214,9 @@ const exportUrl = (format: 'csv' | 'json') => `/api/transactions/export?${new UR
               </p>
               <p v-if="current.original" class="num mt-1 text-sm text-muted">
                 {{ fmtMoney(current.original.amount, current.original.currency, true) }} en origen
+              </p>
+              <p v-else-if="current.currency !== 'EUR' && current.eur !== undefined" class="num mt-1 text-sm text-muted">
+                {{ t('≈ {amount} al cambio de ese día', { amount: fmtMoney(current.eur, 'EUR', true) }) }}
               </p>
             </div>
             <dl class="grid grid-cols-[7rem_1fr] gap-x-3 gap-y-2 text-sm">

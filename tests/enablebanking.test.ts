@@ -50,8 +50,16 @@ test('balances: booked before available, the bank’s time kept', () => {
     { balance_type: 'ITAV', balance_amount: { currency: 'EUR', amount: '90.00' } },
     { balance_type: 'CLBD', balance_amount: { currency: 'EUR', amount: '100.50' }, reference_date: '2026-11-30' }
   ])
-  expect(b).toEqual({ balance: 10050, available: 9000, currency: 'EUR', balanceAt: '2026-11-30T00:00:00.000Z' })
+  expect(b).toEqual({ balance: 10050, available: 9000, currency: 'EUR', balances: [{ currency: 'EUR', amount: 10050 }], balanceAt: '2026-11-30T00:00:00.000Z' })
   expect(fromEbBalances([]).balance).toBeNull()
+  // PayPal: one balance per currency (its account says XXX); each currency keeps its own, booked before available.
+  const pp = fromEbBalances([
+    { balance_type: 'ITAV', balance_amount: { currency: 'GBP', amount: '435.47' } },
+    { balance_type: 'CLBD', balance_amount: { currency: 'gbp', amount: '430.00' } },
+    { balance_type: 'ITAV', balance_amount: { currency: 'USD', amount: '12.5' } },
+    { balance_type: 'ITAV', balance_amount: { currency: 'EUR', amount: '0' } }
+  ])
+  expect(pp.balances).toEqual([{ currency: 'GBP', amount: 43000 }, { currency: 'USD', amount: 1250 }, { currency: 'EUR', amount: 0 }])
 })
 
 test('accounts: last four of the IBAN only, type from the cash account type', () => {

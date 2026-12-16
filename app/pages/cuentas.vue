@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { DropdownMenuItem } from '@nuxt/ui'
 import { useIntervalFn } from '@vueuse/core'
-import { ACCOUNT_TYPES, fmtMoney, shownName, type Account, type AccountType } from '../../shared/utils/money'
+import { ACCOUNT_TYPES, accountInEuros, balancesOf, fmtMoney, shownName, type Account, type AccountType } from '../../shared/utils/money'
 import type { Connection } from '~/composables/useAccounts'
 
 useHead({ title: 'Cuentas · FinBites' })
@@ -22,6 +22,21 @@ const groups = computed(() => ORDER.map(type => ({
 const archived = computed(() => accounts.value.filter(a => a.archived).length)
 
 const nw = computed(() => data.value.netWorth)
+/**
+ * An account's balance as shown: its own currency, with "≈ euros" at today's rate under one in another currency; a
+ * multi-currency one (PayPal) shows "≈ euros" for all of it, and each currency's balance under its name (`each`).
+ */
+function shownBalance(a: Account) {
+  const list = balancesOf(a)
+  const { eur, missing } = accountInEuros(a, data.value.rates)
+  const each = list.map(b => fmtMoney(b.amount, b.currency)).join(' · ')
+  if (!list.length) return { main: '—', negative: false }
+  if (list.length === 1 && list[0]!.currency === 'EUR') return { main: each, negative: eur < 0 }
+  const about = missing.length < list.length ? `≈ ${fmtMoney(eur)}` : undefined
+  return list.length === 1
+    ? { main: each, sub: about, negative: eur < 0 }
+    : { main: about || '—', each, negative: eur < 0 }
+}
 const when = (iso?: string) => iso ? new Date(iso).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' }) : ''
 
 function add() { editing.value = undefined; formOpen.value = true }
@@ -271,9 +286,11 @@ const menu = (a: Account): DropdownMenuItem[][] => [
                     <template v-if="a.balanceAt"> · saldo a {{ when(a.balanceAt) }}</template>
                     <template v-if="a.archived"> · archivada</template>
                   </span>
+                  <span v-if="shownBalance(a).each" class="num block text-xs text-muted">{{ shownBalance(a).each }}</span>
                 </span>
-                <span class="num shrink-0 text-right font-semibold" :class="(a.balance ?? 0) < 0 ? 'text-error' : 'text-highlighted'">
-                  {{ a.balance == null ? '—' : fmtMoney(a.balance, a.currency) }}
+                <span class="num shrink-0 text-right font-semibold" :class="shownBalance(a).negative ? 'text-error' : 'text-highlighted'">
+                  {{ shownBalance(a).main }}
+                  <span v-if="shownBalance(a).sub" class="block text-xs font-normal text-muted">{{ shownBalance(a).sub }}</span>
                 </span>
               </NuxtLink>
               <UDropdownMenu :items="menu(a)" :content="{ align: 'end' }">

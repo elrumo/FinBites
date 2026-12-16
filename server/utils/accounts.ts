@@ -1,5 +1,5 @@
 import { createError } from 'h3'
-import { cleanAccount, inOut, mergeTransactions, type Account, type Incoming, type Txn } from '../../shared/utils/money'
+import { cleanAccount, foreign, inEuros, inOut, inOutEuros, mergeTransactions, type Account, type Incoming, type Txn } from '../../shared/utils/money'
 
 // Accounts and their movements in Parse: `Account`, `Transaction` and `BalanceSnapshot` (a balance the bank or a
 // statement gave on a day; the net worth's history is made of these and nothing else). Each object is owned by a
@@ -14,7 +14,7 @@ const ID = /^[\w-]{1,32}$/
 export const toAccount = (o: any): Account => ({
   id: o.objectId, connection: o.connection || undefined, provider: o.provider || 'manual', name: o.name || '', customName: o.customName || undefined,
   type: o.type || 'checking', currency: o.currency || 'EUR', mask: o.mask || undefined, institution: o.institution || undefined,
-  balance: o.balance ?? null, available: o.available ?? null, balanceAt: o.balanceAt || undefined,
+  balance: o.balance ?? null, available: o.available ?? null, balances: o.balances || undefined, balanceAt: o.balanceAt || undefined,
   inNetWorth: o.inNetWorth !== false, hidden: Boolean(o.hidden), archived: Boolean(o.archived), imports: o.imports || [], updatedAt: o.updatedAt
 })
 
@@ -86,11 +86,15 @@ export async function dropAccount(userId: string, id: string) {
   await parseRequest(`/classes/Account/${id}`, { method: 'DELETE', master: true })
 }
 
-/** The balance an account had on a day, as its bank or a statement said it: one per account and day, the latest wins. */
-export async function saveSnapshot(userId: string, account: string, date: string, balance: number) {
+/**
+ * The balance an account had on a day, as its bank or a statement said it: one per account and day, the latest wins.
+ * A multi-currency account's is `balances`, one per currency (`balance` null).
+ */
+export async function saveSnapshot(userId: string, account: string, date: string, balance: number | null, balances?: Account['balances']) {
+  const body = { balance, balances: balances || null }
   const [old] = await ownedAll('BalanceSnapshot', userId, { account, date }, 'objectId')
-  if (old) return parseRequest(`/classes/BalanceSnapshot/${old.objectId}`, { method: 'PUT', master: true, body: { balance } })
-  return parseRequest('/classes/BalanceSnapshot', { master: true, body: { account, date, balance, owner: owner(userId), ACL: acl(userId) } })
+  if (old) return parseRequest(`/classes/BalanceSnapshot/${old.objectId}`, { method: 'PUT', master: true, body })
+  return parseRequest('/classes/BalanceSnapshot', { master: true, body: { account, date, ...body, owner: owner(userId), ACL: acl(userId) } })
 }
 
 const shift = (date: string, days: number) => new Date(Date.parse(date) + days * 86_400_000).toISOString().slice(0, 10)
@@ -153,9 +157,13 @@ export async function queryTxns(userId: string, f: TxnQuery, skip = 0, limit = 1
   const [page, sums] = await Promise.all([
     parseRequest<{ results: any[], count: number }>(`/classes/Transaction?where=${w}&order=-bookingDate,-createdAt&skip=${skip}&limit=${limit}&count=1`, { master: true }),
     // ponytail: the sums read up to 10 000 matching amounts; use Parse's /aggregate if someone filters more than that.
-    parseRequest<{ results: { amount: number, currency: string }[] }>(`/classes/Transaction?where=${w}&keys=amount,currency&limit=10000`, { master: true })
+    parseRequest<{ results: Pick<Txn, 'amount' | 'currency' | 'original' | 'bookingDate'>[] }>(`/classes/Transaction?where=${w}&keys=amount,currency,original,bookingDate&limit=10000`, { master: true })
   ])
-  return { items: page.results.map(toTxn), total: page.count, sums: inOut(sums.results) }
+  // Movements in other currencies, in euros at their own day's rate (or the euros the bank says they cost).
+  const other = sums.results.filter(t => foreign(t.currency))
+  const rates = await eurHistory(other.map(t => t.currency), other.reduce((d, t) => t.bookingDate < d ? t.bookingDate : d, new Date().toISOString().slice(0, 10)))
+  const items = page.results.map(toTxn).map(t => t.currency === 'EUR' ? t : { ...t, eur: inEuros(t, rates) })
+  return { items, total: page.count, sums: inOut(sums.results), eur: inOutEuros(sums.results, rates) }
 }
 
 /** Every matching movement (exports). */

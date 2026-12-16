@@ -189,8 +189,12 @@ export function sync(userId: string, id: string, psu?: Psu) {
         const done = await withLock(`account:${a.objectId}`, 10 * 60_000, async () => {
           const bal = fromEbBalances(await ebBalances(app, a.externalId, psu))
           const edit: Record<string, unknown> = { syncedAt: run.at }
-          if (bal.balance != null) {
-            Object.assign(edit, { balance: bal.balance, available: bal.available, balanceAt: bal.balanceAt })
+          // A multi-currency account (PayPal says XXX) keeps each currency's balance, never one of them as if it were all.
+          if (a.currency === 'XXX' || bal.balances.some(b => b.currency !== a.currency)) {
+            Object.assign(edit, { balance: null, available: null, balances: bal.balances, balanceAt: bal.balanceAt })
+            await saveSnapshot(userId, a.objectId, day(), null, bal.balances)
+          } else if (bal.balance != null) {
+            Object.assign(edit, { balance: bal.balance, available: bal.available, balances: null, balanceAt: bal.balanceAt })
             await saveSnapshot(userId, a.objectId, day(), bal.balance)
           }
           // The first time as far back as the bank goes; then from 10 days before the last read (late bookings).
