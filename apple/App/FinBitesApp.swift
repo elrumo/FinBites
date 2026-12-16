@@ -6,10 +6,17 @@ import SwiftUI
 struct FinBitesApp: App {
   @State private var model: AppModel
 
+  #if os(macOS)
+  @NSApplicationDelegateAdaptor private var delegate: AppDelegate
+  #endif
+
   init() {
     let model = AppModel()
     _model = State(initialValue: model)
     AppDependencyManager.shared.add(dependency: model)
+    #if os(macOS)
+    AppDelegate.model = model
+    #endif
     #if DEBUG
     // `-FBDemo YES -FBTab nominas -FBPayslip last` opens straight into the demo, on a tab and a payslip, for
     // screenshots and checks (the release's screenshots come from the demo).
@@ -50,3 +57,33 @@ struct FinBitesApp: App {
     #endif
   }
 }
+
+#if os(macOS)
+import AppKit
+
+/// Registers the "Leer nóminas con FinBites" service (NSServices in Info.plist) as soon as the app launches, so it
+/// also works when the service is what launches the app.
+final class AppDelegate: NSObject, NSApplicationDelegate {
+  @MainActor static weak var model: AppModel?
+
+  func applicationDidFinishLaunching(_ notification: Notification) {
+    NSApp.servicesProvider = self
+    NSUpdateDynamicServices()
+  }
+
+  /// The PDFs selected in Finder go into the upload queue, like a drop on the window.
+  @MainActor @objc func readPayslips(_ pboard: NSPasteboard, userData: String?, error: AutoreleasingUnsafeMutablePointer<NSString?>) {
+    let urls = pboard.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL] ?? []
+    let files = urls.filter { $0.pathExtension.lowercased() == "pdf" }.compactMap { url in
+      (try? Data(contentsOf: url)).map { (name: url.lastPathComponent, data: $0) }
+    }
+    guard let model = Self.model, !files.isEmpty else {
+      error.pointee = "No hay ningún PDF que leer."
+      return
+    }
+    model.uploads.add(files)
+    model.uploads.showSheet = true
+    NSApp.activate()
+  }
+}
+#endif

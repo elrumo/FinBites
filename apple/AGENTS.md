@@ -278,7 +278,7 @@ items change the estimate exactly as on the web.
       Status: menus, shortcuts, drag & drop, payslip windows ("Abrir en una ventana nueva", iPad too) and the
       Settings scene are done. Nóminas is a sortable `Table` with the payslip in an `.inspector` (Mac and iPad);
       the other tables (Desglose per year, a payslip's concepts, IRPF brackets) are still `Grid`s and lists.
-      Services are not done. Debug builds take `-FBDemo YES -FBTab nominas -FBPayslip last` to open the demo.
+      Finder's Servicios menu has "Leer nóminas con FinBites" for PDFs (checked with `NSPerformService`). Debug builds take `-FBDemo YES -FBTab nominas -FBPayslip last` to open the demo.
 - [ ] Private Cloud Compute on OS 27 (`FB_PCC` builds): availability, quota UI, fallback.
       Status: availability behind `FB_PCC` only.
 

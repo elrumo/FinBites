@@ -41,6 +41,26 @@
 	<string>Para bloquear FinBites con Face ID.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Para conectarte a tu servidor de financeBites en tu red.</string>
+	<key>NSServices</key>
+	<array>
+		<dict>
+			<key>NSMenuItem</key>
+			<dict>
+				<key>default</key>
+				<string>Leer nóminas con FinBites</string>
+			</dict>
+			<key>NSMessage</key>
+			<string>readPayslips</string>
+			<key>NSPortName</key>
+			<string>FinBites</string>
+			<key>NSRequiredContext</key>
+			<dict/>
+			<key>NSSendFileTypes</key>
+			<array>
+				<string>com.adobe.pdf</string>
+			</array>
+		</dict>
+	</array>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

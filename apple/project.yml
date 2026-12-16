@@ -68,6 +68,13 @@ targets:
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
         FBAppGroup: group.$(FB_BUNDLE_ID)
+        # Mac: Finder › Servicios › "Leer nóminas con FinBites" on PDFs.
+        NSServices:
+          - NSMenuItem: { default: Leer nóminas con FinBites }
+            NSMessage: readPayslips
+            NSPortName: FinBites
+            NSSendFileTypes: [com.adobe.pdf]
+            NSRequiredContext: {}
         BGTaskSchedulerPermittedIdentifiers: [$(PRODUCT_BUNDLE_IDENTIFIER).upload.*]
   # Widgets (M9): they read the snapshot the app writes into the App Group.
   FinBitesWidgets:
