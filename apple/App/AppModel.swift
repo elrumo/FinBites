@@ -71,6 +71,10 @@ final class AppModel {
   struct Move { var done: Int; var total: Int }
   var move: Move?
   /// Privacidad › Bloquear con Face ID; `locked` until it's passed.
+  /// "Componentes interactivos de la IA": ```vue fences run (on by default) or show as code.
+  var aiComponents = UserDefaults.standard.object(forKey: "aiComponents") as? Bool ?? true {
+    didSet { UserDefaults.standard.set(aiComponents, forKey: "aiComponents") }
+  }
   var lockEnabled = UserDefaults.standard.bool(forKey: "lock") { didSet { UserDefaults.standard.set(lockEnabled, forKey: "lock") } }
   var locked = UserDefaults.standard.bool(forKey: "lock")
   /// Menu commands the screens act on (⇧⌘O, Exportar, ⌘Y, ⌘N, ⇧⌘N).

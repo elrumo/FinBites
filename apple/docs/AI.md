@@ -412,6 +412,9 @@ The answer is Markdown with two fenced kinds (DESIGN.md has the views):
     `--chart-1…6`), and the height is reported to native through `ResizeObserver` (16–2,000 pt).
   - Not on watchOS or in widgets. Keep a setting "Componentes interactivos de la IA" (on) to turn them into a code
     block.
+  - Status: done in `App/Asistente/AIComponent.swift`, with the web's CSP (`script-src 'unsafe-inline'`, since the
+    page is one HTML string). `WKContentRuleList`'s `url-filter` has no `|`, so it's one block rule per scheme; if the
+    list doesn't compile, nothing loads. The view is blurred by "Ocultar cifras".
 
 ### Tool steps
 

@@ -74,6 +74,10 @@ struct AjustesView: View {
           Text("Ocultar cifras")
           Text("Difumina los importes, para mirar en público")
         }
+        Toggle(isOn: $model.aiComponents) {
+          Text("Componentes interactivos de la IA")
+          Text("Los ejecuta aislados, sin red. Apagados, se ven como código")
+        }
         if AppLock.available {
           Toggle(isOn: Binding(get: { model.lockEnabled }, set: { on in
             // Turning it on asks first, so nobody locks themselves out by mistake.

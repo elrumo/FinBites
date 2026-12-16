@@ -1,4 +1,5 @@
 import AppIntents
+import FinanceCore
 import FinanceUI
 import SwiftUI
 
@@ -24,6 +25,26 @@ struct FinBitesApp: App {
     if args.bool(forKey: "FBDemo") { model.startDemo(); model.onboarded = true }
     if let tab = args.string(forKey: "FBTab").flatMap(AppTab.init) { model.tab = tab }
     if args.string(forKey: "FBPayslip") == "last" { model.openPayslip = model.list.last?.id }
+    // `-FBSampleVue YES`: a board with an AI-style Vue widget, to check AIComponentView (data, quote, no network).
+    if args.bool(forKey: "FBSampleVue") {
+      let vue = """
+      ```vue
+      <template><div class="box"><b>{{ data.payslips.length }} nóminas</b> · {{ last }}<p>{{ price }}</p><p>{{ net }}</p></div></template>
+      <script>
+      import { ref, computed } from 'vue'
+      export default { props: ['data'], setup(props) {
+        const price = ref('Consultando IBM…'), net = ref('Probando la red…')
+        fetch('https://example.com').then(() => net.value = 'Red ABIERTA', () => net.value = 'Red bloqueada')
+        quote('IBM').then(q => price.value = 'IBM: ' + q.eur.toFixed(2) + ' €', e => price.value = 'Sin cotización: ' + e.message)
+        const last = computed(() => { const y = props.data.years[props.data.years.length - 1]; return y.year + ': ' + Math.round(y.net) + ' € netos' })
+        return { price, last, net }
+      } }
+      </script>
+      <style>.box{padding:12px;border:1px solid var(--border);border-radius:10px;background:var(--bg-elevated)}b{color:var(--primary)}</style>
+      ```
+      """
+      Task { _ = try? await model.store.save(dashboard: Dashboard(title: "Prueba Vue", widgets: [Widget(title: "Componente", prompt: "", body: vue, wide: true)])) }
+    }
     #endif
   }
 

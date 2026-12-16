@@ -19,6 +19,12 @@ struct RootView: View {
     #endif
   }
 
+  /// ```vue fences run in AIComponentView unless Ajustes turns them off.
+  var vueRenderer: (@MainActor (String, Bool) -> AnyView)? {
+    guard model.aiComponents else { return nil }
+    return { code, streaming in AnyView(AIComponentView(code: code, streaming: streaming)) }
+  }
+
   var body: some View {
     @Bindable var model = model
     TabView(selection: $model.tab) {
@@ -93,6 +99,7 @@ struct RootView: View {
       }
     }
     .onChange(of: model.snapshot, initial: true) { _, s in model.publish(s) }
+    .environment(\.vueRenderer, vueRenderer)
     .task(id: model.isDemo ? [] : model.store.payslips.map(\.id)) { await model.indexPayslips() }
   }
 }
