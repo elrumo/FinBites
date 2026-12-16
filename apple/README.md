@@ -37,7 +37,7 @@ FinBites is a native SwiftUI app that does everything the FinBites web app does,
 | `fixtures/` | Inputs and the TypeScript's outputs, for the Swift tests. **Generated** |
 | `Packages/*/Resources/*.json` | The tax law and the prompts, bundled into the app. **Generated** |
 | `contract/fake-parse.ts` | An in-memory stand-in for Parse Server, for running the server locally without MongoDB |
-| `contract/smoke.ts` | The native API's contract, end to end (50 checks) |
+| `contract/smoke.ts` | The native API's contract, end to end (60 checks) |
 
 ## Commands
 

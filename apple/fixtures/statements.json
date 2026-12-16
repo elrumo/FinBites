@@ -1,0 +1,1265 @@
+{
+  "isNorma43": [
+    [
+      "112100041802000513322611012611302000000001500009783ANA GARCIA LOPEZ             \r\n22    0418261103261103120001000000000012300000000001TARJ 1234                   \r\n2301MERCADONA VALENCIA                    COMPRA CON TARJETA                    \r\n2302REF 998877                                                                  \r\n22    041826110526110502000200000000220000                                      \r\n2301ACME SL                               NOMINA NOVIEMBRE                      \r\n22    041826110726110712000100000000000950          AMAZON                      \r\n240184000000000001000                                                           \r\n22    041826111026111009000100000000050000                                      \r\n2301COMPRA FONDOS                                                               \r\n22    041826111226111217000100000000000300                                      \r\n22    041826111226111217000200000000000012                                      \r\n22    041826111526111508000200000000004500                                      \r\n22    041826112026112012000100000000000150                                      \r\n22    041826112026112012000100000000000150                                      \r\n22    04182611XX2611XX12000100000000000999                                      \r\n3321000418020005133200001000000000000000000100000000000000200000000321732978    \r\n\r\n112100041802000598762611012611301000000000020009993ANA GARCIA TARJETA           \r\n22    041826110426110412000100000000004000                                      \r\n2301GASOLINERA                                                                  \r\n3321000418020005987600001000000000000000000100000000000000100000000099999978    \r\n889999                                                                          ",
+      true
+    ],
+    [
+      "﻿112100041802000513322611012611302000000001500009783ANA GARCIA LOPEZ             \r\n22    0418261103261103120001000000000012300000000001TARJ 1234                   \r\n2301MERCADONA VALENCIA                    COMPRA CON TARJETA                    \r\n2302REF 998877                                                                  \r\n22    041826110526110502000200000000220000                                      \r\n2301ACME SL                               NOMINA NOVIEMBRE                      \r\n22    041826110726110712000100000000000950          AMAZON                      \r\n240184000000000001000                                                           \r\n22    041826111026111009000100000000050000                                      \r\n2301COMPRA FONDOS                                                               \r\n22    041826111226111217000100000000000300                                      \r\n22    041826111226111217000200000000000012                                      \r\n22    041826111526111508000200000000004500                                      \r\n22    041826112026112012000100000000000150                                      \r\n22    041826112026112012000100000000000150                                      \r\n22    04182611XX2611XX12000100000000000999                                      \r\n3321000418020005133200001000000000000000000100000000000000200000000321732978    \r\n\r\n112100041802000598762611012611301000000000020009993ANA GARCIA TARJETA           \r\n22    041826110426110412000100000000004000                                      \r\n2301GASOLINERA                                                                  \r\n3321000418020005987600001000000000000000000100000000000000100000000099999978    \r\n889999                                                                          ",
+      true
+    ],
+    [
+      "Cuenta;ES** **** 1332\n\nFecha;Fecha valor;Concepto;Beneficiario / Ordenante;Cargo;Abono;Saldo\n03/11/2026;03/11/2026;\"COMPRA; MERCADONA\";Mercadona;12,30;;1.487,70\n05/11/2026;05/11/2026;NOMINA;ACME SL;;2.200,00;3.687,70\n31/02/2026;;Fecha mala;;1,00;;\n06/11/2026;;Importe malo;;abc;;\n;;;;;;\nTotal;;;;13,30;2.200,00;\n07/11/2026;07/11/2026;\"Dice \"\"hola\"\"\";;-5,00;;\n",
+      false
+    ],
+    [
+      "122100041802000513322611012611302000000001500009783ANA GARCIA LOPEZ             \r\n22    0418261103261103120001000000000012300000000001TARJ 1234                   \r\n2301MERCADONA VALENCIA                    COMPRA CON TARJETA                    \r\n2302REF 998877                                                                  \r\n22    041826110526110502000200000000220000                                      \r\n2301ACME SL                               NOMINA NOVIEMBRE                      \r\n22    041826110726110712000100000000000950          AMAZON                      \r\n240184000000000001000                                                           \r\n22    041826111026111009000100000000050000                                      \r\n2301COMPRA FONDOS                                                               \r\n22    041826111226111217000100000000000300                                      \r\n22    041826111226111217000200000000000012                                      \r\n22    041826111526111508000200000000004500                                      \r\n22    041826112026112012000100000000000150                                      \r\n22    041826112026112012000100000000000150                                      \r\n22    04182611XX2611XX12000100000000000999                                      \r\n3321000418020005133200001000000000000000000100000000000000200000000321732978    \r\n\r\n112100041802000598762611012611301000000000020009993ANA GARCIA TARJETA           \r\n22    041826110426110412000100000000004000                                      \r\n2301GASOLINERA                                                                  \r\n3321000418020005987600001000000000000000000100000000000000100000000099999978    \r\n889999                                                                          ",
+      false
+    ],
+    [
+      "1121000418020005133226110126113020000000",
+      false
+    ]
+  ],
+  "norma43": [
+    {
+      "text": "112100041802000513322611012611302000000001500009783ANA GARCIA LOPEZ             \r\n22    0418261103261103120001000000000012300000000001TARJ 1234                   \r\n2301MERCADONA VALENCIA                    COMPRA CON TARJETA                    \r\n2302REF 998877                                                                  \r\n22    041826110526110502000200000000220000                                      \r\n2301ACME SL                               NOMINA NOVIEMBRE                      \r\n22    041826110726110712000100000000000950          AMAZON                      \r\n240184000000000001000                                                           \r\n22    041826111026111009000100000000050000                                      \r\n2301COMPRA FONDOS                                                               \r\n22    041826111226111217000100000000000300                                      \r\n22    041826111226111217000200000000000012                                      \r\n22    041826111526111508000200000000004500                                      \r\n22    041826112026112012000100000000000150                                      \r\n22    041826112026112012000100000000000150                                      \r\n22    04182611XX2611XX12000100000000000999                                      \r\n3321000418020005133200001000000000000000000100000000000000200000000321732978    \r\n\r\n112100041802000598762611012611301000000000020009993ANA GARCIA TARJETA           \r\n22    041826110426110412000100000000004000                                      \r\n2301GASOLINERA                                                                  \r\n3321000418020005987600001000000000000000000100000000000000100000000099999978    \r\n889999                                                                          ",
+      "pick": null,
+      "output": {
+        "account": {
+          "bank": "2100",
+          "mask": "1332",
+          "currency": "EUR",
+          "name": "ANA GARCIA LOPEZ",
+          "from": "2026-11-01",
+          "to": "2026-11-30",
+          "opening": 150000,
+          "closing": 321732
+        },
+        "accounts": [
+          "1332",
+          "9876"
+        ],
+        "problems": [
+          "Línea 16: movimiento ilegible"
+        ],
+        "rows": [
+          {
+            "kind": "payment",
+            "status": "booked",
+            "amount": -1230,
+            "currency": "EUR",
+            "bookingDate": "2026-11-03",
+            "valueDate": "2026-11-03",
+            "description": "MERCADONA VALENCIA COMPRA CON TARJETA REF 998877",
+            "counterparty": "MERCADONA VALENCIA",
+            "externalId": "2026-11-03|-1230|mercadona valencia compra con tarjeta ref 998877|mercadona valencia|1"
+          },
+          {
+            "kind": "payment",
+            "status": "booked",
+            "amount": 220000,
+            "currency": "EUR",
+            "bookingDate": "2026-11-05",
+            "valueDate": "2026-11-05",
+            "description": "ACME SL NOMINA NOVIEMBRE",
+            "counterparty": "ACME SL",
+            "externalId": "2026-11-05|220000|acme sl nomina noviembre|acme sl|1"
+          },
+          {
+            "kind": "payment",
+            "status": "booked",
+            "amount": -950,
+            "currency": "EUR",
+            "bookingDate": "2026-11-07",
+            "valueDate": "2026-11-07",
+            "description": "AMAZON",
+            "counterparty": "",
+            "original": {
+              "amount": -1000,
+              "currency": "USD"
+            },
+            "externalId": "2026-11-07|-950|amazon||1"
+          },
+          {
+            "kind": "buy",
+            "status": "booked",
+            "amount": -50000,
+            "currency": "EUR",
+            "bookingDate": "2026-11-10",
+            "valueDate": "2026-11-10",
+            "description": "COMPRA FONDOS",
+            "counterparty": "COMPRA FONDOS",
+            "externalId": "2026-11-10|-50000|compra fondos|compra fondos|1"
+          },
+          {
+            "kind": "fee",
+            "status": "booked",
+            "amount": -300,
+            "currency": "EUR",
+            "bookingDate": "2026-11-12",
+            "valueDate": "2026-11-12",
+            "description": "Movimiento",
+            "counterparty": "",
+            "externalId": "2026-11-12|-300|movimiento||1"
+          },
+          {
+            "kind": "interest",
+            "status": "booked",
+            "amount": 12,
+            "currency": "EUR",
+            "bookingDate": "2026-11-12",
+            "valueDate": "2026-11-12",
+            "description": "Movimiento",
+            "counterparty": "",
+            "externalId": "2026-11-12|12|movimiento||1"
+          },
+          {
+            "kind": "dividend",
+            "status": "booked",
+            "amount": 4500,
+            "currency": "EUR",
+            "bookingDate": "2026-11-15",
+            "valueDate": "2026-11-15",
+            "description": "Movimiento",
+            "counterparty": "",
+            "externalId": "2026-11-15|4500|movimiento||1"
+          },
+          {
+            "kind": "payment",
+            "status": "booked",
+            "amount": -150,
+            "currency": "EUR",
+            "bookingDate": "2026-11-20",
+            "valueDate": "2026-11-20",
+            "description": "Movimiento",
+            "counterparty": "",
+            "externalId": "2026-11-20|-150|movimiento||1"
+          },
+          {
+            "kind": "payment",
+            "status": "booked",
+            "amount": -150,
+            "currency": "EUR",
+            "bookingDate": "2026-11-20",
+            "valueDate": "2026-11-20",
+            "description": "Movimiento",
+            "counterparty": "",
+            "externalId": "2026-11-20|-150|movimiento||2"
+          }
+        ]
+      }
+    },
+    {
+      "text": "112100041802000513322611012611302000000001500009783ANA GARCIA LOPEZ             \r\n22    0418261103261103120001000000000012300000000001TARJ 1234                   \r\n2301MERCADONA VALENCIA                    COMPRA CON TARJETA                    \r\n2302REF 998877                                                                  \r\n22    041826110526110502000200000000220000                                      \r\n2301ACME SL                               NOMINA NOVIEMBRE                      \r\n22    041826110726110712000100000000000950          AMAZON                      \r\n240184000000000001000                                                           \r\n22    041826111026111009000100000000050000                                      \r\n2301COMPRA FONDOS                                                               \r\n22    041826111226111217000100000000000300                                      \r\n22    041826111226111217000200000000000012                                      \r\n22    041826111526111508000200000000004500                                      \r\n22    041826112026112012000100000000000150                                      \r\n22    041826112026112012000100000000000150                                      \r\n22    04182611XX2611XX12000100000000000999                                      \r\n3321000418020005133200001000000000000000000100000000000000200000000321732978    \r\n\r\n112100041802000598762611012611301000000000020009993ANA GARCIA TARJETA           \r\n22    041826110426110412000100000000004000                                      \r\n2301GASOLINERA                                                                  \r\n3321000418020005987600001000000000000000000100000000000000100000000099999978    \r\n889999                                                                          ",
+      "pick": "9876",
+      "output": {
+        "account": {
+          "bank": "2100",
+          "mask": "9876",
+          "currency": "EUR",
+          "name": "ANA GARCIA TARJETA",
+          "from": "2026-11-01",
+          "to": "2026-11-30",
+          "opening": -2000,
+          "closing": -99999
+        },
+        "accounts": [
+          "1332",
+          "9876"
+        ],
+        "problems": [
+          "Divisa 999 desconocida: se toma EUR",
+          "El saldo final no cuadra con los movimientos: puede faltar alguno"
+        ],
+        "rows": [
+          {
+            "kind": "payment",
+            "status": "booked",
+            "amount": -4000,
+            "currency": "EUR",
+            "bookingDate": "2026-11-04",
+            "valueDate": "2026-11-04",
+            "description": "GASOLINERA",
+            "counterparty": "GASOLINERA",
+            "externalId": "2026-11-04|-4000|gasolinera|gasolinera|1"
+          }
+        ]
+      }
+    },
+    {
+      "text": "112100041802000513322611012611302000000001500009783ANA GARCIA LOPEZ             \r\n22    0418261103261103120001000000000012300000000001TARJ 1234                   \r\n2301MERCADONA VALENCIA                    COMPRA CON TARJETA                    \r\n2302REF 998877                                                                  \r\n22    041826110526110502000200000000220000                                      \r\n2301ACME SL                               NOMINA NOVIEMBRE                      \r\n22    041826110726110712000100000000000950          AMAZON                      \r\n240184000000000001000                                                           \r\n22    041826111026111009000100000000050000                                      \r\n2301COMPRA FONDOS                                                               \r\n22    041826111226111217000100000000000300                                      \r\n22    041826111226111217000200000000000012                                      \r\n22    041826111526111508000200000000004500                                      \r\n22    041826112026112012000100000000000150                                      \r\n22    041826112026112012000100000000000150                                      \r\n22    04182611XX2611XX12000100000000000999                                      \r\n3321000418020005133200001000000000000000000100000000000000200000000321732978    \r\n\r\n112100041802000598762611012611301000000000020009993ANA GARCIA TARJETA           \r\n22    041826110426110412000100000000004000                                      \r\n2301GASOLINERA                                                                  \r\n3321000418020005987600001000000000000000000100000000000000100000000099999978    \r\n889999                                                                          ",
+      "pick": "0000",
+      "output": {
+        "rows": [],
+        "problems": [
+          "No hay ninguna cuenta acabada en 0000 en el fichero"
+        ],
+        "accounts": [
+          "1332",
+          "9876"
+        ]
+      }
+    }
+  ],
+  "notNorma43": {
+    "rows": [],
+    "problems": [
+      "No es un fichero Norma 43"
+    ],
+    "accounts": []
+  },
+  "csv": {
+    "bank": {
+      "text": "Cuenta;ES** **** 1332\n\nFecha;Fecha valor;Concepto;Beneficiario / Ordenante;Cargo;Abono;Saldo\n03/11/2026;03/11/2026;\"COMPRA; MERCADONA\";Mercadona;12,30;;1.487,70\n05/11/2026;05/11/2026;NOMINA;ACME SL;;2.200,00;3.687,70\n31/02/2026;;Fecha mala;;1,00;;\n06/11/2026;;Importe malo;;abc;;\n;;;;;;\nTotal;;;;13,30;2.200,00;\n07/11/2026;07/11/2026;\"Dice \"\"hola\"\"\";;-5,00;;\n",
+      "rows": [
+        [
+          "Cuenta",
+          "ES** **** 1332"
+        ],
+        [
+          ""
+        ],
+        [
+          "Fecha",
+          "Fecha valor",
+          "Concepto",
+          "Beneficiario / Ordenante",
+          "Cargo",
+          "Abono",
+          "Saldo"
+        ],
+        [
+          "03/11/2026",
+          "03/11/2026",
+          "COMPRA; MERCADONA",
+          "Mercadona",
+          "12,30",
+          "",
+          "1.487,70"
+        ],
+        [
+          "05/11/2026",
+          "05/11/2026",
+          "NOMINA",
+          "ACME SL",
+          "",
+          "2.200,00",
+          "3.687,70"
+        ],
+        [
+          "31/02/2026",
+          "",
+          "Fecha mala",
+          "",
+          "1,00",
+          "",
+          ""
+        ],
+        [
+          "06/11/2026",
+          "",
+          "Importe malo",
+          "",
+          "abc",
+          "",
+          ""
+        ],
+        [
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Total",
+          "",
+          "",
+          "",
+          "13,30",
+          "2.200,00",
+          ""
+        ],
+        [
+          "07/11/2026",
+          "07/11/2026",
+          "Dice \"hola\"",
+          "",
+          "-5,00",
+          "",
+          ""
+        ]
+      ],
+      "mapping": {
+        "header": 2,
+        "decimal": ",",
+        "dates": "dmy",
+        "date": 0,
+        "valueDate": 1,
+        "description": 2,
+        "counterparty": 3,
+        "debit": 4,
+        "credit": 5
+      },
+      "parsed": {
+        "format": "csv",
+        "mapping": {
+          "header": 2,
+          "decimal": ",",
+          "dates": "dmy",
+          "date": 0,
+          "valueDate": 1,
+          "description": 2,
+          "counterparty": 3,
+          "debit": 4,
+          "credit": 5
+        },
+        "header": [
+          "Fecha",
+          "Fecha valor",
+          "Concepto",
+          "Beneficiario / Ordenante",
+          "Cargo",
+          "Abono",
+          "Saldo"
+        ],
+        "rows": [
+          {
+            "kind": "payment",
+            "status": "booked",
+            "amount": -1230,
+            "currency": "EUR",
+            "bookingDate": "2026-11-03",
+            "valueDate": "2026-11-03",
+            "description": "COMPRA; MERCADONA",
+            "counterparty": "Mercadona",
+            "externalId": "2026-11-03|-1230|compra mercadona|mercadona|1"
+          },
+          {
+            "kind": "payment",
+            "status": "booked",
+            "amount": 220000,
+            "currency": "EUR",
+            "bookingDate": "2026-11-05",
+            "valueDate": "2026-11-05",
+            "description": "NOMINA",
+            "counterparty": "ACME SL",
+            "externalId": "2026-11-05|220000|nomina|acme sl|1"
+          },
+          {
+            "kind": "payment",
+            "status": "booked",
+            "amount": -500,
+            "currency": "EUR",
+            "bookingDate": "2026-11-07",
+            "valueDate": "2026-11-07",
+            "description": "Dice \"hola\"",
+            "counterparty": "",
+            "externalId": "2026-11-07|-500|dice hola||1"
+          }
+        ],
+        "problems": [
+          "Línea 6: fecha «31/02/2026» no válida",
+          "Línea 7: importe no válido",
+          "Línea 9: fecha «Total» no válida"
+        ]
+      }
+    },
+    "n26": {
+      "text": "\"Booking Date\",\"Value Date\",\"Partner Name\",\"Partner Iban\",Type,\"Payment Reference\",\"Account Name\",\"Amount (EUR)\",\"Original Amount\",\"Original Currency\",\"Exchange Rate\"\r\n2026-11-03,2026-11-03,\"Café Bar\",,Presentment,\"Tarjeta\",\"Cuenta principal\",-1.50,,,\r\n2026-11-04,2026-11-04,\"Amazon\",,Presentment,,\"Cuenta principal\",-9.20,-10.00,USD,1.087\r\n2026-11-05,2026-11-05,ACME SL,ES0000000000000000000000,Income,Nomina,\"Cuenta principal\",2200.00,,,\r\n",
+      "rows": [
+        [
+          "Booking Date",
+          "Value Date",
+          "Partner Name",
+          "Partner Iban",
+          "Type",
+          "Payment Reference",
+          "Account Name",
+          "Amount (EUR)",
+          "Original Amount",
+          "Original Currency",
+          "Exchange Rate"
+        ],
+        [
+          "2026-11-03",
+          "2026-11-03",
+          "Café Bar",
+          "",
+          "Presentment",
+          "Tarjeta",
+          "Cuenta principal",
+          "-1.50",
+          "",
+          "",
+          ""
+        ],
+        [
+          "2026-11-04",
+          "2026-11-04",
+          "Amazon",
+          "",
+          "Presentment",
+          "",
+          "Cuenta principal",
+          "-9.20",
+          "-10.00",
+          "USD",
+          "1.087"
+        ],
+        [
+          "2026-11-05",
+          "2026-11-05",
+          "ACME SL",
+          "ES0000000000000000000000",
+          "Income",
+          "Nomina",
+          "Cuenta principal",
+          "2200.00",
+          "",
+          "",
+          ""
+        ]
+      ],
+      "mapping": {
+        "header": 0,
+        "decimal": ".",
+        "dates": "ymd",
+        "date": 0,
+        "valueDate": 1,
+        "description": 5,
+        "counterparty": 2,
+        "amount": 7,
+        "preset": "n26"
+      },
+      "parsed": {
+        "format": "csv",
+        "mapping": {
+          "header": 0,
+          "decimal": ".",
+          "dates": "ymd",
+          "date": 0,
+          "valueDate": 1,
+          "description": 5,
+          "counterparty": 2,
+          "amount": 7,
+          "preset": "n26"
+        },
+        "header": [
+          "Booking Date",
+          "Value Date",
+          "Partner Name",
+          "Partner Iban",
+          "Type",
+          "Payment Reference",
+          "Account Name",
+          "Amount (EUR)",
+          "Original Amount",
+          "Original Currency",
+          "Exchange Rate"
+        ],
+        "rows": [
+          {
+            "kind": "payment",
+            "status": "booked",
+            "amount": -150,
+            "currency": "EUR",
+            "bookingDate": "2026-11-03",
+            "valueDate": "2026-11-03",
+            "description": "Tarjeta",
+            "counterparty": "Café Bar",
+            "externalId": "2026-11-03|-150|tarjeta|cafe bar|1"
+          },
+          {
+            "kind": "payment",
+            "status": "booked",
+            "amount": -920,
+            "currency": "EUR",
+            "bookingDate": "2026-11-04",
+            "valueDate": "2026-11-04",
+            "description": "Amazon",
+            "counterparty": "Amazon",
+            "externalId": "2026-11-04|-920|amazon|amazon|1"
+          },
+          {
+            "kind": "payment",
+            "status": "booked",
+            "amount": 220000,
+            "currency": "EUR",
+            "bookingDate": "2026-11-05",
+            "valueDate": "2026-11-05",
+            "description": "Nomina",
+            "counterparty": "ACME SL",
+            "externalId": "2026-11-05|220000|nomina|acme sl|1"
+          }
+        ],
+        "problems": []
+      }
+    },
+    "degiro": {
+      "text": "Fecha,Hora,Fecha valor,Producto,ISIN,Descripción,Tipo,Variación,,Saldo,,ID Orden\n03-11-2026,09:00,03-11-2026,VANGUARD FTSE ALL-WORLD,IE00BK5BQT80,\"Compra 2 Vanguard@110,5 EUR\",,EUR,\"-221,00\",EUR,\"779,00\",abc\n03-11-2026,09:00,03-11-2026,VANGUARD FTSE ALL-WORLD,IE00BK5BQT80,Costes de transacción,,EUR,\"-1,00\",EUR,\"778,00\",abc\n04-11-2026,10:00,04-11-2026,APPLE INC,US0378331005,Dividendo,,USD,\"0,96\",USD,\"0,96\",\n04-11-2026,10:00,04-11-2026,APPLE INC,US0378331005,Retención del dividendo,,USD,\"-0,14\",USD,\"0,82\",\n05-11-2026,10:00,05-11-2026,,,Fondos del mercado monetario,,EUR,\"0,00\",EUR,\"778,00\",\n06-11-2026,10:00,06-11-2026,,,Retirada,,EUR,\"-100,00\",EUR,\"678,00\",\n",
+      "rows": [
+        [
+          "Fecha",
+          "Hora",
+          "Fecha valor",
+          "Producto",
+          "ISIN",
+          "Descripción",
+          "Tipo",
+          "Variación",
+          "",
+          "Saldo",
+          "",
+          "ID Orden"
+        ],
+        [
+          "03-11-2026",
+          "09:00",
+          "03-11-2026",
+          "VANGUARD FTSE ALL-WORLD",
+          "IE00BK5BQT80",
+          "Compra 2 Vanguard@110,5 EUR",
+          "",
+          "EUR",
+          "-221,00",
+          "EUR",
+          "779,00",
+          "abc"
+        ],
+        [
+          "03-11-2026",
+          "09:00",
+          "03-11-2026",
+          "VANGUARD FTSE ALL-WORLD",
+          "IE00BK5BQT80",
+          "Costes de transacción",
+          "",
+          "EUR",
+          "-1,00",
+          "EUR",
+          "778,00",
+          "abc"
+        ],
+        [
+          "04-11-2026",
+          "10:00",
+          "04-11-2026",
+          "APPLE INC",
+          "US0378331005",
+          "Dividendo",
+          "",
+          "USD",
+          "0,96",
+          "USD",
+          "0,96",
+          ""
+        ],
+        [
+          "04-11-2026",
+          "10:00",
+          "04-11-2026",
+          "APPLE INC",
+          "US0378331005",
+          "Retención del dividendo",
+          "",
+          "USD",
+          "-0,14",
+          "USD",
+          "0,82",
+          ""
+        ],
+        [
+          "05-11-2026",
+          "10:00",
+          "05-11-2026",
+          "",
+          "",
+          "Fondos del mercado monetario",
+          "",
+          "EUR",
+          "0,00",
+          "EUR",
+          "778,00",
+          ""
+        ],
+        [
+          "06-11-2026",
+          "10:00",
+          "06-11-2026",
+          "",
+          "",
+          "Retirada",
+          "",
+          "EUR",
+          "-100,00",
+          "EUR",
+          "678,00",
+          ""
+        ]
+      ],
+      "mapping": {
+        "header": 0,
+        "decimal": ",",
+        "dates": "dmy",
+        "date": 0,
+        "valueDate": 2,
+        "description": 5,
+        "amount": 8,
+        "currency": 7,
+        "preset": "degiro"
+      },
+      "parsed": {
+        "format": "csv",
+        "mapping": {
+          "header": 0,
+          "decimal": ",",
+          "dates": "dmy",
+          "date": 0,
+          "valueDate": 2,
+          "description": 5,
+          "amount": 8,
+          "currency": 7,
+          "preset": "degiro"
+        },
+        "header": [
+          "Fecha",
+          "Hora",
+          "Fecha valor",
+          "Producto",
+          "ISIN",
+          "Descripción",
+          "Tipo",
+          "Variación",
+          "",
+          "Saldo",
+          "",
+          "ID Orden"
+        ],
+        "rows": [
+          {
+            "kind": "buy",
+            "status": "booked",
+            "amount": -22100,
+            "currency": "EUR",
+            "bookingDate": "2026-11-03",
+            "valueDate": "2026-11-03",
+            "description": "Compra 2 Vanguard@110,5 EUR",
+            "counterparty": "",
+            "externalId": "2026-11-03|-22100|compra 2 vanguard 110 5 eur||1"
+          },
+          {
+            "kind": "fee",
+            "status": "booked",
+            "amount": -100,
+            "currency": "EUR",
+            "bookingDate": "2026-11-03",
+            "valueDate": "2026-11-03",
+            "description": "Costes de transacción",
+            "counterparty": "",
+            "externalId": "2026-11-03|-100|costes de transaccio n||1"
+          },
+          {
+            "kind": "dividend",
+            "status": "booked",
+            "amount": 96,
+            "currency": "USD",
+            "bookingDate": "2026-11-04",
+            "valueDate": "2026-11-04",
+            "description": "Dividendo",
+            "counterparty": "",
+            "externalId": "2026-11-04|96|dividendo||1"
+          },
+          {
+            "kind": "tax",
+            "status": "booked",
+            "amount": -14,
+            "currency": "USD",
+            "bookingDate": "2026-11-04",
+            "valueDate": "2026-11-04",
+            "description": "Retención del dividendo",
+            "counterparty": "",
+            "externalId": "2026-11-04|-14|retencio n del dividendo||1"
+          },
+          {
+            "kind": "transfer",
+            "status": "booked",
+            "amount": -10000,
+            "currency": "EUR",
+            "bookingDate": "2026-11-06",
+            "valueDate": "2026-11-06",
+            "description": "Retirada",
+            "counterparty": "",
+            "externalId": "2026-11-06|-10000|retirada||1"
+          }
+        ],
+        "problems": []
+      }
+    },
+    "us": {
+      "text": "Date\tDescription\tAmount\n12/31/2026\tGROCERY\t-12.50\n01/02/2027\tREFUND\t3.00",
+      "rows": [
+        [
+          "Date",
+          "Description",
+          "Amount"
+        ],
+        [
+          "12/31/2026",
+          "GROCERY",
+          "-12.50"
+        ],
+        [
+          "01/02/2027",
+          "REFUND",
+          "3.00"
+        ]
+      ],
+      "mapping": {
+        "header": 0,
+        "decimal": ".",
+        "dates": "mdy",
+        "date": 0,
+        "description": 1,
+        "amount": 2
+      },
+      "parsed": {
+        "format": "csv",
+        "mapping": {
+          "header": 0,
+          "decimal": ".",
+          "dates": "mdy",
+          "date": 0,
+          "description": 1,
+          "amount": 2
+        },
+        "header": [
+          "Date",
+          "Description",
+          "Amount"
+        ],
+        "rows": [
+          {
+            "kind": "payment",
+            "status": "booked",
+            "amount": -1250,
+            "currency": "EUR",
+            "bookingDate": "2026-12-31",
+            "description": "GROCERY",
+            "counterparty": "",
+            "externalId": "2026-12-31|-1250|grocery||1"
+          },
+          {
+            "kind": "payment",
+            "status": "booked",
+            "amount": 300,
+            "currency": "EUR",
+            "bookingDate": "2027-01-02",
+            "description": "REFUND",
+            "counterparty": "",
+            "externalId": "2027-01-02|300|refund||1"
+          }
+        ],
+        "problems": []
+      }
+    },
+    "pipes": {
+      "text": "﻿Date|Memo|Debit|Credit\n2026-11-01|\"a|b\"|1.00|\n2026-11-02|c||2.5\n",
+      "rows": [
+        [
+          "Date",
+          "Memo",
+          "Debit",
+          "Credit"
+        ],
+        [
+          "2026-11-01",
+          "a|b",
+          "1.00",
+          ""
+        ],
+        [
+          "2026-11-02",
+          "c",
+          "",
+          "2.5"
+        ]
+      ],
+      "mapping": {
+        "header": 0,
+        "decimal": ".",
+        "dates": "ymd",
+        "date": 0,
+        "description": 1,
+        "debit": 2,
+        "credit": 3
+      },
+      "parsed": {
+        "format": "csv",
+        "mapping": {
+          "header": 0,
+          "decimal": ".",
+          "dates": "ymd",
+          "date": 0,
+          "description": 1,
+          "debit": 2,
+          "credit": 3
+        },
+        "header": [
+          "Date",
+          "Memo",
+          "Debit",
+          "Credit"
+        ],
+        "rows": [
+          {
+            "kind": "payment",
+            "status": "booked",
+            "amount": -100,
+            "currency": "EUR",
+            "bookingDate": "2026-11-01",
+            "description": "a|b",
+            "counterparty": "",
+            "externalId": "2026-11-01|-100|a b||1"
+          },
+          {
+            "kind": "payment",
+            "status": "booked",
+            "amount": 250,
+            "currency": "EUR",
+            "bookingDate": "2026-11-02",
+            "description": "c",
+            "counterparty": "",
+            "externalId": "2026-11-02|250|c||1"
+          }
+        ],
+        "problems": []
+      }
+    },
+    "none": {
+      "text": "a;b;c\n1;2;3\n",
+      "rows": [
+        [
+          "a",
+          "b",
+          "c"
+        ],
+        [
+          "1",
+          "2",
+          "3"
+        ]
+      ],
+      "mapping": null,
+      "parsed": {
+        "format": "csv",
+        "rows": [],
+        "problems": [
+          "No encuentro las columnas de fecha e importe: elígelas tú"
+        ],
+        "header": [
+          "a",
+          "b",
+          "c"
+        ]
+      }
+    },
+    "many": {
+      "text": "Fecha;Importe\nmal;1\nmal;1\nmal;1\nmal;1\nmal;1\nmal;1\nmal;1\nmal;1\nmal;1\nmal;1\nmal;1\nmal;1\nmal;1\nmal;1\nmal;1\nmal;1\nmal;1\nmal;1\nmal;1\nmal;1\nmal;1\nmal;1\nmal;1\n",
+      "rows": [
+        [
+          "Fecha",
+          "Importe"
+        ],
+        [
+          "mal",
+          "1"
+        ],
+        [
+          "mal",
+          "1"
+        ],
+        [
+          "mal",
+          "1"
+        ],
+        [
+          "mal",
+          "1"
+        ],
+        [
+          "mal",
+          "1"
+        ],
+        [
+          "mal",
+          "1"
+        ],
+        [
+          "mal",
+          "1"
+        ],
+        [
+          "mal",
+          "1"
+        ],
+        [
+          "mal",
+          "1"
+        ],
+        [
+          "mal",
+          "1"
+        ],
+        [
+          "mal",
+          "1"
+        ],
+        [
+          "mal",
+          "1"
+        ],
+        [
+          "mal",
+          "1"
+        ],
+        [
+          "mal",
+          "1"
+        ],
+        [
+          "mal",
+          "1"
+        ],
+        [
+          "mal",
+          "1"
+        ],
+        [
+          "mal",
+          "1"
+        ],
+        [
+          "mal",
+          "1"
+        ],
+        [
+          "mal",
+          "1"
+        ],
+        [
+          "mal",
+          "1"
+        ],
+        [
+          "mal",
+          "1"
+        ],
+        [
+          "mal",
+          "1"
+        ],
+        [
+          "mal",
+          "1"
+        ]
+      ],
+      "mapping": {
+        "header": 0,
+        "decimal": ".",
+        "dates": "dmy",
+        "date": 0,
+        "description": -1,
+        "amount": 1
+      },
+      "parsed": {
+        "format": "csv",
+        "mapping": {
+          "header": 0,
+          "decimal": ".",
+          "dates": "dmy",
+          "date": 0,
+          "description": -1,
+          "amount": 1
+        },
+        "header": [
+          "Fecha",
+          "Importe"
+        ],
+        "rows": [],
+        "problems": [
+          "Línea 2: fecha «mal» no válida",
+          "Línea 3: fecha «mal» no válida",
+          "Línea 4: fecha «mal» no válida",
+          "Línea 5: fecha «mal» no válida",
+          "Línea 6: fecha «mal» no válida",
+          "Línea 7: fecha «mal» no válida",
+          "Línea 8: fecha «mal» no válida",
+          "Línea 9: fecha «mal» no válida",
+          "Línea 10: fecha «mal» no válida",
+          "Línea 11: fecha «mal» no válida",
+          "Línea 12: fecha «mal» no válida",
+          "Línea 13: fecha «mal» no válida",
+          "Línea 14: fecha «mal» no válida",
+          "Línea 15: fecha «mal» no válida",
+          "Línea 16: fecha «mal» no válida",
+          "Línea 17: fecha «mal» no válida",
+          "Línea 18: fecha «mal» no válida",
+          "Línea 19: fecha «mal» no válida",
+          "Línea 20: fecha «mal» no válida",
+          "Línea 21: fecha «mal» no válida",
+          "… y 3 líneas más"
+        ]
+      }
+    },
+    "open": {
+      "text": "Fecha,Importe\n\"2026-11-01,5\n",
+      "rows": [
+        [
+          "Fecha",
+          "Importe"
+        ],
+        [
+          "2026-11-01,5"
+        ]
+      ],
+      "mapping": {
+        "header": 0,
+        "decimal": ".",
+        "dates": "ymd",
+        "date": 0,
+        "description": -1,
+        "amount": 1
+      },
+      "parsed": {
+        "format": "csv",
+        "mapping": {
+          "header": 0,
+          "decimal": ".",
+          "dates": "ymd",
+          "date": 0,
+          "description": -1,
+          "amount": 1
+        },
+        "header": [
+          "Fecha",
+          "Importe"
+        ],
+        "rows": [],
+        "problems": [
+          "Línea 2: fecha «2026-11-01,5» no válida"
+        ]
+      }
+    },
+    "empty": {
+      "text": "",
+      "rows": [],
+      "mapping": null,
+      "parsed": {
+        "format": "csv",
+        "rows": [],
+        "problems": [
+          "No encuentro las columnas de fecha e importe: elígelas tú"
+        ]
+      }
+    }
+  },
+  "userMapping": {
+    "text": "x;y;z\n1/2/2026;Algo;\"1.234,5\"\n",
+    "mapping": {
+      "header": 0,
+      "date": 0,
+      "description": 1,
+      "amount": 2,
+      "decimal": ",",
+      "dates": "dmy",
+      "defaultCurrency": "usd"
+    },
+    "currency": "GBP",
+    "output": {
+      "format": "csv",
+      "mapping": {
+        "header": 0,
+        "date": 0,
+        "description": 1,
+        "amount": 2,
+        "decimal": ",",
+        "dates": "dmy",
+        "defaultCurrency": "usd"
+      },
+      "header": [
+        "x",
+        "y",
+        "z"
+      ],
+      "rows": [
+        {
+          "kind": "payment",
+          "status": "booked",
+          "amount": 123450,
+          "currency": "USD",
+          "bookingDate": "2026-02-01",
+          "description": "Algo",
+          "counterparty": "",
+          "externalId": "2026-02-01|123450|algo||1"
+        }
+      ],
+      "problems": []
+    }
+  },
+  "statementCurrency": {
+    "format": "csv",
+    "mapping": {
+      "header": 0,
+      "decimal": ".",
+      "dates": "mdy",
+      "date": 0,
+      "description": 1,
+      "amount": 2
+    },
+    "header": [
+      "Date",
+      "Description",
+      "Amount"
+    ],
+    "rows": [
+      {
+        "kind": "payment",
+        "status": "booked",
+        "amount": -1250,
+        "currency": "USD",
+        "bookingDate": "2026-12-31",
+        "description": "GROCERY",
+        "counterparty": "",
+        "externalId": "2026-12-31|-1250|grocery||1"
+      },
+      {
+        "kind": "payment",
+        "status": "booked",
+        "amount": 300,
+        "currency": "USD",
+        "bookingDate": "2027-01-02",
+        "description": "REFUND",
+        "counterparty": "",
+        "externalId": "2027-01-02|300|refund||1"
+      }
+    ],
+    "problems": []
+  },
+  "readDate": [
+    [
+      "15/03/2026",
+      "dmy",
+      "2026-03-15"
+    ],
+    [
+      "2026-03-15",
+      "ymd",
+      "2026-03-15"
+    ],
+    [
+      "15.03.26",
+      "dmy",
+      "2026-03-15"
+    ],
+    [
+      "03/15/2026",
+      "mdy",
+      "2026-03-15"
+    ],
+    [
+      "31/02/2026",
+      "dmy",
+      ""
+    ],
+    [
+      "2026-03-15T10:00:00",
+      "ymd",
+      "2026-03-15"
+    ],
+    [
+      "15/03/2026 10:00",
+      "dmy",
+      "2026-03-15"
+    ],
+    [
+      "1/2/2026",
+      "dmy",
+      "2026-02-01"
+    ],
+    [
+      "15/3",
+      "dmy",
+      ""
+    ],
+    [
+      "",
+      "dmy",
+      ""
+    ],
+    [
+      "aa/bb/cccc",
+      "dmy",
+      ""
+    ],
+    [
+      "29/02/2024",
+      "dmy",
+      "2024-02-29"
+    ],
+    [
+      "29/02/2025",
+      "dmy",
+      ""
+    ],
+    [
+      "1/+2/2026",
+      "dmy",
+      ""
+    ],
+    [
+      "2026-1-5",
+      "ymd",
+      "2026-01-05"
+    ]
+  ],
+  "statementText": [
+    [
+      [
+        239,
+        187,
+        191,
+        67,
+        97,
+        102,
+        195,
+        169
+      ],
+      "Café"
+    ],
+    [
+      [
+        67,
+        97,
+        241,
+        97,
+        128,
+        129,
+        159,
+        65
+      ],
+      "Caña€ŸA"
+    ],
+    [
+      [
+        255,
+        254,
+        65
+      ],
+      "ÿþA"
+    ]
+  ]
+}

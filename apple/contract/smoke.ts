@@ -114,6 +114,32 @@ ok(r.status === 200 && r.body.cards.length === 1, 'save cards', r.body)
 r = await call('GET', v1('/sync'), { token })
 ok(r.body.renta.length === 1 && r.body.cards.length === 1 && r.body.dashboards.ids.length === 0, 'sync carries renta and cards', r.body)
 
+// Money: the app calls the web's own routes with its bearer token, and reads what changed through sync.
+r = await call('POST', '/api/accounts', { token, json: { name: 'Efectivo', type: 'cash', currency: 'EUR', balance: 5000 } })
+const cash = r.body
+ok(r.status === 200 && cash.id && cash.balance === 5000 && cash.provider === 'manual', 'a manual account, with the bearer token', r.body)
+const csv = 'Fecha;Concepto;Importe\n03/11/2026;COMPRA MERCADONA;-12,30\n05/11/2026;NOMINA ACME;2.200,00\n05/11/2026;CAFE BAR PEPE;-1,50\n'
+const statement = (account: string) => { const f = new FormData(); f.append('file', new File([csv], 'extracto.csv', { type: 'text/csv' })); f.append('account', account); return f }
+r = await call('POST', '/api/imports/preview', { token, form: statement(cash.id) })
+ok(r.status === 200 && r.body.format === 'csv' && r.body.count === 3 && r.body.duplicates === 0 && r.body.rows[0].amount === -1230, 'import preview: a CSV read, nothing stored yet', r.body)
+r = await call('POST', '/api/imports/commit', { token, form: statement(cash.id) })
+ok(r.status === 200 && r.body.inserted === 3 && r.body.skipped === 0, 'import commit: three movements', r.body)
+r = await call('POST', '/api/imports/commit', { token, form: statement(cash.id) })
+ok(r.status === 200 && r.body.inserted === 0 && r.body.skipped === 3, 'the same statement again adds nothing', r.body)
+r = await call('GET', v1(`/sync?since=${encodeURIComponent(first.serverTime)}`), { token })
+const moneySync = r.body
+const bar = moneySync.transactions?.changed?.find((t: any) => t.description === 'CAFE BAR PEPE')
+ok(r.status === 200 && moneySync.accounts.length === 1 && moneySync.transactions.changed.length === 3 && moneySync.transactions.ids.length === 3 && /^\d{4}-\d{2}-\d{2}$/.test(moneySync.transactions.window) && Array.isArray(moneySync.holdings) && Array.isArray(moneySync.snapshots), 'sync since: accounts, the new movements and the ids in their window', moneySync)
+r = await call('PUT', '/api/transactions', { token, json: { ids: [bar.id], category: 'restaurantes', note: 'con Luis', tags: ['viaje'] } })
+ok(r.status === 200 && r.body.updated === 1, 'edit a movement: category, note and tags', r.body)
+r = await call('GET', v1(`/sync?since=${encodeURIComponent(moneySync.serverTime)}`), { token })
+const edited = r.body.transactions.changed.find((t: any) => t.id === bar.id)
+ok(edited?.category === 'restaurantes' && edited.categorySource === 'user' && edited.note === 'con Luis' && edited.tags[0] === 'viaje', 'sync since: the edit, as the user\'s', r.body.transactions)
+ok((await call('DELETE', `/api/accounts/${cash.id}`, { token })).status === 200, 'delete the account and its movements')
+r = await call('GET', v1(`/sync?since=${encodeURIComponent(moneySync.serverTime)}`), { token })
+ok(r.body.accounts.length === 0 && r.body.transactions.ids.length === 0, 'sync since: the account and its movements are gone', r.body)
+ok((await call('GET', '/api/accounts')).status === 401, 'money routes need a token')
+
 ok((await call('GET', v1('/models'), { token })).body.length === 0, 'no server AI → no models')
 ok((await call('POST', v1('/ask'), { token, json: { messages: [{ role: 'user', content: 'hola' }] } })).status === 503, 'ask without server AI is a 503')
 ok((await call('POST', v1('/renta/wizard'), { token, json: { year: 2026 } })).status === 503, 'wizard without server AI is a 503')
