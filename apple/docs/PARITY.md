@@ -232,6 +232,7 @@ must match `prompts.json` exactly for the fixture inputs, rendered on `today = 2
 | `PAYSLIP_PROMPT(example)`, `payslipExample(p)`, `PAYSLIP_RETRY(problems)` | `PayslipPrompts.system(example:)`, `.example(_:)`, `.retry(_:)` | `payslip.*` |
 | `CARD_PROMPT`, `cardRequest(data, prompt, card?)`, `CARD_RETRY(error)` | `CardPrompts.*` | `cards.*` |
 | `RENTA_WIZARD_PROMPT(year, today)`, `rentaWizardContext(ps, profiles, p, year)`, `rentaRules(today)`, `rentaProfiles(profiles)`, `rentaYear(date)` | `RentaPrompts.*` | `renta.*` |
+| `memoryRules()`, `memoryList(ms)`, `memoryContext(ms)` (memories.ts) | `MemoryPrompts.rules`, `.list(_:)`, `.context(_:)` | `memory.*` |
 | `askSystem({ who, payslips, company?, profiles, mode?, today })` (three text parts, the first `cache: true`), `askSummaries` | `AskPrompts.system(…)` | `ask.*` |
 | `normativa_renta` and `guardar_renta` tools | `RentaTools` | `normativa`, `guardarRenta` |
 

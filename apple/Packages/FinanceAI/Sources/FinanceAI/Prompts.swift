@@ -74,10 +74,10 @@ public enum RentaPrompts {
     let prev = profiles.first { $0.year == year - 1 }
     return contextText(year, summary: .object(o), prev: prev?.facts.isEmpty == false ? prev : nil, p: p, memories: memories)
   }
-  /// The assistant's view of the profiles.
-  public static func assistant(_ profiles: [TaxProfile], today: Date = Date(), calendar: Calendar = .current) -> String {
-    assistantText(profiles, today, calendar)
-  }
+  /// How the assistant uses the profiles: the cached part of its prompt (server/utils/renta.ts rentaRules).
+  public static func rules(today: Date = Date(), calendar: Calendar = .current) -> String { rulesText(today, calendar) }
+  /// The saved profiles, as the assistant reads them (rentaProfiles): they change when guardar_renta saves.
+  public static func profiles(_ ps: [TaxProfile]) -> String { profilesText(ps) }
 }
 
 /// The assistant (server/utils/ask.ts).
@@ -169,8 +169,10 @@ Cuando te cuente algo que cambie su renta, pregúntale lo que falte (poco cada v
 
 /// The memories in the prompts (server/utils/memories.ts).
 public enum MemoryPrompts {
-  /// The assistant's view of the memories.
-  public static func prompt(_ ms: [Memory]) -> String { promptText(ms) }
+  /// How the assistant uses the memories: the cached part of its prompt (memoryRules).
+  public static var rules: String { rulesText }
+  /// The memories, as the assistant reads them (memoryList): they change when guardar_memoria saves.
+  public static func list(_ ms: [Memory]) -> String { listText(ms) }
   /// What the renta wizard reads of them: nothing when there are none.
   public static func context(_ ms: [Memory]) -> String { contextText(ms) }
   /// One date and no empty fields: what the model needs.

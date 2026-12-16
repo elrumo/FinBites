@@ -64,7 +64,8 @@ let utc: Calendar = { var c = Calendar(identifier: .gregorian); c.timeZone = Tim
     }
     same(RentaPrompts.context(payslips, profiles: profiles, profile: profiles[1], year: 2026, memories: memories),
          r["contextWithMemories"]!.string, "contextWithMemories")
-    same(RentaPrompts.assistant(profiles, today: today, calendar: utc), r["assistant"]!.string, "assistant")
+    same(RentaPrompts.rules(today: today, calendar: utc), r["assistantRules"]!.string!, "assistantRules")
+    same(RentaPrompts.profiles(profiles), r["assistantProfiles"]!.string!, "assistantProfiles")
     for c in r["rentaYear"]!.array! {
       #expect(RentaPrompts.rentaYear(parseISODate(c[0]!.string! + "T12:00:00Z")!, utc) == Int(c[1]!.number!))
     }
@@ -86,9 +87,10 @@ let utc: Calendar = { var c = Calendar(identifier: .gregorian); c.timeZone = Tim
 
   @Test func memory() {
     let m = fx["memory"]!
-    same(MemoryPrompts.prompt(memories), m["prompt"]!.string, "prompt")
-    same(MemoryPrompts.prompt([]), m["empty"]!.string, "empty")
-    same(MemoryPrompts.context(memories), m["context"]!.string, "context")
+    same(MemoryPrompts.rules, m["rules"]!.string!, "rules")
+    same(MemoryPrompts.list(memories), m["list"]!.string!, "list")
+    same(MemoryPrompts.list([]), m["empty"]!.string!, "empty")
+    same(MemoryPrompts.context(memories), m["context"]!.string!, "context")
     #expect(MemoryPrompts.context([]) == "")
   }
 

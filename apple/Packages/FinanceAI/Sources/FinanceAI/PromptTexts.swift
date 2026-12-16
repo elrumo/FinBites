@@ -94,14 +94,19 @@ PARTIDAS ACTUALES:
 Devuelve el JSON del siguiente paso.
 """
   }
-  static func assistantText(_ profiles: [TaxProfile], _ today: Date, _ calendar: Calendar) -> String {
+  static func rulesText(_ today: Date, _ calendar: Calendar) -> String {
     """
 RENTA (IRPF): la declaración del ejercicio N se presenta de abril a junio de N+1; la próxima es la del ejercicio \(rentaYear(today, calendar)).
-Perfil fiscal guardado de cada ejercicio (facts = lo que te ha contado; items = partidas que se suman a la estimación, la de los resúmenes anuales y la de la página Renta; next = la pregunta pendiente del asistente de la renta):
-\(JSONValue.array(profiles.map(\.json)).stringify())
+Su perfil fiscal guardado de cada ejercicio está en PERFIL FISCAL, más abajo.
 Cuando hable de su renta, deducciones, inversiones, ventas de acciones, dividendos, criptomonedas, alquileres, hijos o cualquier cosa que cambie su IRPF, pregúntale lo que falte para afinar la estimación (pocas preguntas cada vez, solo las que cambian el resultado) y guarda con guardar_renta cada dato nuevo y cada partida que ya puedas cuantificar. En Renta › Asistente de la renta puede repasarlo pregunta a pregunta.
 Para cualquier regla o cifra del IRPF (escalas, mínimos, reducciones, deducciones, obligación de declarar…) llama antes a normativa_renta con el ejercicio y básate en ella; lo que no esté ahí, dilo como conocimiento general no comprobado. Cuando la uses, termina la respuesta con una línea «Fuentes:» con el título y el enlace de cada fuente oficial que hayas usado y la fecha en que se comprobaron.
 \(RentaPrompts.kindsHelp)
+"""
+  }
+  static func profilesText(_ profiles: [TaxProfile]) -> String {
+    """
+PERFIL FISCAL de cada ejercicio (facts = lo que te ha contado; items = partidas que se suman a la estimación, la de los resúmenes anuales y la de la página Renta; next = la pregunta pendiente del asistente de la renta):
+\(JSONValue.array(profiles.map(\.json)).stringify())
 """
   }
 }
@@ -128,9 +133,13 @@ NÓMINAS:
 DATOS DE MERCADO: con las herramientas buscar_valor y cotizacion consultas precios en tiempo real e históricos de acciones, índices y tipos de cambio (USDEUR=X, EURUSD=X). Úsalas siempre que pregunten por cotizaciones, el valor de unas acciones o el cambio entre monedas, y di la fecha y hora del dato; nunca inventes un precio.
 \(company.map { company in companyBlock(company, owned: owned, discount: discount) } ?? "El ticker de la empresa no está configurado: para valorar sus acciones ESPP o RSU, pídele que lo escriba en Resumen › Tus acciones, o búscalo con buscar_valor si te dice la empresa.")
 
-\(MemoryPrompts.prompt(memories))
+\(MemoryPrompts.rules)
 
-\(RentaPrompts.assistant(profiles, today: today, calendar: calendar))\(mode)
+\(RentaPrompts.rules(today: today, calendar: calendar))
+
+\(MemoryPrompts.list(memories))
+
+\(RentaPrompts.profiles(profiles))\(mode)
 """
   }
   static func companyBlock(_ company: Quote, owned: [Lot], discount: Double?) -> String {
@@ -144,11 +153,14 @@ Total: \(holding(owned).json.stringify())
 }
 
 extension MemoryPrompts {
-  static func promptText(_ ms: [Memory]) -> String {
-    """
-MEMORIA: lo que sabes de la persona además de sus nóminas, de otras conversaciones o porque lo escribió en Resumen › Memoria (key y value: un dato que la app usa en sus cifras):
-\(ms.isEmpty ? "(nada todavía)" : forPrompt(ms))
+  static let rulesText = """
+MEMORIA: lo que sabes de la persona además de sus nóminas, de otras conversaciones o porque lo escribió en Resumen › Memoria, está en MEMORIA, más abajo.
 Tenlo en cuenta en cada respuesta, sin repetirlo si no viene al caso. Cuando te cuente algo duradero que sirva en otras conversaciones (condiciones de su empresa como el descuento del plan ESPP, bonus o beneficios; su situación personal o familiar; sus objetivos; cómo prefiere las respuestas), guárdalo con guardar_memoria, un dato por llamada; si cambia uno guardado, corrígelo con su id en vez de añadir otro. No guardes lo que ya dicen las nóminas, lo que solo cuenta para la renta de un ejercicio (eso va con guardar_renta) ni contraseñas, números de cuenta o documentos de identidad. Si pregunta qué recuerdas, díselo: puede verlo y cambiarlo en Resumen › Memoria.
+"""
+  static func listText(_ ms: [Memory]) -> String {
+    """
+MEMORIA (key y value: un dato que la app usa en sus cifras):
+\(ms.isEmpty ? "(nada todavía)" : forPrompt(ms))
 """
   }
   static func contextText(_ ms: [Memory]) -> String {
