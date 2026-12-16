@@ -11,7 +11,27 @@ struct NominasView: View {
 
   var body: some View {
     @Bindable var model = model
-    NavigationSplitView {
+    if !compact {
+      NavigationStack {
+        Group {
+          if model.store.payslips.isEmpty { NoDataView() } else { PayslipList(selection: $model.openPayslip) }
+        }
+        .dataScreen("Nóminas", subtitle: model.store.payslips.isEmpty ? "" : "Tus nóminas de \(model.year.map { String($0) } ?? "")")
+        .inspector(isPresented: Binding(get: { model.openPayslip != nil }, set: { if !$0 { model.openPayslip = nil } })) {
+          Group {
+            if let id = model.openPayslip, let p = model.store.payslips.first(where: { $0.id == id }) { PayslipDetail(p: p) }
+          }
+          .inspectorColumnWidth(min: 360, ideal: 440, max: 640)
+        }
+      }
+    } else {
+      split
+    }
+  }
+
+  var split: some View {
+    @Bindable var model = model
+    return NavigationSplitView {
       Group {
         if model.store.payslips.isEmpty {
           NoDataView()
@@ -36,7 +56,9 @@ private struct PayslipList: View {
   @Environment(AppModel.self) private var model
   @Environment(\.openWindow) private var openWindow
   @Environment(\.supportsMultipleWindows) private var multipleWindows
+  @Environment(\.isCompact) private var compact
   @State private var search = ""
+  @State private var order = [KeyPathComparator(\Payslip.period)]
 
   var body: some View {
     let q = search.trimmingCharacters(in: .whitespaces).lowercased()
@@ -45,6 +67,97 @@ private struct PayslipList: View {
         || p.items.contains { $0.concept.lowercased().contains(q) }
     }
     let review = list.filter { $0.status != .ok }.count
+    Group {
+      if compact { rows(list, review: review) } else { table(list, review: review) }
+    }
+    .searchable(text: $search, prompt: "Mes, tipo o concepto")
+    .overlay { if list.isEmpty && !q.isEmpty { ContentUnavailableView.search(text: search) } }
+    .toolbar {
+      ToolbarItem {
+        Menu {
+          Button("CSV (Excel)", systemImage: "tablecells") {
+            model.exporting = .csv(model.store.payslips)
+          }
+          Button("JSON (copia completa)", systemImage: "curlybraces") {
+            model.exporting = .json(model.store.payslips)
+          }
+        } label: {
+          Label("Exportar", systemImage: "square.and.arrow.down")
+        }
+        .disabled(model.store.payslips.isEmpty)
+      }
+    }
+  }
+
+  /// Mac and iPad (DESIGN.md › Nóminas): sortable columns, totals in a footer.
+  func table(_ list: [Payslip], review: Int) -> some View {
+    Table(list.sorted(using: order), selection: $selection, sortOrder: $order) {
+      TableColumn("Periodo", value: \.period) { p in
+        HStack(spacing: 4) {
+          Text(periodLabel(p))
+          if let k = p.kind, k != "Ordinaria" { Text(k).foregroundStyle(.secondary) }
+          if model.store.conflicts[p.id] != nil { Image(systemName: "arrow.triangle.branch").foregroundStyle(.orange).accessibilityLabel("Cambiada en otro dispositivo") }
+        }
+      }
+      .width(min: 140, ideal: 180)
+      TableColumn("Bruto", value: \.gross) { AmountText($0.gross) }
+        .width(min: 84, ideal: 100)
+      TableColumn("Deducciones", value: \.ded) { p in
+        AmountText(p.ded, format: { $0 < 0 ? "+" + eur(-$0) : "−" + eur($0) })
+      }
+      .width(min: 84, ideal: 100)
+      TableColumn("Líquido", value: \.net) { AmountText($0.net).fontWeight(.semibold) }
+        .width(min: 84, ideal: 100)
+      TableColumn("IRPF %", value: \.rate) { Text(pct($0.rate)).monospacedDigit() }
+        .width(min: 56, ideal: 64)
+      TableColumn("Estado", value: \.reviewRank) { p in
+        if p.status == .ok {
+          Label("Cuadra", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
+        } else {
+          Label("Revisar", systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+        }
+      }
+      .width(min: 84, ideal: 96)
+      TableColumn("PDF") { p in
+        if p.hasPdf == true { Image(systemName: "paperclip").foregroundStyle(.secondary).accessibilityLabel("Con PDF") }
+      }
+      .width(40)
+    }
+    .frame(minWidth: 560)
+    .contextMenu(forSelectionType: String.self) { ids in
+      if multipleWindows, let id = ids.first { Button("Abrir en una ventana nueva", systemImage: "macwindow.badge.plus") { openWindow(value: id) } }
+    }
+    .safeAreaInset(edge: .bottom) {
+      // Narrow: the review count and the gross go first.
+      ViewThatFits(in: .horizontal) {
+        footer(list, review: review, full: true)
+        footer(list, review: review, full: false)
+      }
+      .lineLimit(1)
+      .padding(.horizontal).padding(.vertical, 10)
+      .background(.bar)
+    }
+  }
+
+  func footer(_ list: [Payslip], review: Int, full: Bool) -> some View {
+    HStack(spacing: 16) {
+      Text("Total \(model.year.map { String($0) } ?? "")").fontWeight(.semibold)
+      if full, review > 0 {
+        Label(review == 1 ? "1 por revisar" : "\(review) por revisar", systemImage: "exclamationmark.triangle.fill")
+          .foregroundStyle(.orange).font(.subheadline)
+      }
+      Spacer(minLength: 8)
+      if full {
+        Text("Bruto").foregroundStyle(.secondary)
+        AmountText(sum(list) { $0.gross })
+      }
+      Text("Líquido").foregroundStyle(.secondary)
+      AmountText(sum(list) { $0.net }).fontWeight(.semibold)
+    }
+    .fixedSize(horizontal: !full, vertical: false)
+  }
+
+  func rows(_ list: [Payslip], review: Int) -> some View {
     List(selection: $selection) {
       Section {
         FlexStack {
@@ -69,23 +182,6 @@ private struct PayslipList: View {
               if multipleWindows { Button("Abrir en una ventana nueva", systemImage: "macwindow.badge.plus") { openWindow(value: p.id) } }
             }
         }
-      }
-    }
-    .searchable(text: $search, prompt: "Mes, tipo o concepto")
-    .overlay { if list.isEmpty && !q.isEmpty { ContentUnavailableView.search(text: search) } }
-    .toolbar {
-      ToolbarItem {
-        Menu {
-          Button("CSV (Excel)", systemImage: "tablecells") {
-            model.exporting = .csv(model.store.payslips)
-          }
-          Button("JSON (copia completa)", systemImage: "curlybraces") {
-            model.exporting = .json(model.store.payslips)
-          }
-        } label: {
-          Label("Exportar", systemImage: "square.and.arrow.down")
-        }
-        .disabled(model.store.payslips.isEmpty)
       }
     }
   }
@@ -160,4 +256,10 @@ struct PayslipWindow: View {
     }
     .macSheet(width: 420, height: 520)
   }
+}
+
+extension Payslip {
+  /// Sort keys for the table.
+  var period: Int { year * 100 + month }
+  var reviewRank: Int { status == .ok ? 0 : 1 }
 }

@@ -6,7 +6,7 @@ import Foundation
 import Observation
 import SwiftUI
 
-enum AppTab: Hashable {
+enum AppTab: String, Hashable {
   case resumen, nominas, renta, asistente, tableros, desglose, buscar
 }
 

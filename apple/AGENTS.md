@@ -276,7 +276,9 @@ items change the estimate exactly as on the web.
       PDF uploads are not queued: offline they fail with the connection error.
 - [ ] The Mac: menus and shortcuts, `Table`s, payslip windows, drag & drop, Services, the Settings scene.
       Status: menus, shortcuts, drag & drop, payslip windows ("Abrir en una ventana nueva", iPad too) and the
-      Settings scene are done; `Table`s and Services are not.
+      Settings scene are done. Nóminas is a sortable `Table` with the payslip in an `.inspector` (Mac and iPad);
+      the other tables (Desglose per year, a payslip's concepts, IRPF brackets) are still `Grid`s and lists.
+      Services are not done. Debug builds take `-FBDemo YES -FBTab nominas -FBPayslip last` to open the demo.
 - [ ] Private Cloud Compute on OS 27 (`FB_PCC` builds): availability, quota UI, fallback.
       Status: availability behind `FB_PCC` only.
 
