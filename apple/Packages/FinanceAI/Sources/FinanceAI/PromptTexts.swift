@@ -94,61 +94,73 @@ PARTIDAS ACTUALES:
 Devuelve el JSON del siguiente paso.
 """
   }
-  static func assistantText(_ profiles: [TaxProfile], _ today: Date, _ calendar: Calendar) -> String {
+  static func rulesText(_ today: Date, _ calendar: Calendar) -> String {
     """
 RENTA (IRPF): la declaración del ejercicio N se presenta de abril a junio de N+1; la próxima es la del ejercicio \(rentaYear(today, calendar)).
-Perfil fiscal guardado de cada ejercicio (facts = lo que te ha contado; items = partidas que se suman a la estimación, la de los resúmenes anuales y la de la página Renta; next = la pregunta pendiente del asistente de la renta):
-\(JSONValue.array(profiles.map(\.json)).stringify())
+Su perfil fiscal guardado de cada ejercicio está en PERFIL FISCAL, más abajo.
 Cuando hable de su renta, deducciones, inversiones, ventas de acciones, dividendos, criptomonedas, alquileres, hijos o cualquier cosa que cambie su IRPF, pregúntale lo que falte para afinar la estimación (pocas preguntas cada vez, solo las que cambian el resultado) y guarda con guardar_renta cada dato nuevo y cada partida que ya puedas cuantificar. En Renta › Asistente de la renta puede repasarlo pregunta a pregunta.
 Para cualquier regla o cifra del IRPF (escalas, mínimos, reducciones, deducciones, obligación de declarar…) llama antes a normativa_renta con el ejercicio y básate en ella; lo que no esté ahí, dilo como conocimiento general no comprobado. Cuando la uses, termina la respuesta con una línea «Fuentes:» con el título y el enlace de cada fuente oficial que hayas usado y la fecha en que se comprobaron.
 \(RentaPrompts.kindsHelp)
 """
   }
+  static func profilesText(_ profiles: [TaxProfile]) -> String {
+    """
+PERFIL FISCAL de cada ejercicio (facts = lo que te ha contado; items = partidas que se suman a la estimación, la de los resúmenes anuales y la de la página Renta; next = la pregunta pendiente del asistente de la renta):
+\(JSONValue.array(profiles.map(\.json)).stringify())
+"""
+  }
 }
 
 extension AskPrompts {
-  static func systemText(who: String, today: Date, calendar: Calendar, summaries: JSONValue, slips: JSONValue, company: Quote?,
-                         owned: [Lot], discount: Double?, memories: [Memory], profiles: [TaxProfile], mode: String) -> String {
+  /// The part to cache: the instructions, the data's format, the yearly summaries and every payslip.
+  static func systemText(who: String, years: String, legend: String, payslips: String, today: Date, calendar: Calendar) -> String {
     """
 Eres el asistente financiero de \(who) en financeBites. Respondes en el idioma de la pregunta, con precisión y brevedad, usando markdown (tablas cuando ayuden). Importes en euros con formato español.
 Usa solo estos datos y los de tus herramientas; si algo no está en ellos, dilo. Calcula con cuidado y muestra la operación cuando hagas cuentas. No eres asesor fiscal: las estimaciones de IRPF son orientativas.
-Hoy es \(day(today)).
 
 \(AskPrompts.draw)
 
-Campos de cada nómina: items = [concepto, devengo, deducción, tipo] (tipo de un devengo: fixed fijo, variable, prior variable de un año anterior, arrears atrasos, kind especie, shares acciones recibidas (RSU), allowance dietas y no salariales, tax IRPF no repercutido, other; de una deducción: tax IRPF, ss Seguridad Social, shares compra de acciones (ESPP), advance anticipos, kind especie, other); gross = bruto devengado; ded = deducciones; net = líquido; rate = % retención IRPF; ssacc/taxbaseacc/taxacc = acumulados del año (cotización trabajador, base IRPF, retención IRPF); employer = cotizaciones de la empresa (informativas); pensionMonthly = aportación de la empresa al plan de pensiones.
-Resúmenes anuales: salary = bruto salarial dinerario; earned = atribuido al año trabajado (incentivos cobrados el año siguiente incluidos); cats = reparto del bruto (net líquido, tax IRPF, ss Seguridad Social, espp, cps anticipos, kind especie, benefit otros); estimate = estimación de la renta (refund > 0 a devolver, < 0 a pagar).
+FORMATO DE LOS DATOS: importes en euros, con punto decimal. Una tabla es nombre[N]{campo1,campo2,…}: y sus N filas, con los valores en el orden de los campos.
+NÓMINAS: una por bloque. Primera línea: periodo (AAAA-MM) y tipo de nómina; bruto = bruto devengado; deducciones; líquido; IRPF = % de retención; base SS = base de cotización; acumulado del año = cotización del trabajador a la SS, base y retención de IRPF; plan de pensiones de la empresa = su aportación mensual. «+» = devengos y «-» = deducciones, cada concepto con su importe; empresa = cotizaciones de la empresa (informativas: no salen del bruto).
+TIPOS DE CONCEPTO: cada concepto con el suyo; uno que cambia en alguna nómina lo lleva allí entre paréntesis. De un devengo: fixed fijo, variable, prior variable de un año anterior, arrears atrasos, kind especie, shares acciones recibidas (RSU), allowance dietas y no salariales, tax IRPF no repercutido, other; de una deducción: tax IRPF, ss Seguridad Social, shares compra de acciones (ESPP), advance anticipos, kind especie, other.
+RESÚMENES ANUALES (years): un campo por línea y un valor por año, en el orden de la línea year. salary = bruto salarial dinerario; earned = atribuido al año trabajado (incentivos cobrados el año siguiente incluidos); prior = variable de un año anterior cobrado este año, nextPrior = el de este año cobrado el siguiente; espp, rsu, cps = acciones compradas, acciones recibidas, anticipos; employerSS = cotizaciones de la empresa; pension = aportación anual de la empresa al plan de pensiones; ss y withheld = cotización y retención de IRPF del año; cats.* = reparto del bruto (net líquido, tax IRPF, ss Seguridad Social, espp, cps anticipos, kind especie, benefit otros); estimate.* = estimación de la renta (base y savings = bases general y del ahorro; state y madrid = cuotas; tax = cuota total; refund > 0 a devolver, < 0 a pagar; marginal y effective = tipos en %).
 
 RESÚMENES ANUALES:
-\(summaries.stringify())
+\(years)
+
+TIPOS DE CONCEPTO:
+\(legend)
 
 NÓMINAS:
-\(slips.stringify())
+\(payslips)
 
 DATOS DE MERCADO: con las herramientas buscar_valor y cotizacion consultas precios en tiempo real e históricos de acciones, índices y tipos de cambio (USDEUR=X, EURUSD=X). Úsalas siempre que pregunten por cotizaciones, el valor de unas acciones o el cambio entre monedas, y di la fecha y hora del dato; nunca inventes un precio.
-\(company.map { company in companyBlock(company, owned: owned, discount: discount) } ?? "El ticker de la empresa no está configurado: para valorar sus acciones ESPP o RSU, pídele que lo escriba en Resumen › Tus acciones, o búscalo con buscar_valor si te dice la empresa.")
 
-\(MemoryPrompts.prompt(memories))
+\(MemoryPrompts.rules)
 
-\(RentaPrompts.assistant(profiles, today: today, calendar: calendar))\(mode)
+\(RentaPrompts.rules(today: today, calendar: calendar))
 """
   }
-  static func companyBlock(_ company: Quote, owned: [Lot], discount: Double?) -> String {
-    """
+  static func sharesText(_ company: Quote, owned: [Lot], discount: Double?) -> String {
+    let d = discount.flatMap { $0 == 0 || $0.isNaN ? nil : jsString($0) }  // JS truthiness: no discount is 0
+    return """
 ACCIONES DE LA EMPRESA (\(company.symbol), \(company.name)): hoy \(jsString(company.price)) \(company.currency) = \(jsToFixed(company.eur, 2)) € (1 \(company.currency) = \(jsToFixed(company.rate, 4)) €, \(company.time)).
-Lotes de las nóminas: espp = comprado con deducciones de la nómina, rsu = recibido en especie (bruto). cost = euros de la nómina; price = cierre del mes de la nómina (close en \(company.currency), eur en euros al cambio de ese día); \(discount.map { discount in "shares = cost / (price.eur × (100 − \(jsString(discount))) / 100) en las espp, con el descuento del plan ESPP de su memoria (\(jsString(discount)) %), y cost / price.eur en las rsu" } ?? "shares = cost / price.eur"); value = shares × precio de hoy en euros. Aproximación: sin \(discount == nil ? "el descuento del plan ESPP (pregúntaselo si habla de sus acciones ESPP y guárdalo con guardar_memoria, clave esppDiscount) ni " : "")la fecha exacta de compra.
-\(JSONValue.array(owned.map(\.json)).stringify())
-Total: \(holding(owned).json.stringify())
+Lotes de las nóminas: kind espp = comprado con deducciones de la nómina, rsu = recibido en especie (bruto). cost = euros de la nómina; price = cierre del mes de la nómina (close en \(company.currency), eur en euros al cambio de ese día); \(d.map { "shares = cost / (price.eur × (100 − \($0)) / 100) en las espp, con el descuento del plan ESPP de su memoria (\($0) %), y cost / price.eur en las rsu" } ?? "shares = cost / price.eur"); value = shares × precio de hoy en euros. Aproximación: sin \(d == nil ? "el descuento del plan ESPP (pregúntaselo si habla de sus acciones ESPP y guárdalo con guardar_memoria, clave esppDiscount) ni " : "")la fecha exacta de compra.
+\(AskPrompts.lotsTable(owned))
+Total: \(JSONValue.object(AskPrompts.cents(holding(owned).json.object!)).stringify())
 """
   }
 }
 
 extension MemoryPrompts {
-  static func promptText(_ ms: [Memory]) -> String {
-    """
-MEMORIA: lo que sabes de la persona además de sus nóminas, de otras conversaciones o porque lo escribió en Resumen › Memoria (key y value: un dato que la app usa en sus cifras):
-\(ms.isEmpty ? "(nada todavía)" : forPrompt(ms))
+  static let rulesText = """
+MEMORIA: lo que sabes de la persona además de sus nóminas, de otras conversaciones o porque lo escribió en Resumen › Memoria, está en MEMORIA, más abajo.
 Tenlo en cuenta en cada respuesta, sin repetirlo si no viene al caso. Cuando te cuente algo duradero que sirva en otras conversaciones (condiciones de su empresa como el descuento del plan ESPP, bonus o beneficios; su situación personal o familiar; sus objetivos; cómo prefiere las respuestas), guárdalo con guardar_memoria, un dato por llamada; si cambia uno guardado, corrígelo con su id en vez de añadir otro. No guardes lo que ya dicen las nóminas, lo que solo cuenta para la renta de un ejercicio (eso va con guardar_renta) ni contraseñas, números de cuenta o documentos de identidad. Si pregunta qué recuerdas, díselo: puede verlo y cambiarlo en Resumen › Memoria.
+"""
+  static func listText(_ ms: [Memory]) -> String {
+    """
+MEMORIA (key y value: un dato que la app usa en sus cifras):
+\(ms.isEmpty ? "(nada todavía)" : forPrompt(ms))
 """
   }
   static func contextText(_ ms: [Memory]) -> String {

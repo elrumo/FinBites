@@ -67,7 +67,7 @@ extension CustomEndpointTests {
     #expect(first.object?.keys == ["model", "messages", "stream", "tools"])
     #expect(first["stream"] == true)
     #expect(first["tools"] == .array(AITools.all.map { ["type": "function", "function": $0.json] }))
-    let system = AskPrompts.system(who: "Ana", payslips: demo, profiles: profiles, today: today)
+    let system = AskPrompts.system(who: "Ana", payslips: demo, profiles: profiles, today: today).joined(separator: "\n\n")
     #expect(first["messages"] == [["role": "system", "content": .string(system)], ["role": "user", "content": .string(question.messages[0].content)]])
 
     // Round 2: the conversation, the assistant's calls, then each result as a `tool` message, in call order.
@@ -122,13 +122,18 @@ extension CustomEndpointTests {
     #expect(calls[1].request.value(forHTTPHeaderField: "anthropic-version") == "2023-06-01")
     let first = try #require(calls[0].body)
     #expect(first.object?.keys == ["model", "system", "messages", "stream", "max_tokens", "tools"])
-    #expect(first["system"] == .string(AskPrompts.system(who: "Ana", payslips: demo, profiles: profiles, today: today)))
+    // Prompt caching: the system's first part and the last message's last block are marked.
+    let system = AskPrompts.system(who: "Ana", payslips: demo, profiles: profiles, today: today)
+    #expect(first["system"] == .array(system.enumerated().map { i, t in ["type": "text", "text": .string(t), "cache_control": i == 0 ? ["type": "ephemeral"] : JSONValue?.none] }))
+    #expect(first["messages"] == [["role": "user", "content": [["type": "text", "text": "Vivo de alquiler en Madrid", "cache_control": ["type": "ephemeral"]]]]])
     #expect(first["max_tokens"] == 8192)
     #expect(first["tools"] == .array(AITools.all.map { ["name": .string($0.name), "description": .string($0.description), "input_schema": $0.parameters] }))
     let m = try #require(calls[1].body?["messages"]?.array)
     #expect(m.count == 3)
+    #expect(m[0] == ["role": "user", "content": [["type": "text", "text": "Vivo de alquiler en Madrid"]]])
     #expect(m[1] == ["role": "assistant", "content": [["type": "text", "text": "Lo apunto."], ["type": "tool_use", "id": "toolu_1", "name": "guardar_renta", "input": args]]])
-    #expect(m[2] == ["role": "user", "content": [["type": "tool_result", "tool_use_id": "toolu_1", "content": .string((["guardado": renta.json] as JSONValue).stringify())]]])
+    #expect(m[2] == ["role": "user", "content": [["type": "tool_result", "tool_use_id": "toolu_1", "content": .string((["guardado": renta.json] as JSONValue).stringify()),
+                                                  "cache_control": ["type": "ephemeral"]]]])
   }
 
   /// An endpoint that refuses tools is asked again without them; a provider error says why.
@@ -138,6 +143,9 @@ extension CustomEndpointTests {
     #expect(text(try await events(ask(question, on: e, tools: Log().tools))) == "Hola")
     let calls = Stub.calls.withLock { $0 }
     #expect(calls.count == 2 && calls[0].body?["tools"] != nil && calls[1].body?["tools"] == nil)
+    // OpenAI's own API (no URL) gets prompt_cache_key from the cached part.
+    let cached = AskPrompts.system(who: "Ana", payslips: demo, profiles: profiles, today: today)[0]
+    #expect(calls[0].body?["prompt_cache_key"] == .string("fb-" + sha256Hex(Data(cached.utf8)).prefix(32)))
 
     Stub.reset([(401, #"{"error":{"message":"invalid key"}}"#), (401, #"{"error":{"message":"invalid key"}}"#)])
     await #expect(throws: AIError.provider(status: 401, message: "invalid key")) { try await events(ask(question, on: e, tools: Log().tools)) }

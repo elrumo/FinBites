@@ -302,7 +302,9 @@ export async function fixtures(): Promise<Record<string, unknown>> {
       system: ask.askSystem({ who: 'Ana', payslips: demo, profiles, today: TODAY }),
       systemWithCompany: ask.askSystem({ who: 'Ana', payslips: demo, profiles, company: quote, today: TODAY }),
       systemWithMemories: ask.askSystem({ who: 'Ana', payslips: demo, profiles, company: quote, memories: ms, today: TODAY }),
-      systemDashboard: ask.askSystem({ who: 'Ana', payslips: demo, profiles: [], mode: 'dashboard', today: TODAY })
+      systemDashboard: ask.askSystem({ who: 'Ana', payslips: demo, profiles: [], mode: 'dashboard', today: TODAY }),
+      /** payroll.json's payslips: one to review and two with a pension plan, which the demo's don't have. */
+      payslipsText: ask.payslipsText(ps)
     },
     /** The assistant's tools, as the model sees them (name, description, JSON-schema parameters). */
     tools: [...market.marketTools, rentaAi.normativaTool, rentaAi.rentaTool([], async () => {}), memoryAi.memoryTool(async () => [])].map(({ name, description, parameters }) => ({ name, description, parameters })),

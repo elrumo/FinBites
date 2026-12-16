@@ -74,10 +74,10 @@ public enum RentaPrompts {
     let prev = profiles.first { $0.year == year - 1 }
     return contextText(year, summary: .object(o), prev: prev?.facts.isEmpty == false ? prev : nil, p: p, memories: memories)
   }
-  /// The assistant's view of the profiles.
-  public static func assistant(_ profiles: [TaxProfile], today: Date = Date(), calendar: Calendar = .current) -> String {
-    assistantText(profiles, today, calendar)
-  }
+  /// How the assistant uses the profiles: the cached part of its prompt (server/utils/renta.ts rentaRules).
+  public static func rules(today: Date = Date(), calendar: Calendar = .current) -> String { rulesText(today, calendar) }
+  /// The saved profiles, as the assistant reads them (rentaProfiles): they change when guardar_renta saves.
+  public static func profiles(_ ps: [TaxProfile]) -> String { profilesText(ps) }
 }
 
 /// The assistant (server/utils/ask.ts).
@@ -98,22 +98,92 @@ public enum AskPrompts {
       return .object(o)
     })
   }
-  /// The assistant's instructions: every payslip and yearly summary, the company's shares when there's a quote, the
-  /// memories, the renta profiles and, for a dashboard (`mode`), the shape of its answer.
+  /// The assistant's instructions (askPrompt.ts askSystem) in three parts, from the most to the least stable: the
+  /// instructions with every payslip and yearly summary (the part to cache), the memories and renta profiles (they
+  /// change when the assistant saves), then today's date, the company's shares when there's a quote and, for a
+  /// dashboard (`mode`), the shape of its answer. Where a provider takes one text, join them with a blank line.
   public static func system(who: String, payslips: [Payslip], company: Quote? = nil, profiles: [TaxProfile],
                             memories: [Memory] = [], mode: String? = nil, today: Date = Date(),
-                            calendar: Calendar = .current) -> String {
+                            calendar: Calendar = .current) -> [String] {
+    let (legend, slips) = payslipsText(payslips)
     let discount = memoryValue(memories, .esppDiscount)
-    let slips = JSONValue.array(payslips.map { p in
-      guard case .object(var o) = p.json else { return .null }
-      for k in ["id", "hasPdf", "createdAt", "fileName"] { o[k] = nil }
-      o["items"] = .array(p.items.map { [.string($0.concept), .number($0.earning), .number($0.deduction), .string(tagOf($0).rawValue)] })
-      return .object(o)
-    })
+    let shares = company.map { sharesText($0, owned: lots(payslips, $0, discount ?? 0), discount: discount) }
+      ?? "El ticker de la empresa no está configurado: para valorar sus acciones ESPP o RSU, pídele que lo escriba en Resumen › Tus acciones, o búscalo con buscar_valor si te dice la empresa."
     let modeText = mode.flatMap { modes[$0] }.map { "\n\n\($0)" } ?? ""
-    return systemText(who: who, today: today, calendar: calendar, summaries: summaries(payslips, profiles: profiles),
-                      slips: slips, company: company, owned: lots(payslips, company, discount ?? 0), discount: discount,
-                      memories: memories, profiles: profiles, mode: modeText)
+    return [
+      systemText(who: who, years: yearsTable(payslips, profiles: profiles), legend: legend, payslips: slips, today: today, calendar: calendar),
+      "\(MemoryPrompts.list(memories))\n\n\(RentaPrompts.profiles(profiles))",
+      "Hoy es \(day(today)).\n\(shares)\(modeText)",
+    ]
+  }
+
+  /// The payslips, oldest first, as text: `legend` = each concept's type, said once when all its payslips agree;
+  /// `payslips` = a header line per payslip, then its earnings (+), deductions (-) and the employer's contributions.
+  static func payslipsText(_ ps: [Payslip]) -> (legend: String, payslips: String) {
+    let sorted = stableSorted(ps, by: byPeriod)
+    let on = { (v: Double) in v != 0 && !v.isNaN }  // JS truthiness
+    let eur = { (v: Double) in jsString(FinanceCore.round(v)) }
+    let cols: [(sign: String, amount: (PayslipItem) -> Double)] = [("+", { $0.earning }), ("-", { $0.deduction })]
+    var concepts: [String] = [], tags: [String: Set<Tag>] = [:]
+    for p in sorted { for x in p.items { for c in cols where on(c.amount(x)) {
+      if tags[c.sign + x.concept] == nil { concepts.append(c.sign + x.concept) }
+      tags[c.sign + x.concept, default: []].insert(tagOf(x))
+    } } }
+    var order: [Tag] = [], legend: [Tag: [String]] = [:]
+    for k in concepts where tags[k]!.count == 1 {
+      let t = tags[k]!.first!
+      if legend[t] == nil { order.append(t) }
+      legend[t, default: []].append(k)
+    }
+    let blocks = sorted.map { p in
+      var head = "\(p.year)-\(p.month < 10 ? "0" : "")\(p.month)\(p.kind.map { $0.isEmpty ? "" : " \($0)" } ?? ""): "
+        + "bruto \(eur(p.gross)); deducciones \(eur(p.ded)); líquido \(eur(p.net)); IRPF \(eur(p.rate)) %; base SS \(eur(p.ssbase)); "
+        + "acumulado del año: SS \(eur(p.ssacc)), base IRPF \(eur(p.taxbaseacc)), IRPF \(eur(p.taxacc))"
+      if on(p.pensionMonthly) { head += "; plan de pensiones de la empresa \(eur(p.pensionMonthly))/mes" }
+      if p.status == .review { head += "; REVISAR: \(p.note.flatMap { $0.isEmpty ? nil : $0 } ?? "no cuadra")" }
+      let items = cols.map { c in
+        p.items.filter { on(c.amount($0)) }.map { x in
+          "\(x.concept) \(eur(c.amount(x)))\(tags[c.sign + x.concept]!.count > 1 ? " (\(tagOf(x).rawValue))" : "")"
+        }.joined(separator: "; ")
+      }
+      let employer = p.employer.map { "\($0.name) \(eur($0.amount))" }.joined(separator: "; ")
+      return ([head] + zip(cols, items).map { $1.isEmpty ? "" : "\($0.sign) \($1)" } + [employer.isEmpty ? "" : "empresa: \(employer)"])
+        .filter { !$0.isEmpty }.joined(separator: "\n")
+    }
+    return (order.map { "\($0.rawValue): \(legend[$0]!.joined(separator: "; "))" }.joined(separator: "\n"), blocks.joined(separator: "\n"))
+  }
+
+  /// The yearly summaries (`summaries`), cats and estimate flattened: one line per field with a value per year.
+  static func yearsTable(_ ps: [Payslip], profiles: [TaxProfile]) -> String {
+    let rows = (summaries(ps, profiles: profiles).array ?? []).map { y -> JSONObject in
+      var o = y.object ?? JSONObject()
+      let cats = o["cats"]?.object, estimate = o["estimate"]?.object
+      o["cats"] = nil; o["estimate"] = nil
+      for (prefix, sub) in [("cats", cats), ("estimate", estimate)] { for (k, v) in sub ?? JSONObject() { o["\(prefix).\(k)"] = v } }
+      return cents(o)
+    }
+    // Array.join: null is an empty cell.
+    return (rows.first?.keys ?? []).map { k in
+      "\(k): " + rows.map { $0[k].map { $0 == .null ? "" : jsString($0) } ?? "" }.joined(separator: " | ")
+    }.joined(separator: "\n")
+  }
+
+  /// The company's share lots as a TOON table (toonformat.dev, as @toon-format/toon writes it), the price flattened.
+  // ponytail: no TOON quoting; the only strings are the kind and ISO dates. Quote like the library if free text joins.
+  static func lotsTable(_ ls: [Lot]) -> String {
+    if ls.isEmpty { return "lots: []" }
+    let num = { (v: Double?) in v.map { $0.isFinite ? jsString($0) : "null" } ?? "null" }
+    /// 4 decimals below 10 (pence shares, exchange rates), else cents.
+    let price = { (v: Double?) in num(v.map { abs($0) < 10 ? jsRound($0 * 1e4) / 1e4 : FinanceCore.round($0) }) }
+    return "lots[\(ls.count)]{year,month,kind,cost,price.date,price.close,price.eur,shares,value}:\n" + ls.map { l in
+      "  " + [String(l.year), String(l.month), l.kind.rawValue, num(FinanceCore.round(l.cost)), l.price?.date ?? "null", price(l.price?.close),
+              price(l.price?.eur), num(jsRound(l.shares * 1e4) / 1e4), num(FinanceCore.round(l.value))].joined(separator: ",")
+    }.joined(separator: "\n")
+  }
+
+  /// Numbers to cents (`round`), and those that aren't finite to null.
+  static func cents(_ o: JSONObject) -> JSONObject {
+    JSONObject(o.map { k, v in (k, v.number.map { $0.isFinite ? .number(FinanceCore.round($0)) : .null } ?? v) })
   }
 
   /// The on-device model's instructions (AI.md, "On AppleOnDevice"): `system` doesn't fit 4K, so the last 3 years in a
@@ -169,8 +239,10 @@ Cuando te cuente algo que cambie su renta, pregúntale lo que falte (poco cada v
 
 /// The memories in the prompts (server/utils/memories.ts).
 public enum MemoryPrompts {
-  /// The assistant's view of the memories.
-  public static func prompt(_ ms: [Memory]) -> String { promptText(ms) }
+  /// How the assistant uses the memories: the cached part of its prompt (memoryRules).
+  public static var rules: String { rulesText }
+  /// The memories, as the assistant reads them (memoryList): they change when guardar_memoria saves.
+  public static func list(_ ms: [Memory]) -> String { listText(ms) }
   /// What the renta wizard reads of them: nothing when there are none.
   public static func context(_ ms: [Memory]) -> String { contextText(ms) }
   /// One date and no empty fields: what the model needs.
