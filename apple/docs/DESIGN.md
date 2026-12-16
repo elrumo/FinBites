@@ -1,4 +1,4 @@
-# Design: a native financeBites for iPhone, iPad and Mac
+# Design: a native FinBites for iPhone, iPad and Mac
 
 The native app does everything the web app does (the screen-by-screen list is below). It should feel like an app
 Apple could have shipped: system navigation, system controls, Liquid Glass from the system bars, SF Pro, SF Symbols,
@@ -17,7 +17,9 @@ The web app is the reference for behaviour and copy. Each section below names th
   the web (`12.345,68 €`), with `.monospacedDigit()`. Changing values animate with `.contentTransition(.numericText())`
   unless Reduce Motion is on.
 - **Spanish (Spain).** The development language is `es`. Every string is in `Localizable.xcstrings`, copied from the
-  web's wording; plurals use the catalog's plural variants ("1 nómina" / "N nóminas"). Dates use `es_ES`.
+  web's wording; plurals use the catalog's plural variants ("1 nómina" / "N nóminas"). The app is also in Catalan,
+  Basque, Galician, Occitan and English (docs/I18N.md); dates follow the app's language, amounts keep the Spanish
+  format.
 - **System components first:** `List`, `Form`, `Table` (Mac/iPad), `Chart`, `Menu`, `confirmationDialog`,
   `ContentUnavailableView`, `.searchable`, `.refreshable`, `.swipeActions`, `.contextMenu`, `ShareLink`,
   `.fileImporter`, `.quickLookPreview`, `.inspector`, `.sheet` with `.presentationDetents`.
@@ -134,7 +136,7 @@ Group them with `ToolbarSpacer` the way iOS 26 groups glass buttons.
 Every data screen without payslips shows `ContentUnavailableView`:
 
 - label "Entiende a dónde va cada euro de tu sueldo", image `doc.text.magnifyingglass`;
-- description "Sube tus nóminas en PDF y financeBites te enseña tu sueldo, tus impuestos y tu renta, mes a mes y año a
+- description "Sube tus nóminas en PDF y FinBites te enseña tu sueldo, tus impuestos y tu renta, mes a mes y año a
   año.";
 - actions "Subir nóminas" (prominent) and "Ver una demo".
 
@@ -156,7 +158,7 @@ Bienvenida ─▶ ¿Dónde guardamos tus datos? ─┬─▶ iCloud ────
 
 **1. Bienvenida**
 
-- The app icon (large), "financeBites", then "Entiende a dónde va cada euro de tu sueldo".
+- The app icon (large), "FinBites", then "Entiende a dónde va cada euro de tu sueldo".
 - Three rows with SF Symbols:
   - `doc.badge.arrow.up` "Sube tus nóminas en PDF": "Los PDF que te da tu empresa, todos a la vez."
   - `sparkles` "La IA las lee": "Saca cada concepto e importe, sin tu IBAN ni tu DNI, y comprueba que cuadra."
@@ -169,7 +171,7 @@ Two large selectable cards (a `Button` per card with a checkmark when chosen, no
 
 - `icloud` **En este dispositivo**: "Tus nóminas se guardan en tu iPhone y se sincronizan con iCloud en tus otros
   dispositivos. Sin cuentas ni servidores."
-- `server.rack` **En mi servidor de financeBites**: "Conéctate al servidor que ya usas en la web y verás las nóminas
+- `server.rack` **En mi servidor de FinBites**: "Conéctate al servidor que ya usas en la web y verás las nóminas
   que ya tienes."
 
 Footnote: "Puedes cambiarlo después en Ajustes › Datos." Then "Continuar".
@@ -190,8 +192,8 @@ Check `CKContainer.accountStatus()`.
 
   | Answer | Message |
   |---|---|
-  | Not financeBites / unreachable | "No encuentro un servidor de financeBites en esa dirección." |
-  | `mode: "lite"` | "Ese servidor es financeBites Lite: guarda las nóminas en el navegador y no tiene cuentas. Elige «En este dispositivo»." |
+  | Not FinBites / unreachable | "No encuentro un servidor de FinBites en esa dirección." |
+  | `mode: "lite"` | "Ese servidor es FinBites Lite: guarda las nóminas en el navegador y no tiene cuentas. Elige «En este dispositivo»." |
   | `setupNeeded` | "Ese servidor aún no está configurado. Termina la configuración en la web: {url}/setup" with a link |
   | `api` without 1 | "Ese servidor es de una versión anterior: actualízalo para usar la app." |
   | `minimumBuild` above the app's | "Actualiza la app para conectarte a ese servidor." with an App Store link |

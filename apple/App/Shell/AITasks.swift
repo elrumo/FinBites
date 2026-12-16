@@ -12,14 +12,14 @@ extension AppModel {
   func askCard(prompt: String, current: Card?, year: Int) async throws -> Card {
     if serverRuns, let s = server {
       let j = try await s.client.send("POST", "cards/ai", json: ["prompt": .string(prompt), "card": current?.json, "year": JSONValue(year)])
-      guard let c = cleanCards(.array([j])).first else { throw APIError(status: 502, message: "La IA no devolvió una tarjeta válida") }
+      guard let c = cleanCards(.array([j])).first else { throw APIError(status: 502, message: String(localized: "La IA no devolvió una tarjeta válida")) }
       return c
     }
     let data = cardData(store.payslips, store.profiles, year, discount ?? 0)
-    guard data.a != nil else { throw APIError(status: 400, message: "No hay nóminas de \(year)") }
+    guard data.a != nil else { throw APIError(status: 400, message: String(localized: "No hay nóminas de \(String(year))")) }
     var messages = [AIMessage(role: "user", content: CardPrompts.request(data, prompt: prompt, current: current))]
     for attempt in 0..<2 {
-      let answer = try await router(preferring: nil).answer(.card, AIRequest(system: CardPrompts.system, messages: messages, maxTokens: 8000))
+      let answer = try await router(preferring: nil).answer(.card, AIRequest(system: CardPrompts.system + AppLanguage.rule, messages: messages, maxTokens: 8000))
       var problem = ""
       do {
         guard var c = cleanCards(.array([try JSONValue.parse(Self.jsonObject(answer.text))])).first else { throw FinanceError("le faltan label o value") }
@@ -31,7 +31,7 @@ extension AppModel {
       } catch {
         problem = "\(error)"
       }
-      if attempt == 1 { throw APIError(status: 502, message: "La IA no devolvió una tarjeta válida (\(problem)): prueba otra vez o con otro modelo") }
+      if attempt == 1 { throw APIError(status: 502, message: String(localized: "La IA no devolvió una tarjeta válida (\(problem)): prueba otra vez o con otro modelo")) }
       messages += [AIMessage(role: "assistant", content: answer.text), AIMessage(role: "user", content: CardPrompts.retry(problem))]
     }
     throw CancellationError()
@@ -45,15 +45,15 @@ extension AppModel {
       await s.refresh()
       return
     }
-    guard store.payslips.contains(where: { $0.year == year }) else { throw APIError(status: 400, message: "No hay nóminas de \(year)") }
+    guard store.payslips.contains(where: { $0.year == year }) else { throw APIError(status: 400, message: String(localized: "No hay nóminas de \(String(year))")) }
     var p = store.profiles.first { $0.year == year } ?? emptyProfile(year)
     if let answer = answer.map({ String($0.prefix(500)) }), !answer.isEmpty {
       p.facts.append(p.next.map { "\($0.text) → \(answer)" } ?? answer)
     }
     let context = RentaPrompts.context(store.payslips, profiles: store.profiles, profile: p, year: year, memories: store.memories)
-    let reply = try await router(preferring: nil).answer(.renta, AIRequest(system: RentaPrompts.wizard(year: year), messages: [AIMessage(role: "user", content: context)], maxTokens: 16_000))
+    let reply = try await router(preferring: nil).answer(.renta, AIRequest(system: RentaPrompts.wizard(year: year) + AppLanguage.rule, messages: [AIMessage(role: "user", content: context)], maxTokens: 16_000))
     guard let out = try? JSONValue.parse(Self.jsonObject(reply.text)) else {
-      throw APIError(status: 502, message: "La IA no devolvió una respuesta válida: prueba otra vez o con otro modelo")
+      throw APIError(status: 502, message: String(localized: "La IA no devolvió una respuesta válida: prueba otra vez o con otro modelo"))
     }
     var next = p.json
     if case .object(var o) = next {

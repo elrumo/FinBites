@@ -3,6 +3,7 @@
 const props = defineProps<{ code: string, streaming?: boolean }>()
 const FORMATS: Record<string, (v: number) => string> = { eur: eur0, pct, num: v => v.toLocaleString('es-ES') }
 const TYPES = ['bar', 'line', 'area', 'donut']
+const { t } = useI18n()
 const chart = computed(() => {
   try {
     const c = JSON.parse(props.code)
@@ -22,9 +23,9 @@ const chart = computed(() => {
       :stacked="!!chart.stacked"
       :format="FORMATS[chart.format] || FORMATS.eur"
       :height="260"
-      :aria-label="chart.title || 'Gráfico'"
+      :aria-label="chart.title || t('Gráfico')"
     />
   </figure>
   <USkeleton v-else-if="streaming" class="my-4 h-64" />
-  <p v-else class="my-4 text-sm text-muted">No se pudo dibujar este gráfico.</p>
+  <p v-else class="my-4 text-sm text-muted">{{ t('No se pudo dibujar este gráfico.') }}</p>
 </template>

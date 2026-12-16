@@ -84,20 +84,20 @@ public struct AIRouter: Sendable {
       guard let p = preferences.primary, let e = all[p] else { throw AIError.noEngine }
       switch await e.availability() {
       case .unavailable(let why): throw AIError.unavailable(why)
-      case .downloading: throw AIError.unavailable("El modelo se está descargando")
-      default: throw AIError.unavailable("\(e.displayName) no está disponible")
+      case .downloading: throw AIError.unavailable(String(localized: "El modelo se está descargando"))
+      default: throw AIError.unavailable(String(localized: "\(e.displayName) no está disponible"))
       }
     }
     for e in list where await e.contextTokens >= size + Self.reserve(task) { return e }
     if [.payslip, .split, .ask, .dashboard].contains(task), let device = list.first(where: { $0.id == .appleOnDevice }) { return device }
     guard list.contains(where: { $0.id == .appleOnDevice }) else {
-      throw AIError.tooBig(suggestion: "Es demasiado largo para \(list[0].displayName).")
+      throw AIError.tooBig(suggestion: String(localized: "Es demasiado largo para \(list[0].displayName)."))
     }
     #if os(macOS)
-    let device = "tu Mac"
+    let why = String(localized: "Esto necesita más contexto del que tiene el modelo de tu Mac. Activa Private Cloud Compute o elige tu propia IA en Ajustes.")
     #else
-    let device = "tu iPhone"
+    let why = String(localized: "Esto necesita más contexto del que tiene el modelo de tu iPhone. Activa Private Cloud Compute o elige tu propia IA en Ajustes.")
     #endif
-    throw AIError.tooBig(suggestion: "Esto necesita más contexto del que tiene el modelo de \(device). Activa Private Cloud Compute o elige tu propia IA en Ajustes.")
+    throw AIError.tooBig(suggestion: why)
   }
 }

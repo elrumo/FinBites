@@ -6,7 +6,7 @@ import Network
 import Observation
 import SwiftData
 
-/// Server mode (DATA_AND_SYNC.md, "Server mode"): a financeBites server is the truth, and a local SwiftData cache
+/// Server mode (DATA_AND_SYNC.md, "Server mode"): a FinBites server is the truth, and a local SwiftData cache
 /// (never synced to iCloud) keeps the last sync so the app opens and reads offline.
 /// Writes go to the cache at once and to the outbox (Outbox.swift), which sends them when the server can be reached.
 @MainActor @Observable
@@ -68,7 +68,7 @@ public final class ServerStore: FinanceStore {
       } catch {
         // The cache is only a copy: run on an empty one, and the next sync fills it.
         container = try! ModelContainer(for: schema, configurations: ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none))
-        status = .error("No se pudo abrir la copia local: \(error.localizedDescription)")
+        status = .error(String(localized: "No se pudo abrir la copia local: \(error.localizedDescription)"))
       }
     } else {
       meta = nil
@@ -252,7 +252,7 @@ public final class ServerStore: FinanceStore {
 
   public func importJSON(_ data: Data) async throws -> (imported: Int, skipped: Int) {
     guard let body = try? JSONValue.parse(data), body.array != nil || body["years"] != nil else {
-      throw FinanceError("No hay nóminas en el JSON")
+      throw FinanceError(String(localized: "No hay nóminas en el JSON"))
     }
     let j = try await call { try await client.send("POST", "payslips/import", json: body) }
     await refresh()
@@ -373,11 +373,11 @@ public final class ServerStore: FinanceStore {
       case "error":
         let status = Int(e.data["statusCode"]?.number ?? 502)
         if status == 401 { status_signedOut() }
-        throw APIError(status: status, message: e.data["message"]?.string ?? "No se pudo leer el PDF", data: e.data["data"])
+        throw APIError(status: status, message: e.data["message"]?.string ?? String(localized: "No se pudo leer el PDF"), data: e.data["data"])
       default: continue
       }
     }
-    throw APIError(status: 502, message: "El servidor cortó la lectura antes de terminar")
+    throw APIError(status: 502, message: String(localized: "El servidor cortó la lectura antes de terminar"))
   }
 
   /// `POST payslips/:id/reparse`: the server's AI reads its PDF again.

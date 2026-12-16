@@ -37,7 +37,7 @@ struct AsistenteView: View {
           Conversation()
         }
       }
-      .navigationTitle(session.chat.messages.isEmpty ? "Asistente" : session.chat.title.isEmpty ? (session.messages.first?.content ?? "Asistente") : session.chat.title)
+      .navigationTitle(session.chat.messages.isEmpty ? String(localized: "Asistente") : session.chat.title.isEmpty ? (session.messages.first?.content ?? String(localized: "Asistente")) : session.chat.title)
       #if os(iOS)
       .navigationBarTitleDisplayMode(.inline)
       #endif
@@ -92,12 +92,13 @@ private struct Conversation: View {
 
 private struct Suggestions: View {
   let ask: (String) -> Void
+  /// Shown and sent in the person's language: the AI reads every one.
   var items: [(String, String)] {
-    [("building.columns", "Ayúdame a preparar mi renta \(RentaPrompts.rentaYear()): ¿qué deducciones o ingresos me faltan?"),
-     ("trophy", "¿Cuánto he cobrado en incentivos cada año?"),
-     ("chart.bar", "Compara mi líquido medio mensual entre años"),
-     ("percent", "¿Qué mes tuvo la retención de IRPF más alta y por qué?"),
-     ("chart.bar.xaxis", "¿Cuánto valen hoy mis acciones ESPP y RSU?")]
+    [("building.columns", String(localized: "Ayúdame a preparar mi renta \(String(RentaPrompts.rentaYear())): ¿qué deducciones o ingresos me faltan?")),
+     ("trophy", String(localized: "¿Cuánto he cobrado en incentivos cada año?")),
+     ("chart.bar", String(localized: "Compara mi líquido medio mensual entre años")),
+     ("percent", String(localized: "¿Qué mes tuvo la retención de IRPF más alta y por qué?")),
+     ("chart.bar.xaxis", String(localized: "¿Cuánto valen hoy mis acciones ESPP y RSU?"))]
   }
   var body: some View {
     VStack(alignment: .leading, spacing: 14) {
@@ -249,15 +250,15 @@ private struct EngineLine: View {
   var body: some View {
     Text(name).font(.caption2).foregroundStyle(.secondary)
       .task(id: model.ai) {
-        if model.ai.primary == .server { name = "La IA de tu servidor"; return }
+        if model.ai.primary == .server { name = String(localized: "La IA de tu servidor"); return }
         let e = await model.router(preferring: nil).engines(for: .ask).first
-        #if os(macOS)
-        let here = "en tu Mac"
-        #else
-        let here = "en tu iPhone"
-        #endif
         // The on-device model is small: it reads the data well but often gets sums and comparisons wrong.
-        name = e.map { $0.id == .appleOnDevice ? "Apple Intelligence · \(here) · comprueba sus cuentas" : $0.displayName } ?? "Elige una IA en Ajustes"
+        #if os(macOS)
+        let onDevice = String(localized: "Apple Intelligence · en tu Mac · comprueba sus cuentas")
+        #else
+        let onDevice = String(localized: "Apple Intelligence · en tu iPhone · comprueba sus cuentas")
+        #endif
+        name = e.map { $0.id == .appleOnDevice ? onDevice : $0.displayName } ?? String(localized: "Elige una IA en Ajustes")
       }
   }
 }
@@ -298,7 +299,7 @@ private struct ChatList: View {
         } label: {
           VStack(alignment: .leading, spacing: 2) {
             Text(c.title).lineLimit(2).privateAmount()
-            Text(c.updatedAt.formatted(.relative(presentation: .named).locale(Locale(identifier: "es_ES")))).font(.caption).foregroundStyle(.secondary)
+            Text(c.updatedAt.formatted(.relative(presentation: .named))).font(.caption).foregroundStyle(.secondary)
           }
           .frame(maxWidth: .infinity, alignment: .leading)
           .contentShape(.rect)

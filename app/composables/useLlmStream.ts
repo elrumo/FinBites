@@ -16,6 +16,7 @@ export type Step =
  * `on`: handlers for the endpoint's other events, by name (the assistant's `renta` and `memories`).
  */
 export function useLlmStream(endpoint = '/api/llm/chat', headers: () => Record<string, string> = () => ({}), on: Record<string, (data: any) => void> = {}) {
+  const { t } = useI18n()
   const text = ref('')
   const streaming = ref(false)
   const error = ref('')
@@ -35,7 +36,7 @@ export function useLlmStream(endpoint = '/api/llm/chat', headers: () => Record<s
     controller = new AbortController()
     try {
       const res = await fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers() }, body: JSON.stringify(payload), signal: controller.signal })
-      if (!res.ok || !res.body) throw new Error((await res.json().catch(() => ({}))).statusMessage || `Request failed (${res.status})`)
+      if (!res.ok || !res.body) throw new Error((await res.json().catch(() => ({}))).statusMessage || t('Error {status}', { status: res.status }))
 
       for await (const { type, data: parsed } of sseEvents(res.body)) {
         if (type === 'token') { text.value += parsed.delta; tool.value = null }
@@ -53,7 +54,7 @@ export function useLlmStream(endpoint = '/api/llm/chat', headers: () => Record<s
         else on[type]?.(parsed)
       }
     } catch (e: any) {
-      if (e?.name !== 'AbortError') error.value = e?.message || 'Something went wrong'
+      if (e?.name !== 'AbortError') error.value = e?.message || t('Algo ha fallado')
     } finally {
       streaming.value = false
     }

@@ -8,6 +8,7 @@ const props = defineProps<{ code: string, streaming?: boolean }>()
 const { data } = usePayslips()
 const { lots, discount, quote } = useShares()
 const colorMode = useColorMode()
+const { t } = useI18n()
 const frame = ref<HTMLIFrameElement>()
 const height = ref(160)
 const vue = ref('')
@@ -22,13 +23,13 @@ function readVars() {
 }
 watch(() => colorMode.value, () => requestAnimationFrame(readVars))
 
-// Runs inside the iframe (stringified: it must not use anything from this file).
-function runner(code: string) {
+// Runs inside the iframe (stringified: it must not use anything from this file). `failed`: the error message, translated here.
+function runner(code: string, failed: string) {
   const block = (tag: string, greedy?: boolean) => (new RegExp(`<${tag}\\b[^>]*>([\\s\\S]${greedy ? '*' : '*?'})</${tag}>`).exec(code) || [])[1] || ''
   const fail = (e: any) => {
     const p = document.createElement('p')
     p.id = 'err'
-    p.textContent = `No se pudo mostrar este componente: ${e?.message || e}`
+    p.textContent = failed.replace('{error}', () => String(e?.message || e))
     document.getElementById('app')!.replaceChildren(p)
   }
   const pending = new Map<number, { resolve: (v: any) => void, reject: (e: Error) => void }>()
@@ -77,7 +78,7 @@ const doc = computed(() => vue.value && vars.value && !props.streaming
 <style>:root{${vars.value}}body{display:flow-root;margin:0;font:14px/1.5 system-ui,sans-serif;color:var(--text);background:transparent}#err{color:var(--muted);font-size:12px}</style>
 </head><body><div id="app"></div>
 <script>${vue.value.replace(/<\/script/gi, '<\\/script')}<\/script>
-<script>(${runner.toString()})(${json(props.code)})<\/script></body></html>`
+<script>(${runner.toString()})(${json(props.code)}, ${json(t('No se pudo mostrar este componente: {error}'))})<\/script></body></html>`
   : '')
 
 const send = () => frame.value?.contentWindow?.postMessage({ type: 'data', data: JSON.parse(JSON.stringify({
@@ -94,7 +95,7 @@ function onMessage(e: MessageEvent) {
   if (m.type === 'quote') {
     $fetch('/api/market/quote', { query: { symbol: String(m.symbol).slice(0, 20) } }).then(
       value => win.postMessage({ type: 'quote', id: m.id, value: JSON.parse(JSON.stringify(value)) }, '*'),
-      (err: any) => win.postMessage({ type: 'quote', id: m.id, error: err?.data?.statusMessage || 'No se pudo consultar la cotización' }, '*')
+      (err: any) => win.postMessage({ type: 'quote', id: m.id, error: err?.data?.statusMessage || t('No se pudo consultar la cotización') }, '*')
     )
   }
 }
@@ -112,7 +113,7 @@ onBeforeUnmount(() => removeEventListener('message', onMessage))
     ref="frame"
     :srcdoc="doc"
     sandbox="allow-scripts"
-    title="Componente creado por la IA"
+    :title="t('Componente creado por la IA')"
     class="my-4 block w-full border-0"
     :style="{ height: `${height}px` }"
     @load="send"

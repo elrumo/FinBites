@@ -10,7 +10,7 @@ extension AppModel {
   var snapshot: Snapshot? {
     guard !isDemo, let last = store.payslips.max(by: { ($0.year, $0.month) < ($1.year, $1.month) }) else { return nil }
     let before = store.payslips.filter { ($0.year, $0.month) < (last.year, last.month) }.max { ($0.year, $0.month) < ($1.year, $1.month) }
-    return Snapshot(period: periodLabel(last), lastID: last.id, net: last.net, previousNet: before?.net,
+    return Snapshot(period: periodName(last), lastID: last.id, net: last.net, previousNet: before?.net,
                     years: all.reversed().map { .init(year: $0.year, count: $0.count, gross: $0.gross, net: $0.net, refund: $0.estimate.refund) })
   }
 
@@ -93,7 +93,7 @@ extension View {
 }
 
 /// "1 nómina", "3 nóminas".
-func nominas(_ n: Int) -> String { n == 1 ? "1 nómina" : "\(n) nóminas" }
+func nominas(_ n: Int) -> String { String(localized: "\(n) nóminas") }
 
 // MARK: Spotlight
 
@@ -109,7 +109,7 @@ struct PayslipEntity: IndexedEntity {
 
   init(_ p: Payslip) {
     id = p.id
-    period = periodLabel(p)
+    period = periodName(p)
     kind = p.kind ?? "Ordinaria"
   }
 

@@ -15,7 +15,7 @@ relying on it.
 |---|---|---|---|---|
 | `AppleOnDevice` | `SystemLanguageModel.default` (Foundation Models) | 4K tokens on AFM 2 and on AFM 3 before 27.2; 8K on AFM 3 from 27.2 on A17 Pro/M2 and later; 8K on AFM 3 Core Advanced | iOS/macOS 26+, Apple Intelligence on, model downloaded | Nothing |
 | `ApplePrivateCloud` | `PrivateCloudComputeLanguageModel` (AFM 3 Cloud) | 32K, reasoning `.light`/`.moderate`/`.deep` | iOS/macOS **27**+, the managed entitlement, network | The prompt, to Apple's Private Cloud Compute (not stored, not visible to Apple) |
-| `ServerAI` | The financeBites server's LiteLLM (`/api/native/v1/*`) | The server model's | Server mode, and a server with AI (`info.ai.server`) | The PDF and data, to the user's own server (which already has them) |
+| `ServerAI` | The FinBites server's LiteLLM (`/api/native/v1/*`) | The server model's | Server mode, and a server with AI (`info.ai.server`) | The PDF and data, to the user's own server (which already has them) |
 | `CustomEndpoint` | Any OpenAI-compatible API (OpenAI, OpenRouter, Ollama, LM Studio, LiteLLM) or Anthropic's Messages API | The model's | A URL, a key, a model | The prompt, redacted text, and attachments, to that provider |
 
 Not ported from the web: **ChatGPT plan** sign-in (OAuth that only works on `localhost`) and **IBM Bob** (needs a local
@@ -546,7 +546,9 @@ user's own server, and the app collects nothing itself.
 
 - **Locale.** Check `SystemLanguageModel.default.supportsLocale(Locale(identifier: "es_ES"))`. Spanish has been an
   Apple Intelligence language since iOS 18.4. Following Apple's advice for non-English locales, every instructions
-  string starts with "Responde siempre en español de España." The UI is Spanish (DESIGN.md).
+  string starts with "Responde siempre en español de España.", unless the app's language is another one the model
+  supports (English): then the prompt keeps its `AppLanguage.rule` (docs/I18N.md) and loses that line. Catalan,
+  Basque, Galician and Occitan aren't Apple Intelligence languages, so there it answers in Spanish.
   - If the locale isn't supported, the on-device engine reports `.unavailable("Apple Intelligence no está
     disponible en español en este dispositivo")`.
 - **Guardrails.** Payslip text can trip guardrails (amounts, "embargo", health insurance). Use

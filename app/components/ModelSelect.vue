@@ -4,9 +4,10 @@ const model = defineModel<string>()
 const models = useModels()
 const setup = useState('ai-setup', () => false)
 const lite = useRuntimeConfig().public.lite
+const { t } = useI18n()
 </script>
 
 <template>
-  <UButton v-if="lite && !models.length" icon="i-lucide-cpu" label="Conectar IA" color="neutral" variant="outline" @click="setup = true" />
-  <USelect v-else v-model="model" :items="models" icon="i-lucide-cpu" aria-label="Modelo" />
+  <UButton v-if="lite && !models.length" icon="i-lucide-cpu" :label="t('Conectar IA')" color="neutral" variant="outline" @click="setup = true" />
+  <USelect v-else v-model="model" :items="models" icon="i-lucide-cpu" :aria-label="t('Modelo')" />
 </template>

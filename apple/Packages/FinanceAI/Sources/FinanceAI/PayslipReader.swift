@@ -144,7 +144,7 @@ public struct PayslipReader: Sendable {
           let a = try await device.readPayslips(text, example: sample, problems: problems)
           return (readAnswer(a, layout: text), a, device.displayName)
         } catch AIError.refused {
-          throw AIError.failed("Apple Intelligence no ha podido leer esta nómina")
+          throw AIError.failed(String(localized: "Apple Intelligence no ha podido leer esta nómina"))
         }
       }
     }

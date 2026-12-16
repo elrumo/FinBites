@@ -13,7 +13,7 @@ enum AppTab: String, Hashable {
 enum Theme: String, CaseIterable, Identifiable {
   case system, light, dark
   var id: Self { self }
-  var label: String { switch self { case .system: "Sistema"; case .light: "Claro"; case .dark: "Oscuro" } }
+  var label: LocalizedStringResource { switch self { case .system: "Sistema"; case .light: "Claro"; case .dark: "Oscuro" } }
   var scheme: ColorScheme? { switch self { case .system: nil; case .light: .light; case .dark: .dark } }
 }
 
@@ -114,18 +114,18 @@ final class AppModel {
 
   /// "Releer": the stored PDF read again, by `engine` or the usual one, replacing this payslip's figures.
   func reread(_ p: Payslip, with engine: EngineID?) async {
-    await run("Nómina releída") {
+    await run(String(localized: "Nómina releída")) {
       let r = router(preferring: engine)
       if (await r.engines(for: .payslip).first)?.id == .server, let s = server {
         try await s.reparse(p.id)
         return
       }
-      guard let url = try await store.pdf(for: p.id) else { throw APIError(status: 404, message: "Esta nómina no tiene PDF") }
+      guard let url = try await store.pdf(for: p.id) else { throw APIError(status: 404, message: String(localized: "Esta nómina no tiene PDF")) }
       let data = try Data(contentsOf: url)
       let example = stableSorted(store.payslips, by: byPeriod).last { $0.status == .ok && $0.id != p.id }
       let result = try await PayslipReader(router: r).read(pdf: data, example: example) { _ in }
       guard let reading = readingFor(result.readings, p) else {
-        throw APIError(status: 422, message: result.problems.first ?? "No encontré \(periodLabel(p)) en el PDF")
+        throw APIError(status: 422, message: result.problems.first ?? String(localized: "No encontré \(periodName(p)) en el PDF"))
       }
       try await store.update(reading.payslip(id: p.id, createdAt: p.createdAt, fileName: p.fileName, hasPdf: p.hasPdf))
     }
@@ -133,7 +133,7 @@ final class AppModel {
 
   /// "Reemplazar PDF" / "Añadir PDF": read the file (here, or by the server's AI) and give it to this payslip.
   func replacePDF(_ p: Payslip, data: Data, fileName: String) async {
-    await run(p.hasPdf == true ? "PDF reemplazado" : "PDF añadido") {
+    await run(p.hasPdf == true ? String(localized: "PDF reemplazado") : String(localized: "PDF añadido")) {
       let r = router(preferring: nil)
       if (await r.engines(for: .payslip).first)?.id == .server, let s = server {
         _ = try await s.upload(pdf: data, fileName: fileName, replacing: p.id) { _ in }
@@ -240,7 +240,7 @@ final class AppModel {
 
   /// Device mode's "Borrar todos mis datos", or server mode's cache: then onboarding again (device mode).
   func eraseEverything() async {
-    await run("Datos borrados") { try await store.eraseAll() }
+    await run(String(localized: "Datos borrados")) { try await store.eraseAll() }
     if storage == .device { onboarded = false }
   }
 
@@ -303,6 +303,7 @@ final class AppModel {
   // MARK: Actions
 
   /// Runs a store action and reports how it went in a banner.
+  /// `done` is already in the person's language: `run(String(localized: "Datos borrados"))`.
   func run(_ done: String? = nil, _ action: () async throws -> Void) async {
     do {
       try await action()
@@ -317,8 +318,9 @@ final class AppModel {
       let ok = url.startAccessingSecurityScopedResource()
       defer { if ok { url.stopAccessingSecurityScopedResource() } }
       let (imported, skipped) = try await store.importJSON(Data(contentsOf: url))
-      let done = imported == 1 ? "1 nómina importada" : "\(imported) nóminas importadas"
-      toast = Toast(text: skipped > 0 ? "\(done), \(skipped) ya estaban" : done)
+      var text = String(localized: "\(imported) nóminas importadas")
+      if skipped > 0 { text += ", " + String(localized: "\(skipped) ya estaban") }
+      toast = Toast(text: text)
     }
   }
 
@@ -334,7 +336,7 @@ final class AppModel {
       quoteError = nil
     } catch {
       quote = nil
-      quoteError = (error as? MarketClient.Failure)?.message ?? "No se pudo consultar la cotización"
+      quoteError = (error as? MarketClient.Failure)?.message ?? String(localized: "No se pudo consultar la cotización")
     }
   }
 }

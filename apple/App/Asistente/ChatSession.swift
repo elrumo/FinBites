@@ -98,11 +98,11 @@ final class ChatSession {
     chat.messages[i].steps = .array(s)
   }
 
-  /// Unfinished tool calls (stopped, failed) become "Interrumpida".
+  /// Unfinished tool calls (stopped, failed) become "Interrumpida", in the person's language as on the web.
   private func finishSteps(_ i: Int) {
     let s = steps(i).map { st -> JSONValue in
       guard st["type"]?.string == "tool", st["result"] == nil || st["result"]?.isNull == true, case .object(var o) = st else { return st }
-      o["result"] = ["error": "Interrumpida"]
+      o["result"] = ["error": .string(String(localized: "Interrumpida"))]
       return .object(o)
     }
     chat.messages[i].steps = .array(s)

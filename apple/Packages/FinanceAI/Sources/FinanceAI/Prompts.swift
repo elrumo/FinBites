@@ -8,6 +8,16 @@ import Foundation
 /// Resources/prompts.json: the fixed parts of the prompts and the tool schemas.
 let R: JSONValue = try! JSONValue.parse(Data(contentsOf: Bundle.module.url(forResource: "prompts", withExtension: "json")!))
 
+/// The app's language and what the prompts add so the AI writes in it (docs/I18N.md). Not in the prompt builders: the
+/// parity tests compare those with the server's Spanish ones.
+public enum AppLanguage {
+  /// The language the app shows, its String Catalog's pick for this person: es, ca, eu, gl, oc or en.
+  public static var code: String { Bundle.main.preferredLocalizations.first ?? "es" }
+  /// prompts.json's languageRules, the server's (shared/utils/i18n.ts): nothing in Spanish, the prompts' own.
+  public static var rule: String { rule(code) }
+  static func rule(_ code: String) -> String { R["languageRules"]?[code]?.string ?? "" }
+}
+
 /// The date part of `toISOString()`: the UTC day.
 func day(_ d: Date) -> String { String(isoString(d).prefix(10)) }
 func bullets(_ xs: [String]) -> String { xs.map { "- \($0)" }.joined(separator: "\n") }
@@ -210,7 +220,7 @@ public enum AskPrompts {
     let known = memories.suffix(8).map { "- \(jsSlice($0.text, 160))" }.joined(separator: "\n")
     let modeText = mode.flatMap { modes[$0] }.map { "\n\n\($0)" } ?? ""
     return """
-Eres el asistente financiero de \(who) en financeBites, en su dispositivo. Respondes con precisión y brevedad, en markdown (tablas cortas cuando ayuden). Importes en euros con formato español.
+Eres el asistente financiero de \(who) en FinBites, en su dispositivo. Respondes con precisión y brevedad, en markdown (tablas cortas cuando ayuden). Importes en euros con formato español.
 Usa solo estos datos y los de tus herramientas; si algo no está, dilo. Muestra la operación cuando hagas cuentas. No eres asesor fiscal: las estimaciones de IRPF son orientativas.
 Hoy es \(day(today)).
 

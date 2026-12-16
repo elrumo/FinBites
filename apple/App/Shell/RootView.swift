@@ -132,6 +132,7 @@ extension EnvironmentValues {
 }
 
 /// A screen with payslip data: its title and context, the year, the privacy switch and adding payslips.
+/// `title` and `subtitle` are already in the person's language (String(localized:)).
 struct DataScreen: ViewModifier {
   let title: String
   let subtitle: String
@@ -209,7 +210,7 @@ struct AccountButton: View {
 /// Every data screen before the first payslip (NoData.vue).
 struct NoDataView: View {
   @Environment(AppModel.self) private var model
-  static let steps = [
+  static let steps: [(String, LocalizedStringResource, LocalizedStringResource)] = [
     ("doc.badge.arrow.up", "Sube tus nóminas", "Los PDF que te da tu empresa, todos a la vez. O una copia JSON."),
     ("text.viewfinder", "La IA las lee", "Saca cada concepto e importe, sin tu IBAN ni tu DNI, y comprueba que cuadra."),
     ("chart.bar.xaxis", "Entiende tu dinero", "A dónde va tu bruto, cómo cambia cada año y cuánto te devolverá la renta."),
@@ -235,7 +236,7 @@ struct NoDataView: View {
                 .frame(width: 40, height: 40)
                 .background(.tint.opacity(0.1), in: .rect(cornerRadius: 10))
               VStack(alignment: .leading, spacing: 2) {
-                Text("\(i + 1). \(s.1)").font(.subheadline.weight(.semibold))
+                Text(verbatim: "\(i + 1). \(String(localized: s.1))").font(.subheadline.weight(.semibold))
                 Text(s.2).font(.subheadline).foregroundStyle(.secondary)
               }
             }
@@ -312,18 +313,8 @@ struct PrivacyCover: View {
   }
 }
 
-/// A tab whose milestone hasn't landed yet.
-struct ComingSoon: View {
-  let title: String, symbol: String, text: String
-  var body: some View {
-    NavigationStack {
-      ContentUnavailableView(title, systemImage: symbol, description: Text(text))
-        .navigationTitle(title)
-    }
-  }
-}
-
 /// A section title and its hint, like the web's card headers.
+/// Both already in the person's language (String(localized:)).
 struct SectionHeader: View {
   let title: String
   var hint: String?

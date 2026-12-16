@@ -28,7 +28,10 @@ public extension Color {
   }
 }
 
+// FinanceCore's labels are Spanish; their translations are in the app's catalog under the Spanish word (docs/I18N.md).
 public extension Cat {
+  /// `label` in the person's language: "Seguridad Social" → "Social Security".
+  var localizedLabel: String { String(localized: String.LocalizationValue(label)) }
   var color: Color {
     switch self {
     case .net: .chart1
@@ -43,6 +46,7 @@ public extension Cat {
 }
 
 public extension Metric {
+  var localizedLabel: String { String(localized: String.LocalizationValue(label)) }
   var color: Color {
     switch self {
     case .gross: .chart10

@@ -26,7 +26,7 @@ public final class DemoStore: FinanceStore {
   }
 
   public func update(_ p: Payslip) async throws {
-    guard let i = payslips.firstIndex(where: { $0.id == p.id }) else { throw FinanceError("Nómina no encontrada") }
+    guard let i = payslips.firstIndex(where: { $0.id == p.id }) else { throw FinanceError(String(localized: "Nómina no encontrada")) }
     payslips[i] = checked(p)
     payslips = stableSorted(payslips, by: byPeriod)
   }
@@ -43,14 +43,14 @@ public final class DemoStore: FinanceStore {
   public func refresh() async {}
   public func replacePDF(of id: String, pdf: Data, fileName: String, readings: [Reading]) async throws -> Payslip {
     guard let i = payslips.firstIndex(where: { $0.id == id }), let r = readingFor(readings, payslips[i]) else {
-      throw APIError(status: 422, message: "Este PDF es de otro periodo")
+      throw APIError(status: 422, message: String(localized: "Este PDF es de otro periodo"))
     }
     payslips[i] = r.payslip(id: id, createdAt: payslips[i].createdAt, fileName: fileName, hasPdf: false)
     return payslips[i]
   }
 
   public func chat(_ id: String) async throws -> Chat {
-    guard let c = turns[id] else { throw APIError(status: 404, message: "Conversación no encontrada") }
+    guard let c = turns[id] else { throw APIError(status: 404, message: String(localized: "Conversación no encontrada")) }
     return c
   }
   public func save(chat c: Chat) async throws -> Chat {

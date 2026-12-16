@@ -49,7 +49,7 @@ test('sign in: registers, checks the ID token, keeps the tokens in a private fil
   expect(() => c.loopback('evil.example:3000')).toThrow()
   const { q, back } = await signIn()
   expect(q.get('client_id')).toBe('dynamic_agent_client')
-  expect(q.get('agent_name_hint')).toBe('financeBites')
+  expect(q.get('agent_name_hint')).toBe('FinBites')
   expect(q.get('ext_agent_host_id')).toStartWith('urn:uuid:')
   expect(q.get('redirect_uri')).toBe('http://127.0.0.1:3000/auth/callback')
   expect(q.get('scope')).toBe(SCOPE)

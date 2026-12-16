@@ -15,11 +15,13 @@ struct CardEditor: View {
   @State private var error: String?
   @State private var pickingIcon = false
 
-  static let fields = "a = el año que ves, p = el anterior (puede no haber). gross, net, withheld, ss, salary, count, rate (retenido / bruto, %), printed (retención media en nómina, %), last.rate (retención de la última nómina), estimate.refund, estimate.marginal, estimate.effective, estimate.base, cats.espp… · c = cambio sobre los mismos meses del año anterior (c.gross en %, c.rate en puntos)."
-  static let functions = "eur(x), pct(x), num(x, decimales), signed(x), change(ahora, antes), abs, min, max, round(x, decimales) · + - * / · cond ? 'sí' : 'no'"
+  static let fields: LocalizedStringKey = "a = el año que ves, p = el anterior (puede no haber). gross, net, withheld, ss, salary, count, rate (retenido / bruto, %), printed (retención media en nómina, %), last.rate (retención de la última nómina), estimate.refund, estimate.marginal, estimate.effective, estimate.base, cats.espp… · c = cambio sobre los mismos meses del año anterior (c.gross en %, c.rate en puntos)."
+  static let functions: LocalizedStringKey = "eur(x), pct(x), num(x, decimales), signed(x), change(ahora, antes), abs, min, max, round(x, decimales) · + - * / · cond ? 'sí' : 'no'"
 
   var data: CardData { cardData(model.store.payslips, model.store.profiles, year, model.discount ?? 0, model.quote) }
-  var preview: ShownCard { showCard(draft, data) }
+  /// A built-in card's text in the person's language, as its tile shows it (the fields keep the Spanish template, as
+  /// on the web).
+  var preview: ShownCard { showCard(draft.localized, data) }
   var ready: Bool { !draft.label.trimmed.isEmpty && !draft.value.trimmed.isEmpty && preview.error == nil }
 
   var body: some View {
@@ -41,7 +43,7 @@ struct CardEditor: View {
         }
 
         Section("Vista previa · \(String(year))") {
-          StatCard(label: preview.label.isEmpty ? "Sin título" : preview.label, value: preview.value, hint: preview.hint,
+          StatCard(label: preview.label.isEmpty ? String(localized: "Sin título") : preview.label, value: preview.value, hint: preview.hint,
                    icon: draft.icon, tone: preview.tone)
             .frame(maxWidth: 260, alignment: .leading)
             .listRowBackground(Color.clear)
@@ -54,7 +56,7 @@ struct CardEditor: View {
             LabeledContent("Icono") { Image(systemName: LucideSymbols.symbol(draft.icon)) }
           }
           .tint(.primary)
-          TextField("Valor", text: $draft.value, prompt: Text("{pct(a.estimate.marginal)}")).font(.body.monospaced())
+          TextField("Valor", text: $draft.value, prompt: Text(verbatim: "{pct(a.estimate.marginal)}")).font(.body.monospaced())
           TextField("Detalle", text: $draft.hint, prompt: Text("En nómina {pct(a.printed)}")).font(.body.monospaced())
           Picker("Color", selection: toneChoice) {
             Text("Ninguno").tag("")
@@ -63,7 +65,7 @@ struct CardEditor: View {
             Text("Según fórmula").tag("formula")
           }
           if toneChoice.wrappedValue == "formula" {
-            TextField("Fórmula del color", text: $draft.tone, prompt: Text("{a.estimate.refund >= 0 ? 'success' : 'error'}")).font(.body.monospaced())
+            TextField("Fórmula del color", text: $draft.tone, prompt: Text(verbatim: "{a.estimate.refund >= 0 ? 'success' : 'error'}")).font(.body.monospaced())
           }
         } footer: {
           DisclosureGroup("Qué puedo usar en las fórmulas") {

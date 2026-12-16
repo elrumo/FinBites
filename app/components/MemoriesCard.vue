@@ -4,7 +4,8 @@
 // app reads it, and the ones with a key feed the figures too (the ESPP discount: Tus acciones).
 const { memories, change } = useMemories()
 const toast = useToast()
-const KINDS = [{ label: 'Nota', value: 'note' }, ...Object.entries(MEMORY_KEYS).map(([value, label]) => ({ label, value }))]
+const { t, shortDate } = useI18n()
+const KINDS = [{ label: t('Nota'), value: 'note' }, ...Object.entries(MEMORY_KEYS).map(([value, label]) => ({ label: t(label), value }))]
 
 /** The memory being edited (its id), 'new' for the form at the bottom, or none. */
 const editing = ref<string>()
@@ -31,9 +32,9 @@ async function run(c: MemoryChange) {
 }
 const save = () => ready.value && run({ id: draft.id || undefined, text: draft.text, ...(draft.kind !== 'note' && { key: draft.kind, value: draft.value }) })
 async function forget(m: Memory) {
-  if (await run({ id: m.id, remove: true })) toast.add({ title: 'Olvidado', description: m.text, icon: 'i-lucide-brain', actions: [{ label: 'Deshacer', color: 'neutral', variant: 'outline', onClick: () => { run({ text: m.text, key: m.key, value: m.value }) } }] })
+  if (await run({ id: m.id, remove: true })) toast.add({ title: t('Olvidado'), description: m.text, icon: 'i-lucide-brain', actions: [{ label: t('Deshacer'), color: 'neutral', variant: 'outline', onClick: () => { run({ text: m.text, key: m.key, value: m.value }) } }] })
 }
-const day = (iso: string) => new Date(iso).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' })
+const day = shortDate
 
 // Links to #memoria (Tus acciones, the assistant): the page scrolls in its panel, not the window, so scroll it here.
 const route = useRoute()
@@ -49,23 +50,23 @@ watch(() => route.hash, reveal, { flush: 'post' })
       <div class="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 class="card-title">
-            Memoria
+            {{ t('Memoria') }}
           </h2>
           <p class="card-hint max-w-prose">
-            Lo que la IA sabe de ti además de tus nóminas. El Asistente lo guarda cuando se lo cuentas y lo tiene en cuenta en cada conversación, en los tableros y en la renta; el descuento ESPP, también en Tus acciones.
+            {{ t('Lo que la IA sabe de ti además de tus nóminas. El Asistente lo guarda cuando se lo cuentas y lo tiene en cuenta en cada conversación, en los tableros y en la renta; el descuento ESPP, también en Tus acciones.') }}
           </p>
         </div>
-        <UButton v-if="editing !== 'new'" icon="i-lucide-plus" label="Añadir" color="neutral" variant="outline" size="sm" @click="edit()" />
+        <UButton v-if="editing !== 'new'" icon="i-lucide-plus" :label="t('Añadir')" color="neutral" variant="outline" size="sm" @click="edit()" />
       </div>
     </template>
 
-    <ul v-if="memories.length" class="-my-2 divide-y divide-default" aria-label="Lo que recuerda la IA">
+    <ul v-if="memories.length" class="-my-2 divide-y divide-default" :aria-label="t('Lo que recuerda la IA')">
       <li v-for="m in memories" :key="m.id" class="py-2.5">
         <form v-if="editing === m.id" class="flex flex-wrap items-center gap-2" @submit.prevent="save">
-          <UInput v-model="draft.text" aria-label="Qué recordar" class="private min-w-0 flex-1 basis-60" autofocus />
-          <UInputNumber v-if="m.key" v-model="draft.value" :min="0" :max="90" :step="0.5" :aria-label="MEMORY_KEYS[m.key]" class="private w-32" />
-          <UButton type="submit" label="Guardar" size="sm" :loading="saving" :disabled="!ready" />
-          <UButton label="Cancelar" color="neutral" variant="ghost" size="sm" @click="editing = undefined" />
+          <UInput v-model="draft.text" :aria-label="t('Qué recordar')" class="private min-w-0 flex-1 basis-60" autofocus />
+          <UInputNumber v-if="m.key" v-model="draft.value" :min="0" :max="90" :step="0.5" :aria-label="t(MEMORY_KEYS[m.key])" class="private w-32" />
+          <UButton type="submit" :label="t('Guardar')" size="sm" :loading="saving" :disabled="!ready" />
+          <UButton :label="t('Cancelar')" color="neutral" variant="ghost" size="sm" @click="editing = undefined" />
         </form>
         <div v-else class="flex items-start gap-3">
           <UIcon :name="m.key ? 'i-lucide-calculator' : 'i-lucide-brain'" class="mt-0.5 size-4 shrink-0 text-muted" aria-hidden="true" />
@@ -75,32 +76,32 @@ watch(() => route.hash, reveal, { flush: 'post' })
             </p>
             <p class="text-xs text-muted">
               <template v-if="m.key">
-                {{ MEMORY_KEYS[m.key] }}: <span class="num private">{{ m.value?.toLocaleString('es-ES') }}</span> ·
+                {{ t(MEMORY_KEYS[m.key]) }}: <span class="num private">{{ m.value?.toLocaleString('es-ES') }}</span> ·
               </template>
               {{ day(m.updatedAt) }}
             </p>
           </div>
-          <UButton icon="i-lucide-pencil" color="neutral" variant="ghost" size="xs" :aria-label="`Editar «${m.text}»`" @click="edit(m)" />
-          <UButton icon="i-lucide-trash-2" color="error" variant="ghost" size="xs" :aria-label="`Olvidar «${m.text}»`" :disabled="saving" @click="forget(m)" />
+          <UButton icon="i-lucide-pencil" color="neutral" variant="ghost" size="xs" :aria-label="t('Editar «{text}»', { text: m.text })" @click="edit(m)" />
+          <UButton icon="i-lucide-trash-2" color="error" variant="ghost" size="xs" :aria-label="t('Olvidar «{text}»', { text: m.text })" :disabled="saving" @click="forget(m)" />
         </div>
       </li>
     </ul>
     <p v-else-if="editing !== 'new'" class="text-sm text-muted">
-      Aún no hay nada. Cuéntale al Asistente, por ejemplo, «mi plan ESPP compra con un 15 % de descuento», o añádelo tú.
+      {{ t('Aún no hay nada. Cuéntale al Asistente, por ejemplo, «mi plan ESPP compra con un 15 % de descuento», o añádelo tú.') }}
     </p>
 
     <form v-if="editing === 'new'" class="flex flex-wrap items-center gap-2" :class="{ 'mt-4': memories.length }" @submit.prevent="save">
-      <USelect v-model="draft.kind" :items="KINDS" aria-label="Tipo" class="w-56 max-sm:w-full" />
+      <USelect v-model="draft.kind" :items="KINDS" :aria-label="t('Tipo')" class="w-56 max-sm:w-full" />
       <UInput
         v-model="draft.text"
-        :placeholder="draft.kind === 'note' ? 'Algo que deba saber, p. ej. «quiero ahorrar 10.000 € este año»' : 'Nota (opcional)'"
-        aria-label="Qué recordar"
+        :placeholder="draft.kind === 'note' ? t('Algo que deba saber, p. ej. «quiero ahorrar 10.000 € este año»') : t('Nota (opcional)')"
+        :aria-label="t('Qué recordar')"
         class="private min-w-0 flex-1 basis-60"
         autofocus
       />
-      <UInputNumber v-if="draft.kind !== 'note'" v-model="draft.value" :min="0" :max="90" :step="0.5" placeholder="15" :aria-label="MEMORY_KEYS[draft.kind as MemoryKey]" class="private w-32" />
-      <UButton type="submit" label="Guardar" :loading="saving" :disabled="!ready" />
-      <UButton label="Cancelar" color="neutral" variant="ghost" @click="editing = undefined" />
+      <UInputNumber v-if="draft.kind !== 'note'" v-model="draft.value" :min="0" :max="90" :step="0.5" placeholder="15" :aria-label="t(MEMORY_KEYS[draft.kind as MemoryKey])" class="private w-32" />
+      <UButton type="submit" :label="t('Guardar')" :loading="saving" :disabled="!ready" />
+      <UButton :label="t('Cancelar')" color="neutral" variant="ghost" @click="editing = undefined" />
     </form>
   </UCard>
 </template>

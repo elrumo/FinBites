@@ -18,7 +18,7 @@ struct UploadSheet: View {
 
   var uploads: Uploads { model.uploads }
 
-  var title: String {
+  var title: LocalizedStringKey {
     uploads.jobs.isEmpty ? "Subir nóminas" : uploads.busy ? "Leyendo nóminas" : "Nóminas leídas"
   }
 
@@ -43,7 +43,7 @@ struct UploadSheet: View {
     }
     #if os(iOS)
     .fullScreenCover(isPresented: $scanning) {
-      DocumentScanner { pdf in if let pdf { uploads.add([("Nómina escaneada.pdf", pdf)]) }; scanning = false }.ignoresSafeArea()
+      DocumentScanner { pdf in if let pdf { uploads.add([(String(localized: "Nómina escaneada.pdf"), pdf)]) }; scanning = false }.ignoresSafeArea()
     }
     #endif
     .macSheet(width: 480, height: 520)
@@ -96,7 +96,7 @@ struct UploadSheet: View {
     }
   }
 
-  func step(_ symbol: String, _ title: String, _ text: String) -> some View {
+  func step(_ symbol: String, _ title: LocalizedStringKey, _ text: LocalizedStringKey) -> some View {
     HStack(spacing: 12) {
       Image(systemName: symbol).foregroundStyle(.tint).frame(width: 28)
       VStack(alignment: .leading) { Text(title).font(.subheadline.weight(.semibold)); Text(text).font(.caption).foregroundStyle(.secondary) }
@@ -154,9 +154,9 @@ private struct AILine: View {
       let e = await model.router(preferring: nil).engines(for: .payslip).first
       current = e.map { e in
         switch e.id {
-        case .appleOnDevice: "Apple Intelligence · En tu dispositivo, sin enviar nada"
-        case .applePrivateCloud: "Apple Intelligence · Con Private Cloud Compute; sin conexión, en tu dispositivo"
-        case .server: "La IA de tu servidor"
+        case .appleOnDevice: String(localized: "Apple Intelligence · En tu dispositivo, sin enviar nada")
+        case .applePrivateCloud: String(localized: "Apple Intelligence · Con Private Cloud Compute; sin conexión, en tu dispositivo")
+        case .server: String(localized: "La IA de tu servidor")
         case .custom: e.displayName
         }
       }
@@ -182,7 +182,7 @@ private struct JobRow: View {
         if job.state == .working || job.state == .failed {
           // All four labels where they fit; on a narrow screen only the current one keeps its word.
           ViewThatFits(in: .horizontal) { stages(titles: true); stages(titles: false) }
-          if job.state == .working { Text(job.progress.text).font(.caption).foregroundStyle(.secondary) }
+          if job.state == .working { Text(readingText(job.progress)).font(.caption).foregroundStyle(.secondary) }
         }
         if job.state == .done {
           FlowChips(payslips: job.payslips)
@@ -243,7 +243,7 @@ private struct FlowChips: View {
     ScrollView(.horizontal) {
       HStack {
         ForEach(payslips) { p in
-          Button("\(periodLabel(p)) · \(p.status == .ok ? "cuadra" : "revisar")") { model.open(p); dismiss() }
+          Button(p.status == .ok ? "\(periodName(p)) · cuadra" : "\(periodName(p)) · revisar") { model.open(p); dismiss() }
             .buttonStyle(.bordered).controlSize(.small).tint(p.status == .ok ? .green : .orange)
         }
       }
@@ -257,8 +257,8 @@ extension EngineID {
     switch self {
     case .appleOnDevice: "Apple Intelligence"
     case .applePrivateCloud: "Private Cloud Compute"
-    case .server: "La IA de tu servidor"
-    case .custom: "Tu propia IA"
+    case .server: String(localized: "La IA de tu servidor")
+    case .custom: String(localized: "Tu propia IA")
     }
   }
 }

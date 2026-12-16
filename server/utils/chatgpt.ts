@@ -56,7 +56,7 @@ export async function chatgptLoginUrl(host: string, fresh = false) {
   pending.set(state, { nonce, verifier, redirectUri, clientId, back: `http://${host}`, at: Date.now() })
   const q = new URLSearchParams({
     client_id: clientId || 'dynamic_agent_client',
-    ...(!clientId && { agent_name_hint: 'financeBites' }),
+    ...(!clientId && { agent_name_hint: 'FinBites' }),
     ext_agent_host_id: s.hostId,
     ...(clientId && s.email && { login_hint: s.email }),
     ...(clientId && s.idToken && { id_token_hint: s.idToken }),

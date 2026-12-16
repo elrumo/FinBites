@@ -31,7 +31,8 @@ final class UploadJob: Identifiable {
   init(fileName: String, data: Data) { self.fileName = fileName; self.data = data }
 
   static let stages: [(stage: ReadingProgress.Stage, label: String, symbol: String)] = [
-    (.upload, "Enviar", "arrow.up.doc"), (.text, "Leer", "text.viewfinder"), (.ai, "Extraer", "sparkles"), (.check, "Comprobar", "checkmark.circle"),
+    (.upload, String(localized: "Enviar"), "arrow.up.doc"), (.text, String(localized: "Leer"), "text.viewfinder"),
+    (.ai, String(localized: "Extraer"), "sparkles"), (.check, String(localized: "Comprobar"), "checkmark.circle"),
   ]
   var stageIndex: Int { Self.stages.firstIndex { $0.stage == progress.stage } ?? 0 }
 
@@ -44,11 +45,11 @@ final class UploadJob: Identifiable {
   /// The row's sub-line.
   func status(_ now: Date) -> String {
     switch state {
-    case .waiting: failure == nil ? "En cola" : "En cola para reintentar"
+    case .waiting: failure == nil ? String(localized: "En cola") : String(localized: "En cola para reintentar")
     case .working: [model, elapsed(now)].filter { !$0.isEmpty }.joined(separator: " · ")
-    case .skipped: "No se ha subido: ya estaba"
-    case .failed: "Falló en el paso «\(Self.stages[stageIndex].label)» · \(elapsed(now))"
-    case .done: "\(payslips.count) \(payslips.count == 1 ? "nómina" : "nóminas") · " + [model, elapsed(now)].filter { !$0.isEmpty }.joined(separator: " · ")
+    case .skipped: String(localized: "No se ha subido: ya estaba")
+    case .failed: String(localized: "Falló en el paso «\(Self.stages[stageIndex].label)» · \(elapsed(now))")
+    case .done: ([String(localized: "\(payslips.count) nóminas")] + [model, elapsed(now)].filter { !$0.isEmpty }).joined(separator: " · ")
     }
   }
 }
@@ -101,7 +102,7 @@ final class Uploads {
       background = nil
       #endif
       if !showSheet, !jobs.isEmpty {
-        finishedBanner = "\(slips.count) \(slips.count == 1 ? "nómina leída" : "nóminas leídas") de \(jobs.count) PDF"
+        finishedBanner = String(localized: "\(slips.count) nóminas leídas") + " " + String(localized: "de \(jobs.count) PDF")
       }
     }
   }
@@ -118,7 +119,7 @@ final class Uploads {
       let router = model.router(preferring: job.engine)
       let engines = await router.engines(for: .payslip)
       guard let engine = engines.first else {
-        throw APIError(status: 0, message: "Elige una IA en Ajustes para leer tus nóminas")
+        throw APIError(status: 0, message: Self.noAI)
       }
       job.model = engine.displayName
       if engine.id == .server, let server = model.server {
@@ -172,7 +173,7 @@ final class Uploads {
       }
     }
     guard ok else { return }
-    let request = BGContinuedProcessingTaskRequest(identifier: id, title: "Leyendo nóminas", subtitle: subtitle)
+    let request = BGContinuedProcessingTaskRequest(identifier: id, title: String(localized: "Leyendo nóminas"), subtitle: subtitle)
     request.strategy = .fail
     do { try BGTaskScheduler.shared.submit(request) } catch {
       // Not allowed now (another app's task, a simulator): the queue goes on while the app is open.
@@ -181,7 +182,7 @@ final class Uploads {
     #endif
   }
 
-  private var subtitle: String { "\(finished) de \(jobs.count) PDF" }
+  private var subtitle: String { String(localized: "\(finished) de \(jobs.count) PDF") }
 
   /// Four steps a PDF, as the sheet shows them.
   private func reportProgress() {
@@ -191,29 +192,48 @@ final class Uploads {
     background.progress.completedUnitCount = Int64(jobs.reduce(0) { n, j in
       n + (j.state == .working ? j.stageIndex : j.state == .waiting ? 0 : 4)
     })
-    background.updateTitle("Leyendo nóminas", subtitle: subtitle)
+    background.updateTitle(String(localized: "Leyendo nóminas"), subtitle: subtitle)
     #endif
   }
+
+  static var noAI: String { String(localized: "Elige una IA en Ajustes para leer tus nóminas") }
 
   /// The message and what to try (UploadModal.vue's hints).
   static func failure(_ error: Error) -> UploadJob.Failure {
     if let r = error as? ReadFailure {
-      return .init(message: r.problems.first ?? "La IA no encontró ninguna nómina en el PDF",
-                   hint: "Lo intentó dos veces. Prueba con un modelo más potente.", answer: r.answer.isEmpty ? nil : r.answer)
+      return .init(message: r.problems.first ?? String(localized: "La IA no encontró ninguna nómina en el PDF"),
+                   hint: String(localized: "Lo intentó dos veces. Prueba con un modelo más potente."), answer: r.answer.isEmpty ? nil : r.answer)
     }
     if let e = error as? APIError {
       let hint = switch e.status {
-      case 422: "Usa el PDF original de tu portal de nóminas o, si solo lo tienes escaneado, un modelo que lea PDF."
-      case 413: "Cada PDF puede ocupar hasta 10 MB."
-      case 429: "Has subido muchos PDF en poco tiempo. Espera un rato y reinténtalo."
-      case 0: e.message.contains("IA") ? "" : "Comprueba tu conexión y reinténtalo."
-      default: "Reinténtalo en un rato o con otro modelo."
+      case 422: String(localized: "Usa el PDF original de tu portal de nóminas o, si solo lo tienes escaneado, un modelo que lea PDF.")
+      case 413: String(localized: "Cada PDF puede ocupar hasta 10 MB.")
+      case 429: String(localized: "Has subido muchos PDF en poco tiempo. Espera un rato y reinténtalo.")
+      case 0: e.message.contains("IA") || e.message == noAI ? "" : String(localized: "Comprueba tu conexión y reinténtalo.")
+      default: String(localized: "Reinténtalo en un rato o con otro modelo.")
       }
       let problems = e.data?["problems"]?.array?.compactMap(\.string) ?? []
       return .init(message: problems.isEmpty ? e.message : e.message + ": " + problems.joined(separator: "; "),
-                   hint: problems.isEmpty ? hint : "Lo intentó dos veces. Prueba con un modelo más potente.", answer: e.data?["answer"]?.string)
+                   hint: problems.isEmpty ? hint : String(localized: "Lo intentó dos veces. Prueba con un modelo más potente."), answer: e.data?["answer"]?.string)
     }
     return .init(message: (error as? LocalizedError)?.errorDescription ?? error.localizedDescription,
-                 hint: "Comprueba en Ajustes que tu IA está conectada y que el modelo existe, y reinténtalo.", answer: nil)
+                 hint: String(localized: "Comprueba en Ajustes que tu IA está conectada y que el modelo existe, y reinténtalo."), answer: nil)
+  }
+}
+
+/// `ReadingProgress.text` in the person's language: FinanceAI writes it in Spanish, as the web does.
+func readingText(_ p: ReadingProgress) -> String {
+  switch p.stage {
+  case .upload: return String(localized: "Enviando el PDF…")
+  case .text: return String(localized: "Leyendo su texto y ocultando IBAN y DNI…")
+  case .check: return String(localized: "Comprobando que cuadra y guardando…")
+  case .ai:
+    if (p.retry ?? 0) > 0 { return String(localized: "La primera lectura tenía errores: la IA lo intenta de nuevo…") }
+    if (p.split ?? 0) > 0 {
+      return p.pages.map { String(localized: "Buscando dónde empieza cada nómina en sus \($0) páginas…") } ?? String(localized: "Buscando dónde empieza cada nómina…")
+    }
+    if let parts = p.parts, parts > 1 { return String(localized: "La IA lee \(parts) nóminas: \(p.read ?? 0) de \(parts) listas…") }
+    if p.pages == 1 { return String(localized: "La IA lee la página y extrae cada concepto…") }
+    return p.pages.map { String(localized: "La IA lee las \($0) páginas y extrae cada concepto…") } ?? String(localized: "La IA lee las páginas y extrae cada concepto…")
   }
 }

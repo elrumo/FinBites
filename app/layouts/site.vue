@@ -57,7 +57,7 @@ const items = computed<NavigationMenuItem[]>(() => [
     <UFooter :ui="{ root: 'border-t border-default pb-(--safe-bottom)' }">
       <template #left>
         <p class="text-sm text-muted">
-          {{ t('financeBites es de código abierto. Tus nóminas, solo para ti.') }}
+          {{ t('FinBites es de código abierto. Tus nóminas, solo para ti.') }}
         </p>
       </template>
       <template #right>

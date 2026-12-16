@@ -1,4 +1,5 @@
 import { createError } from 'h3'
+import { languageRule, type Lang } from '../../shared/utils/i18n'
 import type { Tool, UserAi } from './litellm'
 
 // Renta (shared/utils/renta.ts) on the server: the profiles in the Parse class `TaxProfile`, one per user and year,
@@ -70,14 +71,14 @@ export const RENTA_MAX_FACTS = 40
  * The renta wizard's next step for `body.year`: the answer to the pending question goes into the facts, then the
  * model returns the items so far and the next question. Returns the new profile; the caller stores it.
  */
-export async function rentaStep(ps: Payslip[], profiles: TaxProfile[], body: { year?: unknown, answer?: unknown, model?: string }, ai?: UserAi, memories: Memory[] = []): Promise<TaxProfile> {
+export async function rentaStep(ps: Payslip[], profiles: TaxProfile[], body: { year?: unknown, answer?: unknown, model?: string }, ai?: UserAi, memories: Memory[] = [], lang: Lang = 'es'): Promise<TaxProfile> {
   const year = Math.trunc(Number(body?.year))
   if (!byYear(ps).has(year)) throw createError({ statusCode: 400, statusMessage: `No hay nóminas de ${year}` })
   let p = profiles.find(x => x.year === year) ?? emptyProfile(year)
   const answer = String(body?.answer ?? '').trim().slice(0, 500)
   if (answer) p = { ...p, facts: [...p.facts, p.next ? `${p.next.text} → ${answer}` : answer] }
 
-  const { text } = await llmChat([{ role: 'system', content: RENTA_WIZARD_PROMPT(year) }, { role: 'user', content: rentaWizardContext(ps, profiles, p, year, memories) }], { model: body?.model, ai, maxTokens: 16_000 })
+  const { text } = await llmChat([{ role: 'system', content: RENTA_WIZARD_PROMPT(year) + languageRule(lang) }, { role: 'user', content: rentaWizardContext(ps, profiles, p, year, memories) }], { model: body?.model, ai, maxTokens: 16_000 })
   let out: any
   try { out = JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1)) } catch {
     throw createError({ statusCode: 502, statusMessage: 'La IA no devolvió una respuesta válida: prueba otra vez o con otro modelo' })

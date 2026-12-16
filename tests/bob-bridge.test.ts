@@ -90,7 +90,7 @@ test('says it is ready, with a log of connections and requests', async () => {
   const lines = s.log.map(l => l.text)
   expect(lines).toContain('Bob necesita que inicies sesión: sigue los pasos en tu navegador.')
   expect(lines.some(l => l.startsWith('Bob listo.'))).toBe(true)
-  expect(lines.some(l => l.startsWith('financeBites se conectó desde'))).toBe(true)
+  expect(lines.some(l => l.startsWith('FinBites se conectó desde'))).toBe(true)
   expect(lines.filter(l => /^#\d+ Respondida en/.test(l))).toHaveLength(2)
   expect(s.log.find(l => l.text.startsWith('Rechazo las peticiones de un navegador'))?.error).toBe(true)
 })
@@ -108,7 +108,7 @@ test('without Bob Shell: says why, and «Probar conexión» retries', async () =
     expect(s).toMatchObject({ status: 'error', error: expect.stringContaining('No encuentro') })
     const res = await fetch(`${at}/models`)
     expect(res.status).toBe(503)
-    expect((await status()).log.map(l => l.text)).toContain('Reintentando: financeBites probó la conexión.')
+    expect((await status()).log.map(l => l.text)).toContain('Reintentando: FinBites probó la conexión.')
   } finally {
     lost.kill()
   }

@@ -16,7 +16,7 @@ public struct SplitBar: View {
     .chartXAxis(.hidden).chartYAxis(.hidden).chartLegend(.hidden)
     .frame(height: 14)
     .clipShape(.capsule)
-    .accessibilityLabel("A dónde va tu bruto: " + parts.map { "\($0.cat.label) \(pct($0.value / total * 100))" }.joined(separator: ", "))
+    .accessibilityLabel("A dónde va tu bruto: \(parts.map { "\($0.cat.localizedLabel) \(pct($0.value / total * 100))" }.joined(separator: ", "))")
   }
 }
 
@@ -37,26 +37,29 @@ public struct MonthlyChart: View {
 
   struct Point: Identifiable { let id: Int; let x: String; let series: String; let value: Double }
 
+  var labels: [String] { monthLabels(payslips).map(localizedMonth) }
+  static var net: [String] { [String(localized: "Bruto"), String(localized: "Líquido")] }
+
   var points: [Point] {
-    let labels = monthLabels(payslips)
+    let labels = self.labels, net = Self.net
     var out: [Point] = []
     for (i, p) in payslips.enumerated() {
       switch mode {
-      case .cats: let c = cats(p); for cat in Cat.allCases { out.append(Point(id: out.count, x: labels[i], series: cat.label, value: c[cat])) }
-      case .net: out += [Point(id: out.count, x: labels[i], series: "Bruto", value: p.gross), Point(id: out.count + 1, x: labels[i], series: "Líquido", value: p.net)]
+      case .cats: let c = cats(p); for cat in Cat.allCases { out.append(Point(id: out.count, x: labels[i], series: cat.localizedLabel, value: c[cat])) }
+      case .net: out += [Point(id: out.count, x: labels[i], series: net[0], value: p.gross), Point(id: out.count + 1, x: labels[i], series: net[1], value: p.net)]
       }
     }
     return out
   }
 
   public var body: some View {
-    let labels = monthLabels(payslips)
+    let labels = self.labels
     Chart(points) { pt in
       BarMark(x: .value("Mes", pt.x), y: .value("Importe", pt.value))
         .foregroundStyle(by: .value("Serie", pt.series))
         .position(by: .value("Serie", mode == .net ? pt.series : "todo"))
     }
-    .chartForegroundStyleScale(domain: mode == .cats ? Cat.allCases.map(\.label) : ["Bruto", "Líquido"],
+    .chartForegroundStyleScale(domain: mode == .cats ? Cat.allCases.map(\.localizedLabel) : Self.net,
                                range: mode == .cats ? Cat.allCases.map(\.color) : [.chart2, .chart1])
     .chartXScale(domain: labels)
     .chartYAxis {
@@ -96,21 +99,21 @@ public struct TrendChart: View {
 
   public var body: some View {
     let shown = Metric.allCases.filter(metrics.contains)
-    let points = rows.flatMap { r in shown.map { (r.x, $0, r[$0]) } }.enumerated()
+    let points = rows.flatMap { r in shown.map { (localizedMonth(r.x), $0, r[$0]) } }.enumerated()
       .compactMap { i, p in p.2.isFinite ? Point(id: i, x: p.0, metric: p.1, value: p.2) : nil }
     Chart(points) { pt in
       if months {
         LineMark(x: .value("Periodo", pt.x), y: .value("Valor", pt.value))
-          .foregroundStyle(by: .value("Cifra", pt.metric.label))
+          .foregroundStyle(by: .value("Cifra", pt.metric.localizedLabel))
           .interpolationMethod(.monotone)
       } else {
         BarMark(x: .value("Periodo", pt.x), y: .value("Valor", pt.value))
-          .foregroundStyle(by: .value("Cifra", pt.metric.label))
-          .position(by: .value("Cifra", pt.metric.label))
+          .foregroundStyle(by: .value("Cifra", pt.metric.localizedLabel))
+          .position(by: .value("Cifra", pt.metric.localizedLabel))
       }
     }
-    .chartForegroundStyleScale(domain: shown.map(\.label), range: shown.map(\.color))
-    .chartXScale(domain: rows.map(\.x))
+    .chartForegroundStyleScale(domain: shown.map(\.localizedLabel), range: shown.map(\.color))
+    .chartXScale(domain: rows.map { localizedMonth($0.x) })
     .chartLegend(.hidden)
     .chartYAxis {
       AxisMarks { v in
@@ -121,7 +124,7 @@ public struct TrendChart: View {
       }
     }
     .chartOverlay { proxy in tapOverlay(proxy) }
-    .accessibilityLabel("Evolución de " + shown.map(\.label).joined(separator: ", "))
+    .accessibilityLabel("Evolución de \(shown.map(\.localizedLabel).joined(separator: ", "))")
   }
 
   @ViewBuilder func tapOverlay(_ proxy: ChartProxy) -> some View {
@@ -129,7 +132,7 @@ public struct TrendChart: View {
       Rectangle().fill(.clear).contentShape(.rect)
         .onTapGesture { location in
           guard months, let frame = proxy.plotFrame else { return }
-          if let x: String = proxy.value(atX: location.x - geo[frame].origin.x), let id = rows.first(where: { $0.x == x })?.id { open(id) }
+          if let x: String = proxy.value(atX: location.x - geo[frame].origin.x), let id = rows.first(where: { localizedMonth($0.x) == x })?.id { open(id) }
         }
     }
   }
@@ -145,8 +148,8 @@ public struct RateChart: View {
   struct Point: Identifiable { let id: Int; let x: String; let series: String; let value: Double }
 
   public var body: some View {
-    let series = ["Retenido sobre bruto", "Tipo en la nómina"]
-    let points = rows.flatMap { r in [(r.x, series[0], r.rate), (r.x, series[1], r.printed)] }.enumerated()
+    let series = [String(localized: "Retenido sobre bruto"), String(localized: "Tipo en la nómina")]
+    let points = rows.flatMap { r in [(localizedMonth(r.x), series[0], r.rate), (localizedMonth(r.x), series[1], r.printed)] }.enumerated()
       .compactMap { i, p in p.2.isFinite ? Point(id: i, x: p.0, series: p.1, value: p.2) : nil }
     Chart(points) { pt in
       if months {
@@ -157,7 +160,7 @@ public struct RateChart: View {
       }
     }
     .chartForegroundStyleScale(domain: series, range: [Color.chart2, Color.secondary])
-    .chartXScale(domain: rows.map(\.x))
+    .chartXScale(domain: rows.map { localizedMonth($0.x) })
     .chartYAxis {
       AxisMarks { v in
         AxisGridLine()
@@ -170,6 +173,14 @@ public struct RateChart: View {
 
 /// `+5,2 %` / `-0,3 p.p.`: a change, one decimal (TrendChart.vue's `signed`).
 public func signedChange(_ v: Double, _ unit: String) -> String { "\(v > 0 ? "+" : "")\(es(v, 1)) \(unit)" }
+
+/// "Ene 24" → "Gen 24": FinanceCore's month on a chart axis in the person's language ("Ene"… are in the app's
+/// catalog); a year stays as it is.
+func localizedMonth(_ x: String) -> String {
+  let m = String(x.prefix(3))
+  guard x.count == 3 || x.dropFirst(3).first == " ", MONTHS.contains(where: { $0.hasPrefix(m) }) else { return x }
+  return String(localized: String.LocalizationValue(m)) + x.dropFirst(3)
+}
 
 /// A donut of the gross split, with the total in the middle (Desglose).
 public struct DonutChart: View {
@@ -193,7 +204,7 @@ public struct DonutChart: View {
         }
       }
     }
-    .accessibilityLabel("Reparto del bruto: " + parts.map { "\($0.cat.label) \(eur0($0.value))" }.joined(separator: ", "))
+    .accessibilityLabel("Reparto del bruto: \(parts.map { "\($0.cat.localizedLabel) \(eur0($0.value))" }.joined(separator: ", "))")
   }
 }
 

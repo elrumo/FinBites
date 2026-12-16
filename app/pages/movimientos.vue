@@ -3,7 +3,7 @@ import { TXN_CATEGORIES, fmtMoney, shownName, type Txn, type TxnKind } from '../
 
 // Every movement of every account (but hidden ones), newest first, 100 at a time. The filters live in the URL, so a
 // filtered list can be linked to (Cuentas opens it with ?account=) and survives a reload.
-useHead({ title: 'Movimientos · financeBites' })
+useHead({ title: 'Movimientos · FinBites' })
 const route = useRoute()
 const router = useRouter()
 const toast = useToast()

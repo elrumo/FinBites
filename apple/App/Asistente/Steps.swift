@@ -38,17 +38,23 @@ struct StepsView: View {
     return DisclosureGroup {
       VStack(alignment: .leading, spacing: 2) {
         ForEach(Array(ps.enumerated()), id: \.offset) { _, p in
-          Button(p["label"]?.string ?? "") {
+          Button(period(p)) {
             if let id = p["id"]?.string, let slip = model.store.payslips.first(where: { $0.id == id }) { model.open(slip) }
           }
           .buttonStyle(.borderless).font(.caption)
         }
       }
     } label: {
-      Label((ps.count == 1 ? "Tu nómina" : "Tus \(ps.count) nóminas") + (company.map { " y la cotización de \($0)" } ?? "")
-            + (ps.isEmpty ? "" : " · \(ps.first?["label"]?.string ?? "") – \(ps.last?["label"]?.string ?? "")"), systemImage: "doc.on.doc")
+      let slips = String(localized: "Tus \(ps.count) nóminas")
+      Label((company.map { String(localized: "\(slips) y la cotización de \($0)") } ?? slips)
+            + (ps.isEmpty ? "" : " · \(period(ps[0])) – \(period(ps[ps.count - 1]))"), systemImage: "doc.on.doc")
         .font(.caption)
     }
+  }
+
+  /// A context payslip's month and year in the person's language; the label it was saved with once it's gone.
+  func period(_ p: JSONValue) -> String {
+    model.store.payslips.first { $0.id == p["id"]?.string }.map { periodName($0) } ?? p["label"]?.string ?? ""
   }
 
   static let icons = ["cotizacion": "chart.xyaxis.line", "buscar_valor": "magnifyingglass", "guardar_renta": "square.and.arrow.down",
@@ -58,8 +64,9 @@ struct StepsView: View {
     let name = s["name"]?.string ?? "", a = s["args"] ?? [:], r = s["result"].flatMap { $0.isNull ? nil : $0 }
     return DisclosureGroup {
       VStack(alignment: .leading, spacing: 2) {
-        Text("Consulta: " + ((a.object?.map { "\($0.key): \($0.value.string ?? $0.value.stringify())" }.joined(separator: " · ")).flatMap { $0.isEmpty ? nil : $0 } ?? "—"))
-        if let r { Text("Resultado: " + (r["error"]?.string ?? r.stringify()).prefix(600)) }
+        let asked = (a.object?.map { "\($0.key): \($0.value.string ?? $0.value.stringify())" }.joined(separator: " · ")).flatMap { $0.isEmpty ? nil : $0 } ?? "—"
+        Text("Consulta: \(asked)")
+        if let r { Text("Resultado: \(String((r["error"]?.string ?? r.stringify()).prefix(600)))") }
       }
       .font(.caption2).textSelection(.enabled)
     } label: {
@@ -76,12 +83,13 @@ struct StepsView: View {
     let sym = (a["simbolo"]?.string ?? "").uppercased()
     switch name {
     case "cotizacion":
-      if let m = sym.wholeMatch(of: #/([A-Z]{3})([A-Z]{3})=X/#) { return "Tipo de cambio \(m.1) → \(m.2)" }
-      return "Cotización de \(a["simbolo"]?.string ?? "")"
-    case "buscar_valor": return "Búsqueda de «\(a["texto"]?.string ?? "")»"
-    case "guardar_renta": return "Datos de tu renta \(a["ejercicio"].map(jsString) ?? "")"
-    case "normativa_renta": return "Normativa IRPF \(a["ejercicio"].map(jsString) ?? "")"
-    case "guardar_memoria": return a["borrar"]?.bool == true ? "Olvidar un dato" : "Recordar «\(a["texto"]?.string ?? a["valor"].map(jsString) ?? "")»"
+      if let m = sym.wholeMatch(of: #/([A-Z]{3})([A-Z]{3})=X/#) { return String(localized: "Tipo de cambio \(String(m.1)) → \(String(m.2))") }
+      return String(localized: "Cotización de \(a["simbolo"]?.string ?? "")")
+    case "buscar_valor": return String(localized: "Búsqueda de «\(a["texto"]?.string ?? "")»")
+    case "guardar_renta": return String(localized: "Datos de tu renta \(a["ejercicio"].map(jsString) ?? "")")
+    case "normativa_renta": return String(localized: "Normativa IRPF \(a["ejercicio"].map(jsString) ?? "")")
+    case "guardar_memoria":
+      return a["borrar"]?.bool == true ? String(localized: "Olvidar un dato") : String(localized: "Recordar «\(a["texto"]?.string ?? a["valor"].map(jsString) ?? "")»")
     default: return name
     }
   }
@@ -90,10 +98,10 @@ struct StepsView: View {
     if let e = r["error"]?.string { return e }
     switch name {
     case "cotizacion": return [r["price"]?.number.map { esNumber($0, min: 2, max: 4) + " " + (r["currency"]?.string ?? "") }, r["fuente"]?.string].compactMap { $0 }.joined(separator: " · ")
-    case "buscar_valor": return "\(r["resultados"]?.array?.count ?? 0) resultados"
-    case "guardar_renta": return "guardados"
-    case "guardar_memoria": return r["borrado"]?.bool == true ? "quitado de tu memoria" : "guardado en tu memoria"
-    case "normativa_renta": return "\(r["fuentes"]?.array?.count ?? 0) fuentes oficiales"
+    case "buscar_valor": return String(localized: "\(r["resultados"]?.array?.count ?? 0) resultados")
+    case "guardar_renta": return String(localized: "guardados", comment: "Tus datos de la renta, guardados")
+    case "guardar_memoria": return r["borrado"]?.bool == true ? String(localized: "quitado de tu memoria") : String(localized: "guardado en tu memoria")
+    case "normativa_renta": return String(localized: "\(r["fuentes"]?.array?.count ?? 0) fuentes oficiales")
     default: return ""
     }
   }

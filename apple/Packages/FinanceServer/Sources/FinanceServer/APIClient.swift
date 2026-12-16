@@ -1,7 +1,8 @@
 import FinanceCore
 import Foundation
 
-/// A failed call to the server (SERVER_API.md, "Errors"): its status, the Spanish message to show and `data`.
+/// A failed call to the server (SERVER_API.md, "Errors"): its status, the message to show and `data`. The server's own
+/// messages come as it wrote them; the app's are in the person's language (the app's catalog has the keys, by hand).
 public struct APIError: Error, LocalizedError, Sendable, Equatable {
   public let status: Int
   public let message: String
@@ -11,7 +12,7 @@ public struct APIError: Error, LocalizedError, Sendable, Equatable {
   /// Token missing, expired or revoked: sign in again.
   public var isUnauthorized: Bool { status == 401 }
   /// Not reachable at all.
-  public static let offline = APIError(status: 0, message: "No se pudo conectar con el servidor")
+  public static let offline = APIError(status: 0, message: String(localized: "No se pudo conectar con el servidor"))
 }
 
 /// `GET /api/native/info`.
@@ -37,11 +38,14 @@ public struct ServerInfo: Sendable, Equatable {
 
   /// Why the app can't use this server, in onboarding's words; nil when it can.
   public func problem(base: URL, build: Int) -> String? {
-    if app != "financeBites" { return "No encuentro un servidor de financeBites en esa dirección." }
-    if mode == "lite" { return "Ese servidor es financeBites Lite: guarda las nóminas en el navegador y no tiene cuentas. Elige «En este dispositivo»." }
-    if setupNeeded { return "Ese servidor aún no está configurado. Termina la configuración en la web: \(base.absoluteString)/setup" }
-    if !api.contains(1) { return (api.max() ?? 0) > 1 ? "Actualiza la app para conectarte a ese servidor." : "Ese servidor es de una versión anterior: actualízalo para usar la app." }
-    if minimumBuild > build { return "Actualiza la app para conectarte a ese servidor." }
+    if app != "financeBites" { return String(localized: "No encuentro un servidor de FinBites en esa dirección.") }
+    if mode == "lite" { return String(localized: "Ese servidor es FinBites Lite: guarda las nóminas en el navegador y no tiene cuentas. Elige «En este dispositivo».") }
+    if setupNeeded { return String(localized: "Ese servidor aún no está configurado. Termina la configuración en la web: \(base.absoluteString)/setup") }
+    if !api.contains(1) {
+      return (api.max() ?? 0) > 1 ? String(localized: "Actualiza la app para conectarte a ese servidor.")
+        : String(localized: "Ese servidor es de una versión anterior: actualízalo para usar la app.")
+    }
+    if minimumBuild > build { return String(localized: "Actualiza la app para conectarte a ese servidor.") }
     return nil
   }
 }
@@ -73,10 +77,10 @@ public actor APIClient {
     if !s.contains("://") { s = "https://" + s }
     while s.hasSuffix("/") { s.removeLast() }
     guard let url = URL(string: s), let host = url.host(), !host.isEmpty, ["http", "https"].contains(url.scheme) else {
-      throw APIError(status: 400, message: "Esa dirección no es válida.")
+      throw APIError(status: 400, message: String(localized: "Esa dirección no es válida."))
     }
     if url.scheme == "http" && !(host == "localhost" || host == "127.0.0.1" || host.hasSuffix(".local") || isPrivateIP(host)) {
-      throw APIError(status: 400, message: "Usa una dirección https.")
+      throw APIError(status: 400, message: String(localized: "Usa una dirección https."))
     }
     return url
   }
@@ -87,12 +91,12 @@ public actor APIClient {
     return p[0] == 10 || (p[0] == 192 && p[1] == 168) || (p[0] == 172 && (16...31).contains(p[1]))
   }
 
-  /// `GET /api/native/info`: any answer that isn't this JSON means it isn't a financeBites server.
+  /// `GET /api/native/info`: any answer that isn't this JSON means it isn't a FinBites server.
   public static func info(_ base: URL, session: URLSession = .shared) async throws -> ServerInfo {
     var req = URLRequest(url: base.appending(path: "api/native/info"), timeoutInterval: 15)
     req.setValue("application/json", forHTTPHeaderField: "Accept")
     guard let (data, _) = try? await session.data(for: req), let j = try? JSONValue.parse(data), j["app"] != nil else {
-      throw APIError(status: 0, message: "No encuentro un servidor de financeBites en esa dirección.")
+      throw APIError(status: 0, message: String(localized: "No encuentro un servidor de FinBites en esa dirección."))
     }
     return ServerInfo(j)
   }
@@ -170,7 +174,7 @@ public actor APIClient {
   }
 
   private func signedIn(_ j: JSONValue) throws -> ServerUser {
-    guard let t = j["token"]?.string else { throw APIError(status: 502, message: "El servidor no devolvió una sesión") }
+    guard let t = j["token"]?.string else { throw APIError(status: 502, message: String(localized: "El servidor no devolvió una sesión")) }
     token = t
     return ServerUser(j["user"])
   }
@@ -184,7 +188,7 @@ public actor APIClient {
   /// Answers the new token; other devices are signed out.
   public func changePassword(current: String, next: String) async throws -> String {
     let j = try await send("POST", "auth/password", json: ["current": .string(current), "next": .string(next)])
-    guard let t = j["token"]?.string else { throw APIError(status: 502, message: "El servidor no devolvió una sesión") }
+    guard let t = j["token"]?.string else { throw APIError(status: 502, message: String(localized: "El servidor no devolvió una sesión")) }
     token = t
     return t
   }
@@ -208,6 +212,8 @@ public actor APIClient {
     var req = URLRequest(url: url, timeoutInterval: 60)
     req.httpMethod = method
     req.setValue("application/json", forHTTPHeaderField: "Accept")
+    // The app's language, so the server's AI writes in it (docs/I18N.md).
+    req.setValue(Bundle.main.preferredLocalizations.first ?? "es", forHTTPHeaderField: "Accept-Language")
     if let token { req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
     return req
   }
@@ -223,23 +229,23 @@ public actor APIClient {
     throw APIError(status: status, message: Self.spanish(body?["statusMessage"]?.string ?? body?["message"]?.string, status), data: body?["data"])
   }
 
-  /// The few auth messages the server still writes in English.
+  /// The few auth messages the server still writes in English, in the app's words; any other as the server wrote it.
   static func spanish(_ m: String?, _ status: Int) -> String {
     switch m {
-    case "Invalid email or password": "El email o la contraseña no son correctos"
-    case "An account with this email already exists": "Ya hay una cuenta con ese email"
-    case "Sign-ups are closed": "Este servidor no admite cuentas nuevas"
-    case "Sign-ups are invite only": "Este servidor solo admite cuentas con invitación"
-    case "Enter a valid email address": "Escribe un email válido"
-    case "Password must be 8 to 200 characters": "La contraseña debe tener entre 8 y 200 caracteres"
+    case "Invalid email or password": String(localized: "El email o la contraseña no son correctos")
+    case "An account with this email already exists": String(localized: "Ya hay una cuenta con ese email")
+    case "Sign-ups are closed": String(localized: "Este servidor no admite cuentas nuevas")
+    case "Sign-ups are invite only": String(localized: "Este servidor solo admite cuentas con invitación")
+    case "Enter a valid email address": String(localized: "Escribe un email válido")
+    case "Password must be 8 to 200 characters": String(localized: "La contraseña debe tener entre 8 y 200 caracteres")
     case let m? where !m.isEmpty: m
     default:
       switch status {
-      case 401: "Tu sesión ha caducado: vuelve a entrar"
-      case 413: "El PDF ocupa más de 10 MB"
-      case 429: "Demasiados intentos: espera un poco"
-      case 502, 503: "El servidor no está disponible ahora"
-      default: "El servidor respondió \(status)"
+      case 401: String(localized: "Tu sesión ha caducado: vuelve a entrar")
+      case 413: String(localized: "El PDF ocupa más de 10 MB")
+      case 429: String(localized: "Demasiados intentos: espera un poco")
+      case 502, 503: String(localized: "El servidor no está disponible ahora")
+      default: String(localized: "El servidor respondió \(status)")
       }
     }
   }

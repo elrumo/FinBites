@@ -54,7 +54,7 @@ private struct PasswordSheet: View {
               defer { busy = false }
               do {
                 try await model.changePassword(current: current, next: next)
-                model.toast = Toast(text: "Contraseña cambiada")
+                model.toast = Toast(text: String(localized: "Contraseña cambiada"))
                 dismiss()
               } catch { self.error = (error as? APIError)?.message ?? error.localizedDescription }
             }

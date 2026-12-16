@@ -4,7 +4,7 @@ import { useIntervalFn } from '@vueuse/core'
 import { ACCOUNT_TYPES, fmtMoney, shownName, type Account, type AccountType } from '../../shared/utils/money'
 import type { Connection } from '~/composables/useAccounts'
 
-useHead({ title: 'Cuentas · financeBites' })
+useHead({ title: 'Cuentas · FinBites' })
 const { data, accounts, refresh } = useAccounts()
 const toast = useToast()
 

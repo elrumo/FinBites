@@ -4,15 +4,16 @@ import type { AuthFormField, FormSubmitEvent } from '@nuxt/ui'
 const legal = useLegal()
 
 definePageMeta({ layout: 'auth' })
-useHead({ title: 'Crear cuenta · financeBites' })
+const { t } = useI18n()
+useHead({ title: `${t('Crear cuenta')} · FinBites` })
 const { signup } = useAuth()
 const error = ref('')
 const loading = ref(false)
 
 const fields: AuthFormField[] = [
-  { name: 'name', type: 'text', label: 'Nombre', autocomplete: 'name' },
-  { name: 'email', type: 'email', label: 'Email', autocomplete: 'email', required: true },
-  { name: 'password', type: 'password', label: 'Contraseña', description: 'Mínimo 8 caracteres', autocomplete: 'new-password', required: true }
+  { name: 'name', type: 'text', label: t('Nombre'), autocomplete: 'name' },
+  { name: 'email', type: 'email', label: t('Email'), autocomplete: 'email', required: true },
+  { name: 'password', type: 'password', label: t('Contraseña'), description: t('Mínimo 8 caracteres'), autocomplete: 'new-password', required: true }
 ]
 
 async function submit({ data }: FormSubmitEvent<any>) {
@@ -23,7 +24,7 @@ async function submit({ data }: FormSubmitEvent<any>) {
     await navigateTo('/')
   } catch (e) {
     const msg = errorMessage(e)
-    error.value = /invite only/i.test(msg) ? 'El registro es solo por invitación.' : msg
+    error.value = /invite only/i.test(msg) ? t('El registro es solo por invitación.') : msg
   } finally {
     loading.value = false
   }
@@ -31,15 +32,17 @@ async function submit({ data }: FormSubmitEvent<any>) {
 </script>
 
 <template>
-  <UAuthForm title="Crear cuenta" description="El registro es solo por invitación." icon="i-lucide-user-plus" :fields="fields" :loading="loading" :submit="{ label: 'Crear cuenta' }" @submit="submit">
+  <UAuthForm :title="t('Crear cuenta')" :description="t('El registro es solo por invitación.')" icon="i-lucide-user-plus" :fields="fields" :loading="loading" :submit="{ label: t('Crear cuenta') }" @submit="submit">
     <template #validation>
       <UAlert v-if="error" color="error" variant="subtle" icon="i-lucide-circle-alert" :title="error" />
     </template>
     <template #footer>
-      ¿Ya tienes cuenta? <ULink to="/login" class="text-primary font-medium">Entra</ULink>
+      {{ t('¿Ya tienes cuenta?') }} <ULink to="/login" class="text-primary font-medium">{{ t('Entra') }}</ULink>
       <p class="mt-3 text-xs text-muted">
-        Al crear la cuenta aceptas los <ULink :to="legal.terms" target="_blank" class="underline">términos</ULink> y la
-        <ULink :to="legal.privacy" target="_blank" class="underline">política de privacidad</ULink>.
+        <I18nText k="Al crear la cuenta aceptas los {terms} y la {privacy}.">
+          <template #terms><ULink :to="legal.terms" target="_blank" class="underline">{{ t('términos') }}</ULink></template>
+          <template #privacy><ULink :to="legal.privacy" target="_blank" class="underline">{{ t('política de privacidad') }}</ULink></template>
+        </I18nText>
       </p>
     </template>
   </UAuthForm>

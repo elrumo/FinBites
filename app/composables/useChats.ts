@@ -15,9 +15,10 @@ export const ATTACHABLE = 'image/*,application/pdf,text/*,.csv,.tsv,.json,.md,.t
  * images at) as a JPEG, or the text of a PDF (read here) or a text file. The server checks it again (chats.ts cleanFiles).
  */
 export async function readAttachment(file: File): Promise<Attachment> {
+  const { t } = useI18n()
   const name = file.name.slice(0, 200)
   if (file.type.startsWith('image/')) {
-    const img = await createImageBitmap(file).catch(() => { throw new Error(`No se puede abrir la imagen ${name}`) })
+    const img = await createImageBitmap(file).catch(() => { throw new Error(t('No se puede abrir la imagen {name}', { name })) })
     const scale = Math.min(1, 1568 / Math.max(img.width, img.height))
     const canvas = Object.assign(document.createElement('canvas'), { width: Math.round(img.width * scale), height: Math.round(img.height * scale) })
     const ctx = canvas.getContext('2d')!
@@ -29,10 +30,10 @@ export async function readAttachment(file: File): Promise<Attachment> {
   }
   if (file.type === 'application/pdf' || /\.pdf$/i.test(name)) {
     const { extractText, getDocumentProxy } = await import('unpdf')
-    const pdf = await getDocumentProxy(new Uint8Array(await file.arrayBuffer())).catch(() => { throw new Error(`No se puede abrir ${name}`) })
+    const pdf = await getDocumentProxy(new Uint8Array(await file.arrayBuffer())).catch(() => { throw new Error(t('No se puede abrir {name}', { name })) })
     const { text } = await extractText(pdf, { mergePages: true })
     // ponytail: text only; a scanned PDF could go as page images if people attach those.
-    if (!text.trim()) throw new Error(`${name} no tiene texto legible (¿está escaneado?)`)
+    if (!text.trim()) throw new Error(t('{name} no tiene texto legible (¿está escaneado?)', { name }))
     return { name, type: 'application/pdf', text: text.slice(0, 50_000) }
   }
   return { name, type: file.type || 'text/plain', text: (await file.text()).slice(0, 50_000) }

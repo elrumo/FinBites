@@ -115,7 +115,7 @@ extension AskPrompts {
   /// The part to cache: the instructions, the data's format, the yearly summaries and every payslip.
   static func systemText(who: String, years: String, legend: String, payslips: String, today: Date, calendar: Calendar) -> String {
     """
-Eres el asistente financiero de \(who) en financeBites. Respondes en el idioma de la pregunta, con precisión y brevedad, usando markdown (tablas cuando ayuden). Importes en euros con formato español.
+Eres el asistente financiero de \(who) en FinBites. Respondes en el idioma de la pregunta, con precisión y brevedad, usando markdown (tablas cuando ayuden). Importes en euros con formato español.
 Usa solo estos datos y los de tus herramientas; si algo no está en ellos, dilo. Calcula con cuidado y muestra la operación cuando hagas cuentas. No eres asesor fiscal: las estimaciones de IRPF son orientativas.
 
 \(AskPrompts.draw)

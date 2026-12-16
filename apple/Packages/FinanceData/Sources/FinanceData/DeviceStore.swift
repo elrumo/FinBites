@@ -61,7 +61,7 @@ public final class DeviceStore: FinanceStore {
         ?? ModelConfiguration("financeBites", schema: schema, cloudKitDatabase: sync ? .automatic : .none)
     var status = SyncStatus.idle
     if sync && configuration.cloudKitContainerIdentifier == nil {
-      status = .localOnly("Esta versión de la app no puede usar iCloud: tus datos se guardan solo en este dispositivo.")
+      status = .localOnly(String(localized: "Esta versión de la app no puede usar iCloud: tus datos se guardan solo en este dispositivo."))
     }
     var container: ModelContainer
     do {
@@ -69,7 +69,7 @@ public final class DeviceStore: FinanceStore {
     } catch {
       // Never wipe a store that won't open: run on an empty one and say so.
       container = try! ModelContainer(for: schema, configurations: ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none))
-      status = .error("No se pudieron abrir tus datos: \(error.localizedDescription)")
+      status = .error(String(localized: "No se pudieron abrir tus datos: \(error.localizedDescription)"))
     }
     self.container = container
     self.status = status
@@ -160,7 +160,7 @@ public final class DeviceStore: FinanceStore {
   }
 
   public func update(_ p: Payslip) async throws {
-    guard let r = try record(p.id) else { throw FinanceError("Nómina no encontrada") }
+    guard let r = try record(p.id) else { throw FinanceError(String(localized: "Nómina no encontrada")) }
     r.apply(p)
     r.updatedAt = .now
     try context.save()
@@ -236,7 +236,7 @@ public final class DeviceStore: FinanceStore {
   // MARK: Conversations and dashboards
 
   public func chat(_ id: String) async throws -> Chat {
-    guard let r = try chatRecord(id) else { throw APIError(status: 404, message: "Conversación no encontrada") }
+    guard let r = try chatRecord(id) else { throw APIError(status: 404, message: String(localized: "Conversación no encontrada")) }
     return Chat(r)
   }
 
@@ -328,12 +328,13 @@ public final class DeviceStore: FinanceStore {
   }
 
   public func add(pdf data: Data, fileName: String, readings: [Reading]) async throws -> [Payslip] {
-    guard !readings.isEmpty else { throw APIError(status: 422, message: "No se encontró ninguna nómina en el PDF") }
+    guard !readings.isEmpty else { throw APIError(status: 422, message: String(localized: "No se encontró ninguna nómina en el PDF")) }
     let sha = sha256Hex(data)
-    if hasPDF(sha256: sha) { throw APIError(status: 409, message: "Este PDF ya está subido") }
+    if hasPDF(sha256: sha) { throw APIError(status: 409, message: String(localized: "Este PDF ya está subido")) }
     let todo = readings.map { ($0, sameSlip(payslips, $0)) }.filter { $0.1?.hasPdf != true }
     guard !todo.isEmpty else {
-      throw APIError(status: 409, message: "\(periodsLabel(readings.map { ($0.year, $0.month) })) ya \(readings.count > 1 ? "tienen" : "tiene") PDF")
+      let periods = localizedPeriods(readings.map { ($0.year, $0.month) })
+      throw APIError(status: 409, message: readings.count > 1 ? String(localized: "\(periods) ya tienen PDF") : String(localized: "\(periods) ya tiene PDF"))
     }
     let file = StoredPDF()
     file.sha256 = sha
@@ -367,14 +368,15 @@ public final class DeviceStore: FinanceStore {
   }
 
   public func replacePDF(of id: String, pdf data: Data, fileName: String, readings: [Reading]) async throws -> Payslip {
-    guard let r = try record(id), let p = payslips.first(where: { $0.id == id }) else { throw APIError(status: 404, message: "No existe esa nómina") }
+    guard let r = try record(id), let p = payslips.first(where: { $0.id == id }) else { throw APIError(status: 404, message: String(localized: "No existe esa nómina")) }
     guard let reading = readingFor(readings, p) else {
-      let found = periodsLabel(readings.map { ($0.year, $0.month) })
-      throw APIError(status: 422, message: "Este PDF es de \(found.isEmpty ? "otro periodo" : found), no de \(periodLabel(p))")
+      let found = localizedPeriods(readings.map { ($0.year, $0.month) }), mine = localizedPeriods([(p.year, p.month)])
+      throw APIError(status: 422, message: found.isEmpty ? String(localized: "Este PDF es de otro periodo, no de \(mine)")
+        : String(localized: "Este PDF es de \(found), no de \(mine)"))
     }
     let sha = sha256Hex(data)
     let same = try context.fetch(FetchDescriptor<StoredPDF>(predicate: #Predicate { $0.sha256 == sha }))
-    if same.contains(where: { ($0.payslips ?? []).contains { $0.id != id } }) { throw APIError(status: 409, message: "Este PDF ya está subido") }
+    if same.contains(where: { ($0.payslips ?? []).contains { $0.id != id } }) { throw APIError(status: 409, message: String(localized: "Este PDF ya está subido")) }
     let old = r.pdf
     let file = same.first ?? {
       let f = StoredPDF()
@@ -399,6 +401,14 @@ public final class DeviceStore: FinanceStore {
 }
 
 /// A file's SHA-256 in hex (the duplicate check, and the server's ETag).
+/// FinanceCore's `periodsLabel` in the person's language: the month names are the app's keys (App/Shell/Localized.swift).
+/// The year goes as text, since an Int would be grouped ("2,026") in some languages.
+func localizedPeriods(_ ps: [(year: Int, month: Int)]) -> String {
+  var seen = Set<String>()
+  return ps.map { String(localized: "\(String(localized: String.LocalizationValue(MONTHS[$0.month - 1]))) \(String($0.year))") }
+    .filter { seen.insert($0).inserted }.joined(separator: ", ")
+}
+
 func sha256Hex(_ data: Data) -> String { SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined() }
 
 extension Chat {

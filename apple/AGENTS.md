@@ -1,6 +1,6 @@
-# Building financeBites for iPhone, iPad and Mac
+# Building FinBites for iPhone, iPad and Mac
 
-You are building the native financeBites app, called **FinBites** on the device (target, scheme and display name): SwiftUI, one multiplatform target for iOS, iPadOS and macOS. It lives in
+You are building the native **FinBites** app (the target, scheme and display name): SwiftUI, one multiplatform target for iOS, iPadOS and macOS. It lives in
 this folder, `apple/`, inside the web app's repository. That's on purpose: the Swift code is checked against the same
 TypeScript the web and the server run.
 
@@ -8,7 +8,7 @@ The app does everything the web app does (`app/`, `shared/`, `server/`). It offe
 
 - **On the device, synced with iCloud.** SwiftData + CloudKit, no account. AI runs on Apple Intelligence (on device,
   or Private Cloud Compute) or the user's own AI endpoint.
-- **On the user's own financeBites server**, the one they already use on the web. It uses the native API in
+- **On the user's own FinBites server**, the one they already use on the web. It uses the native API in
   `server/api/native/` and, optionally, the server's AI.
 
 This file is the plan and the rules. The details are in `docs/`. Read them in this order before writing code:
@@ -31,7 +31,7 @@ This file is the plan and the rules. The details are in `docs/`. Read them in th
      `bun apple/fixtures/generate.ts`. The fixtures diff tells you what to change in Swift.
 2. **Never use serif fonts.** Use the system font through text styles only. No bundled fonts.
 3. **Spanish first.** `es` is the development language and every string lives in the String Catalog, using the web's
-   wording. English can come later.
+   wording. The other languages (docs/I18N.md) are translations of it.
 4. **Privacy:**
    - Nothing leaves the device unless the user's choice of data location and AI says so (AI.md, "Privacy").
    - IBAN, DNI and NAF are redacted before any text goes to an AI.
@@ -75,7 +75,7 @@ apple/
     Onboarding/ Resumen/ Nominas/ Upload/ Desglose/ Renta/ Asistente/ Tableros/ Buscar/ Ajustes/
     Resources/             Assets.xcassets (AccentColor, chart1…chart10, AppIcon), Localizable.xcstrings,
                            vue/ (vue.global.prod.js + host.html for AI components), PrivacyInfo.xcprivacy
-    financeBites.entitlements, Info.plist
+    FinBites.entitlements, Info.plist
   Extensions/              M9: Widgets/, Share/
   Packages/
     FinanceCore/           pure Swift: the domain (PARITY.md). Resources/laws.json is generated
@@ -138,7 +138,7 @@ packages under `packages:`. Add `*.xcodeproj` and `Config/Local.xcconfig` to `ap
 | `BGTaskSchedulerPermittedIdentifiers` | `<id>.refresh` (server sync), `<id>.reading` (`BGContinuedProcessingTask`) |
 | `NSCameraUsageDescription` | "Para escanear tus nóminas en papel." |
 | `NSFaceIDUsageDescription` | "Para bloquear FinBites con Face ID." |
-| `NSLocalNetworkUsageDescription` | "Para conectarte a tu servidor de financeBites en tu red." |
+| `NSLocalNetworkUsageDescription` | "Para conectarte a tu servidor de FinBites en tu red." |
 | `NSAppTransportSecurity › NSAllowsLocalNetworking` | Plain http only to local servers |
 | `CFBundleDevelopmentRegion = es`, `ITSAppUsesNonExemptEncryption = NO` | |
 | `PrivacyInfo.xcprivacy` | Tracking false; no collected data types; required-reason APIs: UserDefaults `CA92.1`, file timestamps `C617.1` if used |
@@ -150,7 +150,7 @@ Work in this order. Each milestone ends with its acceptance criteria met, its te
 
 ### M0: Project and CI
 
-- [x] `project.yml`, `Config/*.xcconfig`, the five package skeletons, the app showing "financeBites" on iOS and macOS.
+- [x] `project.yml`, `Config/*.xcconfig`, the five package skeletons, the app showing "FinBites" on iOS and macOS.
 - [x] `apple/.gitignore`.
 - [x] `.github/workflows/apple.yml` with these jobs:
   - `fixtures` (ubuntu): `bun install`, then `bun test tests/apple-fixtures.test.ts tests/native.test.ts`;
@@ -368,8 +368,8 @@ bun test tests
 
 ## Release checklist
 
-- [x] CloudKit schema deployed to **production** in the CloudKit Console (2026-12-16, after `-FBInitCloudKitSchema`).
-      After that, schema changes are additive only.
+- [x] CloudKit schema deployed to **production** in the CloudKit Console (2026-12-16, after `-FBInitCloudKitSchema`:
+      all seven record types, with the same field counts as Development). After that, schema changes are additive only.
 - [x] PCC entitlement approved (2026-12-16) and on the App ID; the app target has it with `FB_PCC`. Never ship
       `FB_PCC` without the entitlement: it crashes on the first prompt.
 - [x] `PrivacyInfo.xcprivacy` complete. App Privacy answers: no data collected by the developer. In server mode data

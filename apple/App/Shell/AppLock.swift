@@ -18,7 +18,7 @@ enum AppLock {
   static var available: Bool { LAContext().canEvaluatePolicy(.deviceOwnerAuthentication, error: nil) }
 
   static func unlock() async -> Bool {
-    (try? await LAContext().evaluatePolicy(.deviceOwnerAuthentication, localizedReason: "Desbloquear FinBites")) ?? false
+    (try? await LAContext().evaluatePolicy(.deviceOwnerAuthentication, localizedReason: String(localized: "Desbloquear FinBites"))) ?? false
   }
 }
 

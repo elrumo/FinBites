@@ -7,6 +7,7 @@ import SwiftUI
 struct AjustesView: View {
   @Environment(AppModel.self) private var model
   @Environment(\.dismiss) private var dismiss
+  @Environment(\.openURL) private var openURL
   @State private var confirmErase = false
   @State private var moving = false
   @State private var exporting: ExportFile?
@@ -29,11 +30,11 @@ struct AjustesView: View {
             Text(syncText)
           } label: {
             Label("Dónde se guardan tus datos", systemImage: model.storage == .server ? "server.rack" : "internaldrive")
-            Text(model.account.map { $0.base.host() ?? $0.base.absoluteString } ?? "En este dispositivo")
+            Text(model.account.map { $0.base.host() ?? $0.base.absoluteString } ?? String(localized: "En este dispositivo"))
           }
           Button(model.storage == .server ? "Pasar a este dispositivo…" : "Pasar a un servidor…", systemImage: "arrow.left.arrow.right") { moving = true }
           if let last = model.store.lastSync {
-            LabeledContent("Última sincronización", value: last.formatted(.relative(presentation: .named).locale(Locale(identifier: "es_ES"))))
+            LabeledContent("Última sincronización", value: last.formatted(.relative(presentation: .named)))
           }
           Button("Sincronizar ahora", systemImage: "arrow.clockwise") { Task { await model.store.refresh() } }
           LabeledContent("Nóminas", value: "\(n)")
@@ -83,11 +84,22 @@ struct AjustesView: View {
             // Turning it on asks first, so nobody locks themselves out by mistake.
             Task { let ok = on ? await AppLock.unlock() : true; if ok { model.lockEnabled = on } }
           })) {
-            Text("Bloquear con \(AppLock.biometry ?? "el código")")
+            Text(lockTitle)
             Text("Al volver a FinBites te lo pide")
           }
         }
       }
+
+      #if os(iOS)
+      Section {
+        Button { openURL(URL(string: UIApplication.openSettingsURLString)!) } label: {
+          LabeledContent("Idioma", value: language)
+        }
+        .foregroundStyle(.primary)
+      } footer: {
+        Text("FinBites usa el idioma de tu dispositivo. Puedes elegir otro solo para FinBites en Ajustes.")
+      }
+      #endif
 
       Section("General") {
         Picker("Apariencia", selection: $model.theme) {
@@ -104,7 +116,7 @@ struct AjustesView: View {
             model.settings.ticker = t.isEmpty ? nil : t
           }
         LabeledContent("Versión", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "—")
-        Link("El proyecto en GitHub", destination: URL(string: "https://github.com/elrumo/finance-bites")!)
+        Link("El proyecto en GitHub", destination: URL(string: "https://github.com/elrumo/FinBites")!)
         Link("Política de privacidad", destination: URL(string: "https://helpbites.app/legal/pk_3a053991e0197609803e5b62/privacy")!)
         Link("Términos", destination: URL(string: "https://helpbites.app/legal/pk_3a053991e0197609803e5b62/terms")!)
       }
@@ -136,12 +148,21 @@ struct AjustesView: View {
 
   var syncText: String {
     switch model.store.status {
-    case .idle: model.storage == .server ? "Sincronizado" : "iCloud"
-    case .syncing: "Sincronizando…"
-    case .offline(let pending): pending > 0 ? "Sin conexión · \(pending) cambios pendientes" : "Sin conexión"
+    case .idle: model.storage == .server ? String(localized: "Sincronizado") : "iCloud"
+    case .syncing: String(localized: "Sincronizando…")
+    case .offline(let pending): pending > 0 ? String(localized: "Sin conexión · \(pending) cambios pendientes") : String(localized: "Sin conexión")
     case .error(let e): e
-    case .signedOut: model.storage == .server ? "Sesión caducada" : "Sin iCloud"
-    case .localOnly: "Solo en este dispositivo"
+    case .signedOut: model.storage == .server ? String(localized: "Sesión caducada") : String(localized: "Sin iCloud")
+    case .localOnly: String(localized: "Solo en este dispositivo")
     }
+  }
+
+  var lockTitle: LocalizedStringKey { AppLock.biometry.map { "Bloquear con \($0)" } ?? "Bloquear con el código" }
+
+  /// The app's language, named in itself: "Català".
+  var language: String {
+    let code = Bundle.main.preferredLocalizations.first ?? "es"
+    let locale = Locale(identifier: code)
+    return locale.localizedString(forLanguageCode: code)?.capitalized(with: locale) ?? code
   }
 }

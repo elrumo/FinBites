@@ -6,19 +6,21 @@ import type { Step } from '~/composables/useLlmStream'
 defineProps<{ steps: Step[], thinking?: boolean }>()
 
 type ToolStep = Extract<Step, { type: 'tool' }>
+const { t, dateLocale } = useI18n()
 const money = (v: number, currency = 'EUR') => Number.isFinite(v) ? v.toLocaleString('es-ES', { style: 'currency', currency, maximumFractionDigits: 4 }) : '—'
-const when = (iso?: string) => iso ? new Date(iso).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' }) : '—'
+const when = (iso?: string) => iso ? new Date(iso).toLocaleString(dateLocale, { dateStyle: 'short', timeStyle: 'short' }) : '—'
 const show = (v: unknown) => typeof v === 'object' && v !== null ? JSON.stringify(v) : String(v)
 const ICONS: Record<string, string> = { cotizacion: 'i-lucide-chart-line', buscar_valor: 'i-lucide-search', guardar_renta: 'i-lucide-save', normativa_renta: 'i-lucide-scale', guardar_memoria: 'i-lucide-brain' }
-const day = (d?: string) => d ? new Date(d).toLocaleDateString('es-ES') : '—'
+const CLOSES: Record<string, string> = { '1d': '{n} cierres diarios', '1wk': '{n} cierres semanales', '1mo': '{n} cierres mensuales' }
+const day = (d?: string) => d ? new Date(d).toLocaleDateString(dateLocale) : '—'
 
 function title({ name, args: a }: ToolStep) {
   const pair = /^([A-Z]{3})([A-Z]{3})=X$/.exec(String(a.simbolo || '').toUpperCase()) // USDEUR=X: 1 USD in EUR
-  if (name === 'cotizacion') return pair ? `Tipo de cambio ${pair[1]} → ${pair[2]}` : `Cotización de ${a.simbolo}`
-  if (name === 'buscar_valor') return `Búsqueda de «${a.texto}»`
-  if (name === 'guardar_renta') return `Datos de tu renta ${a.ejercicio ?? ''}`
-  if (name === 'normativa_renta') return `Normativa IRPF ${a.ejercicio ?? ''}`
-  if (name === 'guardar_memoria') return a.borrar ? 'Olvidar un dato' : `Recordar «${a.texto || a.valor}»`
+  if (name === 'cotizacion') return pair ? t('Tipo de cambio {from} → {to}', { from: pair[1]!, to: pair[2]! }) : t('Cotización de {symbol}', { symbol: String(a.simbolo) })
+  if (name === 'buscar_valor') return t('Búsqueda de «{text}»', { text: String(a.texto) })
+  if (name === 'guardar_renta') return t('Datos de tu renta {year}', { year: a.ejercicio ?? '' })
+  if (name === 'normativa_renta') return t('Normativa IRPF {year}', { year: a.ejercicio ?? '' })
+  if (name === 'guardar_memoria') return a.borrar ? t('Olvidar un dato') : t('Recordar «{text}»', { text: String(a.texto || a.valor) })
   return name
 }
 
@@ -26,32 +28,32 @@ function suffix({ name, result: r }: ToolStep) {
   if (r === undefined) return ''
   if (r?.error) return r.error
   if (name === 'cotizacion') return `${money(r.price, r.currency)} · ${r.fuente}`
-  if (name === 'buscar_valor') return `${r.resultados?.length ?? 0} resultados · ${r.fuente}`
-  if (name === 'guardar_renta') return 'guardados'
-  if (name === 'guardar_memoria') return r.borrado ? 'quitado de tu memoria' : 'guardado en tu memoria'
-  if (name === 'normativa_renta') return `${r.fuentes?.length ?? 0} fuentes oficiales · comprobadas el ${day(r.comprobada)}`
+  if (name === 'buscar_valor') return t('{n} resultados · {source}', { n: r.resultados?.length ?? 0, source: r.fuente })
+  if (name === 'guardar_renta') return t('guardados')
+  if (name === 'guardar_memoria') return r.borrado ? t('quitado de tu memoria') : t('guardado en tu memoria')
+  if (name === 'normativa_renta') return t('{n} fuentes oficiales · comprobadas el {date}', { n: r.fuentes?.length ?? 0, date: day(r.comprobada) })
   return ''
 }
 
 /** What it asked for, then what came back, as label/value rows. */
 function rows({ name, args, result: r }: ToolStep): [string, string][] {
-  const asked: [string, string] = ['Consulta', Object.entries(args).map(([k, v]) => `${k}: ${show(v)}`).join(' · ') || '—']
+  const asked: [string, string] = [t('Consulta'), Object.entries(args).map(([k, v]) => `${k}: ${show(v)}`).join(' · ') || '—']
   if (r === undefined) return [asked]
-  if (r?.error) return [asked, ['Error', r.error]]
+  if (r?.error) return [asked, [t('Error'), r.error]]
   if (name === 'cotizacion') {
     const closes = Array.isArray(r.points) ? r.points.length : Number.parseInt(r.points) || 0
     return [
       asked,
-      ['Valor', `${r.name} (${r.symbol})${r.exchange ? ` · ${r.exchange}` : ''}`],
-      ['Precio', money(r.price, r.currency)],
-      ...(r.currency !== 'EUR' ? [['En euros', `${money(r.eur)} · 1 ${r.currency} = ${money(r.rate)}`] as [string, string]] : []),
-      ['Dato de', when(r.time)],
-      ...(closes ? [['Histórico', `${r.desde} – ${r.hasta} · ${closes} cierres (${({ '1d': 'diarios', '1wk': 'semanales', '1mo': 'mensuales' } as Record<string, string>)[r.interval] || r.interval})`] as [string, string]] : [])
+      [t('Valor|bolsa'), `${r.name} (${r.symbol})${r.exchange ? ` · ${r.exchange}` : ''}`],
+      [t('Precio'), money(r.price, r.currency)],
+      ...(r.currency !== 'EUR' ? [[t('En euros'), `${money(r.eur)} · 1 ${r.currency} = ${money(r.rate)}`] as [string, string]] : []),
+      [t('Dato de'), when(r.time)],
+      ...(closes ? [[t('Histórico'), `${r.desde} – ${r.hasta} · ${t(CLOSES[r.interval] || '{n} cierres ({interval})', { n: closes, interval: r.interval })}`] as [string, string]] : [])
     ]
   }
-  if (name === 'normativa_renta') return [asked, ['Normativa de', `${r.normativa_de} · ${r.ambito}`], ['Comprobada', day(r.comprobada)]]
+  if (name === 'normativa_renta') return [asked, [t('Normativa de'), `${r.normativa_de} · ${r.ambito}`], [t('Comprobada'), day(r.comprobada)]]
   if (name === 'buscar_valor') return [asked, ...(r.resultados || []).map((x: any) => [x.symbol, [x.name, x.exchange, x.type].filter(Boolean).join(' · ')] as [string, string])]
-  return [asked, ['Resultado', show(r)]]
+  return [asked, [t('Resultado'), show(r)]]
 }
 </script>
 
@@ -61,11 +63,11 @@ function rows({ name, args, result: r }: ToolStep): [string, string][] {
       <UChatTool
         v-if="s.type === 'context'"
         icon="i-lucide-files"
-        :text="`Tus ${s.payslips.length} nóminas${s.company ? ` y la cotización de ${s.company.symbol}` : ''}`"
+        :text="s.company ? t('Tus {n} nóminas y la cotización de {symbol}', { n: s.payslips.length, symbol: s.company.symbol }) : t('Tus {n} nóminas', { n: s.payslips.length })"
         :suffix="s.payslips.length ? `${s.payslips[0]!.label} – ${s.payslips.at(-1)!.label}` : ''"
         :ui="{ body: 'whitespace-normal' }"
       >
-        <p class="text-xs">Recibe los datos extraídos de todas tus nóminas, no relee los PDF. Cada una abre con su PDF:</p>
+        <p class="text-xs">{{ t('Recibe los datos extraídos de todas tus nóminas, no relee los PDF. Cada una abre con su PDF:') }}</p>
         <ul class="mt-1 text-xs columns-2 sm:columns-3">
           <li v-for="p in s.payslips" :key="p.id" class="truncate">
             <ULink :to="{ path: '/nominas', query: { id: p.id } }" class="hover:underline">{{ p.label }}</ULink>
@@ -101,14 +103,14 @@ function rows({ name, args, result: r }: ToolStep): [string, string][] {
             <ULink :to="f.url" target="_blank" class="inline-flex items-center gap-1 underline">
               {{ f.title }}<UIcon name="i-lucide-external-link" class="size-3" aria-hidden="true" />
             </ULink>
-            <span class="text-dimmed"> · {{ f.publisher }} · actualizada {{ f.updated }}</span>
+            <span class="text-dimmed"> · {{ f.publisher }} · {{ t('actualizada {date}', { date: t(f.updated) }) }}</span>
           </li>
         </ul>
         <ULink v-if="s.name === 'guardar_memoria' && s.result && !s.result.error" to="/#memoria" class="mt-1 inline-flex items-center gap-1 text-xs underline">
-          Ver y cambiar tu memoria
+          {{ t('Ver y cambiar tu memoria') }}
         </ULink>
         <ULink v-if="s.result?.url" :to="s.result.url" target="_blank" class="mt-1 inline-flex items-center gap-1 text-xs underline">
-          Ver en {{ s.result.fuente }}<UIcon name="i-lucide-external-link" class="size-3" aria-hidden="true" />
+          {{ t('Ver en {source}', { source: s.result.fuente }) }}<UIcon name="i-lucide-external-link" class="size-3" aria-hidden="true" />
         </ULink>
       </UChatTool>
     </template>

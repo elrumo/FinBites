@@ -6,5 +6,5 @@ export default defineEventHandler(async (event) => {
   const ps = (Array.isArray(body?.payslips) ? body.payslips.slice(0, 1000) : []).flatMap((p: unknown, i: number) => {
     try { return [{ id: String(i), ...checked(clean(p)) }] } catch { return [] }
   })
-  return rentaStep(ps, cleanProfiles(body?.profiles), body, ai, cleanMemories(body?.memories))
+  return rentaStep(ps, cleanProfiles(body?.profiles), body, ai, cleanMemories(body?.memories), requestLang(event))
 })

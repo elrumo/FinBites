@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// financeBites ⇄ IBM Bob. Run it where Bob Shell (`bob`) is installed: `node bob-bridge.mjs`.
+// FinBites ⇄ IBM Bob. Run it where Bob Shell (`bob`) is installed: `node bob-bridge.mjs`.
 // It answers the OpenAI chat API on http://127.0.0.1:4001 with the user's Bob account, driving `bob acp`
 // (the Agent Client Protocol over stdio, which signs in with IBM SSO; `bob run` takes API keys only).
 // The lite image reaches it at http://host.docker.internal:4001 (Ajustes → IBM Bob finds it).
@@ -23,8 +23,8 @@ const WORK = join(tmpdir(), 'financebites-bob')
 mkdirSync(join(WORK, '.bob'), { recursive: true })
 writeFileSync(join(WORK, '.bob', 'custom_modes.yaml'), `customModes:
   - slug: financebites
-    name: financeBites
-    roleDefinition: You answer requests from the financeBites app. Follow its instructions exactly and reply with the answer only.
+    name: FinBites
+    roleDefinition: You answer requests from the FinBites app. Follow its instructions exactly and reply with the answer only.
     groups: []
 `)
 let mode = 'financebites' // Bob's own Ask mode if this one isn't loaded
@@ -179,27 +179,27 @@ let requests = 0
 const server = createServer(async (req, res) => {
   const json = (code, body) => res.writeHead(code, { 'Content-Type': 'application/json' }).end(JSON.stringify(body))
   const from = (req.socket.remoteAddress || '').replace(/^::ffff:/, '')
-  // For the financeBites server only. A browser always sends Origin on a POST: another site's page (or one
+  // For the FinBites server only. A browser always sends Origin on a POST: another site's page (or one
   // rebound to this address) must not spend the user's Bob.
   if (req.headers.origin) {
-    once(`origin ${req.headers.origin}`, `Rechazo las peticiones de un navegador (${req.headers.origin}): el puente es solo para el servidor de financeBites.`, true)
-    return json(403, { error: { message: 'Solo para el servidor de financeBites' } })
+    once(`origin ${req.headers.origin}`, `Rechazo las peticiones de un navegador (${req.headers.origin}): el puente es solo para el servidor de FinBites.`, true)
+    return json(403, { error: { message: 'Solo para el servidor de FinBites' } })
   }
   if (KEY && req.headers.authorization !== `Bearer ${KEY}`) {
     once(`key ${from}`, `Rechazo las peticiones de ${from}: no traen la KEY del puente (en Ajustes, «Clave del puente»).`, true)
     return json(401, { error: { message: 'Clave del puente incorrecta' } })
   }
-  once(`from ${from}`, `financeBites se conectó desde ${from}.`)
+  once(`from ${from}`, `FinBites se conectó desde ${from}.`)
   const path = req.url.split('?')[0].replace(/^\/v1(?=\/)/, '')
   if (req.method === 'GET' && path === '/status') return json(200, { status, error: problem, log: history })
   if (req.method === 'GET' && path === '/models') {
     // «Probar conexión»: also how Ajustes retries after an error.
     if (status === 'error') {
-      log('Reintentando: financeBites probó la conexión.')
+      log('Reintentando: FinBites probó la conexión.')
       warmUp()
       return json(503, { error: { message: problem } })
     }
-    log('financeBites probó la conexión.')
+    log('FinBites probó la conexión.')
     return json(200, { object: 'list', data: [{ id: 'bob', object: 'model', owned_by: 'ibm' }] })
   }
   if (req.method !== 'POST' || path !== '/chat/completions') return json(404, { error: { message: 'Not found' } })
@@ -213,12 +213,12 @@ const server = createServer(async (req, res) => {
   }
 
   const n = ++requests, start = Date.now(), parts = prompt(body.messages)
-  log(`#${n} financeBites pregunta: ${parts[0].text.length} caracteres${parts.length > 1 ? ` y ${parts.length - 1} imágenes` : ''}.`)
+  log(`#${n} FinBites pregunta: ${parts[0].text.length} caracteres${parts.length > 1 ? ` y ${parts.length - 1} imágenes` : ''}.`)
   let out = 0, done = false
   const finish = (text, error) => { done = true; log(`#${n} ${text}`, error) }
   const stop = new AbortController()
   res.on('close', () => { // the caller left: stop Bob
-    if (!done) finish('Cancelada: financeBites cerró la conexión.')
+    if (!done) finish('Cancelada: FinBites cerró la conexión.')
     stop.abort()
   })
   const id = `chatcmpl-${Date.now()}`
@@ -252,7 +252,7 @@ const server = createServer(async (req, res) => {
 
 server.listen(Number(PORT), HOST, () => {
   const { port } = server.address()
-  log(`financeBites ⇄ Bob en http://${HOST}:${port}. Ctrl+C para parar.`)
+  log(`FinBites ⇄ Bob en http://${HOST}:${port}. Ctrl+C para parar.`)
   if (port !== 4001) log(`Ajustes → IBM Bob lo busca en el puerto 4001: en «Puente en otro puerto u ordenador», pon http://localhost:${port} (desde Docker, http://host.docker.internal:${port}).`)
   // Bob's first session in a process takes ~2 minutes (measured with Bob Shell 2.1.0); later ones start in seconds.
   log('Arrancando Bob: la primera vez puede tardar un par de minutos…')

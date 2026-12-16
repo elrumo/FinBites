@@ -2,7 +2,8 @@
 import type { Attachment, Chat, Turn } from '~/composables/useChats'
 import type { Step } from '~/composables/useLlmStream'
 
-useHead({ title: 'Asistente · financeBites' })
+const { t, period } = useI18n()
+useHead({ title: `${t('Asistente')} · FinBites` })
 const { data } = usePayslips()
 const models = useModels()
 const { lite } = useRuntimeConfig().public
@@ -36,13 +37,13 @@ const status = computed(() => error.value ? 'error' : streaming.value || reading
 const { quote } = useShares()
 const context = (): Step => ({
   type: 'context',
-  payslips: [...data.value].sort(byPeriod).map(p => ({ id: p.id, label: periodLabel(p) + (p.kind && p.kind !== 'Ordinaria' ? ` (${p.kind})` : ''), file: p.fileName || undefined })),
+  payslips: [...data.value].sort(byPeriod).map(p => ({ id: p.id, label: period(p) + (p.kind && p.kind !== 'Ordinaria' ? ` (${p.kind})` : ''), file: p.fileName || undefined })),
   company: quote.value ? { symbol: quote.value.symbol, name: quote.value.name, price: quote.value.price, currency: quote.value.currency, eur: quote.value.eur, time: quote.value.time } : undefined
 })
 const liveContext = ref<Step>()
 // ponytail: reasoning kept to 4 000 characters in saved conversations (lite's localStorage holds ~5 MB).
 const finished = (ss: Step[]): Step[] => ss.map(x => x.type === 'reasoning' ? { ...x, text: x.text.length > 4000 ? `${x.text.slice(0, 4000)}…` : x.text }
-  : x.type === 'tool' && x.result === undefined ? { ...x, result: { error: 'Interrumpida' } } : x)
+  : x.type === 'tool' && x.result === undefined ? { ...x, result: { error: t('Interrumpida') } } : x)
 const ui = (m: Turn, id: string) => ({ id, role: m.role, parts: [{ type: 'text' as const, text: m.content }, ...(m.files || []).map(f => ({ type: 'file' as const, filename: f.name, mediaType: f.type, url: f.url ?? '' }))], metadata: { steps: m.steps || [] } })
 // The answer being streamed, until it joins the conversation. It takes the id it will have there,
 // so it is not re-mounted when it lands and its last words finish fading in.
@@ -70,10 +71,10 @@ function fresh() {
 let saving = Promise.resolve()
 function persist(c: Chat) {
   saving = saving.then(async () => {
-    c.title ||= (c.messages[0]!.content || c.messages[0]!.files?.[0]?.name || 'Conversación').slice(0, 80)
+    c.title ||= (c.messages[0]!.content || c.messages[0]!.files?.[0]?.name || t('Conversación')).slice(0, 80)
     c.id = await chats.save(c)
     if (chat.value === c && route.query.c !== c.id) await router.replace({ query: { c: c.id } })
-  }).catch(() => { toast.add({ title: 'No se pudo guardar la conversación', color: 'error', icon: 'i-lucide-circle-alert' }) })
+  }).catch(() => { toast.add({ title: t('No se pudo guardar la conversación'), color: 'error', icon: 'i-lucide-circle-alert' }) })
   return saving
 }
 
@@ -86,7 +87,7 @@ async function ask(q = input.value, attached?: Attachment[]) {
     try {
       read = await Promise.all(files.value.map(readAttachment))
     } catch (e: any) { // the files stay, so the one that failed can be removed
-      toast.add({ title: e?.message || 'No se pudo leer un archivo', color: 'error', icon: 'i-lucide-circle-alert' })
+      toast.add({ title: e?.message || t('No se pudo leer un archivo'), color: 'error', icon: 'i-lucide-circle-alert' })
       return
     } finally {
       reading.value = false
@@ -117,11 +118,11 @@ watch(() => route.query.c, c => open(String(c || '')))
 
 const now = new Date()
 const SUGGESTIONS = [
-  { icon: 'i-lucide-landmark', text: `Ayúdame a preparar mi renta ${now.getMonth() < 6 ? now.getFullYear() - 1 : now.getFullYear()}: ¿qué deducciones o ingresos me faltan?` },
-  { icon: 'i-lucide-trophy', text: '¿Cuánto he cobrado en incentivos cada año?' },
-  { icon: 'i-lucide-chart-column', text: 'Compara mi líquido medio mensual entre años' },
-  { icon: 'i-lucide-percent', text: '¿Qué mes tuvo la retención de IRPF más alta y por qué?' },
-  { icon: 'i-lucide-chart-candlestick', text: '¿Cuánto valen hoy mis acciones ESPP y RSU?' }
+  { icon: 'i-lucide-landmark', text: t('Ayúdame a preparar mi renta {year}: ¿qué deducciones o ingresos me faltan?', { year: now.getMonth() < 6 ? now.getFullYear() - 1 : now.getFullYear() }) },
+  { icon: 'i-lucide-trophy', text: t('¿Cuánto he cobrado en incentivos cada año?') },
+  { icon: 'i-lucide-chart-column', text: t('Compara mi líquido medio mensual entre años') },
+  { icon: 'i-lucide-percent', text: t('¿Qué mes tuvo la retención de IRPF más alta y por qué?') },
+  { icon: 'i-lucide-chart-candlestick', text: t('¿Cuánto valen hoy mis acciones ESPP y RSU?') }
 ]
 
 // Phones: the sidebar's conversation list and the model picker live in a sheet. Deleting asks with a second tap.
@@ -134,7 +135,7 @@ async function removeChat(id: string) {
     deleting.value = undefined
     if (route.query.c === id) await fresh()
   } catch {
-    toast.add({ title: 'No se pudo eliminar la conversación', color: 'error', icon: 'i-lucide-circle-alert' })
+    toast.add({ title: t('No se pudo eliminar la conversación'), color: 'error', icon: 'i-lucide-circle-alert' })
   }
 }
 </script>
@@ -142,9 +143,9 @@ async function removeChat(id: string) {
 <template>
   <UDashboardPanel id="assistant" :ui="{ body: 'max-lg:pb-6' }">
     <template #header>
-      <AppNavbar title="Asistente" description="Pregunta en tus palabras: conoce tus nóminas y la normativa" :years="false">
-        <UButton icon="i-lucide-history" color="neutral" variant="ghost" class="hit lg:hidden" aria-label="Conversaciones y modelo" @click="history = true" />
-        <UButton v-if="chat.messages.length" icon="i-lucide-square-pen" label="Nueva" color="neutral" variant="ghost" class="hit" :ui="{ label: 'max-sm:sr-only' }" @click="fresh" />
+      <AppNavbar :title="t('Asistente')" :description="t('Pregunta en tus palabras: conoce tus nóminas y la normativa')" :years="false">
+        <UButton icon="i-lucide-history" color="neutral" variant="ghost" class="hit lg:hidden" :aria-label="t('Conversaciones y modelo')" @click="history = true" />
+        <UButton v-if="chat.messages.length" icon="i-lucide-square-pen" :label="t('Nueva')" color="neutral" variant="ghost" class="hit" :ui="{ label: 'max-sm:sr-only' }" @click="fresh" />
         <ModelSelect v-model="model" class="w-48 max-lg:hidden" />
       </AppNavbar>
     </template>
@@ -157,10 +158,12 @@ async function removeChat(id: string) {
             <UIcon name="i-lucide-sparkles" class="size-6" />
           </span>
           <h2 class="display mt-5 text-2xl text-highlighted sm:text-3xl">
-            ¿Qué quieres saber de tu dinero?
+            {{ t('¿Qué quieres saber de tu dinero?') }}
           </h2>
           <p class="mt-2 max-w-md text-sm text-muted">
-            Conozco tus {{ data.length }} nóminas, concepto a concepto, recuerdo lo que me cuentas (<ULink to="/#memoria" class="underline">tu memoria</ULink>) y consulto cotizaciones y tipos de cambio en tiempo real. Prueba con una de estas:
+            <I18nText k="Conozco tus {n} nóminas, concepto a concepto, recuerdo lo que me cuentas ({memory}) y consulto cotizaciones y tipos de cambio en tiempo real. Prueba con una de estas:" :n="data.length">
+              <template #memory><ULink to="/#memoria" class="underline">{{ t('tu memoria') }}</ULink></template>
+            </I18nText>
           </p>
           <ul class="mt-6 grid w-full gap-2 text-left sm:grid-cols-2">
             <li v-for="(s, i) in SUGGESTIONS" :key="s.text" class="rise" :class="{ 'sm:col-span-2': i === 0 }" :style="{ '--i': i }">
@@ -185,30 +188,30 @@ async function removeChat(id: string) {
         </UChatMessages>
       </UContainer>
 
-      <AppSheet v-model:open="history" title="Conversaciones">
+      <AppSheet v-model:open="history" :title="t('Conversaciones')">
         <template #body>
-          <UFormField label="Modelo" class="mb-5">
+          <UFormField :label="t('Modelo')" class="mb-5">
             <ModelSelect v-model="model" class="w-full" />
           </UFormField>
-          <UButton icon="i-lucide-square-pen" label="Nueva conversación" color="neutral" variant="soft" block class="mb-3" @click="fresh(); history = false" />
-          <ul v-if="chats.list.value.length" class="divide-y divide-default" aria-label="Conversaciones">
+          <UButton icon="i-lucide-square-pen" :label="t('Nueva conversación')" color="neutral" variant="soft" block class="mb-3" @click="fresh(); history = false" />
+          <ul v-if="chats.list.value.length" class="divide-y divide-default" :aria-label="t('Conversaciones')">
             <li v-for="c in chats.list.value" :key="c.id" class="flex items-center gap-1">
               <template v-if="deleting === c.id">
-                <span class="min-w-0 flex-1 truncate py-3 text-sm text-muted">¿Eliminar <span class="private">«{{ c.title }}»</span>?</span>
-                <UButton label="Cancelar" color="neutral" variant="ghost" size="sm" @click="deleting = undefined" />
-                <UButton label="Eliminar" color="error" size="sm" @click="removeChat(c.id)" />
+                <span class="min-w-0 flex-1 truncate py-3 text-sm text-muted"><I18nText k="¿Eliminar «{title}»?"><template #title><span class="private">{{ c.title }}</span></template></I18nText></span>
+                <UButton :label="t('Cancelar')" color="neutral" variant="ghost" size="sm" @click="deleting = undefined" />
+                <UButton :label="t('Eliminar')" color="error" size="sm" @click="removeChat(c.id)" />
               </template>
               <template v-else>
                 <NuxtLink :to="{ path: '/asistente', query: { c: c.id } }" class="pressable flex min-w-0 flex-1 items-center gap-3 py-3 text-sm" :class="route.query.c === c.id ? 'font-semibold text-primary' : 'text-default'">
                   <UIcon name="i-lucide-message-circle" class="size-4 shrink-0 text-muted" aria-hidden="true" />
                   <span class="private truncate">{{ c.title }}</span>
                 </NuxtLink>
-                <UButton icon="i-lucide-trash-2" color="neutral" variant="ghost" class="hit" :aria-label="`Eliminar «${c.title}»`" @click="deleting = c.id" />
+                <UButton icon="i-lucide-trash-2" color="neutral" variant="ghost" class="hit" :aria-label="t('Eliminar «{title}»', { title: c.title })" @click="deleting = c.id" />
               </template>
             </li>
           </ul>
           <p v-else class="py-6 text-center text-sm text-muted">
-            Aún no tienes conversaciones guardadas.
+            {{ t('Aún no tienes conversaciones guardadas.') }}
           </p>
         </template>
       </AppSheet>
@@ -216,15 +219,15 @@ async function removeChat(id: string) {
 
     <template #footer>
       <UContainer class="max-w-3xl pb-4 max-lg:pb-[calc(var(--tabbar)+0.75rem)]">
-        <UChatPrompt ref="prompt" v-model="input" v-model:files="files" :accept="ATTACHABLE" :error="error ? new Error(error) : undefined" placeholder="Pregunta sobre tus nóminas, acciones o divisas…" :disabled="!data.length" class="shadow-(--app-raised-shadow)" @submit="ask()">
-          <UTooltip text="Adjuntar imágenes, PDF o archivos de texto">
-            <UButton icon="i-lucide-paperclip" color="neutral" variant="ghost" aria-label="Adjuntar archivos" :disabled="!data.length" @click="prompt?.open()" />
+        <UChatPrompt ref="prompt" v-model="input" v-model:files="files" :accept="ATTACHABLE" :error="error ? new Error(error) : undefined" :placeholder="t('Pregunta sobre tus nóminas, acciones o divisas…')" :disabled="!data.length" class="shadow-(--app-raised-shadow)" @submit="ask()">
+          <UTooltip :text="t('Adjuntar imágenes, PDF o archivos de texto')">
+            <UButton icon="i-lucide-paperclip" color="neutral" variant="ghost" :aria-label="t('Adjuntar archivos')" :disabled="!data.length" @click="prompt?.open()" />
           </UTooltip>
           <UChatPromptSubmit :status="status" @stop="stop" @reload="reload" />
         </UChatPrompt>
         <p v-if="chatgpt" class="mt-2 text-xs text-muted">
-          Usando tu plan de ChatGPT · <ULink to="https://chatgpt.com/settings/usage" target="_blank" class="underline">
-            Gestionar uso
+          {{ t('Usando tu plan de ChatGPT') }} · <ULink to="https://chatgpt.com/settings/usage" target="_blank" class="underline">
+            {{ t('Gestionar uso') }}
           </ULink>
         </p>
       </UContainer>

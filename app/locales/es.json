@@ -1,0 +1,115 @@
+{
+  "Conectado: {n} modelos": {
+    "one": "Conectado: {n} modelo",
+    "other": "Conectado: {n} modelos"
+  },
+  "Conectado: {n} modelos disponibles": {
+    "one": "Conectado: {n} modelo disponible",
+    "other": "Conectado: {n} modelos disponibles"
+  },
+  "Conozco tus {n} nóminas, concepto a concepto, recuerdo lo que me cuentas ({memory}) y consulto cotizaciones y tipos de cambio en tiempo real. Prueba con una de estas:": {
+    "one": "Conozco tu nómina, concepto a concepto, recuerdo lo que me cuentas ({memory}) y consulto cotizaciones y tipos de cambio en tiempo real. Prueba con una de estas:",
+    "other": "Conozco tus {n} nóminas, concepto a concepto, recuerdo lo que me cuentas ({memory}) y consulto cotizaciones y tipos de cambio en tiempo real. Prueba con una de estas:"
+  },
+  "La IA lee las {n} páginas y extrae cada concepto…": {
+    "one": "La IA lee la página y extrae cada concepto…",
+    "other": "La IA lee las {n} páginas y extrae cada concepto…"
+  },
+  "Leer {n} PDF": {
+    "one": "Leer {n} PDF",
+    "other": "Leer {n} PDF"
+  },
+  "Tus {n} nóminas": {
+    "one": "Tu nómina",
+    "other": "Tus {n} nóminas"
+  },
+  "Tus {n} nóminas y la cotización de {symbol}": {
+    "one": "Tu nómina y la cotización de {symbol}",
+    "other": "Tus {n} nóminas y la cotización de {symbol}"
+  },
+  "Valor|bolsa": "Valor",
+  "Ver las {n} reglas que se aplican": {
+    "one": "Ver la regla que se aplica",
+    "other": "Ver las {n} reglas que se aplican"
+  },
+  "{n} archivos ignorados": {
+    "one": "{n} archivo ignorado",
+    "other": "{n} archivos ignorados"
+  },
+  "{n} cierres ({interval})": {
+    "one": "{n} cierre ({interval})",
+    "other": "{n} cierres ({interval})"
+  },
+  "{n} cierres diarios": {
+    "one": "{n} cierre diario",
+    "other": "{n} cierres diarios"
+  },
+  "{n} cierres mensuales": {
+    "one": "{n} cierre mensual",
+    "other": "{n} cierres mensuales"
+  },
+  "{n} cierres semanales": {
+    "one": "{n} cierre semanal",
+    "other": "{n} cierres semanales"
+  },
+  "{n} con error": {
+    "one": "{n} con error",
+    "other": "{n} con error"
+  },
+  "{n} cuadran": {
+    "one": "{n} cuadra",
+    "other": "{n} cuadran"
+  },
+  "{n} fuentes oficiales · comprobadas el {date}": {
+    "one": "{n} fuente oficial · comprobada el {date}",
+    "other": "{n} fuentes oficiales · comprobadas el {date}"
+  },
+  "{n} meses": {
+    "one": "{n} mes",
+    "other": "{n} meses"
+  },
+  "{n} modelos disponibles: elige en «Modelo».": {
+    "one": "{n} modelo disponible: elige en «Modelo».",
+    "other": "{n} modelos disponibles: elige en «Modelo»."
+  },
+  "{n} nóminas": {
+    "one": "{n} nómina",
+    "other": "{n} nóminas"
+  },
+  "{n} nóminas de ejemplo.": {
+    "one": "{n} nómina de ejemplo.",
+    "other": "{n} nóminas de ejemplo."
+  },
+  "{n} nóminas importadas": {
+    "one": "{n} nómina importada",
+    "other": "{n} nóminas importadas"
+  },
+  "{n} nóminas leídas": {
+    "one": "{n} nómina leída",
+    "other": "{n} nóminas leídas"
+  },
+  "{n} nóminas no cuadran": {
+    "one": "Una nómina no cuadra",
+    "other": "{n} nóminas no cuadran"
+  },
+  "{n} nóminas, solo en este navegador": {
+    "one": "{n} nómina, solo en este navegador",
+    "other": "{n} nóminas, solo en este navegador"
+  },
+  "{n} PDF": {
+    "one": "{n} PDF",
+    "other": "{n} PDF"
+  },
+  "{n} resultados · {source}": {
+    "one": "{n} resultado · {source}",
+    "other": "{n} resultados · {source}"
+  },
+  "{n} ya estaban": {
+    "one": "{n} ya estaba",
+    "other": "{n} ya estaban"
+  },
+  "¿Borrar las {n} nóminas y sus PDF de este navegador? No se puede deshacer.": {
+    "one": "¿Borrar {n} nómina y su PDF de este navegador? No se puede deshacer.",
+    "other": "¿Borrar las {n} nóminas y sus PDF de este navegador? No se puede deshacer."
+  }
+}

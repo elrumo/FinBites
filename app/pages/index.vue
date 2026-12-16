@@ -1,14 +1,16 @@
 <script setup lang="ts">
 import type { TableColumn } from '@nuxt/ui'
 
-useHead({ title: 'Resumen · financeBites' })
+const { t } = useI18n()
+useHead({ title: `${t('Resumen')} · FinBites` })
 const { data, list, current: a, all, year } = usePayslips()
 const mobile = useIsMobile()
 
 const view = ref<'cats' | 'net'>('cats')
-const views = [{ label: 'Reparto', value: 'cats' }, { label: 'Bruto y líquido', value: 'net' }]
+const views = [{ label: t('Reparto'), value: 'cats' }, { label: t('Bruto y líquido'), value: 'net' }]
 const rows = computed(() => {
-  const labels = monthLabels(list.value)
+  // Short month names in the language («Ene 2»: a month's second payslip).
+  const labels = monthLabels(list.value).map(l => l.replace(/^\S+/, m => t(m)))
   return list.value.map((ps, i) => ({ id: ps.id, mes: labels[i], ...cats(ps), bruto: ps.gross, liquido: ps.net }))
 })
 // The chart's points are long-format ({ x: label, category, value }): map the label back to its payslip.
@@ -17,14 +19,14 @@ const openMonth = (pt: { datum: { x: string } } | null) => {
   if (id) navigateTo({ path: '/nominas', query: { id } })
 }
 const series = computed(() => view.value === 'cats'
-  ? CATEGORIES.map(c => ({ key: c.key, label: c.label, color: c.color }))
-  : [{ key: 'bruto', label: 'Bruto', color: 'var(--chart-2)' }, { key: 'liquido', label: 'Líquido', color: 'var(--chart-1)' }])
+  ? CATEGORIES.map(c => ({ key: c.key, label: t(c.label), color: c.color }))
+  : [{ key: 'bruto', label: t('Bruto'), color: 'var(--chart-2)' }, { key: 'liquido', label: t('Líquido'), color: 'var(--chart-1)' }])
 
 // The hero: what was kept of the gross, and where the rest went.
 const breakdown = computed(() => {
   if (!a.value) return []
   const total = sum(Object.values(a.value.cats), v => v)
-  return CATEGORIES.map(c => ({ ...c, value: a.value!.cats[c.key], pct: a.value!.cats[c.key] / total * 100 })).filter(c => c.value > 0.5)
+  return CATEGORIES.map(c => ({ ...c, label: t(c.label), value: a.value!.cats[c.key], pct: a.value!.cats[c.key] / total * 100 })).filter(c => c.value > 0.5)
 })
 const kept = computed(() => a.value?.gross ? a.value.net / a.value.gross * 100 : 0)
 // The year's shares (Tus acciones): what the payslips put into ESPP and RSU, and what they're worth today.
@@ -37,7 +39,8 @@ const invested = computed(() => stock.value.espp + stock.value.rsu)
 const { cards, save } = useCards()
 const { profiles } = useRenta()
 const cardInput = computed(() => cardData(data.value, profiles.value, a.value?.year ?? 0, discount.value, quote.value))
-const shown = computed(() => cards.value.map(card => ({ card, ...showCard(card, cardInput.value) })))
+// A default card's label and hint are dictionary keys, translated before they're filled; anyone else's stay as written.
+const shown = computed(() => cards.value.map(card => ({ card, ...showCard({ ...card, label: t(card.label), hint: t(card.hint) }, cardInput.value) })))
 const editing = ref(false)
 const editor = reactive<{ open: boolean, card?: Card }>({ open: false })
 const edit = (card?: Card) => Object.assign(editor, { open: true, card })
@@ -52,18 +55,18 @@ const put = (card: Card) => change(cards.value.some(c => c.id === card.id)
   ? cards.value.map(c => c.id === card.id ? card : c)
   : [...cards.value, card])
 function reset() {
-  if (confirm('¿Volver a las tarjetas de siempre? Se borran las que has creado o cambiado.')) change(null)
+  if (confirm(t('¿Volver a las tarjetas de siempre? Se borran las que has creado o cambiado.'))) change(null)
 }
 const columns: TableColumn<Annual>[] = [
-  { accessorKey: 'year', header: 'Año', meta: { class: { td: 'font-semibold text-highlighted' } } },
-  { accessorKey: 'count', header: 'Nóminas', meta: { class: { th: 'text-right', td: 'text-right num' } } },
-  money<Annual>('salary', 'Bruto salarial'),
-  money<Annual>('earned', 'Atribuido al año'),
-  money<Annual>('net', 'Líquido'),
-  money<Annual>('withheld', 'IRPF retenido'),
-  money<Annual>('ss', 'Seg. Social'),
+  { accessorKey: 'year', header: t('Año'), meta: { class: { td: 'font-semibold text-highlighted' } } },
+  { accessorKey: 'count', header: t('Nóminas'), meta: { class: { th: 'text-right', td: 'text-right num' } } },
+  money<Annual>('salary', t('Bruto salarial')),
+  money<Annual>('earned', t('Atribuido al año')),
+  money<Annual>('net', t('Líquido')),
+  money<Annual>('withheld', t('IRPF retenido')),
+  money<Annual>('ss', t('Seg. Social')),
   money<Annual>('espp', 'ESPP'),
-  money<Annual>('refund', 'Renta estimada', r => r.estimate.refund)
+  money<Annual>('refund', t('Renta estimada'), r => r.estimate.refund)
 ]
 const years = computed(() => [...all.value].reverse())
 const pick = (y: number) => { year.value = y }
@@ -72,13 +75,13 @@ const pick = (y: number) => { year.value = y }
 <template>
   <UDashboardPanel id="home">
     <template #header>
-      <AppNavbar title="Resumen" :description="a ? `Tu ${a.year} de un vistazo: lo que cobras, lo que pagas y cómo cambia` : 'Tus nóminas, analizadas'">
-        <UTooltip v-if="data.length" :text="editing ? 'Terminar' : 'Personalizar tarjetas'">
+      <AppNavbar :title="t('Resumen')" :description="a ? t('Tu {year} de un vistazo: lo que cobras, lo que pagas y cómo cambia', { year: a.year }) : t('Tus nóminas, analizadas')">
+        <UTooltip v-if="data.length" :text="editing ? t('Terminar') : t('Personalizar tarjetas')">
           <UButton
             :icon="editing ? 'i-lucide-check' : 'i-lucide-sliders-horizontal'"
             color="neutral"
             :variant="editing ? 'soft' : 'ghost'"
-            aria-label="Personalizar tarjetas"
+            :aria-label="t('Personalizar tarjetas')"
             :aria-pressed="editing"
             class="hit"
             @click="editing = !editing"
@@ -97,22 +100,28 @@ const pick = (y: number) => { year.value = y }
           <div class="relative grid gap-7 lg:grid-cols-[minmax(0,1fr)_minmax(0,21rem)] lg:gap-12">
             <div class="min-w-0">
               <p class="eyebrow">
-                {{ a.year }} · {{ a.count }} {{ a.count === 1 ? 'nómina' : 'nóminas' }}
+                {{ a.year }} · {{ t('{n} nóminas', { n: a.count }) }}
               </p>
               <h2 id="hero-title" class="mt-3 text-sm font-medium text-muted">
-                Has cobrado
+                {{ t('Has cobrado') }}
               </h2>
               <p class="num display mt-1 text-[2.6rem] leading-none text-highlighted sm:text-[3.5rem]">
                 {{ eur(a.net) }}
               </p>
               <p class="mt-3 text-sm text-muted">
-                netos, de <span class="num font-medium text-default">{{ eur(a.gross) }}</span> brutos.
-                Te quedas el <span class="num font-semibold text-success">{{ pct(kept) }}</span>.
+                <I18nText k="netos, de {gross} brutos. Te quedas el {pct}.">
+                  <template #gross>
+                    <span class="num font-medium text-default">{{ eur(a.gross) }}</span>
+                  </template>
+                  <template #pct>
+                    <span class="num font-semibold text-success">{{ pct(kept) }}</span>
+                  </template>
+                </I18nText>
               </p>
               <dl v-if="invested >= 0.5" class="mt-5 flex flex-wrap gap-x-10 gap-y-3">
                 <div>
                   <dt class="text-sm text-muted">
-                    Invertido en acciones
+                    {{ t('Invertido en acciones') }}
                   </dt>
                   <dd class="num mt-0.5 text-2xl font-semibold text-highlighted">
                     {{ eur(invested) }}
@@ -120,36 +129,36 @@ const pick = (y: number) => { year.value = y }
                 </div>
                 <div>
                   <dt class="text-sm text-muted">
-                    Valen hoy
+                    {{ t('Valen hoy') }}
                   </dt>
                   <dd v-if="quote && stock.shares" class="mt-0.5 flex items-baseline gap-2">
                     <span class="num text-2xl font-semibold text-highlighted">{{ eur(stock.value) }}</span>
                     <span class="num text-sm font-medium" :class="stock.gain >= 0 ? 'text-success' : 'text-error'">{{ stock.pct >= 0 ? '+' : '' }}{{ pct(stock.pct) }}</span>
                   </dd>
                   <dd v-else class="mt-1.5 text-sm text-muted">
-                    Escribe el ticker de tu empresa en Tus acciones.
+                    {{ t('Escribe el ticker de tu empresa en Tus acciones.') }}
                   </dd>
                 </div>
               </dl>
 
-              <div class="mt-6 flex h-3.5 gap-0.5" role="img" :aria-label="`A dónde va tu bruto: ${breakdown.map(c => `${c.label} ${pct(c.pct)}`).join(', ')}`">
+              <div class="mt-6 flex h-3.5 gap-0.5" role="img" :aria-label="t('A dónde va tu bruto: {list}', { list: breakdown.map(c => `${c.label} ${pct(c.pct)}`).join(', ') })">
                 <UTooltip v-for="c in breakdown" :key="c.key" :text="`${c.label}: ${eur(c.value)} · ${pct(c.pct)}`" :ui="{ text: 'private' }">
                   <span class="h-full min-w-1 transition-opacity first:rounded-s-full last:rounded-e-full hover:opacity-80" :style="{ width: `${c.pct}%`, background: c.color }" />
                 </UTooltip>
               </div>
               <p class="mt-2 text-xs text-muted">
-                Tu bruto, repartido: lo verde llega a tu cuenta.
+                {{ t('Tu bruto, repartido: lo verde llega a tu cuenta.') }}
               </p>
             </div>
 
-            <ul class="self-center" aria-label="A dónde va tu bruto">
+            <ul class="self-center" :aria-label="t('A dónde va tu bruto')">
               <li v-for="c in breakdown" :key="c.key" class="row-line">
                 <span class="flex min-w-0 items-center gap-2.5"><i class="dot" :style="{ background: c.color }" />
                   <span class="min-w-0">
                     <span class="block truncate">{{ c.label }}</span>
                     <!-- What the payslips paid bought more at the plan's discount (Memoria): the shares' market price then. -->
                     <span v-if="c.key === 'espp' && stock.esppMarket - stock.espp >= 0.5" class="block truncate text-xs text-muted">
-                      A precio de mercado <span class="num">{{ eur(stock.esppMarket) }}</span>
+                      <I18nText k="A precio de mercado {amount}"><template #amount><span class="num">{{ eur(stock.esppMarket) }}</span></template></I18nText>
                     </span>
                   </span>
                 </span>
@@ -160,14 +169,14 @@ const pick = (y: number) => { year.value = y }
         </section>
 
         <!-- The cards: a row to swipe on phones, a grid elsewhere and while editing. -->
-        <section aria-label="Tus cifras" class="shrink-0">
+        <section :aria-label="t('Tus cifras')" class="shrink-0">
           <div v-if="editing" class="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-primary/8 px-4 py-3 ring ring-primary/15">
             <p class="flex items-center gap-2 text-sm text-default">
-              <UIcon name="i-lucide-sliders-horizontal" class="size-4 shrink-0 text-primary" />Cambia, ordena o quita las tarjetas, o crea una nueva con la IA.
+              <UIcon name="i-lucide-sliders-horizontal" class="size-4 shrink-0 text-primary" />{{ t('Cambia, ordena o quita las tarjetas, o crea una nueva con la IA.') }}
             </p>
             <div class="flex gap-2">
-              <UButton label="Restablecer" icon="i-lucide-rotate-ccw" color="neutral" variant="ghost" size="sm" @click="reset" />
-              <UButton label="Listo" size="sm" @click="editing = false" />
+              <UButton :label="t('Restablecer')" icon="i-lucide-rotate-ccw" color="neutral" variant="ghost" size="sm" @click="reset" />
+              <UButton :label="t('Listo')" size="sm" @click="editing = false" />
             </div>
           </div>
           <div
@@ -184,10 +193,10 @@ const pick = (y: number) => { year.value = y }
             >
               <StatCard :label="c.label" :value="c.value" :hint="c.hint" :tone="c.tone" :icon="c.card.icon" class="flex-1" />
               <div v-if="editing" class="flex justify-end">
-                <UButton icon="i-lucide-chevron-left" color="neutral" variant="ghost" size="xs" :disabled="!i" :aria-label="`Mover ${c.label} antes`" @click="move(i, -1)" />
-                <UButton icon="i-lucide-chevron-right" color="neutral" variant="ghost" size="xs" :disabled="i === shown.length - 1" :aria-label="`Mover ${c.label} después`" @click="move(i, 1)" />
-                <UButton icon="i-lucide-pencil" color="neutral" variant="ghost" size="xs" :aria-label="`Editar ${c.label}`" @click="edit(c.card)" />
-                <UButton icon="i-lucide-trash-2" color="error" variant="ghost" size="xs" :aria-label="`Quitar ${c.label}`" @click="change(cards.filter(x => x !== c.card))" />
+                <UButton icon="i-lucide-chevron-left" color="neutral" variant="ghost" size="xs" :disabled="!i" :aria-label="t('Mover {name} antes', { name: c.label })" @click="move(i, -1)" />
+                <UButton icon="i-lucide-chevron-right" color="neutral" variant="ghost" size="xs" :disabled="i === shown.length - 1" :aria-label="t('Mover {name} después', { name: c.label })" @click="move(i, 1)" />
+                <UButton icon="i-lucide-pencil" color="neutral" variant="ghost" size="xs" :aria-label="t('Editar {name}', { name: c.label })" @click="edit(c.card)" />
+                <UButton icon="i-lucide-trash-2" color="error" variant="ghost" size="xs" :aria-label="t('Quitar {name}', { name: c.label })" @click="change(cards.filter(x => x !== c.card))" />
               </div>
             </div>
             <button
@@ -197,7 +206,7 @@ const pick = (y: number) => { year.value = y }
               @click="edit()"
             >
               <UIcon name="i-lucide-plus" class="size-5" aria-hidden="true" />
-              Añadir tarjeta
+              {{ t('Añadir tarjeta') }}
             </button>
           </div>
         </section>
@@ -208,10 +217,10 @@ const pick = (y: number) => { year.value = y }
             <div class="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 class="card-title">
-                  Mes a mes
+                  {{ t('Mes a mes') }}
                 </h2>
                 <p class="card-hint">
-                  {{ view === 'cats' ? 'A dónde fue el bruto de cada nómina.' : 'Lo que ganaste y lo que llegó a tu cuenta.' }} Pulsa un mes para abrir su nómina.
+                  {{ view === 'cats' ? t('A dónde fue el bruto de cada nómina.') : t('Lo que ganaste y lo que llegó a tu cuenta.') }} {{ t('Pulsa un mes para abrir su nómina.') }}
                 </p>
               </div>
               <UTabs v-model="view" :items="views" :content="false" size="xs" />
@@ -226,7 +235,7 @@ const pick = (y: number) => { year.value = y }
             :stacked="view === 'cats'"
             :format="eur0"
             :height="mobile ? 240 : 300"
-            :aria-label="`Nóminas de ${a.year}, mes a mes`"
+            :aria-label="t('Nóminas de {year}, mes a mes', { year: a.year })"
             class="cursor-pointer"
             @select="openMonth"
           />
@@ -241,10 +250,10 @@ const pick = (y: number) => { year.value = y }
         <UCard :ui="{ body: 'p-0 sm:p-0' }">
           <template #header>
             <h2 class="card-title">
-              Año a año
+              {{ t('Año a año') }}
             </h2>
             <p class="card-hint">
-              «Atribuido al año» cuenta los incentivos cobrados al año siguiente. Pulsa un año para verlo.
+              {{ t('«Atribuido al año» cuenta los incentivos cobrados al año siguiente. Pulsa un año para verlo.') }}
             </p>
           </template>
           <!-- Phones: one row per year, the figures that matter; the full table on larger screens. -->
@@ -261,7 +270,7 @@ const pick = (y: number) => { year.value = y }
                     {{ y.year }}<span v-if="y.year === a.year" class="size-1.5 rounded-full bg-primary" />
                   </p>
                   <p class="text-xs text-muted">
-                    {{ y.count }} nóminas · IRPF <span class="num">{{ eur0(y.withheld) }}</span>
+                    {{ t('{n} nóminas', { n: y.count }) }} · {{ t('IRPF') }} <span class="num">{{ eur0(y.withheld) }}</span>
                   </p>
                 </div>
                 <div class="text-right">
@@ -269,7 +278,7 @@ const pick = (y: number) => { year.value = y }
                     {{ eur(y.net) }}
                   </p>
                   <p class="text-xs text-muted">
-                    líquido de <span class="num">{{ eur0(y.gross) }}</span>
+                    <I18nText k="líquido de {gross}"><template #gross><span class="num">{{ eur0(y.gross) }}</span></template></I18nText>
                   </p>
                 </div>
               </button>

@@ -35,10 +35,10 @@ public struct CustomEndpoint: AIEngine {
   public var displayName: String {
     if config.provider == .anthropic { return "Claude (Anthropic)" }
     let host = URL(string: config.base)?.host() ?? ""
-    return host == "api.openai.com" ? "OpenAI" : host.isEmpty ? "Tu IA" : host
+    return host == "api.openai.com" ? "OpenAI" : host.isEmpty ? String(localized: "Tu IA") : host
   }
   public func availability() async -> EngineAvailability {
-    config.model.isEmpty ? .unavailable("Elige un modelo en Ajustes") : .ready
+    config.model.isEmpty ? .unavailable(String(localized: "Elige un modelo en Ajustes")) : .ready
   }
   /// ponytail: the model's real context is unknown; a context error moves the router on.
   public var contextTokens: Int { get async { 128_000 } }
@@ -46,7 +46,7 @@ public struct CustomEndpoint: AIEngine {
 
   public func complete(_ request: AIRequest) async throws -> AIAnswer {
     let model = request.model ?? config.model
-    guard !model.isEmpty else { throw AIError.failed("Elige un modelo en Ajustes") }
+    guard !model.isEmpty else { throw AIError.failed(String(localized: "Elige un modelo en Ajustes")) }
     let messages = JSONValue.array(request.messages.map { ["role": .string($0.role), "content": .string($0.content)] })
     let data: JSONValue
     if config.provider == .anthropic {
@@ -87,12 +87,12 @@ public struct CustomEndpoint: AIEngine {
     } catch let e as URLError where e.code == .cancelled {
       throw CancellationError()
     } catch {
-      throw AIError.failed("No se pudo conectar con \(config.base)")
+      throw AIError.failed(String(localized: "No se pudo conectar con \(config.base)"))
     }
     let status = (response as? HTTPURLResponse)?.statusCode ?? 0
     let text = String(decoding: data, as: UTF8.self)
     guard (200..<300).contains(status) else { throw Self.refused(status, text) }
-    do { return try JSONValue.parse(text) } catch { throw AIError.failed("La respuesta de tu IA no es JSON") }
+    do { return try JSONValue.parse(text) } catch { throw AIError.failed(String(localized: "La respuesta de tu IA no es JSON")) }
   }
 
   /// A streamed POST: its server-sent event lines.
@@ -103,7 +103,7 @@ public struct CustomEndpoint: AIEngine {
     } catch let e as URLError where e.code == .cancelled {
       throw CancellationError()
     } catch {
-      throw AIError.failed("No se pudo conectar con \(config.base)")
+      throw AIError.failed(String(localized: "No se pudo conectar con \(config.base)"))
     }
     let status = (response as? HTTPURLResponse)?.statusCode ?? 0
     guard (200..<300).contains(status) else {
@@ -115,7 +115,7 @@ public struct CustomEndpoint: AIEngine {
   }
 
   func urlRequest(_ path: String, _ body: JSONValue?) throws -> URLRequest {
-    guard let url = URL(string: config.base + path) else { throw AIError.failed("No se pudo conectar con \(config.base)") }
+    guard let url = URL(string: config.base + path) else { throw AIError.failed(String(localized: "No se pudo conectar con \(config.base)")) }
     var r = URLRequest(url: url, timeoutInterval: 300)
     r.httpMethod = body == nil ? "GET" : "POST"
     r.setValue("application/json", forHTTPHeaderField: "Content-Type")

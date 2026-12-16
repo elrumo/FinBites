@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Cuentas › Conectar banco: a country, then its banks (from Enable Banking), then the bank's own login. financeBites
+// Cuentas › Conectar banco: a country, then its banks (from Enable Banking), then the bank's own login. FinBites
 // only reads: balances and movements, never payments.
 const open = defineModel<boolean>('open', { default: false })
 const toast = useToast()

@@ -21,8 +21,8 @@ extension AppleOnDevice {
   /// said, a new session gets only a summary of it (its last two turns, cut) and the question.
   func answer(_ input: AskInput, _ question: String, earlier: ArraySlice<AIMessage>, mode: String?, _ runner: ToolRunner,
               emit: @Sendable (AskEvent) -> Void) async throws {
-    let system = Self.spanish + AskPrompts.compactSystem(who: input.who, payslips: input.payslips, company: input.company,
-                                                         profiles: input.profiles, memories: input.memories, mode: mode, today: input.today)
+    let system = Self.instructions(AskPrompts.compactSystem(who: input.who, payslips: input.payslips, company: input.company,
+                                                         profiles: input.profiles, memories: input.memories, mode: mode, today: input.today), speaks: Self.speaksAppLanguage)
     let talk = { (turns: ArraySlice<AIMessage>, cut: Int) in
       turns.map { "\($0.role == "user" ? "Usuario" : "Tú"): \(jsSlice($0.content, cut))" }.joined(separator: "\n")
     }
@@ -55,8 +55,8 @@ extension AppleOnDevice {
 
   /// A dashboard one widget per call (AI.md, "Dashboards"): its titles first, then each widget under its `## Title`.
   func dashboard(_ input: AskInput, _ question: String, _ runner: ToolRunner, emit: @Sendable (AskEvent) -> Void) async throws {
-    let system = Self.spanish + AskPrompts.compactSystem(who: input.who, payslips: input.payslips, company: input.company,
-                                                         profiles: input.profiles, memories: input.memories, today: input.today)
+    let system = Self.instructions(AskPrompts.compactSystem(who: input.who, payslips: input.payslips, company: input.company,
+                                                         profiles: input.profiles, memories: input.memories, today: input.today), speaks: Self.speaksAppLanguage)
     let titles = try await Self.run {
       try await LanguageModelSession(model: .default, instructions: system).respond(
         to: "Propón los widgets de un tablero que responda a esto: \(question)", generating: WidgetTitles.self)

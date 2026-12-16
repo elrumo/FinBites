@@ -26,13 +26,13 @@ public actor MarketClient {
   /// and in euros.
   public func quote(_ symbol: String, interval: Interval = .month, from: String? = nil, to: String? = nil) async throws -> Quote {
     let symbol = symbol.trimmingCharacters(in: .whitespaces).uppercased()
-    guard Self.isSymbol(symbol) else { throw Failure(message: "Símbolo no válido") }
+    guard Self.isSymbol(symbol) else { throw Failure(message: String(localized: "Símbolo no válido")) }
     let p1 = try from.map(seconds) ?? 0
     let p2 = try to.map { try seconds($0) + 86_400 } ?? Int(Date().timeIntervalSince1970)
     func chart(_ s: String) async throws -> JSONValue {
       let path = "/v8/finance/chart/\(s.addingPercentEncoding(withAllowedCharacters: .alphanumerics.union(.init(charactersIn: ".-^=_"))) ?? s)"
       guard let c = try await get(path, ["interval": interval.rawValue, "period1": String(p1), "period2": String(p2)])["chart"]?["result"]?[0]
-      else { throw Failure(message: "Ese símbolo no existe o no tiene datos") }
+      else { throw Failure(message: String(localized: "Ese símbolo no existe o no tiene datos")) }
       return c
     }
     let c = try await chart(symbol)
@@ -69,11 +69,11 @@ public actor MarketClient {
     req.setValue("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15",
                  forHTTPHeaderField: "User-Agent")
     let (data, res): (Data, URLResponse)
-    do { (data, res) = try await session.data(for: req) } catch { throw Failure(message: "No se pudo consultar Yahoo Finance") }
+    do { (data, res) = try await session.data(for: req) } catch { throw Failure(message: String(localized: "No se pudo consultar Yahoo Finance")) }
     let status = (res as? HTTPURLResponse)?.statusCode ?? 0
     let body = (try? JSONValue.parse(data)) ?? [:]
-    if status == 404 || body["chart"]?["error"]?["code"] == "Not Found" { throw Failure(message: "Ese símbolo no existe o no tiene datos") }
-    guard (200..<300).contains(status) else { throw Failure(message: "Yahoo Finance respondió \(status)") }
+    if status == 404 || body["chart"]?["error"]?["code"] == "Not Found" { throw Failure(message: String(localized: "Ese símbolo no existe o no tiene datos")) }
+    guard (200..<300).contains(status) else { throw Failure(message: String(localized: "Yahoo Finance respondió \(status)")) }
     memo[key] = (Date(), body)
     return body
   }

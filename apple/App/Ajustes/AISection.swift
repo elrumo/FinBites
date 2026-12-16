@@ -16,12 +16,13 @@ struct AIChoice: View {
                    disabled: { if case .unavailable = apple { return true }; return false }()) { model.ai.primary = .appleOnDevice }
       }
       if model.storage == .server, model.serverInfo?.serverAI == true {
-        ChoiceCard(symbol: "server.rack", title: "La IA de tu servidor", text: "La que configuraste en el servidor.",
+        ChoiceCard(symbol: "server.rack", title: "La IA de tu servidor", text: Text("La que configuraste en el servidor."),
                    selected: model.ai.primary == .server) { model.ai.primary = .server }
       }
       ChoiceCard(symbol: "key", title: "Tu propia IA",
-                 text: model.ai.custom.map { "\($0.provider == .anthropic ? "Anthropic" : "Compatible con OpenAI") · \($0.model)" }
-                   ?? "OpenAI, Anthropic, Ollama, LM Studio u otra compatible, con tu clave.",
+                 text: model.ai.custom.map { c in
+                   Text(verbatim: "\(c.provider == .anthropic ? "Anthropic" : String(localized: "Compatible con OpenAI")) · \(c.model)")
+                 } ?? Text("OpenAI, Anthropic, Ollama, LM Studio u otra compatible, con tu clave."),
                  selected: model.ai.primary == .custom) { editingCustom = true }
     }
     .task {
@@ -34,12 +35,12 @@ struct AIChoice: View {
     .sheet(isPresented: $editingCustom) { CustomAIForm() }
   }
 
-  var appleText: String {
+  var appleText: Text {
     switch apple {
-    case .downloading: "Descargándose en tu dispositivo. Podrás usarla en cuanto termine."
-    case .unavailable(let why): why
-    default: pcc == .ready ? "Con Private Cloud Compute de Apple, que no guarda nada. Sin conexión, en tu iPhone."
-      : "En tu iPhone, privado. Si hace falta, con Private Cloud Compute de Apple."
+    case .downloading: Text("Descargándose en tu dispositivo. Podrás usarla en cuanto termine.")
+    case .unavailable(let why): Text(why)
+    default: pcc == .ready ? Text("Con Private Cloud Compute de Apple, que no guarda nada. Sin conexión, en tu iPhone.")
+      : Text("En tu iPhone, privado. Si hace falta, con Private Cloud Compute de Apple.")
     }
   }
 }
@@ -63,9 +64,9 @@ struct CustomAIForm: View {
       Form {
         Picker("Proveedor", selection: $provider) {
           Text("Compatible con OpenAI").tag(CustomEndpointConfig.Provider.openAI)
-          Text("Anthropic").tag(CustomEndpointConfig.Provider.anthropic)
+          Text(verbatim: "Anthropic").tag(CustomEndpointConfig.Provider.anthropic)
         }
-        TextField("URL de la API (opcional)", text: $url, prompt: Text(provider == .anthropic ? "https://api.anthropic.com/v1" : "https://api.openai.com/v1"))
+        TextField("URL de la API (opcional)", text: $url, prompt: Text(verbatim: provider == .anthropic ? "https://api.anthropic.com/v1" : "https://api.openai.com/v1"))
           .autocorrectionDisabled()
           #if os(iOS)
           .keyboardType(.URL).textInputAutocapitalization(.never)
@@ -112,7 +113,7 @@ struct CustomAIForm: View {
       do {
         models = try await CustomEndpoint.models(config, key: key)
         if !models.contains(chosen) { chosen = models.first ?? "" }
-        if models.isEmpty { error = "La API no devolvió ningún modelo" }
+        if models.isEmpty { error = String(localized: "La API no devolvió ningún modelo") }
       } catch {
         self.error = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
       }

@@ -25,7 +25,7 @@ func importKey(_ p: some Slip) -> String { "\(p.year)-\(p.month)-\(jsString(p.gr
 /// The web's two shapes (a `Payslip` array, or `{ years: { "2025": [...] } }`) → the new readings, cleaned, and how
 /// many were already in `existing`. Every row is checked before anything is kept, so a bad one imports nothing.
 func importReadings(_ data: Data, existing: [Payslip]) throws(FinanceError) -> (new: [Reading], skipped: Int) {
-  let none = FinanceError("No hay nóminas en el JSON")
+  let none = FinanceError(String(localized: "No hay nóminas en el JSON"))
   guard let j = try? JSONValue.parse(data) else { throw none }
   let rows: [JSONValue]
   if let a = j.array {

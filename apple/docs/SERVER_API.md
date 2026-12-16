@@ -1,6 +1,6 @@
 # Native API (server mode)
 
-The contract between the Swift app and a financeBites server, for **"Mi servidor"** mode. It is served by this repo's
+The contract between the Swift app and a FinBites server, for **"Mi servidor"** mode. It is served by this repo's
 Nuxt server under `/api/native/*` (`server/api/native/`, helpers in `server/utils/native.ts`) and works against the
 same Parse data the web app uses, so someone who already uses the web app sees all their data in the native app.
 
@@ -74,7 +74,7 @@ The first call in onboarding, after the user types an address.
 }
 ```
 
-- `app !== "financeBites"` or a non-JSON answer: "Esto no parece un servidor de financeBites".
+- `app !== "financeBites"` or a non-JSON answer: "Esto no parece un servidor de FinBites".
 - `mode: "lite"` (`api: []`): a lite image keeps its data in the browser and has no accounts, so the app can't use it.
   Say so, and offer on-device mode.
 - `api` doesn't include `1`: the server is too old or too new for this app. Tell the user which one to update.

@@ -8,7 +8,7 @@ final class ShareViewController: UIViewController {
     super.viewDidLoad()
     view.backgroundColor = .systemBackground
     let label = UILabel()
-    label.text = "Guardando en FinBites…"
+    label.text = String(localized: "Guardando en FinBites…")
     label.font = .preferredFont(forTextStyle: .headline)
     label.numberOfLines = 0
     label.textAlignment = .center
@@ -22,9 +22,9 @@ final class ShareViewController: UIViewController {
     Task {
       let n = await save()
       label.text = switch n {
-      case nil: "Esta instalación de FinBites no puede recibir PDFs: le falta su App Group."
-      case 0: "No hay ningún PDF que guardar."
-      case let n?: "Listo: abre FinBites para leer \(n == 1 ? "la nómina" : "las \(n) nóminas")."
+      case nil: String(localized: "Esta instalación de FinBites no puede recibir PDFs: le falta su App Group.")
+      case 0: String(localized: "No hay ningún PDF que guardar.")
+      case let n?: String(localized: "Listo: abre FinBites para leer las \(n) nóminas.")
       }
       try? await Task.sleep(for: .seconds(n == nil ? 3 : 1.2))
       extensionContext?.completeRequest(returningItems: nil)

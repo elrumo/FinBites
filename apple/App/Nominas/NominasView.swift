@@ -16,7 +16,7 @@ struct NominasView: View {
         Group {
           if model.store.payslips.isEmpty { NoDataView() } else { PayslipList(selection: $model.openPayslip) }
         }
-        .dataScreen("Nóminas", subtitle: model.store.payslips.isEmpty ? "" : "Tus nóminas de \(model.year.map { String($0) } ?? "")")
+        .dataScreen(String(localized: "Nóminas"), subtitle: model.store.payslips.isEmpty ? "" : String(localized: "Tus nóminas de \(model.year.map { String($0) } ?? "")"))
         .inspector(isPresented: Binding(get: { model.openPayslip != nil }, set: { if !$0 { model.openPayslip = nil } })) {
           Group {
             if let id = model.openPayslip, let p = model.store.payslips.first(where: { $0.id == id }) { PayslipDetail(p: p) }
@@ -39,7 +39,7 @@ struct NominasView: View {
           PayslipList(selection: $model.openPayslip)
         }
       }
-      .dataScreen("Nóminas", subtitle: model.store.payslips.isEmpty ? "" : "Tus nóminas de \(model.year.map { String($0) } ?? "")")
+      .dataScreen(String(localized: "Nóminas"), subtitle: model.store.payslips.isEmpty ? "" : String(localized: "Tus nóminas de \(model.year.map { String($0) } ?? "")"))
       .navigationSplitViewColumnWidth(min: 320, ideal: 420)
     } detail: {
       if let id = model.openPayslip, let p = model.store.payslips.first(where: { $0.id == id }) {
@@ -63,7 +63,7 @@ private struct PayslipList: View {
   var body: some View {
     let q = search.trimmingCharacters(in: .whitespaces).lowercased()
     let list = q.isEmpty ? model.list : model.list.filter { p in
-      MONTHS[p.month - 1].lowercased().contains(q) || (p.kind ?? "").lowercased().contains(q)
+      monthName(p.month).lowercased().contains(q) || kindName(p.kind ?? "").lowercased().contains(q)
         || p.items.contains { $0.concept.lowercased().contains(q) }
     }
     let review = list.filter { $0.status != .ok }.count
@@ -94,8 +94,8 @@ private struct PayslipList: View {
     Table(list.sorted(using: order), selection: $selection, sortOrder: $order) {
       TableColumn("Periodo", value: \.period) { p in
         HStack(spacing: 4) {
-          Text(periodLabel(p))
-          if let k = p.kind, k != "Ordinaria" { Text(k).foregroundStyle(.secondary) }
+          Text(periodName(p))
+          if let k = p.kind, k != "Ordinaria" { Text(kindName(k)).foregroundStyle(.secondary) }
           if model.store.conflicts[p.id] != nil { Image(systemName: "arrow.triangle.branch").foregroundStyle(.orange).accessibilityLabel("Cambiada en otro dispositivo") }
         }
       }
@@ -143,7 +143,7 @@ private struct PayslipList: View {
     HStack(spacing: 16) {
       Text("Total \(model.year.map { String($0) } ?? "")").fontWeight(.semibold)
       if full, review > 0 {
-        Label(review == 1 ? "1 por revisar" : "\(review) por revisar", systemImage: "exclamationmark.triangle.fill")
+        Label("\(review) por revisar", systemImage: "exclamationmark.triangle.fill")
           .foregroundStyle(.orange).font(.subheadline)
       }
       Spacer(minLength: 8)
@@ -167,7 +167,7 @@ private struct PayslipList: View {
         if review > 0 {
           Label {
             VStack(alignment: .leading, spacing: 2) {
-              Text(review == 1 ? "Una nómina no cuadra" : "\(review) nóminas no cuadran").fontWeight(.medium)
+              Text("\(review) nóminas no cuadran").fontWeight(.medium)
               Text("Ábrela para ver qué falla y léela de nuevo con otro modelo.").font(.caption).foregroundStyle(.secondary)
             }
           } icon: {
@@ -186,7 +186,7 @@ private struct PayslipList: View {
     }
   }
 
-  func total(_ label: String, _ v: Double) -> some View {
+  func total(_ label: LocalizedStringKey, _ v: Double) -> some View {
     VStack(alignment: .leading, spacing: 2) {
       Text(label).font(.caption).foregroundStyle(.secondary)
       AmountText(v).font(.headline)
@@ -203,19 +203,19 @@ private struct PayslipRow: View {
   var body: some View {
     FlexStack(spacing: 12) {
       if !size.isAccessibilitySize {
-        Text(MONTHS[p.month - 1].prefix(3))
+        Text(shortMonthName(p.month))
           .font(.caption2.weight(.semibold)).textCase(.uppercase)
           .frame(width: 40, height: 40)
           .background(.quaternary.opacity(0.6), in: .rect(cornerRadius: 10))
       }
       VStack(alignment: .leading, spacing: 2) {
         HStack(spacing: 4) {
-          Text(periodLabel(p)).fontWeight(.medium)
+          Text(periodName(p)).fontWeight(.medium)
           if p.status != .ok { Image(systemName: "exclamationmark.triangle.fill").font(.caption).foregroundStyle(.orange).accessibilityLabel("Revisar") }
           if p.hasPdf == true { Image(systemName: "paperclip").font(.caption).foregroundStyle(.tertiary).accessibilityLabel("Con PDF") }
           if conflicted { Image(systemName: "arrow.triangle.branch").font(.caption).foregroundStyle(.orange).accessibilityLabel("Cambiada en otro dispositivo") }
         }
-        Text((p.kind.map { $0 != "Ordinaria" ? "\($0) · " : "" } ?? "") + "IRPF \(pct(p.rate))")
+        Text(verbatim: (p.kind.map { $0 != "Ordinaria" ? kindName($0) + " · " : "" } ?? "") + String(localized: "IRPF \(pct(p.rate))"))
           .font(.caption).foregroundStyle(.secondary).lineLimit(1)
       }
       Spacer()
@@ -257,6 +257,10 @@ struct PayslipWindow: View {
     .macSheet(width: 420, height: 520)
   }
 }
+
+/// A payslip's kind in the person's language: the ones the reading prompt names ("Ordinaria", "Paga extra"…) are in
+/// the catalog; any other comes back as the payslip says it.
+func kindName(_ kind: String) -> String { String(localized: String.LocalizationValue(kind)) }
 
 extension Payslip {
   /// Sort keys for the table.

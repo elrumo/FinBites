@@ -2,6 +2,7 @@
 // Phones and small tablets: the app's sections in a tab bar under the thumb, as native apps have them, and «Más»
 // for the rest (Desglose, Tableros, settings, privacy, appearance). Larger screens have the sidebar instead.
 const route = useRoute()
+const { t } = useI18n()
 const { user, logout } = useAuth()
 const { lite } = useRuntimeConfig().public
 const demo = lite ? useDemo() : undefined
@@ -10,22 +11,22 @@ const uploadStatus = useState('upload-status', () => '')
 const more = ref(false)
 
 const TABS = [
-  { label: 'Resumen', icon: 'i-lucide-house', to: '/' },
-  { label: 'Nóminas', icon: 'i-lucide-receipt-text', to: '/nominas' },
-  { label: 'Renta', icon: 'i-lucide-landmark', to: '/renta' },
-  { label: 'Asistente', icon: 'i-lucide-sparkles', to: '/asistente' }
+  { label: t('Resumen'), icon: 'i-lucide-house', to: '/' },
+  { label: t('Nóminas'), icon: 'i-lucide-receipt-text', to: '/nominas' },
+  { label: t('Renta'), icon: 'i-lucide-landmark', to: '/renta' },
+  { label: t('Asistente'), icon: 'i-lucide-sparkles', to: '/asistente' }
 ]
 const active = (to: string) => to === '/' ? route.path === '/' : route.path.startsWith(to)
 const MORE = computed(() => [
   ...(lite ? [] : [
-    { label: 'Cuentas', hint: 'Tus bancos, tarjetas e inversiones', icon: 'i-lucide-wallet', to: '/cuentas' },
-    { label: 'Movimientos', hint: 'Todo lo que entra y sale', icon: 'i-lucide-arrow-left-right', to: '/movimientos' }
+    { label: t('Cuentas'), hint: t('Tus bancos, tarjetas e inversiones'), icon: 'i-lucide-wallet', to: '/cuentas' },
+    { label: t('Movimientos'), hint: t('Todo lo que entra y sale'), icon: 'i-lucide-arrow-left-right', to: '/movimientos' }
   ]),
-  { label: 'Desglose', hint: 'Cada concepto del año y tus acciones', icon: 'i-lucide-chart-pie', to: '/desglose' },
-  { label: 'Tableros', hint: 'Paneles a medida que monta la IA', icon: 'i-lucide-layout-grid', to: '/tableros' },
+  { label: t('Desglose'), hint: t('Cada concepto del año y tus acciones'), icon: 'i-lucide-chart-pie', to: '/desglose' },
+  { label: t('Tableros'), hint: t('Paneles a medida que monta la IA'), icon: 'i-lucide-layout-grid', to: '/tableros' },
   lite
-    ? { label: 'Ajustes', hint: 'Tu IA y tus datos en este navegador', icon: 'i-lucide-settings', to: '/ajustes' }
-    : { label: 'Ajustes', hint: user.value?.email || 'Tu cuenta y contraseña', icon: 'i-lucide-settings', to: '/account' }
+    ? { label: t('Ajustes'), hint: t('Tu IA y tus datos en este navegador'), icon: 'i-lucide-settings', to: '/ajustes' }
+    : { label: t('Ajustes'), hint: user.value?.email || t('Tu cuenta y contraseña'), icon: 'i-lucide-settings', to: '/account' }
 ])
 const moreActive = computed(() => MORE.value.some(m => active(m.to)))
 const go = (to: string) => { more.value = false; navigateTo(to) }
@@ -35,20 +36,20 @@ watch(() => route.path, () => { more.value = false })
 
 <template>
   <nav
-    aria-label="Secciones"
+    :aria-label="t('Secciones')"
     class="app-tabbar fixed inset-x-0 bottom-0 z-30 border-t border-default bg-default/80 pb-(--safe-bottom) backdrop-blur-xl backdrop-saturate-150 select-none lg:hidden"
   >
     <ul class="mx-auto grid h-(--tabbar-h) max-w-xl grid-cols-5 px-1">
-      <li v-for="t in TABS" :key="t.to">
+      <li v-for="tab in TABS" :key="tab.to">
         <NuxtLink
-          :to="t.to"
-          :aria-current="active(t.to) ? 'page' : undefined"
+          :to="tab.to"
+          :aria-current="active(tab.to) ? 'page' : undefined"
           class="group flex h-full flex-col items-center justify-center gap-0.5 rounded-xl text-[0.6875rem] font-medium text-muted outline-primary focus-visible:outline-2 aria-[current=page]:text-highlighted"
         >
           <span class="grid h-7 w-12 place-items-center rounded-full transition-colors duration-200 group-aria-[current=page]:bg-primary/12 group-aria-[current=page]:text-primary">
-            <UIcon :name="t.icon" class="size-[1.3rem]" aria-hidden="true" />
+            <UIcon :name="tab.icon" class="size-[1.3rem]" aria-hidden="true" />
           </span>
-          {{ t.label }}
+          {{ tab.label }}
         </NuxtLink>
       </li>
       <li>
@@ -63,18 +64,18 @@ watch(() => route.path, () => { more.value = false })
             <UIcon name="i-lucide-layout-grid" class="size-[1.3rem]" aria-hidden="true" />
             <span v-if="demo?.on.value" class="absolute top-0.5 right-2.5 size-2 rounded-full bg-warning ring-2 ring-default" />
           </span>
-          Más
+          {{ t('Más') }}
         </button>
       </li>
     </ul>
   </nav>
 
-  <AppSheet v-model:open="more" title="Más">
+  <AppSheet v-model:open="more" :title="t('Más')">
     <template #body>
       <div class="space-y-5">
         <UButton
           icon="i-lucide-upload"
-          :label="uploadStatus ? `Leyendo nóminas… ${uploadStatus}` : 'Subir nóminas'"
+          :label="uploadStatus ? t('Leyendo nóminas… {status}', { status: uploadStatus }) : t('Subir nóminas')"
           :loading="!!uploadStatus"
           size="xl"
           block
@@ -87,9 +88,9 @@ watch(() => route.path, () => { more.value = false })
           color="warning"
           variant="subtle"
           icon="i-lucide-flask-conical"
-          title="Modo demo"
-          description="Estás viendo nóminas de ejemplo. Las tuyas siguen guardadas."
-          :actions="[{ label: 'Salir de la demo', color: 'warning', variant: 'solid', size: 'sm', onClick: () => { more = false; demo?.stop() } }]"
+          :title="t('Modo demo')"
+          :description="t('Estás viendo nóminas de ejemplo. Las tuyas siguen guardadas.')"
+          :actions="[{ label: t('Salir de la demo'), color: 'warning', variant: 'solid', size: 'sm', onClick: () => { more = false; demo?.stop() } }]"
           class="rounded-xl"
         />
 
@@ -110,7 +111,7 @@ watch(() => route.path, () => { more.value = false })
 
         <section class="space-y-2">
           <h3 class="eyebrow px-1">
-            Preferencias
+            {{ t('Preferencias') }}
           </h3>
           <AppPreferences class="overflow-hidden rounded-xl bg-elevated/60 ring ring-default" />
         </section>
@@ -118,7 +119,7 @@ watch(() => route.path, () => { more.value = false })
         <UButton
           v-if="!lite"
           icon="i-lucide-log-out"
-          label="Cerrar sesión"
+          :label="t('Cerrar sesión')"
           color="neutral"
           variant="soft"
           size="lg"
