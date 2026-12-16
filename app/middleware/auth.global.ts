@@ -1,7 +1,10 @@
-// Everything but the sign-in pages needs an account. Before the first account exists, everything is /setup.
+// Everything but the public pages needs an account. Before the first account exists, everything is /setup.
+// Signed out, / is the landing page (welcome.vue); any other page asks to sign in and comes back.
+const PUBLIC = ['/login', '/signup', '/welcome', '/self-hosting']
+
 export default defineNuxtRouteMiddleware((to) => {
   const { user, setup } = useAuth()
   if (setup.value) return to.path === '/setup' ? undefined : navigateTo('/setup')
-  if (to.path === '/login' || to.path === '/signup') return
-  if (!user.value) return navigateTo({ path: '/login', query: to.path === '/' ? {} : { next: to.fullPath } })
+  if (PUBLIC.includes(to.path) || user.value) return
+  return navigateTo(to.path === '/' ? '/welcome' : { path: '/login', query: { next: to.fullPath } })
 })

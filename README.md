@@ -177,3 +177,7 @@ Run locally with `bun run <name>` (they read `.env`), or in a deployment with `d
 ## Tests
 
 `bun test` covers the CLI (against mock Dokploy and HelpBites servers), role and peer handling, failover, and the Meilisearch/embedding connectors.
+
+## Licence
+
+[MIT](LICENSE): the web app, the server, the CLI and the Apple app in `apple/`.
