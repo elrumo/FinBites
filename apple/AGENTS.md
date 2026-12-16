@@ -293,10 +293,11 @@ items change the estimate exactly as on the web.
       `.privacySensitive()`.
       Status: they read a small JSON snapshot (`App/Shared/Snapshot.swift`) that the app writes into the App Group,
       not the store itself. Unsigned builds have no App Group, so the widgets ask you to open the app.
-- [ ] App Intents and Shortcuts ("Subir nómina", "¿Cuánto he cobrado en {año}?", "Abrir la última nómina"),
+- [x] App Intents and Shortcuts ("Subir nómina", "¿Cuánto he cobrado en {año}?", "Abrir la última nómina"),
       Spotlight entities.
       Status: the three intents and their phrases are done ("¿Cuánto he cobrado?" takes the year as a
-      parameter); Spotlight entities are not.
+      parameter). Payslips go to Spotlight as `PayslipEntity` (period and kind, never amounts) with an
+      "Abrir nómina" intent; untested, since the simulator refuses donations from unsigned builds.
 - [x] A Share extension for PDFs, which hands off to the app's queue.
 - [ ] An accessibility audit (VoiceOver walk-through of each screen, AX5, Audio Graphs) and a Spanish copy review.
 - [ ] The release checklist below.

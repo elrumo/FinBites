@@ -93,6 +93,7 @@ struct RootView: View {
       }
     }
     .onChange(of: model.snapshot, initial: true) { _, s in model.publish(s) }
+    .task(id: model.isDemo ? [] : model.store.payslips.map(\.id)) { await model.indexPayslips() }
   }
 }
 

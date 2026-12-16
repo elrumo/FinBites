@@ -1,6 +1,8 @@
 import AppIntents
+import CoreSpotlight
 import FinanceCore
 import Foundation
+import SwiftUI
 import WidgetKit
 
 extension AppModel {
@@ -78,7 +80,6 @@ struct FinBitesShortcuts: AppShortcutsProvider {
   }
 }
 
-import SwiftUI
 
 extension View {
   /// A sheet's size on the Mac; iOS sizes sheets itself (a min width there pushes it past a phone's screen).
@@ -88,5 +89,62 @@ extension View {
     #else
     self
     #endif
+  }
+}
+
+// MARK: Spotlight
+
+
+/// A payslip for Spotlight and Shortcuts: its period and kind only, never amounts (Spotlight shows them to anyone
+/// holding the unlocked phone).
+struct PayslipEntity: IndexedEntity {
+  static let typeDisplayRepresentation: TypeDisplayRepresentation = "Nómina"
+  static let defaultQuery = PayslipQuery()
+  let id: String
+  let period: String
+  let kind: String
+
+  init(_ p: Payslip) {
+    id = p.id
+    period = periodLabel(p)
+    kind = p.kind ?? "Ordinaria"
+  }
+
+  var displayRepresentation: DisplayRepresentation {
+    DisplayRepresentation(title: "Nómina de \(period)", subtitle: "\(kind)", image: .init(systemName: "doc.text"))
+  }
+}
+
+struct PayslipQuery: EntityQuery {
+  @Dependency var model: AppModel
+
+  @MainActor func entities(for identifiers: [String]) async throws -> [PayslipEntity] {
+    model.store.payslips.filter { identifiers.contains($0.id) }.map(PayslipEntity.init)
+  }
+
+  @MainActor func suggestedEntities() async throws -> [PayslipEntity] {
+    stableSorted(model.store.payslips, by: byPeriod).suffix(12).reversed().map(PayslipEntity.init)
+  }
+}
+
+struct OpenPayslipIntent: OpenIntent {
+  static let title: LocalizedStringResource = "Abrir nómina"
+  @Parameter(title: "Nómina") var target: PayslipEntity
+  @Dependency var model: AppModel
+
+  @MainActor func perform() async throws -> some IntentResult {
+    model.tab = .nominas
+    model.openPayslip = target.id
+    return .result()
+  }
+}
+
+extension AppModel {
+  /// Spotlight holds this account's payslips: indexed again whenever they change, emptied for the demo.
+  func indexPayslips() async {
+    let index = CSSearchableIndex.default()
+    try? await index.deleteAppEntities(ofType: PayslipEntity.self)
+    guard !isDemo else { return }
+    try? await index.indexAppEntities(store.payslips.map(PayslipEntity.init))
   }
 }
