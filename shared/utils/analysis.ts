@@ -4,10 +4,13 @@
 //   is Compras"), then guessCategory's list of payees well known in Spain;
 // - money moving between two of the user's own accounts (ownTransfers): neither income nor spending;
 // - each payslip's deposit in the bank (matchPayslips);
+// - a linked portfolio's buys, sells and dividends against its cash account's movements (investments.ts mirrors): the
+//   cash account's side is filed as investment or income, the portfolio's never counts (it's the same money);
 // - recurring charges and subscriptions (recurringCharges);
 // - each month's in, out, saved and where it went, and what stands out (analyse).
 // Amounts are integer cents in euros: other currencies at today's rate, and without one they're left out and named.
 import { fmtMoney, inEuros, type DayRates, type Txn } from './money'
+import { mirrors } from './investments'
 import { sum, type Payslip } from './payroll'
 
 /** Lowercase, without accents (ñ → n). */
@@ -199,24 +202,29 @@ export function cleanRules(x: unknown): CategoryRule[] {
   return [...out].slice(-500).map(([key, category]) => ({ key, category }))
 }
 
-export type PlanOptions = { rules?: CategoryRule[], payslips?: Payslip[], userName?: string, today: string }
+/** `portfolios`: each portfolio linked to a cash account → that account (investments.ts portfolioLinks). */
+export type PlanOptions = { rules?: CategoryRule[], payslips?: Payslip[], userName?: string, today: string, portfolios?: Map<string, string> }
 
 /**
- * The category each movement nobody filed by hand should have, in this order: the user's rule for its payee, an own
- * transfer, a payslip's deposit (ingresos), its kind, a known payee. Nothing found: what it has stays (an AI's pick,
- * say). → only the ones that change, plus what was found on the way.
+ * The category each movement nobody filed by hand should have, in this order: a linked portfolio's event it is the
+ * cash side of (a buy is inversion, a dividend ingresos), the user's rule for its payee, an own transfer, a payslip's
+ * deposit (ingresos), its kind, a known payee. Nothing found: what it has stays (an AI's pick, say). → only the ones
+ * that change, plus what was found on the way. A linked portfolio's own movements pair with nothing: they're mirrors.
  */
 export function planCategories(ts: Txn[], o: PlanOptions) {
   const rules = new Map((o.rules || []).map(r => [r.key, r.category]))
-  const pairs = ownTransfers(ts, o.userName)
-  const pay = matchPayslips(o.payslips || [], ts.filter(t => !pairs.has(t.id)), o.today)
+  const mirrored = mirrors(ts, o.portfolios || new Map())
+  const cash = ts.filter(t => !o.portfolios?.has(t.account) && !mirrored.has(t.id))
+  const pairs = ownTransfers(cash, o.userName)
+  const pay = matchPayslips(o.payslips || [], cash.filter(t => !pairs.has(t.id)), o.today)
   const changes = new Map<string, string>()
   for (const t of ts) {
     if (t.categorySource === 'user') continue
-    const want = rules.get(merchantKey(t)) ?? (pairs.has(t.id) ? 'transferencias' : pay.salaryDeposits.has(t.id) ? 'ingresos' : guessCategory(t))
+    const event = mirrored.get(t.id)
+    const want = (event && BY_KIND[event.kind]) || (rules.get(merchantKey(t)) ?? (pairs.has(t.id) ? 'transferencias' : pay.salaryDeposits.has(t.id) ? 'ingresos' : guessCategory(t)))
     if (want && want !== t.category) changes.set(t.id, want)
   }
-  return { changes, pairs, pay }
+  return { changes, pairs, pay, mirrored }
 }
 
 // ---- Recurring charges ----
@@ -326,7 +334,9 @@ export function periodRange(id: string, today: string): { id: string, from: stri
 
 /**
  * `skip`: accounts whose movements count for pairing transfers but not in the totals (hidden ones). `savings`: savings
- * and investment accounts: money moved to them from another of the user's accounts is saved, and back, taken out.
+ * and investment accounts: money moved to them from another of the user's accounts is saved, and back, taken out;
+ * a buy or a sell inside one moves money that's saved already. Linked portfolios (`portfolios`) never count: their
+ * cash account's movements do.
  */
 /** `rates`: each currency's euros day by day (movements count at their own day's rate). */
 export type AnalysisOptions = PlanOptions & { rates?: DayRates, period?: string, skip?: Set<string>, savings?: Set<string> }
@@ -338,16 +348,18 @@ const fmtPct = (x: number) => `${Math.round(Math.abs(x))} %`
  * matched to deposits and what stands out (insights).
  */
 export function analyse(ts: Txn[], o: AnalysisOptions) {
-  const { changes, pay, pairs } = planCategories(ts, o)
+  const { changes, pay, pairs, mirrored } = planCategories(ts, o)
   const saved = (t: Txn) => o.savings && !o.savings.has(t.account) && o.savings.has(pairs.get(t.id)?.account ?? '')
+  // A trade in a savings or investment account (or paid from one): the money was counted as saved when it went in.
+  const trade = (t: Txn) => o.savings?.has(t.account) && ['buy', 'sell'].includes(mirrored.get(t.id)?.kind ?? t.kind)
   const missing = new Set<string>()
   const rows: TxnRow[] = []
   for (const t of ts) {
-    if (o.skip?.has(t.account)) continue
+    if (o.skip?.has(t.account) || o.portfolios?.has(t.account)) continue
     const eur = inEuros(t, o.rates || {})
     if (eur === undefined) { missing.add(t.currency); continue }
     const cat = changes.get(t.id) ?? (t.category || undefined)
-    const bucket = cat === 'transferencias' && saved(t) ? 'saving' : bucketOf(t, cat)
+    const bucket = cat === 'transferencias' && saved(t) ? 'saving' : trade(t) ? 'transfer' : bucketOf(t, cat)
     rows.push({ t, cat, key: merchantKey(t), eur, bucket })
   }
   const recurring = recurringCharges(rows, o.today)

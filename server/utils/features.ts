@@ -8,6 +8,7 @@ export function features() {
     redis: Boolean(e.REDIS_URL),
     cache: cacheDriverName() !== 'none',
     litellm: Boolean(e.LITELLM_API_BASE_URL),
+    traderepublic: Boolean(e.TR_SIDECAR_URL && e.TR_SIDECAR_SECRET),
     role: roleOf('APP') || 'single',
     files: e.PARSE_FILES === 's3' ? 's3' : 'gridfs',
   }

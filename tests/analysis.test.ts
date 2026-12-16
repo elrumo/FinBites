@@ -119,3 +119,34 @@ test('analyse: months in and out, the usual, recurring charges and what stands o
   expect(now.insights.map(i => i.text)).toContain('{payee} ha subido de {from} a {to}.')
   expect(shiftMonth('2026-12', 1)).toBe('2027-01')
 })
+
+test('analyse: with real portfolios, buying and moving money to invest is saving, and nothing counts twice', () => {
+  // N26 main → TR cash (both bank accounts): own money moving. TR's cash buys an ETF the TR portfolio (linked to it)
+  // also lists; N26's main account pays an N26 (Upvest) buy; a dividend lands in TR's cash and in the portfolio; a
+  // DEGIRO account (brokerage, no separate cash) gets a transfer and buys with it inside.
+  const ts: Txn[] = [
+    tx({ bookingDate: '2026-11-03', amount: -100000, account: 'n26', description: 'Transferencia a Trade Republic' }),
+    tx({ bookingDate: '2026-11-03', amount: 100000, account: 'trcash', description: 'Incoming transfer' }),
+    tx({ bookingDate: '2026-11-04', amount: -100100, account: 'trcash', description: 'Buy trade IE00B4L5Y983 iShares Core MSCI World' }),
+    tx({ bookingDate: '2026-11-04', amount: -100100, account: 'tr', kind: 'buy', isin: 'IE00B4L5Y983', quantity: 9.5 }),
+    tx({ bookingDate: '2026-11-10', amount: -10000, account: 'n26', counterparty: 'Upvest' }),
+    tx({ bookingDate: '2026-11-11', amount: -10000, account: 'n26inv', kind: 'buy', isin: 'US0378331005', quantity: 0.5 }),
+    tx({ bookingDate: '2026-11-20', amount: 3000, account: 'trcash', description: 'Dividend IE00B4L5Y983' }),
+    tx({ bookingDate: '2026-11-20', amount: 3000, account: 'tr', kind: 'dividend', isin: 'IE00B4L5Y983' }),
+    tx({ bookingDate: '2026-11-15', amount: -50000, account: 'n26', description: 'Traspaso a DEGIRO' }),
+    tx({ bookingDate: '2026-11-15', amount: 50000, account: 'degiro', description: 'Ingreso' }),
+    tx({ bookingDate: '2026-11-16', amount: -50000, account: 'degiro', kind: 'buy', isin: 'IE00B4L5Y983', quantity: 4.7 })
+  ]
+  const portfolios = new Map([['tr', 'trcash'], ['n26inv', 'n26']])
+  const a = analyse(ts, { today: '2026-12-16', period: '2026-11', savings: new Set(['tr', 'n26inv', 'degiro']), portfolios })
+  expect(a.summary).toMatchObject({ saving: 100100 + 10000 + 50000, income: 3000, spending: 0 })
+  // The cash side is filed as what it is; the user's own filing wins.
+  const { changes } = planCategories(ts, { today: '2026-12-16', portfolios })
+  expect(changes.get(ts[2]!.id)).toBe('inversion')
+  expect(changes.get(ts[4]!.id)).toBe('inversion')
+  expect(changes.get(ts[6]!.id)).toBe('ingresos')
+  const mine = ts.map(t => t.id === ts[2]!.id ? { ...t, category: 'otros', categorySource: 'user' as const } : t)
+  expect(planCategories(mine, { today: '2026-12-16', portfolios }).changes.has(ts[2]!.id)).toBe(false)
+  // Without the links the old behaviour: buys anywhere are saving.
+  expect(analyse([ts[3]!], { today: '2026-12-16', period: '2026-11' }).summary.saving).toBe(100100)
+})

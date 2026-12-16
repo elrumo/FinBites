@@ -1,0 +1,21 @@
+{
+  "_note": "Made up, shaped like traderepublic/server.py's answers (pytr Event fields). No real account data.",
+  "positions": [
+    { "isin": "IE00B4L5Y983", "name": "Core MSCI World USD (Acc)", "netSize": "10.15", "averageBuyIn": "98.6207", "price": "112.34", "instrumentType": "fund" },
+    { "isin": "US0378331005", "name": "Apple", "netSize": "1", "averageBuyIn": "200", "price": null, "instrumentType": "stock" },
+    { "isin": "DE0001102580", "name": "Bund 2026", "netSize": "1000", "averageBuyIn": "98.5", "price": "99.1", "instrumentType": "bond" },
+    { "isin": "IE00BK5BQT80", "name": "Sold out", "netSize": "0", "averageBuyIn": "50", "price": "51", "instrumentType": "fund" }
+  ],
+  "events": [
+    { "id": "ev-0001", "type": "TRADE_INVOICE", "date": "2026-03-02T09:15:00.123000+00:00", "title": "Core MSCI World USD (Acc)", "isin": "IE00B4L5Y983", "shares": 10, "value": -1001.0, "fees": 1.0, "taxes": null },
+    { "id": "ev-0002", "type": "SAVEBACK", "date": "2026-04-02T07:00:00+00:00", "title": "Core MSCI World USD (Acc)", "isin": "IE00B4L5Y983", "shares": 0.15, "value": -15.0, "fees": null, "taxes": null },
+    { "id": "ev-0003", "type": "TRADE_INVOICE", "date": "2026-04-10T13:00:00+00:00", "title": "Apple", "isin": "US0378331005", "shares": 2, "value": -401.0, "fees": 1.0, "taxes": null },
+    { "id": "ev-0004", "type": "TRADE_INVOICE", "date": "2026-06-30T22:30:00+00:00", "title": "Apple", "isin": "US0378331005", "shares": 1, "value": 247.5, "fees": 1.0, "taxes": 1.5 },
+    { "id": "ev-0005", "type": "DIVIDEND", "date": "2026-05-15T06:00:00+00:00", "title": "Apple", "isin": "US0378331005", "shares": 2, "value": 0.42, "fees": null, "taxes": 0.08 },
+    { "id": "ev-0006", "type": "TAXES", "date": "2026-01-05T06:00:00+00:00", "title": "Vorabpauschale", "isin": "IE00B4L5Y983", "shares": null, "value": -3.1, "fees": null, "taxes": null },
+    { "id": "ev-0007", "type": "TAX_REFUND", "date": "2026-02-01T06:00:00+00:00", "title": "Steuerkorrektur", "isin": null, "shares": null, "value": 1.5, "fees": null, "taxes": null },
+    { "id": "ev-0008", "type": "TRADE_INVOICE", "date": "2026-05-20T10:00:00+00:00", "title": "Bund 2026", "isin": "DE0001102580", "shares": 1000, "value": -986.0, "fees": 1.0, "taxes": null },
+    { "id": "ev-0009", "type": "TRADE_INVOICE", "date": "2026-05-21T10:00:00+00:00", "title": "Order without details", "isin": "IE00B4L5Y983", "shares": null, "value": null, "fees": null, "taxes": null },
+    { "id": "ev-0010", "type": "INTEREST", "date": "2026-06-01T06:00:00+00:00", "title": "Zinsen", "isin": null, "shares": null, "value": 12.0, "fees": null, "taxes": null }
+  ]
+}

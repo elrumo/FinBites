@@ -1,7 +1,8 @@
 import { fromMinor } from '../../../shared/utils/money'
 
 // The movements matching the same filters as the list (index.get.ts), all of them: ?format=csv (Excel, ; and decimal
-// commas) or json (every account and movement: a full copy of the money data).
+// commas) or json (every account and movement, and the portfolios' holdings and every balance history: a full copy of
+// the money data).
 export default defineEventHandler(async (event) => {
   const user = await requireUser(event)
   await rateLimit(`txn-export:${user.objectId}`, 30, 3600)
@@ -11,7 +12,11 @@ export default defineEventHandler(async (event) => {
   const items = ids.length ? await allTxns(user.objectId, readTxnQuery(q, ids)) : []
   if (q.format === 'json') {
     setHeader(event, 'content-disposition', 'attachment; filename="movimientos.json"')
-    return { exportedAt: new Date().toISOString(), accounts, transactions: items }
+    const [holdings, snapshots] = await Promise.all([listHoldings(user.objectId), ownedAll('BalanceSnapshot', user.objectId, {}, 'account,date,balance,holdingsValue', 'date')])
+    return {
+      exportedAt: new Date().toISOString(), accounts, transactions: items, holdings,
+      snapshots: snapshots.map(s => ({ account: s.account, date: s.date, balance: s.balance, ...(s.holdingsValue != null && { holdingsValue: s.holdingsValue }) }))
+    }
   }
   const name = new Map(accounts.map(a => [a.id, a.customName || a.name]))
   const cell = (v: unknown) => { const s = String(v ?? ''); return /[;"\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s }

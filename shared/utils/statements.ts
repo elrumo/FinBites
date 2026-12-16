@@ -233,9 +233,12 @@ export function readCsv(rows: string[][], m: CsvMapping, currency = 'EUR'): Pars
 /** Any statement's text → its movements: Norma 43 when it is one, else CSV with the mapping given or guessed. */
 // ---------------------------------------------------------------------------------------------------- PDF (read by AI)
 
-/** Account and card numbers out of a statement's text before it goes to the AI (the movements don't need them). */
+/**
+ * Account and card numbers out of a statement's text before it goes to the AI (the movements don't need them). An ISIN
+ * (a security, 12 characters; an IBAN has 15 or more) stays: a broker's statement is about them.
+ */
 export const redactStatement = (text: string) => text
-  .replace(/\b[A-Z]{2}\d{2}(?: ?[A-Z0-9*]{4}){2,7}(?: ?[A-Z0-9*]{1,3})?\b/g, '[IBAN]')
+  .replace(/\b(?![A-Z]{2}[A-Z0-9]{9}\d\b)[A-Z]{2}\d{2}(?: ?[A-Z0-9*]{4}){2,7}(?: ?[A-Z0-9*]{1,3})?\b/g, '[IBAN]')
   .replace(/\b(?:\d{4}[ -]?){3}\d{4}\b/g, '[TARJETA]')
   .replace(/\b\d{10,}\b/g, '[NÚMERO]')
 

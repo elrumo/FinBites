@@ -82,6 +82,10 @@ const busy = ref('')
 async function bankAction(c: Connection, what: 'refresh' | 'reauth') {
   busy.value = c.id
   try {
+    if (what === 'reauth' && c.provider === 'traderepublic') {
+      await navigateTo('/inversiones?login=traderepublic') // its login is a phone, a PIN and TR's app: Inversiones has it
+      return
+    }
     if (what === 'reauth') {
       window.location.href = (await $fetch<{ url: string }>(`/api/banking/connections/${c.id}/reauth`, { method: 'POST' })).url
       return
