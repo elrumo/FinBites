@@ -70,6 +70,8 @@ targets:
         UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: true
+        # CloudKit pushes: changes from other devices arrive while the app is closed (DeviceStore).
+        UIBackgroundModes: [remote-notification]
         NSCameraUsageDescription: Para escanear tus nóminas en papel.
         NSFaceIDUsageDescription: Para bloquear FinBites con Face ID.
         NSLocalNetworkUsageDescription: Para conectarte a tu servidor de FinBites en tu red.
