@@ -67,7 +67,6 @@ apple/
   Config/
     Base.xcconfig          FB_BUNDLE_ID, FB_TEAM_ID placeholders, Swift settings
     Local.xcconfig         your team and bundle id (git-ignored)
-    PCC.xcconfig           adds FB_PCC (only with the PCC entitlement; AI.md)
   App/                     the multiplatform app target
     FinBitesApp.swift  scenes: WindowGroup, Settings (macOS), WindowGroup(for: Payslip.ID) (macOS)
     AppModel.swift         the current FinanceStore, AIRouter, selected year/tab, onboarding state
@@ -133,7 +132,7 @@ packages under `packages:`. Add `*.xcodeproj` and `Config/Local.xcconfig` to `ap
 | Background Modes › Remote notifications | CloudKit pushes changes |
 | Keychain Sharing, group `$(AppIdentifierPrefix)$(FB_BUNDLE_ID)` | The token and the AI key, shared with extensions |
 | App Groups `group.$(FB_BUNDLE_ID)` | Widgets and Share extension read the store (M9) |
-| `com.apple.developer.private-cloud-compute` | **Managed**: request it first; only in `PCC.xcconfig` builds (AI.md) |
+| `com.apple.developer.private-cloud-compute` | **Managed**: granted to team UC3T83K9FR and on the App ID; goes with `FB_PCC` (AI.md) |
 | `BGTaskSchedulerPermittedIdentifiers` | `<id>.refresh` (server sync), `<id>.reading` (`BGContinuedProcessingTask`) |
 | `NSCameraUsageDescription` | "Para escanear tus nóminas en papel." |
 | `NSFaceIDUsageDescription` | "Para bloquear FinBites con Face ID." |
@@ -285,7 +284,9 @@ items change the estimate exactly as on the web.
       the other tables (Desglose per year, a payslip's concepts, IRPF brackets) are still `Grid`s and lists.
       Finder's Servicios menu has "Leer nóminas con FinBites" for PDFs (checked with `NSPerformService`). Debug builds take `-FBDemo YES -FBTab nominas -FBPayslip last` to open the demo.
 - [ ] Private Cloud Compute on OS 27 (`FB_PCC` builds): availability, quota UI, fallback.
-      Status: availability behind `FB_PCC` only.
+      Status: PCC is first with Apple chosen, the device's model the fallback (no network, quota, service down;
+      `AIRouter.fallback`); a reached quota makes PCC not ready. Entitlement granted and on the App ID. Left: the
+      quota button (`limitIncreaseSuggestion.show()`), PCC running the Asistente's tools.
 
 **Done when:**
 
@@ -366,8 +367,8 @@ bun test tests
 
 - [ ] CloudKit schema deployed to **production** in the CloudKit Console. After that, schema changes are additive
       only.
-- [ ] PCC entitlement approved and the release built with `PCC.xcconfig`, **or** built without `FB_PCC`. Never ship
-      PCC code without the entitlement: it crashes on the first prompt.
+- [x] PCC entitlement approved (2026-12-16) and on the App ID; the app target has it with `FB_PCC`. Never ship
+      `FB_PCC` without the entitlement: it crashes on the first prompt.
 - [x] `PrivacyInfo.xcprivacy` complete. App Privacy answers: no data collected by the developer. In server mode data
       goes to the user's own server; in AI mode to the provider the user picked. Say so in the description.
       Status: the app's only required-reason API is `UserDefaults` (CA92.1); the widgets and the Share extension use

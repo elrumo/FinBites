@@ -33,12 +33,12 @@ public struct AIRouter: Sendable {
     self.preferences = preferences; self.all = engines
   }
 
-  /// The engines the user allowed, in order: the primary, then PCC (Apple with the switch on), then the custom endpoint
-  /// (its switch on). Never a third party without its switch.
+  /// The engines the user allowed, in order: PCC first when Apple is chosen with its switch on, then the primary (the
+  /// device's model when PCC can't), then the custom endpoint (its switch on). Never a third party without its switch.
   var allowed: [EngineID] {
     guard let p = preferences.primary else { return [] }
     var ids = [p]
-    if p == .appleOnDevice && preferences.usePCC { ids.append(.applePrivateCloud) }
+    if p == .appleOnDevice && preferences.usePCC { ids.insert(.applePrivateCloud, at: 0) }
     if p != .custom && preferences.fallbackToCustom && preferences.custom != nil { ids.append(.custom) }
     return ids
   }
@@ -60,6 +60,19 @@ public struct AIRouter: Sendable {
       if let e = all[id], await e.availability() == .ready { out.append(e) }
     }
     return out
+  }
+
+  /// The engine to try once more after `engine` failed: the next allowed one that is ready, when PCC couldn't answer
+  /// (no network, its daily quota, the service down) or the context overflowed. nil: the error stands.
+  public func fallback(after engine: any AIEngine, for task: AITask, _ error: Error) async -> (any AIEngine)? {
+    let tooBig = if case AIError.tooBig = error { true } else { false }
+    let pccFailed = engine.id == .applePrivateCloud && !(error is CancellationError)
+      && { if case AIError.badAnswer = error { false } else { true } }()
+    guard tooBig || pccFailed else { return nil }
+    for id in allowed.drop(while: { $0 != engine.id }).dropFirst() {
+      if let e = all[id], await e.availability() == .ready { return e }
+    }
+    return nil
   }
 
   /// The first ready engine whose context holds `size` tokens and the answer. None: payslips go to the on-device model,

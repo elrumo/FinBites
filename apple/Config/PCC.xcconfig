@@ -1,5 +1,0 @@
-// Builds with Private Cloud Compute (AI.md). Only with the managed
-// com.apple.developer.private-cloud-compute entitlement: without it the first prompt crashes.
-#include "Base.xcconfig"
-
-SWIFT_ACTIVE_COMPILATION_CONDITIONS = $(inherited) FB_PCC

@@ -108,8 +108,8 @@ mode). The custom endpoint's key goes in the Keychain: service `financeBites.ai`
 
 `AIRouter.engine(for task: AITask, size: Int) async throws -> AIEngine` runs this:
 
-1. Take the engines the user allowed, in their order: the primary choice, then PCC (if it is Apple and the switch is
-   on), then the custom endpoint (if its switch is on).
+1. Take the engines the user allowed, in their order: PCC first (if Apple is chosen and the switch is on), then the
+   primary choice (the device's model when PCC can't), then the custom endpoint (if its switch is on).
 2. Skip engines that aren't `.ready`, and engines that can't do the task (the table below).
 3. Pick the first whose `contextTokens` holds `size + reserve`. `size` comes from `tokenCount`.
 4. None fits: for payslips, try the **chunked** reading on the on-device model (below); for the Asistente and
@@ -119,7 +119,9 @@ mode). The custom endpoint's key goes in the Keychain: service `financeBites.ai`
    Compute o elige tu propia IA en Ajustes.").
 
 When the engine fails mid-task with a context error (`exceededContextWindowSize` on 26,
-`LanguageModelError.contextSizeExceeded` on 27), the router moves to the next engine once. Never switch silently
+`LanguageModelError.contextSizeExceeded` on 27), or PCC can't answer (no network, its daily quota, the service down;
+not a reading that doesn't add up), `AIRouter.fallback` moves to the next engine once: payslips, the Asistente (if
+nothing was said yet), cards and renta steps. Never switch silently
 **from Apple to a third party**: that needs the switch on.
 
 | Task | AppleOnDevice | ApplePrivateCloud | ServerAI | CustomEndpoint |
@@ -520,12 +522,11 @@ user's own server, and the app collects nothing itself.
     their apps, at no cost.
   - If the app outgrows that, there are 6 months to move.
 - Without the entitlement, **the first prompt crashes the app**, even though `availability` can say `.available`.
-  Compile PCC in only with a build setting:
-  - `SWIFT_ACTIVE_COMPILATION_CONDITIONS += FB_PCC`, set only in configurations whose provisioning profile has the
-    entitlement;
-  - wrap every use in `#if FB_PCC` and `if #available(iOS 27, macOS 27, *)`.
-
-  Builds without it simply don't offer PCC.
+  So the app target sets the entitlement and `SWIFT_ACTIVE_COMPILATION_CONDITIONS: $(inherited) FB_PCC` together
+  (project.yml), and registers `ApplePrivateCloud` only `#if FB_PCC`. FinanceAI always compiles it (a package can't
+  see the app's flags), behind `if #available(iOS 27, macOS 27, *)`.
+  - Granted to team UC3T83K9FR on 2026-12-16 and switched on for the `com.elrumo.finbites` App ID (Additional
+    capabilities: "Access to models on Private Cloud Compute"). A team without it removes both lines.
 - `PrivateCloudComputeLanguageModel().availability`: `.available`, `.unavailable(.deviceNotEligible)`,
   `.unavailable(.systemNotReady)`.
 - **Quota.** There is a daily per-user limit; Apple doesn't publish the number.

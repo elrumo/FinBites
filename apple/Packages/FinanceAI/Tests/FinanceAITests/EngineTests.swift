@@ -129,13 +129,13 @@ struct Fake: AIEngine {
   }
   func ids(_ r: AIRouter, _ task: AITask = .payslip) async -> [EngineID] { await r.engines(for: task).map(\.id) }
 
-  /// The primary, then PCC with its switch, then the custom endpoint only with its switch; not ready is skipped.
+  /// PCC first with its switch, then the primary, then the custom endpoint only with its switch; not ready is skipped.
   @Test func order() async {
     #expect(await ids(router(AIPreferences())) == [])
-    #expect(await ids(router(AIPreferences(primary: .appleOnDevice, custom: custom))) == [.appleOnDevice, .applePrivateCloud])
+    #expect(await ids(router(AIPreferences(primary: .appleOnDevice, custom: custom))) == [.applePrivateCloud, .appleOnDevice])
     #expect(await ids(router(AIPreferences(primary: .appleOnDevice, usePCC: false, custom: custom))) == [.appleOnDevice])
-    #expect(await ids(router(AIPreferences(primary: .appleOnDevice, fallbackToCustom: true, custom: custom))) == [.appleOnDevice, .applePrivateCloud, .custom])
-    #expect(await ids(router(AIPreferences(primary: .appleOnDevice, fallbackToCustom: true)), .ask) == [.appleOnDevice, .applePrivateCloud])
+    #expect(await ids(router(AIPreferences(primary: .appleOnDevice, fallbackToCustom: true, custom: custom))) == [.applePrivateCloud, .appleOnDevice, .custom])
+    #expect(await ids(router(AIPreferences(primary: .appleOnDevice, fallbackToCustom: true)), .ask) == [.applePrivateCloud, .appleOnDevice])
     #expect(await ids(router(AIPreferences(primary: .appleOnDevice, fallbackToCustom: true, custom: custom), pcc: .hidden)) == [.appleOnDevice, .custom])
     #expect(await ids(router(AIPreferences(primary: .appleOnDevice, custom: custom), device: .downloading)) == [.applePrivateCloud])
     #expect(await ids(router(AIPreferences(primary: .custom, usePCC: true, fallbackToCustom: true, custom: custom))) == [.custom])
@@ -145,9 +145,10 @@ struct Fake: AIEngine {
   /// The first that holds the size and the answer's reserve; payslips fall back to the device's chunked reading.
   @Test func size() async throws {
     let apple = router(AIPreferences(primary: .appleOnDevice, custom: custom))
-    #expect(try await apple.engine(for: .payslip, size: 2_000).id == .appleOnDevice)
-    #expect(try await apple.engine(for: .payslip, size: 3_000).id == .applePrivateCloud)   // 3,000 + 1,500 > 4,096
-    #expect(try await apple.engine(for: .card, size: 3_000).id == .appleOnDevice)          // 3,000 + 400 fits
+    #expect(try await apple.engine(for: .card, size: 100).id == .applePrivateCloud)        // PCC first, when it's ready
+    #expect(try await apple.engine(for: .payslip, size: 40_000).id == .appleOnDevice)      // past PCC's 32K: read in chunks
+    let noPCC = router(AIPreferences(primary: .appleOnDevice, custom: custom), pcc: .hidden)
+    #expect(try await noPCC.engine(for: .card, size: 3_000).id == .appleOnDevice)          // 3,000 + 400 fits 4,096
     let alone = router(AIPreferences(primary: .appleOnDevice, usePCC: false, custom: custom))
     #expect(try await alone.engine(for: .payslip, size: 50_000).id == .appleOnDevice)
     #expect(try await alone.engine(for: .split, size: 50_000).id == .appleOnDevice)
@@ -163,13 +164,26 @@ struct Fake: AIEngine {
     #expect(try await router(AIPreferences(primary: .appleOnDevice, usePCC: false, fallbackToCustom: true, custom: custom)).engine(for: .renta, size: 50_000).id == .custom)
   }
 
+  /// PCC failing (no network, quota) falls back to the device; the device failing or a bad reading doesn't move on.
+  @Test func fallback() async {
+    let r = router(AIPreferences(primary: .appleOnDevice, fallbackToCustom: true, custom: custom))
+    let pcc = Fake(id: .applePrivateCloud), device = Fake(id: .appleOnDevice)
+    #expect(await r.fallback(after: pcc, for: .ask, AIError.unavailable("Sin conexión"))?.id == .appleOnDevice)
+    #expect(await r.fallback(after: pcc, for: .ask, AIError.badAnswer(problems: [], answer: "")) == nil)
+    #expect(await r.fallback(after: pcc, for: .ask, CancellationError()) == nil)
+    #expect(await r.fallback(after: device, for: .ask, AIError.busy) == nil)
+    #expect(await r.fallback(after: device, for: .renta, AIError.tooBig(suggestion: ""))?.id == .custom)
+    // PCC's quota ran out during the call: it isn't ready any more, the device still is.
+    let spent = router(AIPreferences(primary: .appleOnDevice), pcc: .unavailable("límite"))
+    #expect(await spent.fallback(after: pcc, for: .payslip, AIError.unavailable("límite"))?.id == .appleOnDevice)
+  }
+
   @Test func unavailable() async {
     await #expect(throws: AIError.noEngine) { try await router(AIPreferences()).engine(for: .payslip, size: 10) }
     let off = router(AIPreferences(primary: .appleOnDevice, usePCC: false), device: .unavailable("Activa Apple Intelligence en Ajustes"))
     await #expect(throws: AIError.unavailable("Activa Apple Intelligence en Ajustes")) { try await off.engine(for: .payslip, size: 10) }
     let downloading = router(AIPreferences(primary: .appleOnDevice, usePCC: false), device: .downloading)
     await #expect(throws: AIError.unavailable("El modelo se está descargando")) { try await downloading.engine(for: .card, size: 10) }
-    #expect(await ApplePrivateCloud().availability() == .hidden)   // no FB_PCC in this build
   }
 
   @Test func preferences() throws {

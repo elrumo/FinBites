@@ -39,6 +39,8 @@ targets:
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         ENABLE_HARDENED_RUNTIME: YES
         TARGETED_DEVICE_FAMILY: "1,2"
+        # Private Cloud Compute: the flag goes with the managed entitlement below (AI.md). A team without it removes both.
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: $(inherited) FB_PCC
     # iCloud for DeviceStore (CloudKit) and SyncedSettings (key-value store). Only takes effect in a signed build with
     # a team (Config/Local.xcconfig); unsigned, the store stays local (`.localOnly`).
     entitlements:
@@ -52,6 +54,7 @@ targets:
         com.apple.security.files.user-selected.read-write: true
         com.apple.security.application-groups: [group.$(FB_BUNDLE_ID)]
         aps-environment: development
+        com.apple.developer.private-cloud-compute: true
     info:
       path: App/Info.plist
       properties:

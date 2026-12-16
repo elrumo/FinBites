@@ -73,8 +73,12 @@ extension AppModel {
 }
 
 extension AIRouter {
-  /// One complete answer from the first allowed engine whose context holds the request.
+  /// One complete answer from the first allowed engine whose context holds the request; the next one when PCC can't.
   func answer(_ task: AITask, _ r: AIRequest) async throws -> AIAnswer {
-    try await engine(for: task, size: estimateTokens(r.system + r.messages.map(\.content).joined())).complete(r)
+    let e = try await engine(for: task, size: estimateTokens(r.system + r.messages.map(\.content).joined()))
+    do { return try await e.complete(r) } catch {
+      guard let next = await fallback(after: e, for: task, error) else { throw error }
+      return try await next.complete(r)
+    }
   }
 }

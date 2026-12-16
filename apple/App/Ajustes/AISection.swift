@@ -6,6 +6,7 @@ import SwiftUI
 struct AIChoice: View {
   @Environment(AppModel.self) private var model
   @State private var apple = EngineAvailability.hidden
+  @State private var pcc = EngineAvailability.hidden
   @State private var editingCustom = false
 
   var body: some View {
@@ -23,7 +24,12 @@ struct AIChoice: View {
                    ?? "OpenAI, Anthropic, Ollama, LM Studio u otra compatible, con tu clave.",
                  selected: model.ai.primary == .custom) { editingCustom = true }
     }
-    .task { apple = await AppleOnDevice().availability() }
+    .task {
+      apple = await AppleOnDevice().availability()
+      #if FB_PCC
+      pcc = await ApplePrivateCloud().availability()
+      #endif
+    }
     .task { await model.loadServerInfo() }
     .sheet(isPresented: $editingCustom) { CustomAIForm() }
   }
@@ -32,7 +38,8 @@ struct AIChoice: View {
     switch apple {
     case .downloading: "Descargándose en tu dispositivo. Podrás usarla en cuanto termine."
     case .unavailable(let why): why
-    default: "En tu iPhone, privado. Si hace falta, con Private Cloud Compute de Apple."
+    default: pcc == .ready ? "Con Private Cloud Compute de Apple, que no guarda nada. Sin conexión, en tu iPhone."
+      : "En tu iPhone, privado. Si hace falta, con Private Cloud Compute de Apple."
     }
   }
 }

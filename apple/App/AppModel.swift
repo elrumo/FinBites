@@ -91,6 +91,9 @@ final class AppModel {
 
   var engines: [EngineID: any AIEngine] {
     var e: [EngineID: any AIEngine] = [.appleOnDevice: AppleOnDevice()]
+    #if FB_PCC
+    e[.applePrivateCloud] = ApplePrivateCloud()   // only signed with the PCC entitlement: without it, a prompt crashes
+    #endif
     if let c = ai.custom, let key = Keychain.get(Keychain.ai, Self.keyAccount(c)) { e[.custom] = CustomEndpoint(config: c, key: key) }
     if storage == .server, serverInfo?.serverAI == true, let s = server { e[.server] = ServerAI(client: s.client) }
     return e

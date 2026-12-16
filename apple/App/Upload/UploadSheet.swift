@@ -151,7 +151,7 @@ private struct AILine: View {
       current = e.map { e in
         switch e.id {
         case .appleOnDevice: "Apple Intelligence · En tu dispositivo, sin enviar nada"
-        case .applePrivateCloud: "Apple Intelligence · Con Private Cloud Compute si hace falta"
+        case .applePrivateCloud: "Apple Intelligence · Con Private Cloud Compute; sin conexión, en tu dispositivo"
         case .server: "La IA de tu servidor"
         case .custom: e.displayName
         }

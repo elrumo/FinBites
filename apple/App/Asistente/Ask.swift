@@ -22,8 +22,16 @@ extension AppModel {
     return AsyncThrowingStream { c in
       let task = Task {
         do {
-          let engine = try await router.engine(for: mode == nil ? .ask : .dashboard, size: size)
-          for try await e in FinanceAI.ask(input, on: engine, tools: tools) { c.yield(e) }
+          let task: AITask = mode == nil ? .ask : .dashboard
+          let engine = try await router.engine(for: task, size: size)
+          var said = false
+          do {
+            for try await e in FinanceAI.ask(input, on: engine, tools: tools) { said = true; c.yield(e) }
+          } catch {
+            // PCC couldn't answer (no network, its quota): the device's model, if nothing was said yet.
+            guard !said, let next = await router.fallback(after: engine, for: task, error) else { throw error }
+            for try await e in FinanceAI.ask(input, on: next, tools: tools) { c.yield(e) }
+          }
           c.finish()
         } catch { c.finish(throwing: error) }
       }

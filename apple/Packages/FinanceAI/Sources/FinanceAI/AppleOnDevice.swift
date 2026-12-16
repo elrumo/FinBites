@@ -34,11 +34,17 @@ public struct AppleOnDevice: AIEngine {
   /// ponytail: earlier turns go in the prompt as text; a Transcript when the Asistente (M6) needs real history.
   public func complete(_ request: AIRequest) async throws -> AIAnswer {
     let session = LanguageModelSession(model: .default, instructions: Self.spanish + request.system)
-    let earlier = request.messages.dropLast().map { "\($0.role == "assistant" ? "Tú" : "Usuario"): \($0.content)" }
-    let prompt = (earlier + [request.messages.last?.content ?? ""]).joined(separator: "\n\n")
-    let options = GenerationOptions(samplingMode: request.temperatureZero ? .greedy : nil, maximumResponseTokens: request.maxTokens)
-    let r = try await Self.run { try await session.respond(to: prompt, options: options) }
+    let r = try await Self.run { try await session.respond(to: Self.prompt(request), options: Self.options(request)) }
     return AIAnswer(text: r.content, model: displayName)
+  }
+
+  static func prompt(_ r: AIRequest) -> String {
+    let earlier = r.messages.dropLast().map { "\($0.role == "assistant" ? "Tú" : "Usuario"): \($0.content)" }
+    return (earlier + [r.messages.last?.content ?? ""]).joined(separator: "\n\n")
+  }
+
+  static func options(_ r: AIRequest) -> GenerationOptions {
+    GenerationOptions(samplingMode: r.temperatureZero ? .greedy : nil, maximumResponseTokens: r.maxTokens)
   }
 
   // MARK: Payslips
@@ -223,18 +229,22 @@ struct PayslipHeader {
 }
 #endif
 
-/// Private Cloud Compute (OS 27, the managed entitlement). Without the entitlement the first prompt crashes the app, so
-/// only `FB_PCC` builds offer it (AI.md, "Private Cloud Compute"); the rest of PCC comes in M8.
+/// Private Cloud Compute (OS 27, the managed entitlement), tried before the device's model: the router falls back to that
+/// one when PCC can't answer. Without the entitlement the first prompt crashes the app, so the app registers it only in
+/// builds signed with it (`FB_PCC`; AI.md, "Private Cloud Compute").
 public struct ApplePrivateCloud: AIEngine {
   public init() {}
   public var id: EngineID { .applePrivateCloud }
   public var displayName: String { "Private Cloud Compute" }
 
   public func availability() async -> EngineAvailability {
-    #if FB_PCC
+    #if canImport(FoundationModels)
     if #available(iOS 27, macOS 27, *) {
-      switch PrivateCloudComputeLanguageModel().availability {
-      case .available: return .ready
+      let m = PrivateCloudComputeLanguageModel()
+      switch m.availability {
+      case .available:
+        if m.quotaUsage.isLimitReached { return .unavailable(Self.quota(m.quotaUsage.resetDate)) }
+        return (try? await m.supportsLocale(Locale(identifier: "es_ES"))) == false ? .hidden : .ready
       case .unavailable(.systemNotReady): return .unavailable("Private Cloud Compute no está listo todavía")
       case .unavailable: return .hidden
       }
@@ -246,13 +256,25 @@ public struct ApplePrivateCloud: AIEngine {
   public func tokenCount(_ text: String) async -> Int { estimateTokens(text) }
 
   public func complete(_ request: AIRequest) async throws -> AIAnswer {
-    #if FB_PCC
+    #if canImport(FoundationModels)
     if #available(iOS 27, macOS 27, *) {
       let session = LanguageModelSession(model: PrivateCloudComputeLanguageModel(), instructions: AppleOnDevice.spanish + request.system)
-      let prompt = request.messages.map(\.content).joined(separator: "\n\n")
-      do { return AIAnswer(text: try await session.respond(to: prompt).content, model: displayName) } catch { throw AppleOnDevice.map(error) }
+      do {
+        let r = try await session.respond(to: AppleOnDevice.prompt(request), options: AppleOnDevice.options(request))
+        return AIAnswer(text: r.content, model: displayName)
+      } catch let e as PrivateCloudComputeLanguageModel.Error {
+        switch e {
+        case .networkFailure: throw AIError.unavailable("Sin conexión con Private Cloud Compute")
+        case .quotaLimitReached(let q): throw AIError.unavailable(Self.quota(q.resetDate))
+        default: throw AIError.unavailable("Private Cloud Compute no está disponible ahora")
+        }
+      } catch { throw AppleOnDevice.map(error) }
     }
     #endif
     throw AIError.unavailable("Private Cloud Compute no está disponible")
+  }
+
+  static func quota(_ reset: Date?) -> String {
+    "Has llegado al límite diario de Private Cloud Compute." + (reset.map { " Vuelve a estar disponible \($0.formatted(.relative(presentation: .named)))." } ?? "")
   }
 }

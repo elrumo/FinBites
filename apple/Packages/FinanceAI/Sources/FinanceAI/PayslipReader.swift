@@ -91,14 +91,13 @@ public struct PayslipReader: Sendable {
     let sample = example.map(PayslipPrompts.example) ?? ""
     let system = PayslipPrompts.system(example: sample)
 
-    // The first engine that holds the text; on a context error, the next one allowed, once.
-    let engines = await router.engines(for: .payslip)
+    // The first engine that holds the text; when PCC can't answer or the context overflows, the next one allowed, once.
     let engine = try await router.engine(for: .payslip, size: estimateTokens(system + jsSlice(pages.joined(separator: "\n\n"), 60_000)))
     do {
       return try await read(pages, engine, system, sample, step)
-    } catch let e as AIError {
-      guard case .tooBig = e, let i = engines.firstIndex(where: { $0.id == engine.id }), i + 1 < engines.count else { throw e }
-      return try await read(pages, engines[i + 1], system, sample, step)
+    } catch {
+      guard let next = await router.fallback(after: engine, for: .payslip, error) else { throw error }
+      return try await read(pages, next, system, sample, step)
     }
   }
 

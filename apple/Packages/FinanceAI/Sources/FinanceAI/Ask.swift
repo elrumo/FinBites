@@ -73,7 +73,7 @@ public func ask(_ input: AskInput, on engine: any AIEngine, tools: AskTools) -> 
           try await e.ask(input, ToolRunner(input, tools, points: 30, emit: emit), emit: emit)
         #endif
         default:
-          // ponytail: PCC (FB_PCC builds) gets the full prompt without tools until it runs AskOnDevice's tools.
+          // ponytail: PCC gets the full prompt without tools until it runs AskOnDevice's tools.
           let system = AskPrompts.system(who: input.who, payslips: input.payslips, company: input.company, profiles: input.profiles,
                                          memories: input.memories, mode: input.mode, today: input.today)
           for try await e in engine.stream(AIRequest(system: system, messages: input.messages, maxTokens: 8192)) {
