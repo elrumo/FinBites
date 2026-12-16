@@ -85,10 +85,12 @@ TabView(selection: $model.tab) {
 ```
 
 - **iPhone.** The tab bar shows Resumen, Nóminas, Renta, Asistente and Tableros, plus the separate search tab.
-  Desglose is a row at the end of Resumen ("Desglose de 2026 ›"). Settings open from a toolbar button on every tab
+  Desglose is a row at the end of Resumen ("Desglose de 2026 ›"). So are Cuentas, Movimientos, Análisis and
+  Inversiones (`MoneyLinks`, the web's "Más"), also under the empty state when there are no payslips. Settings open from a toolbar button on every tab
   (`person.crop.circle`, top trailing) as a sheet, like the App Store's account button. In demo mode the button gets
   a dot.
-- **iPad.** A sidebar with sections "Tu dinero" (Resumen, Nóminas, Desglose), "Impuestos" (Renta), "Con IA"
+- **iPad.** A sidebar with sections "Tu dinero" (Resumen, Nóminas, Desglose), "Bancos e inversiones" (Cuentas,
+  Movimientos, Análisis, Inversiones), "Impuestos" (Renta), "Con IA"
   (Asistente, Tableros) and "Conversaciones". The web groups them the same way. Use `TabSection` for each, and
   `.tabViewSidebarBottomBar` for the account button and the upload button.
 - **Mac.** The same sidebar. Settings is a `Settings` scene (⌘,), not a tab.
@@ -409,6 +411,23 @@ Footers:
   - iPhone rows show "+€" or "−€" and "{grupo} · N meses";
   - Mac and iPad use a sortable `Table` (Concepto, Grupo, Devengo, Deducción, Meses);
   - empty search: `ContentUnavailableView.search`.
+
+### Cuentas, Movimientos, Análisis, Inversiones (`cuentas.vue`, `movimientos.vue`, `analisis.vue`, `inversiones.vue`)
+
+`App/Cuentas/`. Amounts are minor units with their currency (`MoneyText`, `fmtMoney`); a bank's text is shown as
+`Text(verbatim:)`, never as markup.
+
+- **Cuentas:** Patrimonio, Tienes and Debes (`netWorth`, with the server's euro rates in server mode), the bank
+  connections and their health ("Permiso caducado", "Error al leer", "Leyendo…", "Caduca en N d", "Al día", with
+  "Renovar"), then the accounts by type. A row's menu: Editar, Importar extracto, Ocultar en movimientos, Archivar,
+  Borrar (manual accounts). The + menu: Añadir una cuenta, Importar extracto and, with a server that has Enable
+  Banking, Conectar un banco (the bank's login opens in the browser; read-only).
+- **Movimientos:** by month, `.searchable` over concept, payee and note, a filter menu (account, in or out,
+  category), the totals of what's shown. A movement opens its editor: category, kind, note, tags.
+- **Importar extracto:** a sheet: the file, the account (or a new one), then the preview (format, period, what's
+  already there, warnings, the columns of a CSV, the account of a Norma 43 file, the first movements) and "Importar N".
+- **Análisis** and **Inversiones** show what the server works out (`/api/analysis`, `/api/investments`); on the
+  device they say a server does it. Inversiones connects Trade Republic and reads a broker's PDFs through the server.
 
 ### Renta (`renta.vue`, `RentaWizard.vue`, `RentaSources.vue`)
 

@@ -540,7 +540,12 @@ public final class ServerStore: FinanceStore {
 
   private func upload(_ path: String, _ r: ImportRequest) async throws -> JSONValue {
     let type = r.data.starts(with: Data("%PDF-".utf8)) ? "application/pdf" : "application/octet-stream"
-    return try await call { try await client.upload("POST", path, fields: r.fields, files: [("file", r.fileName, type, r.data)]) }
+    return try await web(upload: path, fields: r.fields, files: [("file", r.fileName, type, r.data)])
+  }
+
+  /// A multipart `POST` to one of the web's routes (a broker's PDFs for Inversiones).
+  public func web(upload path: String, fields: [(String, String)] = [], files: [(String, String, String, Data)]) async throws -> JSONValue {
+    try await call { try await client.upload("POST", path, fields: fields, files: files) }
   }
 
   /// One of the web's routes (`/api/accounts`, `/api/analysis`, `/api/investments`, `/api/banking/…`): the live

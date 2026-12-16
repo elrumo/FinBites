@@ -222,6 +222,13 @@ from `newId()`: any unique string will do; the fixture writes them as `<new id>`
 onboarding, for SwiftUI previews and for screenshot tests. The fixture `payroll.json › payslips` contains it, after
 the four 2024 edge payslips.
 
+### money.ts and statements.ts (fixtures `money.json`, `statements.json`)
+
+`Money.swift` and `Statements.swift`: accounts, movements and their kinds and categories, minor units and
+`fmtMoney`, `keyOf` (with JavaScript's `toLowerCase`, final sigma included), `mergeTransactions`, net worth, euros at
+the day's rate, `cleanAccount` and `cleanTxnEdit`; then CSV (separator, columns, presets) and Norma 43, and
+`statementText` (UTF-8 or Windows-1252). Reading a PDF statement stays on the server.
+
 ## Prompt parity (fixture `prompts.json`)
 
 The AI side (`FinanceAI`, see AI.md) builds the same prompts as the server when it talks to the user's own AI.

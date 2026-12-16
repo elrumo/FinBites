@@ -189,6 +189,16 @@
         }
       }
     },
+    "%@ títulos · %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ títulos · %2$@"
+          }
+        }
+      }
+    },
     "%@ y la cotización de %@" : {
       "localizations" : {
         "ca" : {
@@ -445,6 +455,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ · non i arribes"
+          }
+        }
+      }
+    },
+    "%@ · próximo %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ · próximo %2$@"
           }
         }
       }
@@ -743,6 +763,7 @@
         }
       }
     },
+    "%lld gastos sin categoría: dales una en Movimientos." : {},
     "%lld meses" : {
       "localizations" : {
         "ca" : {
@@ -855,6 +876,8 @@
         }
       }
     },
+    "%lld movimientos" : {},
+    "%lld movimientos nuevos" : {},
     "%lld nóminas" : {
       "localizations" : {
         "ca" : {
@@ -1415,6 +1438,7 @@
         }
       }
     },
+    "%lld pagos" : {},
     "%lld por revisar" : {
       "localizations" : {
         "ca" : {
@@ -1673,6 +1697,8 @@
         }
       }
     },
+    "%lld ya estaban en la cuenta: no se repiten." : {},
+    "%lld ya estaban: no se repiten." : {},
     "100 € de la nómina compran %@ en acciones." : {
       "localizations" : {
         "ca" : {
@@ -1810,6 +1836,7 @@
         }
       }
     },
+    "A dónde va" : {},
     "A dónde va tu bruto" : {
       "localizations" : {
         "ca" : {
@@ -1914,6 +1941,7 @@
         }
       }
     },
+    "A dónde va tu dinero, mes a mes" : {},
     "A pagar" : {
       "localizations" : {
         "ca" : {
@@ -1982,6 +2010,7 @@
         }
       }
     },
+    "Abono" : {},
     "Abr" : {
       "comment" : "Month name / period label (App/Shell/Localized.swift)",
       "extractionState" : "manual",
@@ -2468,6 +2497,7 @@
         }
       }
     },
+    "Actualizar precios" : {},
     "Adjuntar" : {
       "localizations" : {
         "ca" : {
@@ -2642,6 +2672,7 @@
         }
       }
     },
+    "Ahorro e inversión" : {},
     "Ajustes" : {
       "localizations" : {
         "ca" : {
@@ -2676,6 +2707,7 @@
         }
       }
     },
+    "Al día" : {},
     "Al volver a FinBites te lo pide" : {
       "localizations" : {
         "ca" : {
@@ -2848,6 +2880,7 @@
         }
       }
     },
+    "Análisis" : {},
     "Apariencia" : {
       "localizations" : {
         "ca" : {
@@ -3264,6 +3297,8 @@
         }
       }
     },
+    "Aprueba el acceso en la app de Trade Republic." : {},
+    "Archivar" : {},
     "Arrastra aquí tus nóminas en PDF" : {
       "localizations" : {
         "ca" : {
@@ -3436,6 +3471,7 @@
         }
       }
     },
+    "Avisos" : {},
     "Ayúdame a preparar mi renta %@: ¿qué deducciones o ingresos me faltan?" : {
       "localizations" : {
         "ca" : {
@@ -3470,6 +3506,7 @@
         }
       }
     },
+    "Añade tus cuentas a mano o importa el extracto de tu banco (CSV o Norma 43). Con un servidor, también puedes conectar tu banco." : {},
     "Añade tus nóminas" : {
       "localizations" : {
         "ca" : {
@@ -3674,6 +3711,7 @@
         }
       }
     },
+    "Añadir una cuenta" : {},
     "Año" : {
       "localizations" : {
         "ca" : {
@@ -3810,6 +3848,9 @@
         }
       }
     },
+    "Aún no" : {},
+    "Aún no hay carteras" : {},
+    "Aún no hay movimientos" : {},
     "Aún no hay nóminas" : {
       "localizations" : {
         "ca" : {
@@ -3914,6 +3955,10 @@
         }
       }
     },
+    "Banco" : {},
+    "Banco leído" : {},
+    "Bancos conectados" : {},
+    "Bancos e inversiones" : {},
     "Base IRPF acumulada" : {
       "localizations" : {
         "ca" : {
@@ -4152,6 +4197,7 @@
         }
       }
     },
+    "Borrar la cuenta y sus movimientos" : {},
     "Borrar los datos de este dispositivo" : {
       "localizations" : {
         "ca" : {
@@ -4426,6 +4472,8 @@
         }
       }
     },
+    "Busca por concepto, comercio o nota" : {},
+    "Busca tu banco" : {},
     "Buscando dónde empieza cada nómina en sus %lld páginas…" : {
       "localizations" : {
         "ca" : {
@@ -4698,6 +4746,8 @@
         }
       }
     },
+    "CSV o Norma 43 de cualquier banco, o el PDF del extracto (lo lee la IA de tu servidor, sin números de cuenta)." : {},
+    "CSV o Norma 43 de cualquier banco. Para leer un PDF hace falta un servidor de FinBites." : {},
     "Cada PDF puede ocupar hasta 10 MB." : {
       "localizations" : {
         "ca" : {
@@ -4800,6 +4850,7 @@
         }
       }
     },
+    "Caduca en %lld d" : {},
     "Cambiada en otro dispositivo" : {
       "localizations" : {
         "ca" : {
@@ -4936,6 +4987,10 @@
         }
       }
     },
+    "Cargo" : {},
+    "Cargos periódicos" : {},
+    "Cartera" : {},
+    "Categoría" : {},
     "Cerrar" : {
       "localizations" : {
         "ca" : {
@@ -5142,6 +5197,8 @@
         }
       }
     },
+    "Columnas" : {},
+    "Comercio o persona" : {},
     "Compara mi líquido medio mensual entre años" : {
       "localizations" : {
         "ca" : {
@@ -5654,6 +5711,8 @@
         }
       }
     },
+    "Con nota" : {},
+    "Concepto" : {},
     "Conceptos" : {
       "localizations" : {
         "ca" : {
@@ -5688,6 +5747,8 @@
         }
       }
     },
+    "Conecta Trade Republic o importa los extractos en PDF de tu bróker (N26) para ver lo que valen y lo que han dado." : {},
+    "Conectado" : {},
     "Conectar" : {
       "localizations" : {
         "ca" : {
@@ -5722,6 +5783,8 @@
         }
       }
     },
+    "Conectar Trade Republic" : {},
+    "Conectar un banco" : {},
     "Consulta: %@" : {
       "localizations" : {
         "ca" : {
@@ -6614,6 +6677,10 @@
         }
       }
     },
+    "Cuenta del fichero" : {},
+    "Cuenta en el patrimonio" : {},
+    "Cuenta importada" : {},
+    "Cuentas" : {},
     "Cuánto he cobrado" : {
       "localizations" : {
         "ca" : {
@@ -6648,6 +6715,7 @@
         }
       }
     },
+    "Código" : {},
     "Datos" : {
       "localizations" : {
         "ca" : {
@@ -6750,6 +6818,8 @@
         }
       }
     },
+    "Debes" : {},
+    "Decimales" : {},
     "Deducciones" : {
       "localizations" : {
         "ca" : {
@@ -6818,6 +6888,7 @@
         }
       }
     },
+    "Del" : {},
     "Demasiados intentos: espera un poco" : {
       "comment" : "FinanceServer APIClient: 429 with no server message",
       "extractionState" : "manual",
@@ -6888,6 +6959,7 @@
         }
       }
     },
+    "Desarchivar" : {},
     "Desbloquear" : {
       "localizations" : {
         "ca" : {
@@ -6990,6 +7062,8 @@
         }
       }
     },
+    "Desconectar y borrar sus cuentas" : {},
+    "Desconectar y guardar las cuentas" : {},
     "Describe el tablero: «mi sueldo e impuestos año a año»…" : {
       "localizations" : {
         "ca" : {
@@ -7438,6 +7512,7 @@
         }
       }
     },
+    "Dirección" : {},
     "Dirección del servidor" : {
       "localizations" : {
         "ca" : {
@@ -7472,6 +7547,7 @@
         }
       }
     },
+    "Distinto" : {},
     "Distinto en la otra versión" : {
       "localizations" : {
         "ca" : {
@@ -7506,6 +7582,8 @@
         }
       }
     },
+    "Dividendos e intereses (12 meses)" : {},
+    "Divisa" : {},
     "Dos versiones" : {
       "localizations" : {
         "ca" : {
@@ -7540,6 +7618,7 @@
         }
       }
     },
+    "Dónde más gastas" : {},
     "Dónde se guardan tus datos" : {
       "localizations" : {
         "ca" : {
@@ -7710,6 +7789,8 @@
         }
       }
     },
+    "Editar" : {},
+    "Editar cuenta" : {},
     "Editar esta tarjeta" : {
       "localizations" : {
         "ca" : {
@@ -7812,6 +7893,8 @@
         }
       }
     },
+    "Efectivo" : {},
+    "Efectivo en %@" : {},
     "Ejercicio" : {
       "localizations" : {
         "ca" : {
@@ -8064,6 +8147,7 @@
         }
       }
     },
+    "El análisis lo hace tu servidor" : {},
     "El email o la contraseña no son correctos" : {
       "comment" : "FinanceServer APIClient: the server's English auth error, in the app's words (sign-in)",
       "extractionState" : "manual",
@@ -8100,6 +8184,7 @@
         }
       }
     },
+    "El líquido de cada nómina frente a lo que llegó al banco" : {},
     "El líquido y el bruto de un año, según tus nóminas." : {
       "localizations" : {
         "ca" : {
@@ -8206,6 +8291,7 @@
         }
       }
     },
+    "El nombre, el tipo y el saldo de una cuenta conectada los da el banco." : {},
     "El proyecto en GitHub" : {
       "localizations" : {
         "ca" : {
@@ -8452,6 +8538,8 @@
         }
       }
     },
+    "Elegir el fichero" : {},
+    "Elegir los PDF" : {},
     "Elegir tablero" : {
       "localizations" : {
         "ca" : {
@@ -9384,6 +9472,8 @@
         }
       }
     },
+    "Entra" : {},
+    "Entradas y salidas" : {},
     "Entrar" : {
       "localizations" : {
         "ca" : {
@@ -9486,6 +9576,7 @@
         }
       }
     },
+    "Error al leer" : {},
     "Es demasiado largo para %@." : {
       "comment" : "FinanceAI Router: the text doesn't fit the engine's context; %@ is an engine name",
       "extractionState" : "manual",
@@ -10490,6 +10581,7 @@
         }
       }
     },
+    "Esto lo hace tu servidor de FinBites: conéctate a uno en Ajustes › Datos para verlo aquí." : {},
     "Esto necesita más contexto del que tiene el modelo de tu Mac. Activa Private Cloud Compute o elige tu propia IA en Ajustes." : {
       "comment" : "FinanceAI Router (macOS): too big for the on-device model",
       "extractionState" : "manual",
@@ -10630,6 +10722,7 @@
         }
       }
     },
+    "Etiquetas" : {},
     "Evolución" : {
       "localizations" : {
         "ca" : {
@@ -10948,6 +11041,10 @@
         }
       }
     },
+    "Fecha" : {},
+    "Fecha valor" : {},
+    "Fechas" : {},
+    "Filtrar" : {},
     "FinBites está bloqueada" : {
       "localizations" : {
         "ca" : {
@@ -11052,6 +11149,8 @@
         }
       }
     },
+    "Formato" : {},
+    "Fuera del patrimonio" : {},
     "Fórmula del color" : {
       "localizations" : {
         "ca" : {
@@ -11188,6 +11287,7 @@
         }
       }
     },
+    "Gastos" : {},
     "Gastos deducibles" : {
       "comment" : "FinanceCore RentaKind label: where a tax return item adds up (a tag next to it)",
       "extractionState" : "manual",
@@ -11224,6 +11324,8 @@
         }
       }
     },
+    "Gastos fijos" : {},
+    "Gastos por categoría" : {},
     "General" : {
       "localizations" : {
         "ca" : {
@@ -12052,6 +12154,10 @@
         }
       }
     },
+    "Importa el extracto de tu banco (CSV o Norma 43) o, con un servidor, conecta tu banco desde Cuentas." : {},
+    "Importar" : {},
+    "Importar %lld" : {},
+    "Importar PDF del bróker" : {},
     "Importar copia JSON" : {
       "localizations" : {
         "ca" : {
@@ -12120,6 +12226,7 @@
         }
       }
     },
+    "Importar extracto" : {},
     "Importe" : {
       "comment" : "FinanceUI charts: axis/value name for VoiceOver and Audio Graphs",
       "extractionState" : "manual",
@@ -12296,6 +12403,7 @@
         }
       }
     },
+    "Ingresos" : {},
     "Iniciar sesión" : {
       "localizations" : {
         "ca" : {
@@ -12398,6 +12506,7 @@
         }
       }
     },
+    "Inversiones" : {},
     "Invertido en acciones" : {
       "localizations" : {
         "ca" : {
@@ -13230,6 +13339,7 @@
         }
       }
     },
+    "La categoría la elegiste tú: no la cambia nadie más." : {},
     "La contraseña debe tener entre 8 y 200 caracteres" : {
       "comment" : "FinanceServer APIClient: server auth error (sign-up, password change)",
       "extractionState" : "manual",
@@ -13404,6 +13514,7 @@
         }
       }
     },
+    "Las inversiones las lee tu servidor" : {},
     "Las que empieces aparecerán aquí." : {
       "localizations" : {
         "ca" : {
@@ -13506,6 +13617,8 @@
         }
       }
     },
+    "Leer ahora" : {},
+    "Leyendo los PDF…" : {},
     "Leyendo nóminas" : {
       "localizations" : {
         "ca" : {
@@ -13614,6 +13727,7 @@
         }
       }
     },
+    "Leyendo…" : {},
     "Listo" : {
       "localizations" : {
         "ca" : {
@@ -13784,6 +13898,9 @@
         }
       }
     },
+    "Lo que debes (una tarjeta, un préstamo) va en negativo." : {},
+    "Lo que entra" : {},
+    "Lo que entra y lo que sale cada mes" : {},
     "Lo que ganaste y lo que llegó a tu cuenta." : {
       "localizations" : {
         "ca" : {
@@ -13818,6 +13935,8 @@
         }
       }
     },
+    "Lo que hay en el fichero" : {},
+    "Lo que hay en los PDF" : {},
     "Lo que me has contado (%lld)" : {
       "localizations" : {
         "ca" : {
@@ -13852,6 +13971,7 @@
         }
       }
     },
+    "Lo que sale" : {},
     "Lo que ya te han retenido, y deducciones reembolsables (maternidad)" : {
       "localizations" : {
         "ca" : {
@@ -14644,6 +14764,7 @@
         }
       }
     },
+    "Mostrar archivadas (%lld)" : {},
     "Mostrar cifras" : {
       "localizations" : {
         "ca" : {
@@ -14678,6 +14799,9 @@
         }
       }
     },
+    "Mostrar en movimientos" : {},
+    "Movimiento" : {},
+    "Movimientos" : {},
     "Más" : {
       "localizations" : {
         "ca" : {
@@ -14884,6 +15008,8 @@
         }
       }
     },
+    "Neto" : {},
+    "Ninguna" : {},
     "Ninguno" : {
       "localizations" : {
         "ca" : {
@@ -15404,6 +15530,7 @@
         }
       }
     },
+    "No se pudo cargar" : {},
     "No se pudo conectar con %@" : {
       "comment" : "FinanceAI CustomEndpoint: %@ is the endpoint's URL",
       "extractionState" : "manual",
@@ -15860,6 +15987,7 @@
         }
       }
     },
+    "Nombre que ves" : {},
     "Normativa IRPF %@" : {
       "localizations" : {
         "ca" : {
@@ -16102,6 +16230,7 @@
         }
       }
     },
+    "Nueva cuenta" : {},
     "Nueva tarjeta" : {
       "localizations" : {
         "ca" : {
@@ -16512,6 +16641,7 @@
         }
       }
     },
+    "Nóminas y su ingreso" : {},
     "Nóminas, mes a mes" : {
       "comment" : "FinanceUI MonthlyChart: accessibility label",
       "extractionState" : "manual",
@@ -16654,6 +16784,7 @@
         }
       }
     },
+    "Oculta en movimientos" : {},
     "Ocultar cifras" : {
       "localizations" : {
         "ca" : {
@@ -16688,6 +16819,7 @@
         }
       }
     },
+    "Ocultar en movimientos" : {},
     "Olvidar un dato" : {
       "localizations" : {
         "ca" : {
@@ -16722,6 +16854,7 @@
         }
       }
     },
+    "Opciones" : {},
     "OpenAI, Anthropic, Ollama, LM Studio u otra compatible, con tu clave." : {
       "localizations" : {
         "ca" : {
@@ -17204,6 +17337,7 @@
         }
       }
     },
+    "PIN" : {},
     "Paga extra" : {
       "comment" : "Payslip kind, one of those the reading prompt names (shown via kindName)",
       "extractionState" : "manual",
@@ -17236,6 +17370,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Paga extra"
+          }
+        }
+      }
+    },
+    "Pagado en %@: %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Pagado en %1$@: %2$@"
           }
         }
       }
@@ -17376,6 +17520,9 @@
         }
       }
     },
+    "Patrimonio" : {},
+    "País" : {},
+    "Pendiente" : {},
     "Pensando…" : {
       "localizations" : {
         "ca" : {
@@ -17444,6 +17591,7 @@
         }
       }
     },
+    "Permiso caducado" : {},
     "Plan de pensiones" : {
       "localizations" : {
         "ca" : {
@@ -17648,6 +17796,7 @@
         }
       }
     },
+    "Posiciones" : {},
     "Pregunta sobre tus nóminas, acciones o divisas…" : {
       "localizations" : {
         "ca" : {
@@ -17682,6 +17831,7 @@
         }
       }
     },
+    "Primeros movimientos" : {},
     "Privacidad" : {
       "localizations" : {
         "ca" : {
@@ -18946,6 +19096,8 @@
         }
       }
     },
+    "Renovar" : {},
+    "Renovar el permiso" : {},
     "Renta" : {
       "localizations" : {
         "ca" : {
@@ -19678,6 +19830,10 @@
         }
       }
     },
+    "Saldo" : {},
+    "Saldo final" : {},
+    "Saldo no válido" : {},
+    "Sale" : {},
     "Salir de la demo" : {
       "localizations" : {
         "ca" : {
@@ -19814,6 +19970,7 @@
         }
       }
     },
+    "Se borran también todos sus movimientos. No se puede deshacer." : {},
     "Se borró o cambió de cuenta." : {
       "localizations" : {
         "ca" : {
@@ -20298,6 +20455,9 @@
         }
       }
     },
+    "Sin cambio a euros para %@." : {},
+    "Sin cambio a euros para %@: no cuentan." : {},
+    "Sin categoría" : {},
     "Sin conexión" : {
       "localizations" : {
         "ca" : {
@@ -20548,6 +20708,7 @@
         }
       }
     },
+    "Sin ingreso" : {},
     "Sin título" : {
       "localizations" : {
         "ca" : {
@@ -20752,6 +20913,8 @@
         }
       }
     },
+    "Solo lectura: FinBites ve saldos y movimientos, nunca mueve dinero. El permiso dura unos meses y se renueva desde Cuentas." : {},
+    "Solo lectura: tu servidor ve tu cartera y tus movimientos, nunca da órdenes. El PIN no se guarda." : {},
     "Sube %@" : {
       "comment" : "FinanceUI StatCard: VoiceOver for a rising change; %@ = «0,2 p.p.»",
       "extractionState" : "manual",
@@ -21128,6 +21291,7 @@
         }
       }
     },
+    "Suscripciones, recibos y cuotas" : {},
     "Símbolo no válido" : {
       "comment" : "FinanceServer MarketClient.Failure: the ticker (Ajustes, Tus acciones; also an Asistente tool's error)",
       "extractionState" : "manual",
@@ -21334,6 +21498,7 @@
         }
       }
     },
+    "Teléfono" : {},
     "Ticker de tu empresa" : {
       "localizations" : {
         "ca" : {
@@ -21402,6 +21567,7 @@
         }
       }
     },
+    "Tienes" : {},
     "Tienes %@ de %@ a %@." : {
       "localizations" : {
         "ca" : {
@@ -21592,6 +21758,8 @@
         }
       }
     },
+    "Tipo de cuenta" : {},
+    "Tipo de movimiento" : {},
     "Tipo de nómina" : {
       "localizations" : {
         "ca" : {
@@ -21732,6 +21900,10 @@
         }
       }
     },
+    "Todas las categorías" : {},
+    "Todas las cuentas" : {},
+    "Todo lo que entra y sale" : {},
+    "Todo tu dinero, en un sitio" : {},
     "Todos" : {
       "comment" : "Desglose filter: all items (enum raw value)",
       "extractionState" : "manual",
@@ -21938,6 +22110,8 @@
         }
       }
     },
+    "Trade Republic" : {},
+    "Trade Republic conectado: tu cartera llega en un momento" : {},
     "Tramo real {p.year}" : {
       "localizations" : {
         "ca" : {
@@ -22748,6 +22922,8 @@
         }
       }
     },
+    "Tus bancos, tarjetas e inversiones" : {},
+    "Tus carteras, lo que valen y lo que han dado" : {},
     "Tus cifras" : {
       "localizations" : {
         "ca" : {
@@ -23294,6 +23470,8 @@
         }
       }
     },
+    "Una cartera nueva" : {},
+    "Una cuenta nueva" : {},
     "Usa el PDF original de tu portal de nóminas o, si solo lo tienes escaneado, un modelo que lea PDF." : {
       "localizations" : {
         "ca" : {
@@ -23466,6 +23644,7 @@
         }
       }
     },
+    "Valor de tus carteras" : {},
     "Variación sobre el año anterior, en los meses que tienen los dos." : {
       "localizations" : {
         "ca" : {
@@ -23942,6 +24121,7 @@
         }
       }
     },
+    "Vuelve a entrar" : {},
     "Widget" : {
       "comment" : "TablerosView: segmented «Qué crear» option (Kind raw value, shown with LocalizedStringKey)",
       "extractionState" : "manual",
@@ -23978,6 +24158,7 @@
         }
       }
     },
+    "Ya estaban todos" : {},
     "Ya hay una cuenta con ese email" : {
       "comment" : "FinanceServer APIClient: server auth error (sign-up)",
       "extractionState" : "manual",
@@ -24118,6 +24299,12 @@
         }
       }
     },
+    "archivada" : {},
+    "año-mes-día" : {},
+    "cada año" : {},
+    "cada mes" : {},
+    "cada semana" : {},
+    "cada trimestre" : {},
     "de %@" : {
       "localizations" : {
         "ca" : {
@@ -24264,6 +24451,7 @@
         }
       }
     },
+    "día/mes/año" : {},
     "eur(x), pct(x), num(x, decimales), signed(x), change(ahora, antes), abs, min, max, round(x, decimales) · + - * / · cond ? 'sí' : 'no'" : {
       "localizations" : {
         "ca" : {
@@ -24401,6 +24589,7 @@
         }
       }
     },
+    "leído %@" : {},
     "líquido de %@" : {
       "localizations" : {
         "ca" : {
@@ -24435,6 +24624,7 @@
         }
       }
     },
+    "mes/día/año" : {},
     "netos, de %@ brutos. Te quedas el %@." : {
       "localizations" : {
         "ca" : {
@@ -24577,6 +24767,8 @@
         }
       }
     },
+    "viaje, regalo" : {},
+    "y %lld más" : {},
     "{c ? signed(c.rate) + ' p.p. vs año anterior · ' : ''}en nómina {pct(a.printed)}" : {
       "comment" : "FinanceCore DEFAULT_CARDS template, filled by fill(): keep {…} code and 'quoted' strings valid (no ' inside quotes; % and p.p. right after the number)",
       "extractionState" : "manual",
@@ -24827,6 +25019,8 @@
         }
       }
     },
+    "· pendiente" : {},
+    "¿Borrar %@?" : {},
     "¿Borrar la copia de iCloud?" : {
       "localizations" : {
         "ca" : {
@@ -25576,7 +25770,8 @@
           }
         }
       }
-    }
+    },
+    "Últimos 12 meses" : {}
   },
   "version" : "1.0"
 }

@@ -6,12 +6,13 @@ import SwiftUI
 /// Resumen (index.vue): the year in one figure, the cards, month by month, shares, the trend and year by year.
 struct ResumenView: View {
   @Environment(AppModel.self) private var model
+  @Environment(\.isCompact) private var compact
 
   var body: some View {
     NavigationStack {
       Group {
         if model.store.payslips.isEmpty {
-          NoDataView()
+          NoDataView(footer: compact ? AnyView(MoneyLinks()) : nil)
         } else if let a = model.current {
           ScrollView {
             VStack(spacing: 20) {
@@ -22,6 +23,7 @@ struct ResumenView: View {
               SharesCard()
               TrendCard()
               YearsCard()
+              if compact { MoneyLinks() }
               NavigationLink(value: "desglose") {
                 Label("Desglose: acciones, empresa y cada concepto", systemImage: "list.bullet.rectangle")
                   .frame(maxWidth: .infinity, alignment: .leading)
@@ -34,7 +36,15 @@ struct ResumenView: View {
             .frame(maxWidth: .infinity)
           }
           .background(Color.canvas)
-          .navigationDestination(for: String.self) { _ in DesgloseView(embedded: true) }
+        }
+      }
+      .navigationDestination(for: String.self) { page in
+        switch page {
+        case "cuentas": CuentasView(embedded: true)
+        case "movimientos": MovimientosView(embedded: true)
+        case "analisis": AnalisisView(embedded: true)
+        case "inversiones": InversionesView(embedded: true)
+        default: DesgloseView(embedded: true)
         }
       }
       .dataScreen(String(localized: "Resumen"), subtitle: model.current.map { String(localized: "Tu \(String($0.year)) de un vistazo") } ?? "")

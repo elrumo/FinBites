@@ -140,12 +140,12 @@ How to apply it, in one SwiftData transaction:
 4. `renta`: every profile, whole. Replace by `year`.
 5. `cards`: the whole list, or `null` for the defaults (`DEFAULT_CARDS`, see PARITY.md).
 6. `memories`: the whole list. Replace it.
-7. `accounts` and `holdings`: the whole lists. Replace them; drop local movements and snapshots of an account no longer
-   listed.
+7. `accounts`: the whole list. Replace it; drop local movements of an account no longer listed. `holdings` (the whole
+   list) and `snapshots` aren't kept by the app yet: Inversiones asks `/api/investments`.
 8. `transactions.changed`: upsert by `id`. A movement can be deleted (a bank re-reads a period, an account goes), so
    `ids` lists every movement booked on or after `window` (90 days before `since`): delete local movements from
    `window` on that aren't listed. A full sync has no `window` or `ids`: replace everything.
-9. `snapshots`: the balances changed since `since`, oldest first. Upsert by `id`.
+9. `snapshots`: the balances changed since `since`, oldest first.
 10. Store `serverTime` as the next `since`.
 
 `changed` can repeat objects the app already has, because the server overlaps the window by 2 minutes for clock skew.

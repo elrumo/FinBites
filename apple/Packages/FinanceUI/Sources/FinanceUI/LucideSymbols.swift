@@ -21,6 +21,13 @@ public enum LucideSymbols {
     "refresh-cw": "arrow.clockwise", "rotate-ccw": "arrow.counterclockwise", "file-text": "doc.text",
     "palette": "paintpalette", "monitor-smartphone": "macbook.and.iphone", "shield-check": "checkmark.shield",
     "wand-sparkles": "wand.and.sparkles", "asterisk": "asterisk", "cpu": "cpu", "files": "doc.on.doc",
+    // Accounts, movement categories and Análisis' insights (shared/utils/money.ts, analysis.ts).
+    "credit-card": "creditcard", "hand-coins": "dollarsign.circle", "shopping-basket": "basket", "car": "car",
+    "utensils": "fork.knife", "shopping-bag": "bag", "ticket": "ticket", "repeat": "repeat", "plane": "airplane",
+    "arrow-down-left": "arrow.down.left", "arrow-left-right": "arrow.left.arrow.right", "circle-dashed": "circle.dashed",
+    "arrow-up-right": "arrow.up.right", "arrow-down-right": "arrow.down.right", "store": "storefront",
+    "badge-alert": "exclamationmark.triangle", "sparkle": "sparkle", "badge-check": "checkmark.seal",
+    "search-x": "magnifyingglass", "calendar-clock": "calendar.badge.clock", "house-plus": "house",
   ]
 
   /// "i-lucide-banknote" or "banknote" → its SF Symbol; `square.grid.2x2` when there's none.

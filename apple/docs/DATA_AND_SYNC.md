@@ -150,6 +150,13 @@ Why these choices:
 - CloudKit records are limited to about 1 MB without assets. Chat files go in an `externalStorage` attribute for
   that reason; widget bodies are capped at 20 kB.
 
+**Accounts and movements** (SchemaV2, a lightweight migration from V1): `AccountRecord` and `TransactionRecord`, each
+the whole `Account` or `Txn` as JSON, with the movement's `account`, `externalId` and `bookingDate` as columns to
+fetch by. `MoneyBook` (FinanceData) does what the web's manual-account, edit and import routes do, on arrays; the
+device store writes back only what it changed. Server mode keeps the synced accounts and movements in the same models
+(SERVER_API.md, "Sync") and sends writes to the web's routes. Two new CloudKit record types: deploy the schema to
+production (after `-FBInitCloudKitSchema`) before a build with them ships.
+
 **Small settings** go in `NSUbiquitousKeyValueStore` (1 MB, 1,024 keys; never sensitive data):
 
 | Key | Value |
@@ -197,6 +204,8 @@ Rules, all deterministic, so every device reaches the same result:
 
 - `StoredPDF` with the same `sha256`: keep the one with the smallest `sha256 + persistentModelID` string, move the
   payslips to it, delete the rest.
+- `TransactionRecord`s with the same `account` and `externalId` (one statement imported on two devices): keep the
+  smallest `id`.
 - `PayslipRecord`s that are the same payslip (`sameSlip`: same year, month and kind, with gross and net within 0.05 €):
   - keep the earliest `createdAt`, ties broken by `id`;
   - take a PDF from the others if it has none;
