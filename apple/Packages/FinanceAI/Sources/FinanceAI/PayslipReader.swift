@@ -142,7 +142,7 @@ public struct PayslipReader: Sendable {
       return try await retrying(step) { problems, _ in
         do {
           let a = try await device.readPayslips(text, example: sample, problems: problems)
-          return (readAnswer(a), a, device.displayName)
+          return (readAnswer(a, layout: text), a, device.displayName)
         } catch AIError.refused {
           throw AIError.failed("Apple Intelligence no ha podido leer esta nómina")
         }
@@ -158,7 +158,7 @@ public struct PayslipReader: Sendable {
                        AIMessage(role: "user", content: PayslipPrompts.retry(problems))]
       }
       let a = try await engine.complete(r)
-      return (readAnswer(a.text), a.text, a.model)
+      return (readAnswer(a.text, layout: text), a.text, a.model)
     }
   }
 

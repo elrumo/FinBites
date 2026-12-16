@@ -29,8 +29,9 @@ public struct ReadAnswer: Sendable {
   public var json: JSONValue { ["data": .array(data.map(\.json)), "problems": .array(problems.map(JSONValue.string))] }
 }
 
-/// `{ payslips: […] }`, an array, or one payslip → each one cleaned and checked.
-public func readAnswer(_ answer: String) -> ReadAnswer {
+/// `{ payslips: […] }`, an array, or one payslip → each one cleaned and checked. With the `layout` it was read from, a
+/// payslip that doesn't add up gets its columns put right first (`fixColumns`).
+public func readAnswer(_ answer: String, layout: String? = nil) -> ReadAnswer {
   var out = ReadAnswer()
   var list: [JSONValue] = []
   do {
@@ -41,7 +42,8 @@ public func readAnswer(_ answer: String) -> ReadAnswer {
   }
   for x in list {
     do {
-      let d = try clean(x)
+      var d = try clean(x)
+      if d.problem != nil, let layout, let fixed = fixColumns(d, layout: layout) { d = fixed }
       out.data.append(d)
       if let note = check(items: d.items, gross: d.gross, ded: d.ded, net: d.net) { out.problems.append("\(periodLabel(d)): \(note)") }
     } catch {

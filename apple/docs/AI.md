@@ -252,6 +252,10 @@ Each of those calls fits in 4K. They are slower (3 to 6 calls a page) but stay p
 
 ### 5. Checking and the retry
 
+- Before that, a payslip that doesn't add up gets its columns put right from the layout text it was read from
+  (`fixColumns`, app only): each item takes its amounts from its own row, by the columns the total devengado and the
+  total a deducir end in, and an item a column is over by exactly (a breakdown counted twice) goes. Apple's models
+  read names better than columns: they put a "(Cotización)" earning under deductions. Kept only if it then adds up.
 - If `readAnswer` (or `clean` on the guided output) reports problems (`check` texts, a bad period), ask once more,
   as the server does.
   - Remote engines: the conversation + `PAYSLIP_RETRY(problems)`.

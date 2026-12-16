@@ -251,4 +251,4 @@ pdf.js's exact glyph positions, so the test here is **structural**, not exact:
 - each cell starts within ±2 columns of the fixture (1 column = 4 points);
 - after `redactIds`, the IBAN, DNI/NIE and NAF are replaced exactly like in `redacted`.
 
-`redactIds`, `readAnswer` and `pageRanges` are pure, and their fixtures are exact.
+`redactIds`, `readAnswer` and `pageRanges` are pure, and their fixtures are exact. `readAnswer(_:layout:)` adds one step the server doesn't have: `fixColumns` (Columns.swift), for a reading that doesn't add up (AI.md, "Checking and the retry"); without `layout` it matches the server exactly.

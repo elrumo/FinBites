@@ -49,6 +49,33 @@ func reader(_ e: any AIEngine) -> PayslipReader {
 }
 
 @Suite struct ReaderTests {
+  /// Columns the model mixed up, an amount it left out of one column and a breakdown it counted twice: the layout
+  /// puts them right (fixColumns), and only then does the reading add up.
+  @Test func columns() throws {
+    func row(_ concept: String, _ e: String = "", _ d: String = "") -> String {
+      "        " + concept.padding(toLength: 40, withPad: " ", startingAt: 0)
+        + String(repeating: " ", count: 10 - e.count) + e + String(repeating: " ", count: 12 - d.count) + d
+    }
+    let layout = [
+      row("1 - Salario Base", "1000.00"), row("2 - Ayuda Comida (Cotización)", "100.00"), row("4 - Com. Transporte", "", "0.50"),
+      row("4 - Retención IRPF No Reperc.", "3.00", "3.00"), row("4 - Retención IRPF", "", "150.00"),
+      row("*Desglose Salario Base", "1000.00"), row("", "1103.00", "153.50"), row("", "", "949.50"),
+    ].joined(separator: "\n")
+    let answer = """
+      {"payslips":[{"year":2026,"month":12,"items":[["Salario Base",1000,0,"fixed"],["Ayuda Comida (Cotización)",0,100,"other"],
+      ["Com. Transporte",0.5,0,"other"],["Retención IRPF No Reperc.",0,3,"tax"],["Retención IRPF",0,150,"tax"],
+      ["Desglose Salario Base",1000,0,"fixed"]],"gross":1103,"ded":153.5,"net":949.5}]}
+      """
+    #expect(readAnswer(answer).problems.count == 1)
+    let read = readAnswer(answer, layout: layout)
+    #expect(read.problems.isEmpty, "\(read.problems)")
+    #expect(read.data.first?.items.map { [$0.concept, "\($0.earning)", "\($0.deduction)"] } == [
+      ["Salario Base", "1000.0", "0.0"], ["Ayuda Comida (Cotización)", "100.0", "0.0"], ["Com. Transporte", "0.0", "0.5"],
+      ["Retención IRPF No Reperc.", "3.0", "3.0"], ["Retención IRPF", "0.0", "150.0"],
+    ])
+    #expect(FinanceAI.amounts(in: "  1.234,56   5101.2  -171.06  INT1  2").map(\.value) == [1234.56, 5101.2, -171.06, 2])
+  }
+
   /// Text PDF → redacted layout → the server's exact prompt → readAnswer, with its progress.
   @Test func pipeline() async throws {
     let e = Scripted([answer()]), updates = Updates()
