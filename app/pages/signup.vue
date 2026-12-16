@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import type { AuthFormField, FormSubmitEvent } from '@nuxt/ui'
 
+const legal = useLegal()
+
 definePageMeta({ layout: 'auth' })
 useHead({ title: 'Crear cuenta · financeBites' })
 const { signup } = useAuth()
@@ -35,6 +37,10 @@ async function submit({ data }: FormSubmitEvent<any>) {
     </template>
     <template #footer>
       ¿Ya tienes cuenta? <ULink to="/login" class="text-primary font-medium">Entra</ULink>
+      <p class="mt-3 text-xs text-muted">
+        Al crear la cuenta aceptas los <ULink :to="legal.terms" target="_blank" class="underline">términos</ULink> y la
+        <ULink :to="legal.privacy" target="_blank" class="underline">política de privacidad</ULink>.
+      </p>
     </template>
   </UAuthForm>
 </template>

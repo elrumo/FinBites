@@ -383,7 +383,9 @@ bun test tests
   - a demo server URL and account if server mode is to be reviewed;
   - that AI features need Apple Intelligence or a user-supplied key.
 - [ ] Screenshots from `DemoStore` only (iPhone 6.9", iPad 13", Mac), in Spanish.
-- [ ] Category Finance. Age rating questionnaire. Support and privacy policy URLs.
+- [ ] Category Finance. Age rating questionnaire. Support and privacy policy URLs. Privacy policy (drafted in
+      HelpBites, project FinBites; linked from Ajustes › General once published):
+      https://helpbites.app/legal/pk_3a053991e0197609803e5b62/privacy
 - [ ] `NATIVE_MIN_BUILD` in `server/utils/native.ts` raised only when an old build would misbehave against the new
       server, and released **after** the app update is live.
 - [ ] TestFlight on a device without Apple Intelligence (the router must hide it), one with 4K and one with 8K
