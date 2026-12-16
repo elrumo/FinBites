@@ -1,5 +1,7 @@
 import CoreData
+import CryptoKit
 import FinanceCore
+import FinanceServer
 import Foundation
 import Observation
 import SwiftData
@@ -10,6 +12,8 @@ public final class DeviceStore: FinanceStore {
   public private(set) var payslips: [Payslip] = []
   public private(set) var profiles: [TaxProfile] = []
   public private(set) var cards: [Card]?
+  public private(set) var chats: [ChatSummary] = []
+  public private(set) var dashboards: [Dashboard] = []
   public private(set) var status: SyncStatus = .idle
   public private(set) var lastSync: Date?
 
@@ -83,6 +87,10 @@ public final class DeviceStore: FinanceStore {
     let stored = (try? context.fetch(FetchDescriptor<TaxProfileRecord>(sortBy: [SortDescriptor(\.year)]))) ?? []
     profiles = stored.compactMap(TaxProfile.init).filter { years.insert($0.year).inserted }
     cards = readCards()
+    let cs = (try? context.fetch(FetchDescriptor<ChatRecord>(sortBy: [SortDescriptor(\.updatedAt, order: .reverse)]))) ?? []
+    chats = cs.map { ChatSummary(id: $0.id, title: $0.title, updatedAt: $0.updatedAt) }
+    let ds = (try? context.fetch(FetchDescriptor<DashboardRecord>(sortBy: [SortDescriptor(\.updatedAt, order: .reverse)]))) ?? []
+    dashboards = ds.map(Dashboard.init)
   }
 
   private func readCards() -> [Card]? {
@@ -183,7 +191,190 @@ public final class DeviceStore: FinanceStore {
     reload()
   }
 
+  // MARK: Conversations and dashboards
+
+  public func chat(_ id: String) async throws -> Chat {
+    guard let r = try chatRecord(id) else { throw APIError(status: 404, message: "Conversación no encontrada") }
+    return Chat(r)
+  }
+
+  /// Turns are records of their own, upserted by id, so two devices adding turns merge instead of overwriting.
+  public func save(chat c: Chat) async throws -> Chat {
+    let c = try cleanChat(c)
+    let r = try (c.id.isEmpty ? nil : chatRecord(c.id)) ?? {
+      let r = ChatRecord()
+      if !c.id.isEmpty { r.id = c.id }
+      context.insert(r)
+      return r
+    }()
+    r.title = c.title
+    r.updatedAt = .now
+    var old = Dictionary((r.turns ?? []).map { ($0.id, $0) }) { a, _ in a }
+    let start = Date.now
+    for (i, m) in c.messages.enumerated() {
+      let t = old.removeValue(forKey: m.id) ?? {
+        let t = ChatTurnRecord()
+        t.id = m.id
+        t.at = start.addingTimeInterval(Double(i) / 1000)
+        t.chat = r
+        context.insert(t)
+        return t
+      }()
+      t.role = m.role
+      t.content = m.content
+      t.stepsData = m.steps.map { Data($0.stringify().utf8) }
+      t.filesData = m.files.isEmpty ? nil : Data(JSONValue.array(m.files.map(\.json)).stringify().utf8)
+    }
+    for t in old.values { context.delete(t) }
+    try context.save()
+    reload()
+    return Chat(r)
+  }
+
+  public func delete(chat id: String) async throws {
+    if let r = try chatRecord(id) { context.delete(r) }
+    try context.save()
+    reload()
+  }
+
+  public func save(dashboard d: Dashboard) async throws -> Dashboard {
+    let clean = cleanDashboard(Self.dashboardJSON(d))
+    let id = d.id
+    let r = try context.fetch(FetchDescriptor<DashboardRecord>(predicate: #Predicate { $0.id == id })).first ?? {
+      let r = DashboardRecord()
+      r.id = id.isEmpty ? newId() : id
+      context.insert(r)
+      return r
+    }()
+    r.title = clean.title
+    r.updatedAt = .now
+    var old = Dictionary((r.widgets ?? []).map { ($0.id, $0) }) { a, _ in a }
+    for (i, w) in clean.widgets.enumerated() {
+      let x = old.removeValue(forKey: w.id) ?? {
+        let x = WidgetRecord()
+        x.id = w.id
+        x.dashboard = r
+        context.insert(x)
+        return x
+      }()
+      x.order = Double(i)
+      x.title = w.title
+      x.prompt = w.prompt
+      x.body = w.body
+      x.wide = w.wide ?? false
+    }
+    for x in old.values { context.delete(x) }
+    try context.save()
+    reload()
+    return Dashboard(r)
+  }
+
+  public func delete(dashboard id: String) async throws {
+    for r in try context.fetch(FetchDescriptor<DashboardRecord>(predicate: #Predicate { $0.id == id })) { context.delete(r) }
+    try context.save()
+    reload()
+  }
+
+  static func dashboardJSON(_ d: Dashboard) -> JSONValue { ["title": .string(d.title), "widgets": .array(d.widgets.map(\.json))] }
+
+  private func chatRecord(_ id: String) throws -> ChatRecord? {
+    try context.fetch(FetchDescriptor<ChatRecord>(predicate: #Predicate { $0.id == id })).first
+  }
+
+  public func hasPDF(sha256: String) -> Bool {
+    ((try? context.fetchCount(FetchDescriptor<StoredPDF>(predicate: #Predicate { $0.sha256 == sha256 }))) ?? 0) > 0
+  }
+
+  public func add(pdf data: Data, fileName: String, readings: [Reading]) async throws -> [Payslip] {
+    guard !readings.isEmpty else { throw APIError(status: 422, message: "No se encontró ninguna nómina en el PDF") }
+    let sha = sha256Hex(data)
+    if hasPDF(sha256: sha) { throw APIError(status: 409, message: "Este PDF ya está subido") }
+    let todo = readings.map { ($0, sameSlip(payslips, $0)) }.filter { $0.1?.hasPdf != true }
+    guard !todo.isEmpty else {
+      throw APIError(status: 409, message: "\(periodsLabel(readings.map { ($0.year, $0.month) })) ya \(readings.count > 1 ? "tienen" : "tiene") PDF")
+    }
+    let file = StoredPDF()
+    file.sha256 = sha
+    file.fileName = fileName
+    file.data = data
+    context.insert(file)
+    var ids: [String] = []
+    let now = isoString(.now)
+    for (reading, same) in todo {
+      let r = try same.flatMap { try record($0.id) } ?? {
+        let r = PayslipRecord()
+        context.insert(r)
+        return r
+      }()
+      r.apply(reading.payslip(id: r.id, createdAt: same?.createdAt ?? now, fileName: fileName, hasPdf: true))
+      r.updatedAt = .now
+      r.pdf = file
+      ids.append(r.id)
+    }
+    try context.save()
+    reload()
+    return payslips.filter { ids.contains($0.id) }
+  }
+
+  /// Every stored file with the payslips it holds, for moving to a server.
+  public func files() throws -> [(data: Data, fileName: String, ids: [String])] {
+    try context.fetch(FetchDescriptor<StoredPDF>(sortBy: [SortDescriptor(\.id)])).compactMap { f in
+      guard let data = f.data, let ps = f.payslips, !ps.isEmpty else { return nil }
+      return (data, f.fileName ?? "nomina.pdf", ps.map(\.id))
+    }
+  }
+
+  public func replacePDF(of id: String, pdf data: Data, fileName: String, readings: [Reading]) async throws -> Payslip {
+    guard let r = try record(id), let p = payslips.first(where: { $0.id == id }) else { throw APIError(status: 404, message: "No existe esa nómina") }
+    guard let reading = readingFor(readings, p) else {
+      let found = periodsLabel(readings.map { ($0.year, $0.month) })
+      throw APIError(status: 422, message: "Este PDF es de \(found.isEmpty ? "otro periodo" : found), no de \(periodLabel(p))")
+    }
+    let sha = sha256Hex(data)
+    let same = try context.fetch(FetchDescriptor<StoredPDF>(predicate: #Predicate { $0.sha256 == sha }))
+    if same.contains(where: { ($0.payslips ?? []).contains { $0.id != id } }) { throw APIError(status: 409, message: "Este PDF ya está subido") }
+    let old = r.pdf
+    let file = same.first ?? {
+      let f = StoredPDF()
+      f.sha256 = sha
+      f.fileName = fileName
+      f.data = data
+      context.insert(f)
+      return f
+    }()
+    r.apply(reading.payslip(id: id, createdAt: p.createdAt, fileName: fileName, hasPdf: true))
+    r.updatedAt = .now
+    r.pdf = file
+    if let old, old !== file, (old.payslips ?? []).allSatisfy({ $0.id == id }) { context.delete(old) }
+    try context.save()
+    reload()
+    return payslips.first { $0.id == id }!
+  }
+
   private func record(_ id: String) throws -> PayslipRecord? {
     try context.fetch(FetchDescriptor<PayslipRecord>(predicate: #Predicate { $0.id == id })).first
+  }
+}
+
+/// A file's SHA-256 in hex (the duplicate check, and the server's ETag).
+func sha256Hex(_ data: Data) -> String { SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined() }
+
+extension Chat {
+  init(_ r: ChatRecord) {
+    let turns = (r.turns ?? []).sorted { $0.at < $1.at }.map { t in
+      ChatTurn(id: t.id, role: t.role, content: t.content,
+               files: t.filesData.flatMap { try? JSONValue.parse($0) }?.array?.map { f in
+                 ChatFile(name: f["name"]?.string ?? "archivo", type: f["type"]?.string ?? "", url: f["url"]?.string, text: f["text"]?.string)
+               } ?? [],
+               steps: t.stepsData.flatMap { try? JSONValue.parse($0) })
+    }
+    self.init(id: r.id, title: r.title, messages: turns, updatedAt: r.updatedAt)
+  }
+}
+
+extension Dashboard {
+  init(_ r: DashboardRecord) {
+    let ws = (r.widgets ?? []).sorted { $0.order < $1.order }.map { Widget(id: $0.id, title: $0.title, prompt: $0.prompt, body: $0.body, wide: $0.wide) }
+    self.init(id: r.id, title: r.title, widgets: ws, updatedAt: isoString(r.updatedAt))
   }
 }

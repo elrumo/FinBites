@@ -1,4 +1,5 @@
 import FinanceCore
+import FinanceServer
 import Foundation
 import SwiftData
 import Testing
@@ -166,5 +167,77 @@ let fixtureProfiles = cleanProfiles(fixture("renta")["cleanProfiles"]![1])
     try await store.save(profile: TaxProfile(year: 2026, facts: ["x"]))
     #expect(store.profiles.map(\.year) == [2026])
     #expect(DemoStore().profiles.isEmpty)
+  }
+}
+
+@MainActor @Suite struct AddPDFTests {
+  func reading(_ month: Int, net: Double = 2200) throws -> Reading {
+    try clean(["year": 2026, "month": JSONValue(month), "kind": "Ordinaria",
+               "items": [["Salario base", 3000, 0, "fixed"], ["IRPF", 0, 600, "tax"], ["Cotización", 0, JSONValue(800 - (3000 - net) + 200), "ss"]],
+               "gross": 3000, "ded": JSONValue(3000 - net), "net": JSONValue(net), "rate": 20])
+  }
+
+  @Test func storesOnceAndAttaches() async throws {
+    let store = DeviceStore(inMemory: true)
+    // A payslip imported without a PDF gets this one; another month becomes a new payslip.
+    _ = try await store.importJSON(Data(#"[{"year":2026,"month":3,"kind":"Ordinaria","items":[["Salario base",3000,0,"fixed"],["IRPF",0,600,"tax"],["Cotización",0,200,"ss"]],"gross":3000,"ded":800,"net":2200,"rate":20}]"#.utf8))
+    let before = try #require(store.payslips.first)
+    let pdf = Data("%PDF-1.4 marzo".utf8)
+    let stored = try await store.add(pdf: pdf, fileName: "marzo.pdf", readings: [try reading(3), try reading(4)])
+    #expect(stored.count == 2 && store.payslips.count == 2)
+    #expect(stored.allSatisfy { $0.hasPdf == true && $0.fileName == "marzo.pdf" })
+    #expect(stored.contains { $0.id == before.id })
+    #expect(store.hasPDF(sha256: sha256Hex(pdf)))
+    // The same file again, then another file for months that already have one.
+    await #expect(throws: APIError(status: 409, message: "Este PDF ya está subido")) {
+      try await store.add(pdf: pdf, fileName: "otra.pdf", readings: [try reading(3)])
+    }
+    await #expect(throws: APIError(status: 409, message: "Marzo 2026 ya tiene PDF")) {
+      try await store.add(pdf: Data("%PDF-1.4 copia".utf8), fileName: "copia.pdf", readings: [try reading(3)])
+    }
+    #expect(try await store.pdf(for: before.id).map { try Data(contentsOf: $0) } == pdf)
+
+    // Reemplazar PDF: another period is refused; its own period takes the new file.
+    await #expect(throws: APIError(status: 422, message: "Este PDF es de Abril 2026, no de Marzo 2026")) {
+      _ = try await store.replacePDF(of: before.id, pdf: Data("%PDF nuevo".utf8), fileName: "nuevo.pdf", readings: [try reading(4)])
+    }
+    let replaced = try await store.replacePDF(of: before.id, pdf: Data("%PDF nuevo".utf8), fileName: "nuevo.pdf", readings: [try reading(3, net: 2210)])
+    #expect(replaced.fileName == "nuevo.pdf" && replaced.net == 2210)
+    #expect(try await store.pdf(for: before.id).map { try Data(contentsOf: $0) } == Data("%PDF nuevo".utf8))
+    // The old file still belongs to April.
+    #expect(store.hasPDF(sha256: sha256Hex(pdf)))
+  }
+}
+
+@MainActor @Suite struct ConversationTests {
+  @Test func chatsKeepTurnsInOrder() async throws {
+    let store = DeviceStore(inMemory: true)
+    var c = try await store.save(chat: Chat(messages: [ChatTurn(role: "user", content: "¿Cuánto cobré?")]))
+    #expect(!c.id.isEmpty && c.title == "¿Cuánto cobré?" && store.chats.map(\.id) == [c.id])
+    c.messages.append(ChatTurn(role: "assistant", content: "**30.000 €**", steps: [["type": "tool", "name": "cotizacion"]]))
+    c.messages.append(ChatTurn(role: "user", content: "¿Y el año pasado?", files: [ChatFile(name: "a.txt", type: "text/plain", text: "hola")]))
+    _ = try await store.save(chat: c)
+    let back = try await store.chat(c.id)
+    #expect(back.messages.map(\.content) == ["¿Cuánto cobré?", "**30.000 €**", "¿Y el año pasado?"])
+    #expect(back.messages[1].steps?.array?.first?["name"]?.string == "cotizacion")
+    #expect(back.messages[2].files.first?.text == "hola")
+    // A system turn is dropped; an empty conversation is refused.
+    await #expect(throws: FinanceError("La conversación está vacía")) { _ = try await store.save(chat: Chat(messages: [ChatTurn(role: "system", content: "x")])) }
+    try await store.delete(chat: c.id)
+    #expect(store.chats.isEmpty)
+  }
+
+  @Test func dashboardsKeepWidgetOrder() async throws {
+    let store = DeviceStore(inMemory: true)
+    let ws = toWidgets("## Uno\nA\n## Dos\nB", "pide")
+    var d = try await store.save(dashboard: Dashboard(id: "", title: "", widgets: ws))
+    #expect(d.title == "Tablero" && d.widgets.map(\.title) == ["Uno", "Dos"])
+    d.widgets.reverse()
+    d.widgets[0].wide = true
+    d = try await store.save(dashboard: d)
+    #expect(store.dashboards.first?.widgets.map(\.title) == ["Dos", "Uno"])
+    #expect(store.dashboards.first?.widgets.first?.wide == true)
+    try await store.delete(dashboard: d.id)
+    #expect(store.dashboards.isEmpty)
   }
 }

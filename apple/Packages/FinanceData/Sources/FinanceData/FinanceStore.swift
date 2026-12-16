@@ -39,4 +39,27 @@ public protocol FinanceStore: AnyObject, Observable {
   func save(cards: [Card]?) async throws
   func refresh() async
   func eraseAll() async throws
+  /// Whether this exact file (SHA-256) is stored already. Server mode can't tell before uploading: the server's 409 says.
+  func hasPDF(sha256: String) -> Bool
+  /// A PDF read on this device, stored with its readings like the server's `saveReadings`: each reading goes on the
+  /// payslip of its period that has no PDF yet, else becomes a new one. 409 when every payslip in it has a PDF.
+  func add(pdf: Data, fileName: String, readings: [Reading]) async throws -> [Payslip]
+  /// "Reemplazar PDF" / "Añadir PDF": this payslip takes the new file and its reading for its period (422 when the
+  /// PDF has another period). Server mode with no readings lets the server's AI read it.
+  func replacePDF(of id: String, pdf: Data, fileName: String, readings: [Reading]) async throws -> Payslip
+
+  /// The Asistente's conversations, newest first, without their turns.
+  var chats: [ChatSummary] { get }
+  func chat(_ id: String) async throws -> Chat
+  /// Creates it when `id` is empty. → the conversation as stored (its id and `updatedAt`).
+  func save(chat: Chat) async throws -> Chat
+  func delete(chat id: String) async throws
+  /// The Tableros, newest first.
+  var dashboards: [Dashboard] { get }
+  func save(dashboard: Dashboard) async throws -> Dashboard
+  func delete(dashboard id: String) async throws
+}
+
+public extension FinanceStore {
+  func hasPDF(sha256: String) -> Bool { false }
 }
