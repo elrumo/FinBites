@@ -14,7 +14,8 @@ const fallback = base === 'privacy' ? 'Política de privacidad' : 'Términos y c
 useHead({ title: () => `${doc.value?.title || fallback} · financeBites` })
 
 const LANGS: Record<string, string> = { es: 'Español', en: 'English', ca: 'Català', fr: 'Français', de: 'Deutsch', pt: 'Português', it: 'Italiano' }
-const since = computed(() => doc.value?.effectiveDate ? new Date(doc.value.effectiveDate).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' }) : '')
+const en = computed(() => doc.value?.locale === 'en')
+const since = computed(() => doc.value?.effectiveDate ? new Date(doc.value.effectiveDate).toLocaleDateString(en.value ? 'en-GB' : 'es-ES', { day: 'numeric', month: 'long', year: 'numeric' }) : '')
 const other = (slug: string) => ({ query: { lang: slug.split('-')[1] || undefined } })
 </script>
 
@@ -45,8 +46,8 @@ const other = (slug: string) => ({ query: { lang: slug.split('-')[1] || undefine
             {{ doc.title }}
           </h1>
           <p class="text-sm text-muted">
-            Versión {{ doc.version }}<template v-if="since">
-              · en vigor desde el {{ since }}
+            {{ en ? 'Version' : 'Versión' }} {{ doc.version }}<template v-if="since">
+              · {{ en ? 'in force since' : 'en vigor desde el' }} {{ since }}
             </template>
           </p>
         </div>
