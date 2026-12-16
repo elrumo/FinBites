@@ -21,6 +21,7 @@
     "@iconify-json/lucide": "^1.2.166",
     "@nuxt/ui": "^4.13.2",
     "@tanstack/charts": "^1.5.0",
+    "@toon-format/toon": "^4.4.0",
     "@vite-pwa/nuxt": "^2.0.5",
     "comark": "0.10.1",
     "ioredis": "^6.0.0",
@@ -30,6 +31,7 @@
   },
   "devDependencies": {
     "@types/bun": "^1.4.5",
+    "gpt-tokenizer": "^4.1.2",
     "typescript": "^7.0.2"
   }
 }

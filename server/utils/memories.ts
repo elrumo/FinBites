@@ -1,7 +1,7 @@
 import type { Tool } from './litellm'
 
 // Memories (shared/utils/memories.ts) on the server: the account's list on its Parse user (field `memories`, like the
-// cards), the assistant's view of them (memoryPrompt) and its tool to keep what it learns (memoryTool, ask.ts).
+// cards), the assistant's view of them (memoryRules, memoryList) and its tool to keep what it learns (memoryTool, ask.ts).
 
 export async function readMemories(userId: string): Promise<Memory[]> {
   const u = await parseRequest(`/users/${userId}`, { master: true })
@@ -21,10 +21,16 @@ export const changeMemories = async (userId: string, c: MemoryChange) => saveMem
 /** The memories for a prompt: what the model needs, without what it doesn't (one date, no empty fields). */
 const forPrompt = (ms: Memory[]) => JSON.stringify(ms.map(({ updatedAt, ...m }) => ({ ...m, date: updatedAt.slice(0, 10) })))
 
-/** The assistant's view of the memories (ask.ts's system prompt). */
-export const memoryPrompt = (ms: Memory[]) => `MEMORIA: lo que sabes de la persona además de sus nóminas, de otras conversaciones o porque lo escribió en Resumen › Memoria (key y value: un dato que la app usa en sus cifras):
-${ms.length ? forPrompt(ms) : '(nada todavía)'}
+/**
+ * How the assistant uses the memories (askPrompt.ts): the same for every question, so they sit in the cached part of
+ * the system prompt. The list changes when guardar_memoria saves, so it goes apart, after it (memoryList).
+ */
+export const memoryRules = () => `MEMORIA: lo que sabes de la persona además de sus nóminas, de otras conversaciones o porque lo escribió en Resumen › Memoria, está en MEMORIA, más abajo.
 Tenlo en cuenta en cada respuesta, sin repetirlo si no viene al caso. Cuando te cuente algo duradero que sirva en otras conversaciones (condiciones de su empresa como el descuento del plan ESPP, bonus o beneficios; su situación personal o familiar; sus objetivos; cómo prefiere las respuestas), guárdalo con guardar_memoria, un dato por llamada; si cambia uno guardado, corrígelo con su id en vez de añadir otro. No guardes lo que ya dicen las nóminas, lo que solo cuenta para la renta de un ejercicio (eso va con guardar_renta) ni contraseñas, números de cuenta o documentos de identidad. Si pregunta qué recuerdas, díselo: puede verlo y cambiarlo en Resumen › Memoria.`
+
+/** The memories, as the assistant reads them (see memoryRules). */
+export const memoryList = (ms: Memory[]) => `MEMORIA (key y value: un dato que la app usa en sus cifras):
+${ms.length ? forPrompt(ms) : '(nada todavía)'}`
 
 /** What the renta wizard reads of the memories (renta.ts rentaWizardContext): nothing when there are none. */
 export const memoryContext = (ms: Memory[]) => ms.length ? `\nLO QUE SABES DE LA PERSONA (su memoria en la app; no lo preguntes de nuevo, confírmalo si puede haber cambiado):\n${ms.map(m => `- ${m.text}`).join('\n')}\n` : ''

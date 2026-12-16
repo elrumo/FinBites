@@ -254,7 +254,16 @@ payslip without a PDF gets this one attached; one with a different PDF is skippe
 
 ### Requests
 
-The conversation is the last 20 turns. Each user turn is cut at 8,000 characters and can carry up to 10 files:
+The conversation is at most the last 20 turns, as `askTurns` (server/utils/ask.ts) makes it:
+
+- past 20, the oldest go 6 at a time, so the conversation's start (cached by the provider) stays the same for a few
+  questions; it never starts with an answer;
+- each turn is cut at 8,000 characters;
+- earlier answers go back without their ` ```vue ` blocks (`pastAnswer`), all but the latest one;
+- files go only with the latest 3 questions; older ones are named, not sent (`recentFiles` in shared/utils/chat.ts,
+  `withFiles` in server/utils/chats.ts).
+
+Each question can carry up to 10 files:
 
 - images: long side ≤ 1,568 px, JPEG 0.85;
 - PDFs: PDFKit text, at most 50,000 characters;
@@ -272,25 +281,32 @@ has the table). The server has the payslips; the app sends only the conversation
 Port `llmStream`'s tool loop as `ToolRunner`:
 
 - System prompt: `askSystem` (exact port, fixture `ask.*`) with the user's payslips, the company quote if there's a
-  ticker, the memories, the renta profiles and the mode.
+  ticker, the memories, the renta profiles and the mode. It returns three text parts, from the most to the least
+  stable: instructions and data (`cache: true`), the memories and renta profiles, then today's date, the company's
+  shares and the mode. Where a provider takes one system text, join them with a blank line.
 - Tools: `buscar_valor`, `cotizacion`, `normativa_renta`, `guardar_renta`, `guardar_memoria`. Their schemas are in
   `prompts.json › tools`. Their code:
   - `MarketClient`: Yahoo, below.
-  - `normativa_renta`: `lawFor` + `lawText` from FinanceCore.
+  - `normativa_renta`: `lawFor` + `lawText` from FinanceCore. The model gets the result without `fuentes` (the text
+    ends with the same list); the `.tool` event keeps them for the links.
   - `guardar_renta`: `mergeProfile`, then save, then emit `.renta`.
   - `guardar_memoria`: `mergeMemory`, then save, then emit `.memories` (fixture `prompts.memory`).
 - Up to 6 tool rounds. Each round streams text, and collects tool calls. Then:
   - emit `.tool` without a result;
   - run the tools, those of one round concurrently;
-  - emit `.tool` again with the result (long arrays shortened to "N elementos", as `brief` does);
+  - emit `.tool` again with the result (as `brief` does: arrays over 20 items become "N elementos", strings over
+    2,000 characters "N caracteres");
   - send the results back.
 - Wire formats:
   - OpenAI-compatible: `POST {url}/chat/completions` with `stream: true`, `tools: [{type:"function",function:{…}}]`.
     Read `choices[0].delta.content`, `delta.tool_calls[i]` (accumulate `function.arguments` by index), and
     reasoning from `delta.reasoning_content` or `delta.reasoning`. Send results as
-    `{role:"tool", tool_call_id, content}` after an assistant message with the `tool_calls`.
+    `{role:"tool", tool_call_id, content}` after an assistant message with the `tool_calls`. Only to `api.openai.com`,
+    also send `prompt_cache_key`: `"fb-"` + the first 32 hex digits of the SHA-256 of the cached part.
   - Anthropic: `POST {url}/messages`, `anthropic-version: 2023-06-01`, `x-api-key`, `max_tokens` 8,192, `system` on
-    its own, `tools: [{name, description, input_schema}]`. Stream events: `content_block_start` (`tool_use`),
+    its own, `tools: [{name, description, input_schema}]`. Prompt caching: `system` as the three text blocks, the
+    first with `cache_control: {type: "ephemeral"}`; every message's content as blocks, and the same `cache_control`
+    on the last block of the last message, in every round. Stream events: `content_block_start` (`tool_use`),
     `content_block_delta` (`text_delta`, `input_json_delta`, `thinking_delta`), `message_delta`. Results go back as a
     user message with `tool_result` blocks.
   - Images: OpenAI `image_url` parts, Anthropic `image` blocks with base64 `source`. PDFs are sent as their text,
@@ -299,8 +315,9 @@ Port `llmStream`'s tool loop as `ToolRunner`:
   instructions:)`. Foundation Models runs the tools itself; the `Tool` adapters below emit the `.tool` events from
   inside `call(arguments:)`.
   - Reasoning level `.moderate` for the Asistente, `.light` for dashboards.
-  - About 1K tokens per payslip, so 32K holds about 25 payslips with the rest of the prompt. Past that, PCC switches
-    to the retrieval set below, with the last 12 payslips inline.
+  - About 300 tokens per payslip, plus about 4K for the rest of the prompt and the tools (o200k counts; check with
+    `tokenCount(for:)`, Apple's tokenizer differs), so 32K holds about 70 payslips with room for the conversation.
+    Past that, PCC switches to the retrieval set below, with the last 12 payslips inline.
 
 ### On `AppleOnDevice`: compact prompt + retrieval tools
 

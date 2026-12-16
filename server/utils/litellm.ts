@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { createError } from 'h3'
 
 // LiteLLM (or any OpenAI-compatible gateway) connector. Reusable anywhere on
@@ -8,13 +9,23 @@ import { createError } from 'h3'
 // Pass `ai` to use someone's own endpoint and key instead (the lite image): an
 // OpenAI-compatible API, Anthropic's Messages API, or their ChatGPT plan (see chatgpt.ts).
 // Pass `tools` to llmStream to let the model call functions (on every provider); it streams the final answer.
+// Prompt caching: mark a system part `cache: true` (askPrompt.ts) and the prompt up to its end is cached where the
+// provider allows it: Anthropic gets cache_control there and on the last message (so each round of tool calls reads
+// the one before it), OpenAI and the ChatGPT plan cache by themselves and get a prompt_cache_key that sends equal
+// prefixes to the same machine. Unmarked prompts (one-off calls: reading payslips, the renta wizard) are sent as before.
 
-/** Text, or (a user's turn with images or a PDF attached) text and files, as data: URLs. */
-export type ChatPart = { type: 'text', text: string } | { type: 'image', url: string } | { type: 'pdf', url: string, name: string }
+/**
+ * Text, or (a user's turn with images or a PDF attached) text and files, as data: URLs. A system message's text
+ * parts are joined with blank lines; `cache` marks the end of what should be cached.
+ */
+export type ChatPart = { type: 'text', text: string, cache?: boolean } | { type: 'image', url: string } | { type: 'pdf', url: string, name: string }
 export type ChatMessage = { role: 'system' | 'user' | 'assistant', content: string | ChatPart[] }
 export type UserAi = { provider: 'openai' | 'anthropic' | 'chatgpt', url: string, key: string }
-/** A function the model may call: JSON-schema `parameters`; whatever `run` returns goes back to it as JSON. */
-export type Tool = { name: string, description: string, parameters: Record<string, unknown>, run: (args: any) => Promise<unknown> }
+/**
+ * A function the model may call: JSON-schema `parameters`; whatever `run` returns goes back to it as JSON
+ * (`forModel`: only the part of it the model needs; onTool, and so the page, gets all of it).
+ */
+export type Tool = { name: string, description: string, parameters: Record<string, unknown>, run: (args: any) => Promise<unknown>, forModel?: (result: any) => unknown }
 export type LlmOptions = {
   model?: string, temperature?: number, maxTokens?: number, signal?: AbortSignal, ai?: UserAi
   /** reasoning_effort, sent to the gateway only (its models take it; mimo thinks ~3× less on low). */
@@ -84,30 +95,64 @@ export function withImages(messages: ChatMessage[], provider: UserAi['provider']
   })
 }
 
+/** The system messages as text parts (`cache` on the one whose end is cached), their joined text, and the rest. */
+function systemOf(messages: ChatMessage[]) {
+  const parts = messages.filter(m => m.role === 'system').flatMap(m => typeof m.content === 'string'
+    ? [{ text: m.content, cache: false }]
+    : m.content.flatMap(p => p.type === 'text' ? [{ text: p.text, cache: Boolean(p.cache) }] : []))
+  const cached = parts.find(p => p.cache)
+  return {
+    parts, text: parts.map(p => p.text).join('\n\n'), rest: messages.filter(m => m.role !== 'system'),
+    // OpenAI routes requests with the same key to the same cache: one per cached prefix (the payslips change it).
+    cacheKey: cached && `fb-${createHash('sha256').update(cached.text).digest('hex').slice(0, 32)}`
+  }
+}
+
+const EPHEMERAL = { type: 'ephemeral' } as const
+/**
+ * Anthropic: a cache breakpoint on the last block of the last message, so the next request (the next tool round,
+ * the next question) reads all of it. Texts go as blocks, the same with or without the breakpoint.
+ */
+function cacheTail(messages: any[]): any[] {
+  const blocks = messages.map(m => typeof m.content === 'string' && m.content ? { ...m, content: [{ type: 'text', text: m.content }] } : m)
+  const last = blocks.at(-1)
+  if (!Array.isArray(last?.content) || !last.content.length) return blocks
+  return [...blocks.slice(0, -1), { ...last, content: [...last.content.slice(0, -1), { ...last.content.at(-1), cache_control: EPHEMERAL }] }]
+}
+
+/** OpenAI's own API takes prompt_cache_key; other OpenAI-compatible servers may refuse fields they don't know. */
+const isOpenAi = (url: string) => { try { return new URL(url).hostname === 'api.openai.com' } catch { return false } }
+
 function post(messages: ChatMessage[], o: LlmOptions, stream: boolean, after: unknown[] = []): Promise<Response> {
-  messages = withImages(messages, o.ai?.provider || 'openai') // the LiteLLM gateway speaks OpenAI
+  const provider = o.ai?.provider || 'openai' // the LiteLLM gateway speaks OpenAI
+  const { parts, text: system, rest, cacheKey } = systemOf(messages)
+  const turns = withImages(rest, provider)
+  const openaiMessages = [...(system ? [{ role: 'system', content: system }] : []), ...turns, ...after]
   const fn = (t: Tool) => ({ name: t.name, description: t.description, parameters: t.parameters })
   const tools = o.tools?.length ? o.tools : undefined
   const openaiTools = tools?.map(t => ({ type: 'function', function: fn(t) }))
-  if (!o.ai) return call('/chat/completions', o, { model: resolveModel(o.model), messages: [...messages, ...after], stream, temperature: o.temperature, max_tokens: o.maxTokens, reasoning_effort: o.reasoning, tools: openaiTools })
+  // ponytail: no prompt_cache_key or cache_control for the gateway; LiteLLM adds Anthropic's itself with
+  // cache_control_injection_points in its config, and caches OpenAI's and Gemini's prompts by itself.
+  if (!o.ai) return call('/chat/completions', o, { model: resolveModel(o.model), messages: openaiMessages, stream, temperature: o.temperature, max_tokens: o.maxTokens, reasoning_effort: o.reasoning, tools: openaiTools })
   if (!o.model) throw createError({ statusCode: 400, statusMessage: 'Elige un modelo en Ajustes' })
-  if (o.ai.provider === 'anthropic') {
-    const system = messages.filter(m => m.role === 'system').map(m => m.content).join('\n\n')
+  if (provider === 'anthropic') {
+    const caching = parts.some(p => p.cache)
     return call('/messages', o, {
-      model: o.model, system: system || undefined, messages: [...messages.filter(m => m.role !== 'system'), ...after], stream, max_tokens: o.maxTokens || 8192,
+      model: o.model,
+      system: caching ? parts.map(p => ({ type: 'text', text: p.text, ...(p.cache && { cache_control: EPHEMERAL }) })) : system || undefined,
+      messages: caching ? cacheTail([...turns, ...after]) : [...turns, ...after], stream, max_tokens: o.maxTokens || 8192,
       tools: tools?.map(t => ({ name: t.name, description: t.description, input_schema: t.parameters }))
     })
   }
-  if (o.ai.provider === 'chatgpt') {
+  if (provider === 'chatgpt') {
     // The Responses API, as ChatGPT plan usage requires: always streamed, never stored, system text in
     // `instructions` (system items are refused), and no temperature or token cap.
-    const instructions = messages.filter(m => m.role === 'system').map(m => m.content).join('\n\n')
-    const input = messages.filter(m => m.role !== 'system').map(({ role, content }) => ({ role, content }))
-    return call('/responses', o, { model: o.model, instructions: instructions || undefined, input: [...input, ...after], store: false, stream: true, tools: tools?.map(t => ({ type: 'function', ...fn(t) })) })
+    const input = turns.map(({ role, content }) => ({ role, content }))
+    return call('/responses', o, { model: o.model, instructions: system || undefined, input: [...input, ...after], store: false, stream: true, prompt_cache_key: cacheKey, tools: tools?.map(t => ({ type: 'function', ...fn(t) })) })
   }
   // ponytail: no temperature or max_tokens for someone's own OpenAI-compatible endpoint; reasoning models
   // reject both (they want max_completion_tokens), and the defaults are fine. Map per model if one needs a cap.
-  return call('/chat/completions', o, { model: o.model, messages: [...messages, ...after], stream, tools: openaiTools })
+  return call('/chat/completions', o, { model: o.model, messages: openaiMessages, stream, tools: openaiTools, prompt_cache_key: isOpenAi(o.ai.url) ? cacheKey : undefined })
 }
 
 /** Model ids the user's own endpoint offers (also tells whether the key works). */
@@ -241,9 +286,10 @@ export async function* llmStream(messages: ChatMessage[], options: LlmOptions = 
       const tool = options.tools?.find(t => t.name === c.name)
       const call = { id: c.id, name: c.name, args: c.input }
       options.onTool?.(call)
-      const out = tool ? await tool.run(c.input).catch((e: any) => ({ error: String(e?.statusMessage || e?.message || e) })) : { error: `No existe la herramienta ${c.name}` }
+      let ok = false
+      const out = tool ? await tool.run(c.input).then((r) => { ok = true; return r }, (e: any) => ({ error: String(e?.statusMessage || e?.message || e) })) : { error: `No existe la herramienta ${c.name}` }
       options.onTool?.({ ...call, result: out ?? null })
-      return JSON.stringify(out)
+      return JSON.stringify(ok && tool?.forModel ? tool.forModel(out) : out)
     }))
     after.push(...toolTurn(provider, text, todo, results))
     if (text) yield '\n\n'

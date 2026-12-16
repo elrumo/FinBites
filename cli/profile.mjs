@@ -42,7 +42,8 @@ export const UNITS = {
   // the bundled stack and the template's own tooling: only the full project has them
   full: {
     files: ['server/utils/cluster.ts', 'cluster', 'parse', 'docker-compose.yml', 'docker-compose.dev.yml', 'docker-compose.hub.yml', 'docs/CLUSTER.md', 'cli', 'tests', 'README.md', 'scripts/cluster-status.mjs', 'scripts/gen-icons.mjs', 'scripts/install-cli.mjs'],
-    scripts: ['startbites', 'cli:install', 'cli:uninstall', 'icons', 'test', 'cluster:status']
+    scripts: ['startbites', 'cli:install', 'cli:uninstall', 'icons', 'test', 'cluster:status'],
+    deps: ['gpt-tokenizer'] // tests/chat-tokens.test.ts counts tokens with it
   }
 }
 

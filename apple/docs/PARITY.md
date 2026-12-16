@@ -231,9 +231,14 @@ must match `prompts.json` exactly for the fixture inputs, rendered on `today = 2
 |---|---|---|
 | `PAYSLIP_PROMPT(example)`, `payslipExample(p)`, `PAYSLIP_RETRY(problems)` | `PayslipPrompts.system(example:)`, `.example(_:)`, `.retry(_:)` | `payslip.*` |
 | `CARD_PROMPT`, `cardRequest(data, prompt, card?)`, `CARD_RETRY(error)` | `CardPrompts.*` | `cards.*` |
-| `RENTA_WIZARD_PROMPT(year, today)`, `rentaWizardContext(ps, profiles, p, year)`, `rentaPrompt(profiles, today)`, `rentaYear(date)` | `RentaPrompts.*` | `renta.*` |
-| `askSystem({ who, payslips, company?, profiles, mode?, today })`, `askSummaries` | `AskPrompts.system(…)` | `ask.*` |
+| `RENTA_WIZARD_PROMPT(year, today)`, `rentaWizardContext(ps, profiles, p, year)`, `rentaRules(today)`, `rentaProfiles(profiles)`, `rentaYear(date)` | `RentaPrompts.*` | `renta.*` |
+| `askSystem({ who, payslips, company?, profiles, mode?, today })` (three text parts, the first `cache: true`), `askSummaries` | `AskPrompts.system(…)` | `ask.*` |
 | `normativa_renta` and `guardar_renta` tools | `RentaTools` | `normativa`, `guardarRenta` |
+
+`askSystem` (server/utils/askPrompt.ts) writes the payslips as labelled lines (`payslipsText`), the yearly summaries a
+field per line (`yearsTable`) and the company's share lots as a [TOON](https://toonformat.dev) table (`lotsTable`:
+`lots[N]{year,month,kind,…}:`, then one row per lot, indented two spaces, values comma-separated, a missing one `null`). Write that table by hand in Swift (no
+third-party packages); `ask.systemWithCompany` checks it to the character.
 
 `rentaYear` uses the **local** month (January to June means last year's return). Pass the user's calendar in.
 

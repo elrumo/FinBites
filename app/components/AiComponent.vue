@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// A Vue component the AI wrote (a ```vue fence; the format is in server/utils/ask.ts, DRAW), run in a sandboxed iframe:
+// A Vue component the AI wrote (a ```vue fence; the format is in server/utils/askPrompt.ts, DRAW), run in a sandboxed iframe:
 // an opaque origin (no cookies, storage or access to this page) under a CSP with no network, so the payslips it gets
 // can't leave. It gets `data` = { payslips, years } and asks this page for quotes (`quote(symbol)`) by postMessage.
 // Vue's browser build, template compiler included, goes inline; it loads with the first such component.

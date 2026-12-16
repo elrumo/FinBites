@@ -24,7 +24,7 @@ async function serverModules() {
   Object.assign(globalThis, payroll, renta, rentaLaw, cards, trends, shares, dashboards, memories, { createError: (o: any) => Object.assign(new Error(o.statusMessage), o) })
   const [payslips, cardsAi, rentaAi, ask, market, memoryAi] = await Promise.all([
     import('../../server/utils/payslips'), import('../../server/utils/cards'), import('../../server/utils/renta'),
-    import('../../server/utils/ask'), import('../../server/utils/market'), import('../../server/utils/memories')
+    import('../../server/utils/askPrompt'), import('../../server/utils/market'), import('../../server/utils/memories')
   ])
   Object.assign(globalThis, payslips, cardsAi, rentaAi, market, memoryAi)
   return { payslips, cardsAi, rentaAi, ask, market, memoryAi }
@@ -290,7 +290,8 @@ export async function fixtures(): Promise<Record<string, unknown>> {
         { year: 2026, profile: profiles[1], output: rentaAi.rentaWizardContext(ps, profiles, profiles[1]!, 2026) },
         { year: 2025, profile: renta.emptyProfile(2025), output: rentaAi.rentaWizardContext(ps, profiles, renta.emptyProfile(2025), 2025) }
       ],
-      assistant: rentaAi.rentaPrompt(profiles, TODAY),
+      assistantRules: rentaAi.rentaRules(TODAY),
+      assistantProfiles: rentaAi.rentaProfiles(profiles),
       contextWithMemories: rentaAi.rentaWizardContext(ps, profiles, profiles[1]!, 2026, ms),
       rentaYear: ['2026-01-15', '2026-06-30', '2026-07-01', '2026-12-15'].map(d => [d, rentaAi.rentaYear(new Date(`${d}T12:00:00Z`))])
     },
@@ -305,7 +306,7 @@ export async function fixtures(): Promise<Record<string, unknown>> {
     },
     /** The assistant's tools, as the model sees them (name, description, JSON-schema parameters). */
     tools: [...market.marketTools, rentaAi.normativaTool, rentaAi.rentaTool([], async () => {}), memoryAi.memoryTool(async () => [])].map(({ name, description, parameters }) => ({ name, description, parameters })),
-    memory: { memories: ms, prompt: memoryAi.memoryPrompt(ms), empty: memoryAi.memoryPrompt([]), context: memoryAi.memoryContext(ms) },
+    memory: { memories: ms, rules: memoryAi.memoryRules(), list: memoryAi.memoryList(ms), empty: memoryAi.memoryList([]), context: memoryAi.memoryContext(ms) },
     normativa: await Promise.all([2025, 2026, 2030].map(async y => ({ args: { ejercicio: y }, output: await run(rentaAi.normativaTool, { ejercicio: y }) }))),
     guardarRenta: await (async () => {
       const saved: unknown[] = []

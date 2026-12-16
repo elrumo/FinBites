@@ -82,6 +82,8 @@ export async function searchSymbols(text: string) {
 }
 
 const r4 = (v: number) => Math.round(v * 10_000) / 10_000
+/** A price for the model: 4 decimals below 10 (exchange rates, pence), else cents; the extra digits only cost tokens. */
+const px = (v: number) => Math.abs(v) < 10 ? r4(v) : Math.round(v * 100) / 100
 // Where each answer's data came from: the model cites it and the chat shows it with its tool call.
 const SOURCE = { fuente: 'Yahoo Finance' }
 // ponytail: the last 300 closes go back to the model; a longer span should ask for a wider interval.
@@ -117,8 +119,8 @@ export const marketTools: Tool[] = [
       const points = q.points.slice(-MAX_POINTS)
       return {
         ...SOURCE, url: `https://finance.yahoo.com/quote/${encodeURIComponent(q.symbol)}`,
-        ...q, price: r4(q.price), eur: r4(q.eur), rate: r4(q.rate), interval, desde: points[0]?.date, hasta: points.at(-1)?.date,
-        points: points.map(p => [p.date, r4(p.close), r4(p.eur)]),
+        ...q, price: px(q.price), eur: px(q.eur), rate: r4(q.rate), interval, desde: points[0]?.date, hasta: points.at(-1)?.date,
+        points: points.map(p => [p.date, px(p.close), px(p.eur)]),
         points_format: '[fecha, cierre en su moneda, cierre en euros]'
       }
     }
