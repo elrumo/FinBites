@@ -134,3 +134,31 @@ test('PDF statements: the AI\'s reading checked, balances must add up, numbers o
   expect(fromAiStatement([{ rows: [] }]).problems).toEqual(['No encuentro movimientos en el PDF'])
   expect(redactStatement('IBAN DE89 3704 0044 0532 0130 00 · tarjeta 4111 1111 1111 1111 · ref 12345678901 · 1.234,56')).toBe('IBAN [IBAN] · tarjeta [TARJETA] · ref [NÚMERO] · 1.234,56')
 })
+
+test('PDF card statements: debt printed bare, signs read either way, payments abroad', () => {
+  // Made-up card month: last bill paid (CR), purchases, one abroad, a refund, the fee. Owed 100,00 → 37,20.
+  const rows = [
+    { date: '2026-11-02', description: 'RECIBO ENVIADO A SU BANCO', amount: '100.00' },
+    { date: '2026-11-05', description: 'SUPERMERCADO CENTRO', amount: '-20.00' },
+    { date: '2026-11-06', description: 'SOFTWARE INC', amount: '-9.20', original: { amount: '10.00', currency: 'usd' } },
+    { date: '2026-11-07', description: 'TIENDA', amount: '-30.00' },
+    { date: '2026-11-07', description: 'TIENDA', amount: '30.00' },
+    { date: '2026-11-15', description: 'CUOTA MENSUAL', amount: '-8.00' }
+  ]
+  const backwards = rows.map(r => ({ ...r, amount: String(-Number(r.amount)) }))
+  const read = (rs: typeof rows, opening: string, closing: string) => fromAiStatement([{ name: ' Tarjeta  Oro ', card: true, opening, closing, rows: rs }])
+  // As it should be; debt as printed; every sign backwards; and both.
+  for (const p of [read(rows, '-100.00', '-37.20'), read(rows, '100.00', '37.20'), read(backwards, '100.00', '37.20'), read(backwards, '-100.00', '-37.20')]) {
+    expect(p.problems).toEqual([])
+    expect(p.rows.map(r => r.amount)).toEqual([10000, -2000, -920, -3000, 3000, -800])
+    expect(p.rows[2]!.original).toEqual({ amount: -1000, currency: 'USD' })
+    expect(p.account).toMatchObject({ name: 'Tarjeta Oro', type: 'card', opening: -10000, closing: -3720 })
+  }
+  // Only the closing balance: a card's is what's owed.
+  expect(fromAiStatement([{ card: true, closing: '37.20', rows }]).account).toMatchObject({ opening: -10000, closing: -3720 })
+  // Not a card: a positive balance stays one, and an original in the account's own currency is no original.
+  const bank = fromAiStatement([{ opening: '100.00', closing: '162.80', rows: rows.map(r => ({ ...r, original: { amount: '1', currency: 'EUR' } })) }])
+  expect(bank.account).toMatchObject({ opening: 10000, closing: 16280 })
+  expect(bank.account!.type).toBeUndefined()
+  expect(bank.rows.some(r => r.original)).toBe(false)
+})

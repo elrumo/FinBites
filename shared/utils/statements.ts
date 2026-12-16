@@ -5,13 +5,13 @@
 // - CSV: any bank's, with the columns found by their names (Spanish or English) or chosen by the user, and presets
 //   for the formats we know (N26, DEGIRO's Account.csv).
 // - PDF: read by the server's AI page by page (server/utils/imports.ts); what it reads is checked here like the rest.
-import { fmtMoney, toMinor, keyRows, type Incoming, type TxnKind } from './money'
+import { fmtMoney, toMinor, keyRows, type AccountType, type Incoming, type TxnKind } from './money'
 
 export type Parsed = {
   rows: Incoming[]
   problems: string[]
   /** What the statement says about its account, when it says it (Norma 43). */
-  account?: { bank: string, mask: string, currency: string, name: string, from: string, to: string, opening: number, closing: number }
+  account?: { bank: string, mask: string, currency: string, name: string, from: string, to: string, opening: number, closing: number, type?: AccountType }
 }
 
 // ---------------------------------------------------------------------------------------------------- Norma 43
@@ -239,14 +239,18 @@ export const redactStatement = (text: string) => text
   .replace(/\b(?:\d{4}[ -]?){3}\d{4}\b/g, '[TARJETA]')
   .replace(/\b\d{10,}\b/g, '[NÚMERO]')
 
-/** Some pages of a PDF statement as the model read them: `rows` of `{ date, valueDate?, description, counterparty?, amount, currency? }`. */
-export type AiStatementPart = { currency?: unknown, opening?: unknown, closing?: unknown, rows?: unknown }
+/**
+ * Some pages of a PDF statement as the model read them: `rows` of `{ date, valueDate?, description, counterparty?,
+ * amount, currency?, original?: { amount, currency } }`; `card` when it's a credit card's.
+ */
+export type AiStatementPart = { name?: unknown, card?: unknown, currency?: unknown, opening?: unknown, closing?: unknown, rows?: unknown }
 
 /**
  * A PDF statement's parts, as the model read them → movements, checked like any other statement's: a row whose
  * date or amount doesn't parse is left out and said. When the statement gives its closing balance (one currency),
  * that is the account's balance; with the opening one too, the movements must take one to the other, else
- * something was missed or read twice, and it's said.
+ * something was missed or read twice, and it's said. A card's statement prints what's owed without a sign: its
+ * balances count as debts, and a reading with every sign backwards is turned round.
  */
 export function fromAiStatement(parts: AiStatementPart[], currency = 'EUR'): Parsed & { format: 'pdf' } {
   const problems: string[] = []
@@ -255,6 +259,7 @@ export function fromAiStatement(parts: AiStatementPart[], currency = 'EUR'): Par
   const day = (v: unknown) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v)) ? v : ''
   const money = (v: unknown, c: string) => typeof v === 'number' || (typeof v === 'string' && v.trim()) ? toMinor(v as string | number, c) : NaN
   const main = parts.map(p => cur(p.currency)).find(Boolean) || currency
+  const card = parts.some(p => p.card === true)
   let n = 0
   for (const p of parts) {
     for (const r of (Array.isArray(p.rows) ? p.rows : []) as any[]) {
@@ -266,9 +271,12 @@ export function fromAiStatement(parts: AiStatementPart[], currency = 'EUR'): Par
         problems.push(`Movimiento ${n}: ${!date ? 'la fecha' : !Number.isFinite(amount) ? 'el importe' : 'el concepto'} no se entiende`)
         continue
       }
+      // A payment abroad: what it was there, with the movement's sign (statements print it bare).
+      const oc = cur(r?.original?.currency), oa = oc && oc !== c ? Math.abs(money(r.original.amount, oc)) : NaN
       out.push({
         kind: 'payment', status: 'booked', amount, currency: c, bookingDate: date, valueDate: day(r?.valueDate) || undefined,
-        description: description.slice(0, 300), counterparty: String(r?.counterparty ?? '').replace(/\s+/g, ' ').trim().slice(0, 120)
+        description: description.slice(0, 300), counterparty: String(r?.counterparty ?? '').replace(/\s+/g, ' ').trim().slice(0, 120),
+        ...(oa ? { original: { amount: amount < 0 ? -oa : oa, currency: oc! } } : {})
       })
     }
   }
@@ -278,10 +286,20 @@ export function fromAiStatement(parts: AiStatementPart[], currency = 'EUR'): Par
   let account: Parsed['account']
   if (out.every(r => r.currency === main) && Number.isFinite(closing)) {
     const sum = out.reduce((s, r) => s + r.amount, 0)
-    if (Number.isFinite(opening) && opening + sum !== closing) {
+    // The balances as read, or both the other way round (a card's debt printed as a plain number).
+    const sign = !Number.isFinite(opening) ? (card ? -Math.sign(closing) || 1 : 1) : opening + sum === closing ? 1 : sum - opening === -closing ? -1 : 0
+    if (!sign) {
       problems.push(`Los movimientos suman ${fmtMoney(sum, main, true)}, pero el saldo pasa de ${fmtMoney(opening, main)} a ${fmtMoney(closing, main)}: puede faltar o sobrar alguno`)
     } else {
-      account = { bank: '', mask: '', name: '', currency: main, from: dates[0] || '', to: dates.at(-1) || '', opening: Number.isFinite(opening) ? opening : closing - sum, closing }
+      let close = closing * sign, open = Number.isFinite(opening) ? opening * sign : close - sum
+      // ponytail: a card in credit the whole period reads as every sign backwards; rare enough to take that bet.
+      if (card && Number.isFinite(opening) && Math.min(open, close) >= 0 && Math.max(open, close) > 0) {
+        for (const r of out) Object.assign(r, { amount: -r.amount }, r.original && { original: { ...r.original, amount: -r.original.amount } })
+        open = -open
+        close = -close
+      }
+      const name = String(parts.map(p => p.name).find(v => typeof v === 'string' && v.trim()) ?? '').replace(/\s+/g, ' ').trim().slice(0, 80)
+      account = { bank: '', mask: '', name, currency: main, from: dates[0] || '', to: dates.at(-1) || '', opening: open, closing: close, ...(card ? { type: 'card' as const } : {}) }
     }
   }
   if (!out.length && !problems.length) problems.push('No encuentro movimientos en el PDF')

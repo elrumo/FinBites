@@ -12,7 +12,7 @@ const toast = useToast()
 
 type Preview = {
   format: 'n43' | 'csv' | 'pdf', fileName: string, header?: string[], mapping?: CsvMapping, accounts?: string[]
-  statement?: { mask: string, name: string, currency: string, from: string, to: string, opening: number, closing: number }
+  statement?: { mask: string, name: string, currency: string, from: string, to: string, opening: number, closing: number, type?: AccountType }
   count: number, from: string, to: string, problems: string[], duplicates: number, rows: Incoming[]
 }
 const file = ref<File | null>(null)
@@ -55,7 +55,9 @@ async function read() {
   try {
     preview.value = await $fetch<Preview>('/api/imports/preview', { method: 'POST', body: form() })
     mapping.value ??= preview.value.mapping
-    if (preview.value.statement?.mask && !fresh.name) fresh.name = preview.value.statement.name ? `${preview.value.statement.name} ·${preview.value.statement.mask}` : `Cuenta ·${preview.value.statement.mask}`
+    const s = preview.value.statement
+    if (s && (s.name || s.mask) && !fresh.name) fresh.name = s.mask ? `${s.name || 'Cuenta'} ·${s.mask}` : s.name
+    if (s?.type) fresh.type = s.type
   } catch (e) {
     preview.value = null
     toast.add({ title: errorText(e, 'No se pudo leer el fichero'), color: 'error', icon: 'i-lucide-circle-alert' })
@@ -199,6 +201,7 @@ const isPdf = computed(() => !!file.value && (file.value.type === 'application/p
             <li v-for="r in preview.rows.slice(0, 20)" :key="r.externalId" class="flex items-center gap-3 px-3 py-2 text-sm">
               <span class="num w-20 shrink-0 text-xs text-muted">{{ r.bookingDate }}</span>
               <span class="min-w-0 flex-1 truncate">{{ r.description }}<span v-if="r.counterparty && r.counterparty !== r.description" class="text-muted"> · {{ r.counterparty }}</span></span>
+              <span v-if="r.original" class="num shrink-0 text-xs text-muted">{{ fmtMoney(r.original.amount, r.original.currency) }}</span>
               <span class="num shrink-0 font-medium" :class="r.amount > 0 ? 'text-success' : 'text-highlighted'">{{ fmtMoney(r.amount, r.currency, true) }}</span>
             </li>
           </ul>
