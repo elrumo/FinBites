@@ -1,7 +1,9 @@
+import FinanceAI
 import FinanceCore
 import FinanceUI
 import QuickLook
 import SwiftUI
+import UniformTypeIdentifiers
 
 /// One payslip (PayslipDetail.vue): the net, whether it adds up, its lines, the cumulative figures and what the
 /// company pays on top.
@@ -11,6 +13,10 @@ struct PayslipDetail: View {
   @Environment(\.dismiss) private var dismiss
   @State private var confirmDelete = false
   @State private var pdf: URL?
+  @State private var rereading = false
+  @State private var pickingPDF = false
+
+  func showPDF() { Task { await model.run { pdf = try await model.store.pdf(for: p.id) } } }
 
   var earnings: [PayslipItem] { p.items.filter { $0.earning != 0 } }
   var deductions: [PayslipItem] { p.items.filter { $0.deduction != 0 } }
@@ -79,11 +85,38 @@ struct PayslipDetail: View {
     .navigationBarTitleDisplayMode(.inline)
     #endif
     .toolbar {
+      ToolbarItem {
+        Menu {
+          if p.hasPdf == true {
+            Button("Ver", systemImage: "eye") { showPDF() }
+            Button("Reemplazar…", systemImage: "arrow.triangle.2.circlepath") { pickingPDF = true }
+          } else {
+            Button("Añadir PDF", systemImage: "doc.badge.plus") { pickingPDF = true }
+          }
+        } label: {
+          Label("PDF", systemImage: p.hasPdf == true ? "doc.richtext" : "doc.badge.plus")
+        } primaryAction: {
+          if p.hasPdf == true { showPDF() } else { pickingPDF = true }
+        }
+        .help(p.hasPdf == true ? "Ver PDF" : "Añadir PDF")
+      }
+      ToolbarItemGroup(placement: .secondaryAction) {
+        Button("Anterior", systemImage: "chevron.up") { model.stepPayslip(-1) }
+        Button("Siguiente", systemImage: "chevron.down") { model.stepPayslip(1) }
+      }
       if p.hasPdf == true {
         ToolbarItem {
-          Button("Ver PDF", systemImage: "doc.richtext") {
-            Task { await model.run { pdf = try await model.store.pdf(for: p.id) } }
+          Menu {
+            Button("Con la IA de siempre") { Task { rereading = true; await model.reread(p, with: nil); rereading = false } }
+            Divider()
+            ForEach(EngineID.allCases, id: \.self) { id in
+              Button(id.label) { Task { rereading = true; await model.reread(p, with: id); rereading = false } }
+            }
+          } label: {
+            if rereading { ProgressView().controlSize(.small) } else { Label("Releer", systemImage: "arrow.clockwise.circle") }
           }
+          .disabled(rereading)
+          .help("Releer")
         }
       }
       ToolbarItem {
@@ -91,6 +124,15 @@ struct PayslipDetail: View {
       }
     }
     .quickLookPreview($pdf)
+    .fileImporter(isPresented: $pickingPDF, allowedContentTypes: [.pdf]) { result in
+      guard case .success(let url) = result else { return }
+      let ok = url.startAccessingSecurityScopedResource()
+      defer { if ok { url.stopAccessingSecurityScopedResource() } }
+      guard let data = try? Data(contentsOf: url) else { return }
+      Task { rereading = true; await model.replacePDF(p, data: data, fileName: url.lastPathComponent); rereading = false }
+    }
+    .onChange(of: model.pdfRequest) { if p.hasPdf == true { showPDF() } }
+    .onChange(of: model.rereadRequest) { if p.hasPdf == true, !rereading { Task { rereading = true; await model.reread(p, with: nil); rereading = false } } }
     .confirmationDialog("¿Eliminar la nómina de \(periodLabel(p))? No se puede deshacer.", isPresented: $confirmDelete, titleVisibility: .visible) {
       Button("Eliminar", role: .destructive) {
         Task {

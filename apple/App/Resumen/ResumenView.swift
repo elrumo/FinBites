@@ -85,34 +85,102 @@ private struct CardsRow: View {
   let year: Int
   @Environment(AppModel.self) private var model
   @Environment(\.horizontalSizeClass) private var size
+  @State private var editing = false
+  @State private var editor: Editing?
+  @State private var confirmReset = false
+
+  /// Which card the editor has open; nil card = a new one.
+  struct Editing: Identifiable { let id = UUID(); let card: Card? }
+
+  var cards: [Card] { model.store.cards ?? DEFAULT_CARDS }
 
   var body: some View {
     let data = cardData(model.store.payslips, model.store.profiles, year)
-    let shown = (model.store.cards ?? DEFAULT_CARDS).map { ($0, showCard($0, data)) }
-    Group {
-      if size == .compact {
-        ScrollView(.horizontal) {
-          LazyHStack(spacing: 12) {
-            ForEach(shown, id: \.0.id) { card, s in
-              StatCard(label: s.label, value: s.value, hint: s.hint, icon: card.icon, tone: s.tone).frame(width: 190)
+    let shown = cards.map { ($0, showCard($0, data)) }
+    VStack(alignment: .leading, spacing: 12) {
+      Group {
+        if size == .compact && !editing {
+          ScrollView(.horizontal) {
+            LazyHStack(spacing: 12) {
+              ForEach(shown, id: \.0.id) { card, s in tile(card, s).frame(width: 190) }
             }
+            .scrollTargetLayout()
           }
-          .scrollTargetLayout()
-        }
-        .scrollTargetBehavior(.viewAligned)
-        .scrollIndicators(.hidden)
-        .contentMargins(.horizontal, 16)
-        .padding(.horizontal, -16)
-      } else {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 190), spacing: 12)], spacing: 12) {
-          ForEach(shown, id: \.0.id) { card, s in
-            StatCard(label: s.label, value: s.value, hint: s.hint, icon: card.icon, tone: s.tone)
+          .scrollTargetBehavior(.viewAligned)
+          .scrollIndicators(.hidden)
+          .contentMargins(.horizontal, 16)
+          .padding(.horizontal, -16)
+        } else {
+          LazyVGrid(columns: [GridItem(.adaptive(minimum: size == .compact ? 150 : 190), spacing: 12)], spacing: 12) {
+            ForEach(shown, id: \.0.id) { card, s in tile(card, s) }
+            if editing {
+              Button { editor = Editing(card: nil) } label: {
+                Label("Añadir tarjeta", systemImage: "plus")
+                  .frame(maxWidth: .infinity, minHeight: 96)
+                  .background(RoundedRectangle(cornerRadius: 16).strokeBorder(.quaternary, style: StrokeStyle(lineWidth: 2, dash: [6])))
+              }
+              .buttonStyle(.plain)
+            }
           }
         }
       }
+      .accessibilityElement(children: .contain)
+      .accessibilityLabel("Tus cifras")
+
+      if editing {
+        HStack {
+          Button("Restablecer", role: .destructive) { confirmReset = true }
+          Spacer()
+          Text("Arrastra para ordenar").font(.footnote).foregroundStyle(.secondary)
+          Spacer()
+          Button("Listo") { withAnimation { editing = false } }.buttonStyle(.borderedProminent)
+        }
+      }
     }
-    .accessibilityElement(children: .contain)
-    .accessibilityLabel("Tus cifras")
+    .sheet(item: $editor) { e in
+      CardEditor(card: e.card, year: year) { c in
+        var next = cards
+        if let i = next.firstIndex(where: { $0.id == c.id && !c.id.isEmpty }) { next[i] = c } else { next.append(Card(id: UUID().uuidString, label: c.label, icon: c.icon, value: c.value, hint: c.hint, tone: c.tone)) }
+        saveCards(next)
+      }
+    }
+    .confirmationDialog("¿Volver a las tarjetas de siempre? Se borran las que has creado o cambiado.", isPresented: $confirmReset, titleVisibility: .visible) {
+      Button("Restablecer", role: .destructive) { saveCards(nil); editing = false }
+    }
+  }
+
+  func tile(_ card: Card, _ s: ShownCard) -> some View {
+    StatCard(label: s.label, value: s.value, hint: s.hint, icon: card.icon, tone: s.tone)
+      .overlay(alignment: .topLeading) {
+        if editing {
+          Button { saveCards(cards.filter { $0.id != card.id }) } label: {
+            Image(systemName: "minus.circle.fill").font(.title3).symbolRenderingMode(.palette).foregroundStyle(.white, .red)
+          }
+          .buttonStyle(.plain)
+          .offset(x: -6, y: -6)
+          .accessibilityLabel("Quitar \(s.label)")
+        }
+      }
+      .contentShape(.rect)
+      .onTapGesture { if editing { editor = Editing(card: card) } }
+      .contextMenu {
+        Button("Editar tarjetas", systemImage: "pencil") { withAnimation { editing = true } }
+        Button("Editar esta tarjeta", systemImage: "slider.horizontal.3") { editor = Editing(card: card) }
+      }
+      .draggable(card.id) { StatCard(label: s.label, value: s.value).frame(width: 160) }
+      .dropDestination(for: String.self) { ids, _ in
+        guard editing, let id = ids.first, id != card.id, let from = cards.firstIndex(where: { $0.id == id }),
+              let to = cards.firstIndex(where: { $0.id == card.id }) else { return false }
+        var next = cards
+        next.move(fromOffsets: [from], toOffset: to > from ? to + 1 : to)
+        saveCards(next)
+        return true
+      }
+      .accessibilityAction(named: "Editar tarjetas") { editing = true }
+  }
+
+  func saveCards(_ next: [Card]?) {
+    Task { await model.run { try await model.store.save(cards: next) } }
   }
 }
 

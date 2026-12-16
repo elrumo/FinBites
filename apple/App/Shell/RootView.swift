@@ -1,6 +1,7 @@
 import FinanceCore
 import FinanceUI
 import SwiftUI
+import UniformTypeIdentifiers
 
 /// The navigation (DESIGN.md, "Navigation"): a tab bar on iPhone, a sidebar on iPad and Mac.
 struct RootView: View {
@@ -34,10 +35,10 @@ struct RootView: View {
       }
       TabSection("Con IA") {
         Tab("Asistente", systemImage: "sparkles", value: AppTab.asistente) {
-          ComingSoon(title: "Asistente", symbol: "sparkles", text: "Pregunta sobre tus nóminas, acciones o divisas.")
+          AsistenteView()
         }
         Tab("Tableros", systemImage: "square.grid.2x2", value: AppTab.tableros) {
-          ComingSoon(title: "Tableros", symbol: "square.grid.2x2", text: "Un tablero a tu medida, hecho por la IA con tus nóminas.")
+          TablerosView()
         }
       }
       // A compact tab bar holds five tabs, search included: on iPhone, Nóminas' own search field stands in.
@@ -52,10 +53,68 @@ struct RootView: View {
     .sheet(isPresented: $model.showSettings) { NavigationStack { AjustesView() } }
     #endif
     .overlay(alignment: .top) { ToastBanner() }
+    .modifier(Onboarding(show: !model.onboarded))
+    .sheet(isPresented: Binding(get: { model.uploads.showSheet && model.onboarded }, set: { model.uploads.showSheet = $0 })) { UploadSheet() }
+    #if os(iOS)
+    .tabViewBottomAccessory(isEnabled: model.uploads.busy) { UploadAccessory() }
+    #endif
+    .onChange(of: model.uploads.finishedBanner) { _, text in
+      if let text { model.toast = Toast(text: text); model.uploads.finishedBanner = nil }
+    }
+    .task(id: model.account) { await model.loadServerInfo() }
+    .fileImporter(isPresented: $model.importingJSON, allowedContentTypes: [.json]) { result in
+      if case .success(let url) = result { Task { await model.importJSON(url) } }
+    }
+    .fileExporter(isPresented: Binding(get: { model.exporting != nil }, set: { if !$0 { model.exporting = nil } }), document: model.exporting,
+                  contentType: model.exporting?.type ?? .json, defaultFilename: model.exporting?.name) { result in
+      if case .failure(let e) = result { model.toast = Toast(text: e.localizedDescription, isError: true) }
+    }
+    .dropDestination(for: URL.self) { urls, _ in
+      let pdfs = urls.filter { $0.pathExtension.lowercased() == "pdf" }
+      guard !pdfs.isEmpty else { return false }
+      model.uploads.add(pdfs.compactMap { url in
+        let ok = url.startAccessingSecurityScopedResource()
+        defer { if ok { url.stopAccessingSecurityScopedResource() } }
+        return (try? Data(contentsOf: url)).map { (url.lastPathComponent, $0) }
+      })
+      model.uploads.showSheet = true
+      return true
+    }
+    .sheet(isPresented: Binding(get: { model.needsSignIn && model.onboarded }, set: { model.needsSignIn = $0 })) { SignInAgainSheet() }
     // Amounts never show in the app switcher.
     .overlay { if phase != .active { PrivacyCover() } }
+    .overlay { if model.locked { LockView() } }
+    .onChange(of: phase) { _, now in if now == .background && model.lockEnabled { model.locked = true } }
     .task(id: model.settings.ticker) { await model.loadQuote() }
-    .onChange(of: phase) { _, p in if p == .active { Task { await model.store.refresh() } } }
+    .onChange(of: phase, initial: true) { _, p in
+      if p == .active {
+        Task { await model.store.refresh() }
+        if model.onboarded { model.takeInbox() }
+      }
+    }
+    .onChange(of: model.snapshot, initial: true) { _, s in model.publish(s) }
+  }
+}
+
+/// Onboarding over everything: full screen on iPhone, a sheet on iPad and Mac.
+private struct Onboarding: ViewModifier {
+  let show: Bool
+  @Environment(AppModel.self) private var model
+  #if os(iOS)
+  @Environment(\.horizontalSizeClass) private var sizeClass
+  #endif
+
+  func body(content: Content) -> some View {
+    let binding = Binding(get: { show }, set: { if !$0 { model.onboarded = true } })
+    #if os(iOS)
+    if sizeClass == .compact {
+      content.fullScreenCover(isPresented: binding) { OnboardingView() }
+    } else {
+      content.sheet(isPresented: binding) { OnboardingView().frame(minWidth: 520, minHeight: 640) }
+    }
+    #else
+    content.sheet(isPresented: binding) { OnboardingView().frame(width: 560, height: 680) }
+    #endif
   }
 }
 
@@ -70,7 +129,6 @@ struct DataScreen: ViewModifier {
   let subtitle: String
   @Environment(AppModel.self) private var model
   @Environment(\.isCompact) private var compact
-  @State private var importing = false
 
   func body(content: Content) -> some View {
     @Bindable var model = model
@@ -87,8 +145,9 @@ struct DataScreen: ViewModifier {
         }
         ToolbarSpacer(.fixed, placement: .primaryAction)
         ToolbarItem(placement: .primaryAction) {
-          Button { importing = true } label: { Label("Subir nóminas", systemImage: "plus") }
+          Button { model.uploads.showSheet = true } label: { Label("Subir nóminas", systemImage: "plus") }
             .help("Subir nóminas")
+            .keyboardShortcut("o", modifiers: .command)
         }
         #if os(iOS)
         if compact {
@@ -99,9 +158,7 @@ struct DataScreen: ViewModifier {
           ToolbarItem(placement: .navigation) { DemoMenu() }
         }
       }
-      .fileImporter(isPresented: $importing, allowedContentTypes: [.json]) { result in
-        if case .success(let url) = result { Task { await model.importJSON(url) } }
-      }
+      .refreshable { await model.store.refresh() }
   }
 }
 
@@ -144,7 +201,6 @@ struct AccountButton: View {
 /// Every data screen before the first payslip (NoData.vue).
 struct NoDataView: View {
   @Environment(AppModel.self) private var model
-  @State private var importing = false
   static let steps = [
     ("doc.badge.arrow.up", "Sube tus nóminas", "Los PDF que te da tu empresa, todos a la vez. O una copia JSON."),
     ("text.viewfinder", "La IA las lee", "Saca cada concepto e importe, sin tu IBAN ni tu DNI, y comprueba que cuadra."),
@@ -157,9 +213,9 @@ struct NoDataView: View {
         ContentUnavailableView {
           Label("Entiende a dónde va cada euro de tu sueldo", systemImage: "doc.text.magnifyingglass")
         } description: {
-          Text("Sube tus nóminas en PDF y financeBites te enseña tu sueldo, tus impuestos y tu renta, mes a mes y año a año.")
+          Text("Sube tus nóminas en PDF y FinBites te enseña tu sueldo, tus impuestos y tu renta, mes a mes y año a año.")
         } actions: {
-          Button("Subir nóminas") { importing = true }.buttonStyle(.borderedProminent)
+          Button("Subir nóminas") { model.uploads.showSheet = true }.buttonStyle(.borderedProminent)
           Button("Ver una demo") { model.startDemo() }
         }
         Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 16) {
@@ -182,9 +238,21 @@ struct NoDataView: View {
       }
       .frame(maxWidth: .infinity)
     }
-    .fileImporter(isPresented: $importing, allowedContentTypes: [.json]) { result in
-      if case .success(let url) = result { Task { await model.importJSON(url) } }
+  }
+}
+
+/// Under the tab bar while PDFs are read: "Leyendo nóminas 2/5", tap to open the queue.
+struct UploadAccessory: View {
+  @Environment(AppModel.self) private var model
+  var body: some View {
+    Button { model.uploads.showSheet = true } label: {
+      HStack {
+        ProgressView().controlSize(.small)
+        Text("Leyendo nóminas \(model.uploads.finished)/\(model.uploads.jobs.count)").font(.subheadline.weight(.medium))
+      }
+      .padding(.horizontal)
     }
+    .buttonStyle(.plain)
   }
 }
 
@@ -264,7 +332,27 @@ struct SectionHeader: View {
 /// The Mac's menus (DESIGN.md, "Mac menus"): the ones that exist so far.
 struct AppCommands: Commands {
   let model: AppModel
+  var payslip: Payslip? { model.openPayslip.flatMap { id in model.store.payslips.first { $0.id == id } } }
   var body: some Commands {
+    CommandGroup(replacing: .newItem) {
+      Button("Nueva conversación") { model.tab = .asistente; model.newChatRequest += 1 }.keyboardShortcut("n", modifiers: .command)
+      Button("Nuevo tablero") { model.tab = .tableros; model.newBoardRequest += 1 }.keyboardShortcut("n", modifiers: [.command, .shift])
+      Divider()
+      Button("Subir nóminas…") { model.uploads.showSheet = true }.keyboardShortcut("o", modifiers: .command)
+      Button("Importar copia JSON…") { model.importingJSON = true }.keyboardShortcut("o", modifiers: [.command, .shift])
+      Menu("Exportar") {
+        Button("CSV (Excel)…") { model.exporting = .csv(model.store.payslips) }
+        Button("JSON (copia completa)…") { model.exporting = .json(model.store.payslips) }
+      }
+      .disabled(model.store.payslips.isEmpty)
+    }
+    CommandMenu("Nómina") {
+      Button("Anterior") { model.stepPayslip(-1) }.keyboardShortcut(.upArrow, modifiers: .command)
+      Button("Siguiente") { model.stepPayslip(1) }.keyboardShortcut(.downArrow, modifiers: .command)
+      Divider()
+      Button("Releer") { model.rereadRequest += 1 }.keyboardShortcut("r", modifiers: .command).disabled(payslip?.hasPdf != true)
+      Button("Mostrar PDF") { model.pdfRequest += 1 }.keyboardShortcut("y", modifiers: .command).disabled(payslip?.hasPdf != true)
+    }
     CommandGroup(after: .sidebar) {
       Button(model.hideAmounts ? "Mostrar cifras" : "Ocultar cifras") { model.hideAmounts.toggle() }
         .keyboardShortcut("h", modifiers: [.command, .shift])

@@ -196,14 +196,14 @@ Work in this order. Each milestone ends with its acceptance criteria met, its te
 
 ### M3: Server mode and onboarding
 
-- [ ] FinanceServer:
+- [x] FinanceServer:
   - `APIClient` with bearer auth, decoding the error shape, and the 401 → sign-in flow;
   - `SSEReader` over `URLSession.bytes`;
   - `Keychain`.
-- [ ] `ServerStore`: the cache, `sync`, payslip delete and PDF download; the outbox and conflicts come in M8.
-- [ ] Onboarding complete (DESIGN.md), both paths. Sign up, sign in, password change, sign out, and **account
+- [x] `ServerStore`: the cache, `sync`, payslip delete and PDF download; the outbox and conflicts come in M8.
+- [x] Onboarding complete (DESIGN.md), both paths. Sign up, sign in, password change, sign out, and **account
       deletion**.
-- [ ] `ContractTests` (in FinanceServer, enabled when `FB_SERVER_URL` is set) runs the same flow as `smoke.ts`
+- [x] `ContractTests` (in FinanceServer, enabled when `FB_SERVER_URL` is set) runs the same flow as `smoke.ts`
       through `APIClient`.
 
 **Done when:**
@@ -214,14 +214,15 @@ Work in this order. Each milestone ends with its acceptance criteria met, its te
 
 ### M4: Reading payslips
 
-- [ ] PDF text: `layoutPages` port, scanned detection, Vision OCR rebuilt into rows, `redactIds`.
-- [ ] Engines: `CustomEndpoint` (OpenAI-compatible + Anthropic, `complete` only for now), `ServerAI` (upload without
+- [x] PDF text: `layoutPages` port, scanned detection, Vision OCR rebuilt into rows, `redactIds`.
+- [x] Engines: `CustomEndpoint` (OpenAI-compatible + Anthropic, `complete` only for now), `ServerAI` (upload without
       readings, SSE progress), `AppleOnDevice` (guided generation, compact prompt, chunked reading). Plus `AIRouter`
       and the onboarding and Ajustes AI choice.
-- [ ] The pipeline: split, read, `clean` + `check`, retry, the sha256 duplicate check, `sameSlip` matching, storing
+- [x] The pipeline: split, read, `clean` + `check`, retry, the sha256 duplicate check, `sameSlip` matching, storing
       locally or uploading with `readings`.
 - [ ] The upload sheet and queue (DESIGN.md), the bottom accessory, `BGContinuedProcessingTask`, "Releer",
       "Reemplazar PDF", "Añadir PDF", and the iOS scanner.
+      Status: done except `BGContinuedProcessingTask`; the queue runs while the app is open.
 
 **Done when:**
 
@@ -233,7 +234,8 @@ Work in this order. Each milestone ends with its acceptance criteria met, its te
 ### M5: Renta wizard and cards
 
 - [ ] The renta wizard on every engine. On device, the per-topic `normativa` tool.
-- [ ] Cards: edit mode, reorder, remove, reset, the card editor with live preview, formula help and the AI.
+      Status: works on every engine with the full prompt; the on-device `normativa` tool is still to do.
+- [x] Cards: edit mode, reorder, remove, reset, the card editor with live preview, formula help and the AI.
 
 **Done when** a card made in the app shows the same text on the web for the same year (server mode), and the wizard's
 items change the estimate exactly as on the web.
@@ -242,9 +244,13 @@ items change the estimate exactly as on the web.
 
 - [ ] `ToolRunner` (OpenAI and Anthropic streaming with tools), `MarketClient` (Yahoo), the four tools, `ServerAI`
       streaming, the on-device compact prompt and retrieval tools.
+      Status: `ServerAI` streaming is done (the server runs the tools). Your own AI answers without tools for
+      now, and the on-device engine says the question needs more context.
 - [ ] The Markdown renderer with ` ```chart ` → Swift Charts and ` ```vue ` → the sandboxed web view.
+      Status: ` ```chart ` is done; ` ```vue ` shows as a code block.
 - [ ] Conversations: storage, history (sheet on iPhone, sidebar on iPad and Mac), regenerate, stop, attachments,
       steps.
+      Status: done, with the history as a sheet everywhere (no sidebar on iPad and Mac yet).
 
 **Done when:**
 
@@ -254,18 +260,21 @@ items change the estimate exactly as on the web.
 
 ### M7: Tableros
 
-- [ ] Boards and widgets: create from a prompt (a board or one widget), "Rehacer con los datos de hoy", wide or
+- [x] Boards and widgets: create from a prompt (a board or one widget), "Rehacer con los datos de hoy", wide or
       narrow, reorder, delete with undo, rename, delete a board.
 
 **Done when** the web's four suggestions build boards on each engine, and boards sync in both modes.
 
 ### M8: Settings, moving data, the Mac
 
-- [ ] Ajustes complete: Inteligencia, Cuenta, Privacidad (Face ID lock, app-switcher blur).
-- [ ] Moving between modes, both ways, with progress.
+- [x] Ajustes complete: Inteligencia, Cuenta, Privacidad (Face ID lock, app-switcher blur).
+- [x] Moving between modes, both ways, with progress.
 - [ ] The outbox and the conflict UI. Offline use in server mode.
 - [ ] The Mac: menus and shortcuts, `Table`s, payslip windows, drag & drop, Services, the Settings scene.
+      Status: menus, shortcuts, drag & drop and the Settings scene are done; `Table`s, payslip windows and
+      Services are not.
 - [ ] Private Cloud Compute on OS 27 (`FB_PCC` builds): availability, quota UI, fallback.
+      Status: availability behind `FB_PCC` only.
 
 **Done when:**
 
@@ -276,11 +285,15 @@ items change the estimate exactly as on the web.
 
 ### M9: Extras and release
 
-- [ ] Widgets ("Líquido del mes", "Renta estimada", "Este año") reading the shared store through the App Group, with
+- [x] Widgets ("Líquido del mes", "Renta estimada", "Este año") reading the shared store through the App Group, with
       `.privacySensitive()`.
+      Status: they read a small JSON snapshot (`App/Shared/Snapshot.swift`) that the app writes into the App Group,
+      not the store itself. Unsigned builds have no App Group, so the widgets ask you to open the app.
 - [ ] App Intents and Shortcuts ("Subir nómina", "¿Cuánto he cobrado en {año}?", "Abrir la última nómina"),
       Spotlight entities.
-- [ ] A Share extension for PDFs, which hands off to the app's queue.
+      Status: the three intents and their phrases are done ("¿Cuánto he cobrado?" takes the year as a
+      parameter); Spotlight entities are not.
+- [x] A Share extension for PDFs, which hands off to the app's queue.
 - [ ] An accessibility audit (VoiceOver walk-through of each screen, AX5, Audio Graphs) and a Spanish copy review.
 - [ ] The release checklist below.
 
@@ -291,12 +304,17 @@ stand-in:
 
 ```bash
 bun install
-bun apple/contract/fake-parse.ts &
+bun --no-env-file apple/contract/fake-parse.ts &
 bun run build
-PORT=3100 PARSE_URL=http://localhost:4999/parse PARSE_ID=app PARSE_MASTER_KEY=mk bun .output/server/index.mjs &
-BASE=http://localhost:3100 bun apple/contract/smoke.ts                    # 50 checks; all must say ok
+env -i PATH="$PATH" PORT=3100 PARSE_URL=http://localhost:4999/parse PARSE_ID=app PARSE_MASTER_KEY=mk bun --no-env-file .output/server/index.mjs &
+BASE=http://localhost:3100 bun --no-env-file apple/contract/smoke.ts      # 50 checks; all must say ok
+# restart the server here: login is rate limited (10 per 5 minutes per IP)
 FB_SERVER_URL=http://localhost:3100 swift test --package-path apple/Packages/FinanceServer --filter ContractTests
 ```
+
+`--no-env-file` and `env -i` keep the repo's own `.env` (invite-only sign-ups, server AI) out of the test server. A
+fresh fake-parse server answers `setupNeeded: true`, so the app's onboarding won't connect to it until `/setup` is
+done in the browser; the contract tests sign up directly.
 
 Login is rate-limited per IP (10 every 5 minutes): restart the server between runs. For a server with AI, also set
 `LITELLM_API_BASE_URL`, `LITELLM_API_KEY` and `LITELLM_DEFAULT_MODEL`; `/api/native/info` then says `ai.server: true`.

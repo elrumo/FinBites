@@ -3,11 +3,12 @@ import FinanceData
 import FinanceUI
 import SwiftUI
 
-/// Ajustes (DESIGN.md): Datos, Privacidad and General for now; Inteligencia and Cuenta arrive with M4 and M3.
+/// Ajustes (DESIGN.md): Datos, Cuenta (server mode), Inteligencia, Privacidad and General.
 struct AjustesView: View {
   @Environment(AppModel.self) private var model
   @Environment(\.dismiss) private var dismiss
   @State private var confirmErase = false
+  @State private var moving = false
   @State private var exporting: ExportFile?
   @State private var ticker = ""
 
@@ -27,9 +28,10 @@ struct AjustesView: View {
           LabeledContent {
             Text(syncText)
           } label: {
-            Label("Dónde se guardan tus datos", systemImage: "internaldrive")
-            Text("En este dispositivo")
+            Label("Dónde se guardan tus datos", systemImage: model.storage == .server ? "server.rack" : "internaldrive")
+            Text(model.account.map { $0.base.host() ?? $0.base.absoluteString } ?? "En este dispositivo")
           }
+          Button(model.storage == .server ? "Pasar a este dispositivo…" : "Pasar a un servidor…", systemImage: "arrow.left.arrow.right") { moving = true }
           if let last = model.store.lastSync {
             LabeledContent("Última sincronización", value: last.formatted(.relative(presentation: .named).locale(Locale(identifier: "es_ES"))))
           }
@@ -46,17 +48,40 @@ struct AjustesView: View {
         }
         .disabled(n == 0)
         if !model.isDemo {
-          Button("Borrar todos mis datos", systemImage: "trash", role: .destructive) { confirmErase = true }
-            .disabled(n == 0)
+          Button(model.storage == .server ? "Borrar los datos de este dispositivo" : "Borrar todos mis datos", systemImage: "trash", role: .destructive) {
+            confirmErase = true
+          }
+          .disabled(n == 0)
         }
       } header: {
         Text("Datos")
+      }
+
+      if model.storage == .server, !model.isDemo { CuentaSection() }
+
+      Section {
+        AIChoice()
+          .listRowInsets(EdgeInsets())
+          .listRowBackground(Color.clear)
+      } header: {
+        Text("Inteligencia")
+      } footer: {
+        Text("Lee tus nóminas en PDF y responde en el Asistente.")
       }
 
       Section("Privacidad") {
         Toggle(isOn: $model.hideAmounts) {
           Text("Ocultar cifras")
           Text("Difumina los importes, para mirar en público")
+        }
+        if AppLock.available {
+          Toggle(isOn: Binding(get: { model.lockEnabled }, set: { on in
+            // Turning it on asks first, so nobody locks themselves out by mistake.
+            Task { let ok = on ? await AppLock.unlock() : true; if ok { model.lockEnabled = on } }
+          })) {
+            Text("Bloquear con \(AppLock.biometry ?? "el código")")
+            Text("Al volver a FinBites te lo pide")
+          }
         }
       }
 
@@ -79,6 +104,7 @@ struct AjustesView: View {
       }
     }
     .formStyle(.grouped)
+    .sheet(isPresented: $moving) { MoveSheet(toServer: model.storage == .device) }
     .navigationTitle("Ajustes")
     .toolbar {
       #if os(iOS)
@@ -86,10 +112,17 @@ struct AjustesView: View {
       #endif
     }
     .onAppear { ticker = model.settings.ticker ?? "" }
-    .confirmationDialog("¿Borrar las \(n) nóminas y sus PDF? No se puede deshacer.", isPresented: $confirmErase, titleVisibility: .visible) {
-      Button("Borrar", role: .destructive) {
-        Task { await model.run("Datos borrados") { try await model.store.eraseAll() } }
+    .alert(model.storage == .server ? "¿Borrar los datos de este dispositivo?" : "¿Borrar tus nóminas de todos tus dispositivos?",
+           isPresented: $confirmErase) {
+      if model.storage == .device {
+        Button("Exportar copia") { exporting = ExportFile(data: exportJSON(model.store.payslips), type: .json, name: "nominas.json") }
       }
+      Button("Borrar", role: .destructive) { Task { await model.eraseEverything() } }
+      Button("Cancelar", role: .cancel) {}
+    } message: {
+      Text(model.storage == .server
+        ? "Se borra la copia de este dispositivo. Tus nóminas siguen en el servidor y vuelven al sincronizar."
+        : "Se borran de iCloud y de todos tus dispositivos. No se puede deshacer.")
     }
     .fileExporter(isPresented: Binding(get: { exporting != nil }, set: { if !$0 { exporting = nil } }), document: exporting,
                   contentType: exporting?.type ?? .json, defaultFilename: exporting?.name) { _ in }
@@ -97,11 +130,11 @@ struct AjustesView: View {
 
   var syncText: String {
     switch model.store.status {
-    case .idle: "iCloud"
+    case .idle: model.storage == .server ? "Sincronizado" : "iCloud"
     case .syncing: "Sincronizando…"
     case .offline(let pending): pending > 0 ? "Sin conexión · \(pending) cambios pendientes" : "Sin conexión"
     case .error(let e): e
-    case .signedOut: "Sin iCloud"
+    case .signedOut: model.storage == .server ? "Sesión caducada" : "Sin iCloud"
     case .localOnly: "Solo en este dispositivo"
     }
   }

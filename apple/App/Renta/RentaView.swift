@@ -3,7 +3,7 @@ import FinanceUI
 import SwiftUI
 
 /// Renta (renta.vue): the estimate first, then the figures it comes from (editable here, not saved), the brackets
-/// and the law it uses. The wizard arrives in M5.
+/// and the law it uses, with the AI wizard that adds what the payslips don't say.
 struct RentaView: View {
   @Environment(AppModel.self) private var model
   @State private var edits: [WritableKeyPath<TaxInput, Double>: Double] = [:]
@@ -20,6 +20,7 @@ struct RentaView: View {
           ScrollView {
             VStack(spacing: 20) {
               Outcome(year: a.year, form: form, r: r)
+              RentaWizard(year: a.year)
               ViewThatFits(in: .horizontal) {
                 HStack(alignment: .top, spacing: 20) {
                   Fields(year: a.year, form: form, edits: $edits).frame(width: 400)

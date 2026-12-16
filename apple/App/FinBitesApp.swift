@@ -1,9 +1,16 @@
+import AppIntents
 import FinanceUI
 import SwiftUI
 
 @main
 struct FinBitesApp: App {
-  @State private var model = AppModel()
+  @State private var model: AppModel
+
+  init() {
+    let model = AppModel()
+    _model = State(initialValue: model)
+    AppDependencyManager.shared.add(dependency: model)
+  }
 
   var body: some Scene {
     WindowGroup {

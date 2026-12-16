@@ -1,3 +1,4 @@
+import FinanceAI
 import FinanceCore
 import FinanceData
 import FinanceServer
@@ -20,8 +21,8 @@ enum Theme: String, CaseIterable, Identifiable {
 @MainActor @Observable
 final class AppModel {
   /// Where the data lives now; the demo swaps it for a while (`previous` keeps the real one).
-  private(set) var store: any FinanceStore
-  private var previous: (any FinanceStore)?
+  var store: any FinanceStore
+  var previous: (any FinanceStore)?
   var isDemo: Bool { previous != nil }
 
   var tab: AppTab = .resumen
@@ -46,8 +47,188 @@ final class AppModel {
   private(set) var quoteError: String?
   private(set) var quoteLoading = false
 
+  /// Where the data lives (Ajustes › Datos), chosen in onboarding.
+  enum Storage: String { case device, server }
+  var storage = Storage(rawValue: UserDefaults.standard.string(forKey: "storage") ?? "") ?? .device {
+    didSet { UserDefaults.standard.set(storage.rawValue, forKey: "storage") }
+  }
+  /// False until onboarding finishes; back to false after erasing everything, signing out or deleting the account.
+  var onboarded = UserDefaults.standard.bool(forKey: "onboarded") { didSet { UserDefaults.standard.set(onboarded, forKey: "onboarded") } }
+  /// The server account in server mode (its token is in the Keychain).
+  var account: ServerAccount? = ServerAccount.saved {
+    didSet { ServerAccount.saved = account }
+  }
+  /// A 401: the token is gone, so ask for the password again (the cache stays readable).
+  var needsSignIn = false
+
+  // MARK: AI
+
+  /// Which AI reads payslips and answers (AI.md, "Choosing an engine"); the custom key is in the Keychain.
+  var ai = AIPreferences.load() { didSet { ai.save() } }
+  /// The server's `info`, fetched in server mode (whether it has AI).
+  var serverInfo: ServerInfo?
+  /// A move between modes in progress: "Copiando 23 de 41 nóminas…".
+  struct Move { var done: Int; var total: Int }
+  var move: Move?
+  /// Privacidad › Bloquear con Face ID; `locked` until it's passed.
+  var lockEnabled = UserDefaults.standard.bool(forKey: "lock") { didSet { UserDefaults.standard.set(lockEnabled, forKey: "lock") } }
+  var locked = UserDefaults.standard.bool(forKey: "lock")
+  /// Menu commands the screens act on (⇧⌘O, Exportar, ⌘Y, ⌘N, ⇧⌘N).
+  var importingJSON = false
+  var exporting: ExportFile?
+  var pdfRequest = 0
+  var rereadRequest = 0
+  var newChatRequest = 0
+  var newBoardRequest = 0
+  let uploads = Uploads()
+  @ObservationIgnored lazy var chatSession = ChatSession(app: self)
+
+  static func keyAccount(_ c: CustomEndpointConfig) -> String { c.url.isEmpty ? c.provider.rawValue : c.url }
+
+  var engines: [EngineID: any AIEngine] {
+    var e: [EngineID: any AIEngine] = [.appleOnDevice: AppleOnDevice()]
+    if let c = ai.custom, let key = Keychain.get(Keychain.ai, Self.keyAccount(c)) { e[.custom] = CustomEndpoint(config: c, key: key) }
+    if storage == .server, serverInfo?.serverAI == true, let s = server { e[.server] = ServerAI(client: s.client) }
+    return e
+  }
+
+  /// The router with the user's choice, or one engine first for "Reintentar con…" / "Releer".
+  func router(preferring id: EngineID?) -> AIRouter {
+    var prefs = ai
+    if let id { prefs.primary = id }
+    return AIRouter(preferences: prefs, engines: engines)
+  }
+
+  /// "Releer": the stored PDF read again, by `engine` or the usual one, replacing this payslip's figures.
+  func reread(_ p: Payslip, with engine: EngineID?) async {
+    await run("Nómina releída") {
+      let r = router(preferring: engine)
+      if (await r.engines(for: .payslip).first)?.id == .server, let s = server {
+        try await s.reparse(p.id)
+        return
+      }
+      guard let url = try await store.pdf(for: p.id) else { throw APIError(status: 404, message: "Esta nómina no tiene PDF") }
+      let data = try Data(contentsOf: url)
+      let example = stableSorted(store.payslips, by: byPeriod).last { $0.status == .ok && $0.id != p.id }
+      let result = try await PayslipReader(router: r).read(pdf: data, example: example) { _ in }
+      guard let reading = readingFor(result.readings, p) else {
+        throw APIError(status: 422, message: result.problems.first ?? "No encontré \(periodLabel(p)) en el PDF")
+      }
+      try await store.update(reading.payslip(id: p.id, createdAt: p.createdAt, fileName: p.fileName, hasPdf: p.hasPdf))
+    }
+  }
+
+  /// "Reemplazar PDF" / "Añadir PDF": read the file (here, or by the server's AI) and give it to this payslip.
+  func replacePDF(_ p: Payslip, data: Data, fileName: String) async {
+    await run(p.hasPdf == true ? "PDF reemplazado" : "PDF añadido") {
+      let r = router(preferring: nil)
+      if (await r.engines(for: .payslip).first)?.id == .server, let s = server {
+        _ = try await s.upload(pdf: data, fileName: fileName, replacing: p.id) { _ in }
+        return
+      }
+      let example = stableSorted(store.payslips, by: byPeriod).last { $0.status == .ok && $0.id != p.id }
+      let result = try await PayslipReader(router: r).read(pdf: data, example: example) { _ in }
+      _ = try await store.replacePDF(of: p.id, pdf: data, fileName: fileName, readings: result.readings)
+    }
+  }
+
+  /// ⌘↑ / ⌘↓: the payslip before or after the open one, across all years.
+  func stepPayslip(_ d: Int) {
+    let all = stableSorted(store.payslips, by: byPeriod)
+    guard let id = openPayslip, let i = all.firstIndex(where: { $0.id == id }), all.indices.contains(i + d) else { return }
+    open(all[i + d])
+  }
+
+  func loadServerInfo() async {
+    guard storage == .server, let a = account else { serverInfo = nil; return }
+    serverInfo = try? await APIClient.info(a.base)
+  }
+
+  /// One device store for the app's life (two containers on one file would fight), made when first needed.
+  @ObservationIgnored private var deviceStore: DeviceStore?
+  func device() -> DeviceStore {
+    if let d = deviceStore { return d }
+    let d = DeviceStore()
+    deviceStore = d
+    return d
+  }
+
   init() {
-    store = DeviceStore()
+    store = DemoStore()
+    if storage == .server, let account {
+      let token = Keychain.get(Keychain.server, account.base.absoluteString)
+      store = serverStore(account, token: token)
+      needsSignIn = token == nil
+    } else {
+      store = device()
+    }
+    uploads.model = self
+  }
+
+  // MARK: Server mode
+
+  func serverStore(_ a: ServerAccount, token: String?) -> ServerStore {
+    let s = ServerStore(client: APIClient(base: a.base, token: token), user: a.user,
+                        cache: ServerStore.cacheURL(base: a.base, userId: a.user.objectId))
+    s.onUnauthorized = { [weak self] in self?.needsSignIn = true }
+    return s
+  }
+
+  var server: ServerStore? { (previous ?? store) as? ServerStore }
+
+  /// Signed in (onboarding or the sign-in sheet): keep the token, switch to that server's cache and sync.
+  func useServer(_ client: APIClient, user: ServerUser) async {
+    let token = await client.token
+    Keychain.set(token, Keychain.server, client.base.absoluteString)
+    let a = ServerAccount(base: client.base, user: user)
+    if let s = server, account == a {
+      await s.client.setToken(token)
+    } else {
+      account = a
+      store = serverStore(a, token: token)
+      previous = nil
+    }
+    storage = .server
+    needsSignIn = false
+    await store.refresh()
+  }
+
+  func useDevice() {
+    if storage == .server { store = device(); previous = nil }
+    storage = .device
+  }
+
+  /// Cerrar sesión: the token goes, the cache stays until "Borrar los datos de este dispositivo".
+  func signOut() async {
+    guard let s = server, let a = account else { return }
+    await s.client.logout()
+    Keychain.set(nil, Keychain.server, a.base.absoluteString)
+    account = nil
+    useDevice()
+    onboarded = false
+  }
+
+  func changePassword(current: String, next: String) async throws {
+    guard let s = server, let a = account else { return }
+    let token = try await s.client.changePassword(current: current, next: next)
+    Keychain.set(token, Keychain.server, a.base.absoluteString)
+  }
+
+  /// Eliminar cuenta: everything on the server, then this device's cache and token; back to onboarding.
+  func deleteAccount(password: String) async throws {
+    guard let s = server, let a = account else { return }
+    try await s.client.deleteAccount(password: password)
+    try? await s.eraseAll()
+    Keychain.set(nil, Keychain.server, a.base.absoluteString)
+    account = nil
+    useDevice()
+    onboarded = false
+  }
+
+  /// Device mode's "Borrar todos mis datos", or server mode's cache: then onboarding again (device mode).
+  func eraseEverything() async {
+    await run("Datos borrados") { try await store.eraseAll() }
+    if storage == .device { onboarded = false }
   }
 
   // MARK: The year
@@ -143,6 +324,20 @@ final class AppModel {
     }
   }
 }
+
+/// The server and the user signed in to it, kept in UserDefaults (never the token).
+struct ServerAccount: Equatable, Codable {
+  var base: URL
+  var user: ServerUser
+
+  static var saved: ServerAccount? {
+    get { UserDefaults.standard.data(forKey: "server.account").flatMap { try? JSONDecoder().decode(ServerAccount.self, from: $0) } }
+    set { UserDefaults.standard.set(newValue.flatMap { try? JSONEncoder().encode($0) }, forKey: "server.account") }
+  }
+}
+
+/// This app's build, for `info.minimumBuild`.
+let appBuild = Int(Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "") ?? 1
 
 struct Toast: Equatable, Identifiable {
   let id = UUID()

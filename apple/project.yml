@@ -31,6 +31,9 @@ targets:
       - package: FinanceServer
       - package: FinanceData
       - package: FinanceUI
+      - target: FinBitesWidgets
+      - target: FinBitesShare
+        platformFilter: iOS
     settings:
       base:
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
@@ -47,6 +50,7 @@ targets:
         com.apple.security.app-sandbox: true
         com.apple.security.network.client: true
         com.apple.security.files.user-selected.read-write: true
+        com.apple.security.application-groups: [group.$(FB_BUNDLE_ID)]
         aps-environment: development
     info:
       path: App/Info.plist
@@ -63,3 +67,51 @@ targets:
         NSLocalNetworkUsageDescription: Para conectarte a tu servidor de financeBites en tu red.
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
+        FBAppGroup: group.$(FB_BUNDLE_ID)
+  # Widgets (M9): they read the snapshot the app writes into the App Group.
+  FinBitesWidgets:
+    type: app-extension
+    supportedDestinations: [iOS, macOS]
+    sources: [Widgets, App/Shared]
+    dependencies:
+      - package: FinanceCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(FB_BUNDLE_ID).widgets
+        ENABLE_HARDENED_RUNTIME: YES
+        TARGETED_DEVICE_FAMILY: "1,2"
+    entitlements:
+      path: Widgets/Widgets.entitlements
+      properties:
+        com.apple.security.app-sandbox: true
+        com.apple.security.application-groups: [group.$(FB_BUNDLE_ID)]
+    info:
+      path: Widgets/Info.plist
+      properties:
+        CFBundleDisplayName: FinBites
+        FBAppGroup: group.$(FB_BUNDLE_ID)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+  # Share extension (iOS): PDFs from other apps go to the App Group's inbox, then to the app's upload queue.
+  FinBitesShare:
+    type: app-extension
+    platform: iOS
+    sources: [Share, App/Shared]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(FB_BUNDLE_ID).share
+        TARGETED_DEVICE_FAMILY: "1,2"
+    entitlements:
+      path: Share/Share.entitlements
+      properties:
+        com.apple.security.application-groups: [group.$(FB_BUNDLE_ID)]
+    info:
+      path: Share/Info.plist
+      properties:
+        CFBundleDisplayName: FinBites
+        FBAppGroup: group.$(FB_BUNDLE_ID)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.share-services
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ShareViewController
+          NSExtensionAttributes:
+            NSExtensionActivationRule: SUBQUERY(extensionItems, $item, SUBQUERY($item.attachments, $a, ANY $a.registeredTypeIdentifiers UTI-CONFORMS-TO "com.adobe.pdf").@count >= 1).@count >= 1

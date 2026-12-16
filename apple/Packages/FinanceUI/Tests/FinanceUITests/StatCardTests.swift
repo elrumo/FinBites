@@ -11,3 +11,20 @@ import Testing
   #expect(StatCard.trend("Tipo medio 19,18 %") == nil)
   #expect(signedChange(2.345, "%") == "+2,3 %" && signedChange(-0.04, "p.p.") == "-0 p.p.")
 }
+
+@Test func markdownBlocks() {
+  let md = "# Título\nTexto **fuerte**\n\n- uno\n- dos\n\n| A | B |\n|---|---|\n| 1 | 2 |\n\n```chart\n{\"index\":\"x\"}\n```\nfin"
+  #expect(MarkdownBlock.parse(md) == [
+    .heading(1, "Título"), .paragraph("Texto **fuerte**"), .list(ordered: false, ["uno", "dos"]),
+    .table(["A", "B"], [["1", "2"]]), .code("chart", "{\"index\":\"x\"}"), .paragraph("fin"),
+  ])
+  // Still streaming: an unclosed fence runs to the end.
+  #expect(MarkdownBlock.parse("Hola\n```chart\n{\"a\"") == [.paragraph("Hola"), .code("chart", "{\"a\"")])
+}
+
+@Test func chartSpec() throws {
+  let c = try #require(AIChartSpec(#"{"type":"bar","title":"Bruto","index":"año","categories":[{"key":"bruto","label":"Bruto"}],"format":"eur","data":[{"año":"2023","bruto":48355.21},{"año":2024,"bruto":74416.85}]}"#))
+  #expect(c.rows.map(\.x) == ["2023", "2024"] && c.rows[1].values["bruto"] == 74416.85)
+  #expect(c.formatted(48355.21) == "48.355\u{00A0}€")
+  #expect(AIChartSpec(#"{"index":"x","data":[],"categories":[]}"#) == nil)
+}

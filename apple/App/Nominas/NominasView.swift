@@ -34,7 +34,6 @@ struct NominasView: View {
 private struct PayslipList: View {
   @Binding var selection: String?
   @Environment(AppModel.self) private var model
-  @State private var exporting: ExportFile?
   @State private var search = ""
 
   var body: some View {
@@ -73,20 +72,16 @@ private struct PayslipList: View {
       ToolbarItem {
         Menu {
           Button("CSV (Excel)", systemImage: "tablecells") {
-            exporting = ExportFile(data: exportCSV(model.store.payslips), type: .commaSeparatedText, name: "nominas.csv")
+            model.exporting = .csv(model.store.payslips)
           }
           Button("JSON (copia completa)", systemImage: "curlybraces") {
-            exporting = ExportFile(data: exportJSON(model.store.payslips), type: .json, name: "nominas.json")
+            model.exporting = .json(model.store.payslips)
           }
         } label: {
           Label("Exportar", systemImage: "square.and.arrow.down")
         }
         .disabled(model.store.payslips.isEmpty)
       }
-    }
-    .fileExporter(isPresented: Binding(get: { exporting != nil }, set: { if !$0 { exporting = nil } }), document: exporting,
-                  contentType: exporting?.type ?? .json, defaultFilename: exporting?.name) { result in
-      if case .failure(let e) = result { model.toast = Toast(text: e.localizedDescription, isError: true) }
     }
   }
 
@@ -135,4 +130,6 @@ struct ExportFile: FileDocument {
   init(data: Data, type: UTType, name: String) { self.data = data; self.type = type; self.name = name }
   init(configuration: ReadConfiguration) throws { data = configuration.file.regularFileContents ?? Data() }
   func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper { FileWrapper(regularFileWithContents: data) }
+  static func csv(_ ps: [Payslip]) -> ExportFile { ExportFile(data: exportCSV(ps), type: .commaSeparatedText, name: "nominas.csv") }
+  static func json(_ ps: [Payslip]) -> ExportFile { ExportFile(data: exportJSON(ps), type: .json, name: "nominas.json") }
 }
