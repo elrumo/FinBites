@@ -50,6 +50,13 @@ public func deduplicate(_ context: ModelContext) throws -> Bool {
     changed = true
   }
 
+  // One movement twice in an account (a statement imported on two devices before either synced): keep the smallest id.
+  for group in Dictionary(grouping: try context.fetch(FetchDescriptor<TransactionRecord>()).filter { !$0.externalId.isEmpty },
+                          by: { $0.account + "|" + $0.externalId }).values where group.count > 1 {
+    for other in group.sorted(by: { $0.id < $1.id }).dropFirst() { context.delete(other) }
+    changed = true
+  }
+
   if changed { try context.save() }
   return changed
 }

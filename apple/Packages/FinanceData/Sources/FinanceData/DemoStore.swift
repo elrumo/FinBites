@@ -13,6 +13,9 @@ public final class DemoStore: FinanceStore {
   public private(set) var chats: [ChatSummary] = []
   public private(set) var dashboards: [Dashboard] = []
   private var turns: [String: Chat] = [:]
+  public private(set) var book = MoneyBook.demo()
+  public var accounts: [Account] { book.accounts }
+  public var transactions: [Txn] { book.txns.sorted(by: newestFirst) }
   public let status = SyncStatus.idle
   public let lastSync: Date? = nil
 
@@ -78,7 +81,14 @@ public final class DemoStore: FinanceStore {
     return new
   }
 
+  public func save(account body: JSONValue, id: String?) async throws -> Account { try book.save(account: body, id: id) }
+  public func delete(account id: String) async throws { book.delete(account: id) }
+  public func edit(transactions ids: [String], _ body: JSONValue) async throws -> Int { try book.edit(ids, body) }
+  public func previewImport(_ r: ImportRequest) async throws -> ImportPreview { try book.preview(r) }
+  public func commitImport(_ r: ImportRequest) async throws -> ImportResult { try book.commit(r) }
+
   public func eraseAll() async throws {
+    book = MoneyBook()
     payslips = []
     profiles = []
     cards = nil

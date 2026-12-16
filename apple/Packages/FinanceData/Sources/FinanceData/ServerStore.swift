@@ -17,6 +17,8 @@ public final class ServerStore: FinanceStore {
   public private(set) var memories: [Memory] = []
   public internal(set) var chats: [ChatSummary] = []
   public internal(set) var dashboards: [Dashboard] = []
+  public private(set) var accounts: [Account] = []
+  public private(set) var transactions: [Txn] = []
   public internal(set) var status: SyncStatus = .idle
   /// Payslips edited here and on another device: the server's copy, by id. The cache keeps this device's.
   public internal(set) var conflicts: [String: Payslip] = [:]
@@ -53,7 +55,7 @@ public final class ServerStore: FinanceStore {
   public init(client: APIClient, user: ServerUser, cache: URL?) {
     self.client = client
     self.user = user
-    let schema = Schema(versionedSchema: SchemaV1.self)
+    let schema = currentSchema
     var status = SyncStatus.idle
     var container: ModelContainer
     if let cache {
@@ -64,7 +66,7 @@ public final class ServerStore: FinanceStore {
       #endif
       meta = cache.deletingPathExtension().appendingPathExtension("meta.json")
       do {
-        container = try ModelContainer(for: schema, configurations: ModelConfiguration("server", schema: schema, url: cache, cloudKitDatabase: .none))
+        container = try ModelContainer(for: schema, migrationPlan: FinanceMigrations.self, configurations: ModelConfiguration("server", schema: schema, url: cache, cloudKitDatabase: .none))
       } catch {
         // The cache is only a copy: run on an empty one, and the next sync fills it.
         container = try! ModelContainer(for: schema, configurations: ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none))
@@ -99,6 +101,8 @@ public final class ServerStore: FinanceStore {
     payslips = stableSorted(records.map(Payslip.init), by: byPeriod)
     let stored = (try? context.fetch(FetchDescriptor<TaxProfileRecord>(sortBy: [SortDescriptor(\.year)]))) ?? []
     profiles = stored.compactMap(TaxProfile.init)
+    accounts = ((try? context.fetch(FetchDescriptor<AccountRecord>(sortBy: [SortDescriptor(\.id)]))) ?? []).compactMap(\.account)
+    transactions = ((try? context.fetch(FetchDescriptor<TransactionRecord>())) ?? []).compactMap(\.txn).sorted(by: newestFirst)
   }
 
   private func readMeta() {
@@ -205,6 +209,35 @@ public final class ServerStore: FinanceStore {
         context.insert(r)
       }
     }
+    // 7. Accounts, whole: one no longer listed goes with its movements.
+    if let list = j["accounts"]?.array {
+      let accounts: [Account] = list.compactMap { try? decodeJSON($0) }
+      let keep = Set(accounts.map(\.id))
+      var records = Dictionary(try context.fetch(FetchDescriptor<AccountRecord>()).map { ($0.id, $0) }) { a, _ in a }
+      for (id, r) in records where !keep.contains(id) { context.delete(r); records[id] = nil }
+      for a in accounts { (records[a.id] ?? { let r = AccountRecord(); context.insert(r); return r }()).apply(a) }
+      for t in try context.fetch(FetchDescriptor<TransactionRecord>()) where !keep.contains(t.account) { context.delete(t) }
+    }
+    // 8. Movements: the changed ones upserted; from `window` on, the ones not in `ids` were deleted. A full sync has
+    // every movement in `changed`, so it replaces them all.
+    if let tx = j["transactions"] {
+      let changed: [Txn] = (tx["changed"]?.array ?? []).compactMap { try? decodeJSON($0) }
+      let ids = Set(changed.map(\.id)), idList = Array(ids)
+      if j["full"]?.bool == true {
+        for r in try context.fetch(FetchDescriptor<TransactionRecord>()) where !ids.contains(r.id) { context.delete(r) }
+      } else if let window = tx["window"]?.string, let listed = tx["ids"]?.array {
+        let keep = ids.union(listed.compactMap(\.string))
+        for r in try context.fetch(FetchDescriptor<TransactionRecord>(predicate: #Predicate { $0.bookingDate >= window })) where !keep.contains(r.id) {
+          context.delete(r)
+        }
+      }
+      var records = Dictionary(try context.fetch(FetchDescriptor<TransactionRecord>(predicate: #Predicate { idList.contains($0.id) })).map { ($0.id, $0) }) { a, _ in a }
+      for t in changed {
+        let r = records[t.id] ?? { let r = TransactionRecord(); context.insert(r); records[t.id] = r; return r }()
+        r.apply(t)
+      }
+    }
+    // ponytail: `holdings` and `snapshots` aren't kept: Inversiones asks the server each time it opens.
     // 5–6. Cards (null = the defaults) and memories, whole.
     if let c = j["cards"] { cards = c.isNull ? nil : cleanCards(c) }
     if let m = j["memories"] { memories = cleanMemories(m) }
@@ -325,6 +358,8 @@ public final class ServerStore: FinanceStore {
     for r in try context.fetch(FetchDescriptor<TaxProfileRecord>()) { context.delete(r) }
     for r in try context.fetch(FetchDescriptor<ChatRecord>()) { context.delete(r) }
     for r in try context.fetch(FetchDescriptor<DashboardRecord>()) { context.delete(r) }
+    for r in try context.fetch(FetchDescriptor<AccountRecord>()) { context.delete(r) }
+    for r in try context.fetch(FetchDescriptor<TransactionRecord>()) { context.delete(r) }
     try context.save()
     since = nil
     cards = nil
@@ -472,6 +507,47 @@ public final class ServerStore: FinanceStore {
     outbox.removeAll { $0.target == id && $0.seq != outbox.first?.seq }
     writeMeta()
     if !id.hasPrefix("local-") { try await enqueue(.deleteDashboard, id, nil) }
+  }
+
+  // MARK: Accounts and movements (the web's own routes, with the bearer token; online only)
+
+  public func save(account body: JSONValue, id: String?) async throws -> Account {
+    let j = try await web(id == nil ? "POST" : "PUT", id.map { "/api/accounts/\($0)" } ?? "/api/accounts", json: body)
+    await refresh()
+    return try decodeJSON(j)
+  }
+
+  public func delete(account id: String) async throws {
+    try await web("DELETE", "/api/accounts/\(id)")
+    await refresh()
+  }
+
+  public func edit(transactions ids: [String], _ body: JSONValue) async throws -> Int {
+    guard case .object(var o) = body else { throw FinanceError(String(localized: "Nada que cambiar")) }
+    o["ids"] = .array(ids.map(JSONValue.string))
+    let j = try await web("PUT", "/api/transactions", json: .object(o))
+    await refresh()
+    return Int(j["updated"]?.number ?? 0)
+  }
+
+  public func previewImport(_ r: ImportRequest) async throws -> ImportPreview { ImportPreview(try await upload("/api/imports/preview", r)) }
+
+  public func commitImport(_ r: ImportRequest) async throws -> ImportResult {
+    let out = ImportResult(try await upload("/api/imports/commit", r))
+    await refresh()
+    return out
+  }
+
+  private func upload(_ path: String, _ r: ImportRequest) async throws -> JSONValue {
+    let type = r.data.starts(with: Data("%PDF-".utf8)) ? "application/pdf" : "application/octet-stream"
+    return try await call { try await client.upload("POST", path, fields: r.fields, files: [("file", r.fileName, type, r.data)]) }
+  }
+
+  /// One of the web's routes (`/api/accounts`, `/api/analysis`, `/api/investments`, `/api/banking/…`): the live
+  /// screens (net worth with rates, bank connections, Análisis, Inversiones) ask the server each time they open.
+  @discardableResult
+  public func web(_ method: String, _ path: String, json: JSONValue? = nil) async throws -> JSONValue {
+    try await call { try await client.send(method, path, json: json) }
   }
 
   // MARK: Plumbing
