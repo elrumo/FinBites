@@ -394,3 +394,40 @@ extension Dashboard {
     self.init(id: r.id, title: r.title, widgets: ws, updatedAt: isoString(r.updatedAt))
   }
 }
+
+#if DEBUG
+extension DeviceStore {
+  /// Every record type and field of the schema in CloudKit's development environment, with Apple's
+  /// `initializeCloudKitSchema()`: one made-up record of each model, every field set, then deleted. A field CloudKit has
+  /// never seen a value for (an asset, an optional always nil) exists only after this, and production can't gain it later.
+  /// Run before deploying the schema (DATA_AND_SYNC.md): a signed debug build launched with `-FBInitCloudKitSchema YES`.
+  public static func initializeCloudKitSchema() throws {
+    guard let id = Bundle.main.bundleIdentifier,
+      let model = NSManagedObjectModel.makeManagedObjectModel(for: SchemaV1.models) else { return }
+    let description = NSPersistentStoreDescription(url: URL.temporaryDirectory.appending(path: "schema-\(UUID().uuidString).store"))
+    description.cloudKitContainerOptions = NSPersistentCloudKitContainerOptions(containerIdentifier: "iCloud.\(id)")
+    description.shouldAddStoreAsynchronously = false
+    let container = NSPersistentCloudKitContainer(name: "schema", managedObjectModel: model)
+    container.persistentStoreDescriptions = [description]
+    // The empty store first downloads the zone's records (PDFs too); the schema request waits only 30 s behind that,
+    // so wait for the download to end first.
+    nonisolated(unsafe) var failure: (any Error)?
+    nonisolated(unsafe) var downloaded = false
+    let observer = NotificationCenter.default.addObserver(
+      forName: NSPersistentCloudKitContainer.eventChangedNotification, object: container, queue: .main
+    ) { note in
+      guard let event = note.userInfo?[NSPersistentCloudKitContainer.eventNotificationUserInfoKey] as? NSPersistentCloudKitContainer.Event,
+        event.endDate != nil else { return }
+      print("CloudKit \(event.type == .setup ? "setup" : event.type == .import ? "import" : "export"): \(event.error.map { "\($0)" } ?? "ok")")
+      if event.type == .import || event.error != nil { downloaded = true }
+    }
+    defer { NotificationCenter.default.removeObserver(observer) }
+    container.loadPersistentStores { _, error in failure = error }
+    if let failure { throw failure }
+    let deadline = Date.now.addingTimeInterval(900)
+    while !downloaded, Date.now < deadline { RunLoop.main.run(until: .now.addingTimeInterval(0.5)) }
+    try container.initializeCloudKitSchema()
+    for store in container.persistentStoreCoordinator.persistentStores { try container.persistentStoreCoordinator.remove(store) }
+  }
+}
+#endif

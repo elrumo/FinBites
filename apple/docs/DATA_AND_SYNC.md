@@ -172,11 +172,15 @@ Setup:
 SwiftData only offers the private database, which is what is wanted: the data is the user's alone, and it counts
 against their iCloud storage, not the developer's.
 
-**Before the first TestFlight build:**
+**Before the first TestFlight build, and after every schema change:**
 
-- create the development schema by running the app once with every model touched (save one of each, then delete);
+- create the whole development schema: a signed debug build launched with `-FBInitCloudKitSchema YES`
+  (`DeviceStore.initializeCloudKitSchema`, Apple's `initializeCloudKitSchema()`). Using the app isn't enough:
+  CloudKit only creates a field when a record has a value for it, so assets (`CD_data_ckAsset`, `CD_filesData_ckAsset`)
+  and optionals that stayed nil (`CD_stepsData`) would be missing, and production can't gain them later. On the Mac:
+  `FinBites.app/Contents/MacOS/FinBites -FBInitCloudKitSchema YES`, which prints each CloudKit event and quits;
 - check it in the CloudKit Console;
-- deploy it to production.
+- deploy it to production (Deploy Schema Changes…).
 
 After that, schema changes are additive only (above).
 

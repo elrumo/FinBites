@@ -1,5 +1,6 @@
 import AppIntents
 import FinanceCore
+import FinanceData
 import FinanceUI
 import SwiftUI
 
@@ -23,6 +24,12 @@ struct FinBitesApp: App {
     // `-FBDemo YES -FBTab nominas -FBPayslip last` opens straight into the demo, on a tab and a payslip, for
     // screenshots and checks (the release's screenshots come from the demo).
     let args = UserDefaults.standard
+    // `-FBInitCloudKitSchema YES`: every record type and field in CloudKit's development environment, then quit. Run it
+    // before deploying the schema to production (DATA_AND_SYNC.md).
+    if args.bool(forKey: "FBInitCloudKitSchema") {
+      do { try DeviceStore.initializeCloudKitSchema(); print("CloudKit schema initialized") } catch { print("CloudKit schema failed: \(error)") }
+      exit(0)
+    }
     if args.bool(forKey: "FBDemo") { model.startDemo(); model.onboarded = true }
     if let tab = args.string(forKey: "FBTab").flatMap(AppTab.init) { model.tab = tab }
     if args.string(forKey: "FBPayslip") == "last" { model.openPayslip = model.list.last?.id }
