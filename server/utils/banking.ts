@@ -225,6 +225,7 @@ export function sync(userId: string, id: string, psu?: Psu) {
       }
     }
     await parseRequest(`/classes/BankConnection/${id}`, { method: 'PUT', master: true, body: { ...patch, lastAttemptAt: date(Date.now()), runs: [run, ...(c.runs || [])].slice(0, 20) } })
+    if (run.inserted || run.updated) await categoriseQuietly(userId)
     return run
   })
 }

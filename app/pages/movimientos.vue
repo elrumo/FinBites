@@ -7,6 +7,7 @@ useHead({ title: 'Movimientos · FinBites' })
 const route = useRoute()
 const router = useRouter()
 const toast = useToast()
+const { t } = useI18n()
 const { accounts, byId } = useAccounts()
 
 const filters = computed<TxnFilters>(() => {
@@ -21,7 +22,7 @@ watch(search, (v) => { clearTimeout(typing); typing = setTimeout(() => setFilter
 
 const pages = ref(1)
 watch(filters, () => { pages.value = 1; selected.value = new Set() })
-const { data, status } = useFetch<TxnPage>('/api/transactions', { query: computed(() => ({ ...filters.value })), default: () => ({ items: [], total: 0, sums: {} }) })
+const { data, status, refresh } = useFetch<TxnPage>('/api/transactions', { query: computed(() => ({ ...filters.value })), default: () => ({ items: [], total: 0, sums: {} }) })
 // More pages, appended: the first page comes from useFetch (server-rendered), the rest as asked for.
 const more = ref<Txn[]>([])
 const loadingMore = ref(false)
@@ -61,11 +62,15 @@ const filtered = computed(() => Object.entries(filters.value).some(([, v]) => v 
 // Selecting several to change their category at once.
 const selected = ref(new Set<string>())
 const toggle = (id: string) => { const s = new Set(selected.value); if (!s.delete(id)) s.add(id); selected.value = s }
-async function edit(ids: string[], patch: Record<string, unknown>, done?: string) {
+// `similar`: the category is also the rule for those payees, so their other movements change too (then the list reloads).
+async function edit(ids: string[], patch: Record<string, unknown>, done?: string, similar = false) {
   try {
-    await $fetch('/api/transactions', { method: 'PUT', body: { ids, ...patch } })
+    const r = await $fetch<{ similar?: number }>('/api/transactions', { method: 'PUT', body: { ids, ...patch, similar } })
     for (const t of items.value) if (ids.includes(t.id)) Object.assign(t, patch, 'category' in patch && { categorySource: 'user' })
-    if (done) toast.add({ title: done, color: 'success', icon: 'i-lucide-check' })
+    if (r.similar) {
+      toast.add({ title: t('{n} movimientos más con la misma categoría', { n: r.similar }), color: 'success', icon: 'i-lucide-wand-sparkles' })
+      await refresh()
+    } else if (done) toast.add({ title: done, color: 'success', icon: 'i-lucide-check' })
     return true
   } catch (e) {
     toast.add({ title: errorText(e), color: 'error', icon: 'i-lucide-circle-alert' })
@@ -81,8 +86,8 @@ async function categorise(id: string) {
 // The open movement, in a sheet: its details and what the user may change.
 const openId = ref<string | null>(null)
 const current = computed(() => items.value.find(t => t.id === openId.value))
-const draft = reactive({ category: '', note: '', tags: '', kind: 'payment' as TxnKind })
-watch(current, (t) => { if (t) Object.assign(draft, { category: t.category || '-', note: t.note, tags: t.tags.join(', '), kind: t.kind }) })
+const draft = reactive({ category: '', note: '', tags: '', kind: 'payment' as TxnKind, similar: true })
+watch(current, (t) => { if (t) Object.assign(draft, { category: t.category || '-', note: t.note, tags: t.tags.join(', '), kind: t.kind, similar: true }) })
 async function saveCurrent() {
   const t = current.value!
   const patch: Record<string, unknown> = {}
@@ -92,7 +97,7 @@ async function saveCurrent() {
   const tags = draft.tags.split(',').map(s => s.trim()).filter(Boolean)
   if (tags.join(',') !== t.tags.join(',')) patch.tags = tags
   if (draft.kind !== t.kind) patch.kind = draft.kind
-  if (!Object.keys(patch).length || await edit([t.id], patch)) openId.value = null
+  if (!Object.keys(patch).length || await edit([t.id], patch, undefined, 'category' in patch && draft.similar)) openId.value = null
 }
 
 const exportUrl = (format: 'csv' | 'json') => `/api/transactions/export?${new URLSearchParams({ ...Object.fromEntries(Object.entries(filters.value).filter(([, v]) => v !== undefined)) as Record<string, string>, format })}`
@@ -236,6 +241,13 @@ const exportUrl = (format: 'csv' | 'json') => `/api/transactions/export?${new UR
             </dl>
             <UFormField label="Categoría">
               <USelect v-model="draft.category" :items="categoryItems" class="w-full" />
+              <UCheckbox
+                v-if="draft.category !== (current.category || '-')"
+                v-model="draft.similar"
+                :label="t('Hacer lo mismo con los demás movimientos de {payee}', { payee: current.counterparty || current.description })"
+                :description="t('También con los que lleguen a partir de ahora.')"
+                class="mt-3"
+              />
             </UFormField>
             <UFormField label="Tipo">
               <USelect v-model="draft.kind" :items="kindItems" class="w-full" />
