@@ -106,6 +106,10 @@ struct UploadSheet: View {
   var queue: some View {
     List {
       ForEach(uploads.jobs) { JobRow(job: $0) }
+      // What the payslips just read need to know, e.g. the ESPP discount (MemoryQuestions.vue in UploadModal).
+      if !uploads.busy {
+        MemoryQuestions().listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 8, trailing: 0)).listRowBackground(Color.clear)
+      }
     }
     .safeAreaInset(edge: .bottom) {
       VStack(spacing: 8) {

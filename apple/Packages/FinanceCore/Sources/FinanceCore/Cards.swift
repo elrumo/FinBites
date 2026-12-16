@@ -30,17 +30,20 @@ public let DEFAULT_CARDS: [Card] = [
 ]
 
 /// What formulas read: `a` = the year's summary (annual() with the renta estimate, plus `rate` and `printed`), `p` =
-/// the year before's (if any), `c` = perYear's change on the same months of the year before (if any).
+/// the year before's (if any), `c` = perYear's change on the same months of the year before (if any), `s` = the year's
+/// shares with the ESPP `discount` of the memories: espp paid, esppMarket, rsu, and with the quote `q` shares, value
+/// today, gain and pct (NaN without it, which eur() shows as '—').
 public struct CardData: Sendable, Equatable {
   public var year: Int
   public var a: JSONValue?
   public var p: JSONValue?
   public var c: JSONValue?
+  public var s: JSONValue
   /// As JSON.stringify writes it: undefined fields left out.
-  public var json: JSONValue { ["year": JSONValue(year), "a": a, "p": p, "c": c] }
+  public var json: JSONValue { ["year": JSONValue(year), "a": a, "p": p, "c": c, "s": s] }
 }
 
-public func cardData(_ ps: [Payslip], _ profiles: [TaxProfile], _ year: Int) -> CardData {
+public func cardData(_ ps: [Payslip], _ profiles: [TaxProfile], _ year: Int, _ discount: Double = 0, _ q: Quote? = nil) -> CardData {
   let years = byYear(ps)
   let rows = perYear(ps)
   func summary(_ y: Int) -> JSONValue? {
@@ -53,8 +56,12 @@ public func cardData(_ ps: [Payslip], _ profiles: [TaxProfile], _ year: Int) -> 
     o["printed"] = .number(row?.printed ?? .nan)
     return .object(o)
   }
+  let h = quoted(holding(lots(years[year: year] ?? [], q, discount)), q)
+  let s: JSONValue = ["discount": .number(discount), "espp": .number(h.espp), "esppMarket": .number(h.esppMarket),
+                      "rsu": .number(h.rsu), "shares": .number(h.shares), "value": .number(h.value), "gain": .number(h.gain),
+                      "pct": .number(h.pct)]
   return CardData(year: year, a: summary(year), p: summary(year - 1),
-                  c: perYear(ps, .yoy).first { $0.x == String(year) }?.json)
+                  c: perYear(ps, .yoy).first { $0.x == String(year) }?.json, s: s)
 }
 
 /// A JavaScript value, as formulas see them.
@@ -195,7 +202,7 @@ private func tokenize(_ src: String) throws(FinanceError) -> [Tok] {
 
 /// One formula's result. Throws on a malformed formula, an unknown function or a field `data` doesn't have.
 public func evaluate(_ src: String, _ data: CardData) throws(FinanceError) -> JSValue {
-  let root: JSONValue = ["year": JSONValue(data.year), "a": data.a ?? .null, "p": data.p ?? .null, "c": data.c ?? .null]
+  let root: JSONValue = ["year": JSONValue(data.year), "a": data.a ?? .null, "p": data.p ?? .null, "c": data.c ?? .null, "s": data.s]
   let undefinedTop: Set<String> = Set([("a", data.a), ("p", data.p), ("c", data.c)].filter { $0.1 == nil }.map(\.0))
   var p = FormulaParser(toks: try tokenize(src), root: root, undefinedTop: undefinedTop)
   let v = try p.cond()

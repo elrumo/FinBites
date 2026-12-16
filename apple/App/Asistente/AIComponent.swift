@@ -5,8 +5,9 @@ import SwiftUI
 import WebKit
 
 /// A ```vue fence (AiComponent.vue): the AI's Vue 3 component in a web view that can't reach the network or keep
-/// anything (AI.md, "What the UI renders"). It gets `data` = { payslips, years } and asks for quotes with
-/// `quote(symbol)`, answered here by MarketClient.
+/// anything (AI.md, "What the UI renders"). It gets `data` = { payslips, years, shares } and asks for quotes with
+/// `quote(symbol)`, answered here by MarketClient. `shares` are Tus acciones' lots, with the ESPP discount from the
+/// memories, so the AI's figures match the app's.
 struct AIComponentView: View {
   let code: String
   let streaming: Bool
@@ -43,7 +44,10 @@ struct AIComponentView: View {
   }
 
   var page: String {
-    let data: JSONValue = ["payslips": .array(model.store.payslips.map(\.json)), "years": yearSummaries(model.store.payslips)]
+    let ls = model.lots
+    let shares: JSONValue = ["discount": .number(model.discount ?? 0), "lots": .array(ls.map(\.json)),
+                             "years": .array(holdingsByYear(ls).map { .object(JSONObject([("year", JSONValue($0.year))] + quoted($0.holding, model.quote).fields)) })]
+    let data: JSONValue = ["payslips": .array(model.store.payslips.map(\.json)), "years": yearSummaries(model.store.payslips), "shares": shares]
     let json = { (v: JSONValue) in v.stringify().replacingOccurrences(of: "</", with: "<\\/") }
     return """
     <!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">

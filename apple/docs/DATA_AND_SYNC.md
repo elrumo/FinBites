@@ -45,6 +45,10 @@ There are three implementations:
 
 The app holds one at a time in an `AppModel` that the root view injects with `.environment`.
 
+Each keeps the memories (`memories`, `change(memory:)`; `shared/utils/memories.ts`) where the web would: the server's
+user in server mode, iCloud's key-value store next to the cards (key `memories`) on the device, memory in the demo.
+The ESPP discount there values every share lot (`AppModel.lots`), as the web's `useShares` does.
+
 ## The SwiftData schema
 
 The same `@Model` classes back the iCloud store and the server cache, so the mapping code is written once. CloudKit

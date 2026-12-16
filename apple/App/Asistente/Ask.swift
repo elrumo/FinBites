@@ -14,7 +14,7 @@ extension AppModel {
       return serverAsk(s, messages, mode: mode)
     }
     let input = AskInput(who: account?.user.name ?? "", messages: messages.map { AIMessage(role: $0.role, content: Self.withFiles($0)) },
-                         payslips: store.payslips, profiles: store.profiles, memories: server?.memories ?? [], company: quote, mode: mode)
+                         payslips: store.payslips, profiles: store.profiles, memories: store.memories, company: quote, mode: mode)
     let size = estimateTokens(AskPrompts.system(who: input.who, payslips: input.payslips, company: input.company, profiles: input.profiles,
                                                 memories: input.memories, mode: mode) + input.messages.map(\.content).joined())
     let router = router(preferring: nil)
@@ -57,11 +57,7 @@ extension AppModel {
 
   func saveAsked(profile p: TaxProfile) async throws { try await store.save(profile: p) }
 
-  /// Memories live on the server; without one there's nowhere to keep them.
-  func changeAsked(memory c: MemoryChange) async throws -> [Memory] {
-    guard let server else { throw AIError.failed("Las memorias solo se guardan con un servidor de financeBites.") }
-    return try await server.change(memory: c)
-  }
+  func changeAsked(memory c: MemoryChange) async throws -> [Memory] { try await store.change(memory: c) }
 
   /// A turn's text with its documents after it (withFiles); images aren't sent this way.
   static func withFiles(_ t: ChatTurn) -> String {

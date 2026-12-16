@@ -78,6 +78,35 @@ public func mergeMemory(_ ms: [Memory], _ c: MemoryChange) -> [Memory] {
 /// The value of the memory with `key`, if there is one.
 public func memoryValue(_ ms: [Memory], _ key: MemoryKey) -> Double? { ms.first { $0.key == key }?.value }
 
+/// What the app asks once the payslips show it needs a figure no memory has yet (MemoryQuestions, on Resumen and after
+/// an upload). It looks at every payslip, so data stored before the question existed asks it too; the answer is the
+/// memory, so it applies to all of them at once (0, «no», is an answer too).
+public struct MemoryQuestion: Sendable, Identifiable {
+  public let key: MemoryKey
+  public let title, text, none: String
+  /// The memory's text for an answer.
+  public let said: @Sendable (Double) -> String
+  /// What that answer does to the figures, shown while it's typed.
+  public let effect: @Sendable (Double) -> String
+  let needed: @Sendable ([Payslip]) -> Bool
+  public var id: MemoryKey { key }
+}
+
+public let QUESTIONS = [MemoryQuestion(
+  key: .esppDiscount,
+  title: "¿Con qué descuento compra tu plan ESPP?",
+  text: "Tus nóminas descuentan dinero para comprar acciones ESPP. Muchos planes las compran más baratas que en bolsa: con un 15 %, 100 € de la nómina compran 117,65 € en acciones. Dinos el tuyo y Tus acciones contará las que de verdad tienes.",
+  none: "No tiene descuento",
+  said: { v in v != 0 ? "Su plan ESPP compra las acciones con un \(esNumber(v)) % de descuento" : "Su plan ESPP compra las acciones sin descuento" },
+  effect: { v in "100 € de la nómina compran \(eur(100 / (1 - v / 100))) en acciones." },
+  needed: { ps in ps.contains { p in p.items.contains { $0.deduction > 0 && tagOf($0) == .shares } } }
+)]
+
+/// The questions to ask now: needed by the payslips and not answered by a memory.
+public func pendingQuestions(_ ps: [Payslip], _ ms: [Memory]) -> [MemoryQuestion] {
+  QUESTIONS.filter { memoryValue(ms, $0.key) == nil && $0.needed(ps) }
+}
+
 /// `Date.parse` for the ISO dates the app writes.
 public func parseISODate(_ s: String) -> Date? {
   let f = ISO8601DateFormatter()

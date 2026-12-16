@@ -26,11 +26,11 @@ struct FinBitesApp: App {
     if args.bool(forKey: "FBDemo") { model.startDemo(); model.onboarded = true }
     if let tab = args.string(forKey: "FBTab").flatMap(AppTab.init) { model.tab = tab }
     if args.string(forKey: "FBPayslip") == "last" { model.openPayslip = model.list.last?.id }
-    // `-FBSampleVue YES`: a board with an AI-style Vue widget, to check AIComponentView (data, quote, no network).
+    // `-FBSampleVue YES`: a board with an AI-style Vue widget, to check AIComponentView (data, data.shares, quote, no network).
     if args.bool(forKey: "FBSampleVue") {
       let vue = """
       ```vue
-      <template><div class="box"><b>{{ data.payslips.length }} nóminas</b> · {{ last }}<p>{{ price }}</p><p>{{ net }}</p></div></template>
+      <template><div class="box"><b>{{ data.payslips.length }} nóminas</b> · {{ last }}<p>{{ price }}</p><p>{{ net }}</p><p>{{ shares }}</p></div></template>
       <script>
       import { ref, computed } from 'vue'
       export default { props: ['data'], setup(props) {
@@ -38,7 +38,8 @@ struct FinBitesApp: App {
         fetch('https://example.com').then(() => net.value = 'Red ABIERTA', () => net.value = 'Red bloqueada')
         quote('IBM').then(q => price.value = 'IBM: ' + q.eur.toFixed(2) + ' €', e => price.value = 'Sin cotización: ' + e.message)
         const last = computed(() => { const y = props.data.years[props.data.years.length - 1]; return y.year + ': ' + Math.round(y.net) + ' € netos' })
-        return { price, last, net }
+        const shares = computed(() => { const s = props.data.shares, y = s.years[0]; return 'ESPP ' + y.year + ' al ' + s.discount + ' %: ' + Math.round(y.espp) + ' € → ' + Math.round(y.esppMarket) + ' € a mercado, hoy ' + (y.value === null ? '—' : Math.round(y.value) + ' €') })
+        return { price, last, net, shares }
       } }
       </script>
       <style>.box{padding:12px;border:1px solid var(--border);border-radius:10px;background:var(--bg-elevated)}b{color:var(--primary)}</style>

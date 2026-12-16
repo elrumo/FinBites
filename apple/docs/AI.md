@@ -412,7 +412,7 @@ The answer is Markdown with two fenced kinds (DESIGN.md has the views):
   - It runs in a `WKWebView` with the bundled `vue.global.prod.js` (no CDN), on a page with CSP `default-src 'none';
     script-src 'unsafe-eval' 'self'; style-src 'unsafe-inline'`.
   - A `WKContentRuleList` blocks every network load, and `WKWebsiteDataStore.nonPersistent()` keeps nothing.
-  - `props.data = { payslips, years }`; `quote(symbol)` is bridged with `WKScriptMessageHandlerWithReply` to
+  - `props.data = { payslips, years, shares }` (`shares = { discount, lots, years: holdingsByYear(lots).map(quoted) }`, the lots at the memory's ESPP discount); `quote(symbol)` is bridged with `WKScriptMessageHandlerWithReply` to
     `MarketClient`.
   - The theme's colours go in as CSS variables (`--text`, `--muted`, `--border`, `--bg-elevated`, `--primary`,
     `--chart-1…6`), and the height is reported to native through `ResizeObserver` (16–2,000 pt).

@@ -199,14 +199,18 @@ public struct DonutChart: View {
 
 /// A legend row: colour dot, name, % and amount.
 public struct LegendRow: View {
-  let color: Color, label: String, share: Double, value: Double, format: (Double) -> String
-  public init(color: Color, label: String, share: Double, value: Double, format: @escaping (Double) -> String = eur) {
-    self.color = color; self.label = label; self.share = share; self.value = value; self.format = format
+  let color: Color, label: String, detail: String?, share: Double, value: Double, format: (Double) -> String
+  /// `detail`: a smaller line under the label (a private amount).
+  public init(color: Color, label: String, detail: String? = nil, share: Double, value: Double, format: @escaping (Double) -> String = eur) {
+    self.color = color; self.label = label; self.detail = detail; self.share = share; self.value = value; self.format = format
   }
   public var body: some View {
     HStack(spacing: 10) {
       Circle().fill(color).frame(width: 8, height: 8).accessibilityHidden(true)
-      Text(label).lineLimit(1)
+      VStack(alignment: .leading, spacing: 0) {
+        Text(label).lineLimit(1)
+        if let detail { Text(detail).font(.caption).foregroundStyle(.secondary).monospacedDigit().lineLimit(2).privateAmount() }
+      }
       Spacer(minLength: 8)
       Text(pct(share)).font(.caption).foregroundStyle(.secondary).monospacedDigit().privateAmount()
       AmountText(value, format: format).fontWeight(.medium)

@@ -249,7 +249,8 @@ items change the estimate exactly as on the web.
       streaming, the on-device compact prompt and retrieval tools.
       Status: done (`FinanceAI.ask`). Your own AI gets the full prompt and the web's tools in up to 6 rounds; on
       device, the compact prompt and five tools. The on-device model answers, but its sums are often wrong (AI.md).
-      Images in attachments go as their text only; memories need a server.
+      Images in attachments go as their text only. Memories live in the store: the server's, or iCloud's key-value
+      store on the device (DATA_AND_SYNC.md).
 - [x] The Markdown renderer with ` ```chart ` → Swift Charts and ` ```vue ` → the sandboxed web view.
       Status: done (`AIComponentView`). Checked on the iPhone simulator and the Mac with `-FBSampleVue YES` (a debug
       board): `data`, `quote()` and the theme work, and `fetch` is blocked. `vue.global.prod.js` is a copy of the
