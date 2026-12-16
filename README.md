@@ -106,6 +106,18 @@ Each connection is read every 6 hours (PSD2 allows 4 background reads a day) and
 last up to 180 days; Cuentas asks to renew 7 days before. Disconnecting revokes the consent at the bank and keeps the
 accounts as manual ones, or deletes them. `BANK_SYNC=off` stops the background reads.
 
+**Análisis** reads all of it (`shared/utils/analysis.ts`, pure and tested; `server/utils/analysis.ts`):
+
+- **Categories** for every movement nobody filed by hand, after each sync and import: your rules first (changing a
+  movement's category in Movimientos offers to do the same for that payee, now and from then on), then money moving
+  between your own accounts, then each payslip's deposit, then a list of payees well known in Spain. What's left can
+  go to the server's AI (payee and concept only, IBANs and long numbers taken out). A category you chose never changes.
+- **Each month**: money in, spending, what's left and what went to savings and investment accounts, by category and
+  payee, set against your usual (the three months before), with a projection for the month in progress.
+- **Recurring charges** (weekly to yearly), what they cost a month and a year, and price rises.
+- **Payslips against deposits**: each payslip's net matched to the deposit that paid it (a month's extra pay may come
+  in the same one), differences, the usual pay day, and deposits that look like pay with no payslip uploaded.
+
 ## The native app (iPhone, iPad, Mac)
 
 [`apple/`](apple/) holds the plan for a native SwiftUI app that does everything the web app does. It keeps the data either on the device, synced with iCloud, or on your own FinBites server, which it reaches through the native API in `server/api/native/` (bearer tokens; documented in [`apple/docs/SERVER_API.md`](apple/docs/SERVER_API.md)). AI runs on Apple Intelligence, the server's LiteLLM or your own endpoint. Start with [`apple/AGENTS.md`](apple/AGENTS.md). The Swift code is checked against the TypeScript through generated fixtures: after changing `shared/utils` or a prompt, run `bun apple/fixtures/generate.ts` (a test fails until you do).

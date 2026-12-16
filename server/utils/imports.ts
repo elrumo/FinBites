@@ -76,6 +76,8 @@ export async function commitStatement(userId: string, s: Statement) {
       await saveSnapshot(userId, account.id, n43.to, n43.closing)
       if (!account.balanceAt || n43.to >= account.balanceAt.slice(0, 10)) Object.assign(patch, { balance: n43.closing, balanceAt: n43.to })
     }
-    return { ...counts, skipped: s.rows.length - counts.inserted, account: await editAccount(userId, account.id, patch) }
+    const saved = await editAccount(userId, account.id, patch)
+    if (counts.inserted) await categoriseQuietly(userId)
+    return { ...counts, skipped: s.rows.length - counts.inserted, account: saved }
   })
 }

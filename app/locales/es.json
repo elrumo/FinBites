@@ -111,5 +111,21 @@
   "¿Borrar las {n} nóminas y sus PDF de este navegador? No se puede deshacer.": {
     "one": "¿Borrar {n} nómina y su PDF de este navegador? No se puede deshacer.",
     "other": "¿Borrar las {n} nóminas y sus PDF de este navegador? No se puede deshacer."
+  },
+  "{n} gastos sin categoría": {
+    "one": "{n} gasto sin categoría",
+    "other": "{n} gastos sin categoría"
+  },
+  "{n} movimientos clasificados": {
+    "one": "{n} movimiento clasificado",
+    "other": "{n} movimientos clasificados"
+  },
+  "{n} movimientos más con la misma categoría": {
+    "one": "{n} movimiento más con la misma categoría",
+    "other": "{n} movimientos más con la misma categoría"
+  },
+  "Tienes {n} cargos periódicos: {monthly} al mes, {yearly} al año.": {
+    "one": "Tienes {n} cargo periódico: {monthly} al mes, {yearly} al año.",
+    "other": "Tienes {n} cargos periódicos: {monthly} al mes, {yearly} al año."
   }
 }

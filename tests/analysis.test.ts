@@ -1,0 +1,121 @@
+import { expect, test } from 'bun:test'
+import { analyse, cleanRules, guessCategory, matchPayslips, merchantKey, ownTransfers, planCategories, shiftMonth } from '../shared/utils/analysis'
+import type { Txn } from '../shared/utils/money'
+import type { Payslip } from '../shared/utils/payroll'
+
+let n = 0
+const tx = (x: Partial<Txn> & { bookingDate: string, amount: number }): Txn => ({
+  id: `t${++n}`, externalId: `e${n}`, account: 'n26', kind: 'payment', status: 'booked', currency: 'EUR', description: '', counterparty: '', tags: [], note: '', ...x
+})
+const slip = (x: Partial<Payslip> & { year: number, month: number, net: number }): Payslip => ({
+  id: `p${x.year}${x.month}${x.kind || ''}`, items: [], employer: [], gross: x.net * 1.4, ded: 0, rate: 20, ssbase: 0, ssacc: 0, taxbaseacc: 0, taxacc: 0, pensionMonthly: 0, status: 'ok', ...x
+})
+
+test('merchantKey: one payee however the bank writes it', () => {
+  expect(merchantKey({ counterparty: 'MERCADONA, S.A.', description: '' })).toBe('mercadona')
+  expect(merchantKey({ counterparty: 'Mercadona SA', description: 'x' })).toBe('mercadona')
+  expect(merchantKey({ counterparty: '', description: 'COMPRA TARJ. 5402XXXXXXXX1234 SPOTIFY AB 12/11' })).toBe('spotify')
+  expect(merchantKey({ counterparty: 'Pago en AMAZON*2B3C4', description: '' })).toBe('amazon')
+})
+
+test('guessCategory: known payees in order, salary words only for money in', () => {
+  const g = (counterparty: string, amount = -1000, description = '') => guessCategory({ counterparty, description, amount, kind: 'payment' })
+  expect(g('MERCADONA VALENCIA')).toBe('supermercado')
+  expect(g('Uber Eats')).toBe('restaurantes')
+  expect(g('UBER *TRIP')).toBe('transporte')
+  expect(g('Amazon Prime')).toBe('suscripciones')
+  expect(g('AMZN Mktp ES')).toBe('compras')
+  expect(g('Repsol Luz y Gas')).toBe('vivienda')
+  expect(g('REPSOL E.S. 1234')).toBe('transporte')
+  expect(g('Movistar+')).toBe('suscripciones')
+  expect(g('ACME SL', 250000, 'NOMINA NOVIEMBRE')).toBe('ingresos')
+  expect(g('ACME SL', -250000, 'NOMINA NOVIEMBRE')).toBeUndefined()
+  expect(g('Farmacia López')).toBe('salud')
+  expect(g('Juan García')).toBeUndefined()
+  expect(g('Recibo del dia 5')).toBeUndefined() // «dia» alone isn't the supermarket
+  expect(guessCategory({ counterparty: 'X', description: '', amount: -100, kind: 'buy' })).toBe('inversion')
+})
+
+test('ownTransfers: the same money out of one account and into another', () => {
+  const out = tx({ bookingDate: '2026-11-03', amount: -50000, account: 'n26', counterparty: 'Elias Ruiz', description: 'To savings' })
+  const into = tx({ bookingDate: '2026-11-03', amount: 50000, account: 'tr', counterparty: 'Elias Ruiz Monserrat' })
+  const late = tx({ bookingDate: '2026-11-10', amount: -2000, account: 'n26', counterparty: 'Ana' })
+  const lateIn = tx({ bookingDate: '2026-11-13', amount: 2000, account: 'tr', counterparty: 'Pedro' }) // 3 days, no word: not sure enough
+  const lateWord = tx({ bookingDate: '2026-11-13', amount: -7000, account: 'n26', description: 'Traspaso a cuenta' })
+  const lateWordIn = tx({ bookingDate: '2026-11-16', amount: 7000, account: 'tr' })
+  const sameAccount = [tx({ bookingDate: '2026-11-20', amount: -900, account: 'n26' }), tx({ bookingDate: '2026-11-20', amount: 900, account: 'n26' })]
+  const bizum = [tx({ bookingDate: '2026-11-21', amount: -1500, account: 'n26', description: 'Bizum a Ana' }), tx({ bookingDate: '2026-11-21', amount: 1500, account: 'tr' })]
+  const shop = [tx({ bookingDate: '2026-11-22', amount: -3000, account: 'n26', counterparty: 'Mercadona' }), tx({ bookingDate: '2026-11-22', amount: 3000, account: 'tr' })]
+  const paired = ownTransfers([out, into, late, lateIn, lateWord, lateWordIn, ...sameAccount, ...bizum, ...shop], 'Elias Ruiz Monserrat')
+  expect([...paired.keys()].sort()).toEqual([out.id, into.id, lateWord.id, lateWordIn.id].sort())
+})
+
+test('matchPayslips: each payslip finds its deposit, a month paid in one goes together', () => {
+  const ps = [
+    slip({ year: 2026, month: 9, net: 2345.67 }),
+    slip({ year: 2026, month: 10, net: 2345.67 }),
+    slip({ year: 2026, month: 11, net: 2400 }),
+    slip({ year: 2026, month: 11, net: 2000, kind: 'Extra' }),
+    slip({ year: 2025, month: 1, net: 2000 }) // before the bank's data: not listed
+  ]
+  const ts = [
+    tx({ bookingDate: '2026-09-01', amount: -100 }), // the bank's data starts here
+    tx({ bookingDate: '2026-09-29', amount: 234567, counterparty: 'ACME SPAIN SL', description: 'NOMINA SEP' }),
+    tx({ bookingDate: '2026-10-30', amount: 230000, counterparty: 'ACME SPAIN SL', description: 'NOMINA OCT' }), // 45,67 € short
+    tx({ bookingDate: '2026-11-28', amount: 440000, counterparty: 'ACME SPAIN SL' }), // November and its extra pay together
+    tx({ bookingDate: '2026-11-02', amount: 233000, counterparty: 'Someone' }) // closer to October's net, but not from the employer
+  ]
+  const { matches, next, salaryDeposits } = matchPayslips(ps, ts, '2026-12-16')
+  expect(matches.map(m => [m.year, m.month, m.status, m.diff])).toEqual([
+    [2026, 11, 'ok', 0], [2026, 10, 'diff', -4567], [2026, 9, 'ok', 0]
+  ])
+  expect(matches[0]!.payslips).toEqual(['p202611', 'p202611Extra'])
+  expect(salaryDeposits.size).toBe(3)
+  expect(next).toBe('2026-12-30') // the day before the month ends, as usual
+  const waiting = matchPayslips([slip({ year: 2026, month: 12, net: 2400 })], ts, '2026-12-20')
+  expect(waiting.matches[0]!.status).toBe('waiting')
+})
+
+test('planCategories: the user\'s rule, then transfers, pay and known payees; a hand-filed one never changes', () => {
+  const ts = [
+    tx({ bookingDate: '2026-11-02', amount: -4250, counterparty: 'MERCADONA' }),
+    tx({ bookingDate: '2026-11-03', amount: -1000, counterparty: 'Bar Pepe' }),
+    tx({ bookingDate: '2026-11-04', amount: -1500, counterparty: 'Bar Pepe', category: 'ocio', categorySource: 'user' }),
+    tx({ bookingDate: '2026-11-05', amount: -999, counterparty: 'Spotify', category: 'ocio', categorySource: 'ai' }),
+    tx({ bookingDate: '2026-11-06', amount: -800, counterparty: 'Tienda rara', category: 'compras', categorySource: 'ai' })
+  ]
+  const { changes } = planCategories(ts, { today: '2026-12-16', rules: cleanRules([{ key: 'bar pepe', category: 'ocio' }, { key: 'x', category: 'BAD!' }]) })
+  expect(Object.fromEntries(changes)).toEqual({ [ts[0]!.id]: 'supermercado', [ts[1]!.id]: 'ocio', [ts[3]!.id]: 'suscripciones' })
+})
+
+test('analyse: months in and out, the usual, recurring charges and what stands out', () => {
+  const ts: Txn[] = []
+  // Aug (partial, left out of the usual) to Dec 2026: pay, rent, Netflix (price up in Dec), groceries, a move to savings.
+  for (const m of ['2026-08', '2026-09', '2026-10', '2026-11', '2026-12']) {
+    ts.push(tx({ bookingDate: `${m}-01`, amount: -90000, counterparty: 'Alquiler piso' }))
+    ts.push(tx({ bookingDate: `${m}-05`, amount: m === '2026-12' ? -1799 : -1299, counterparty: 'NETFLIX.COM' }))
+    ts.push(tx({ bookingDate: `${m}-10`, amount: m === '2026-11' ? -48000 : -18000, counterparty: 'Mercadona' }), tx({ bookingDate: `${m}-24`, amount: -12000, counterparty: 'Mercadona' }))
+    if (m !== '2026-12') ts.push(tx({ bookingDate: `${m}-28`, amount: 250000, counterparty: 'ACME SPAIN SL', description: 'Nómina' }))
+    ts.push(tx({ bookingDate: `${m}-12`, amount: -50000, account: 'n26', description: 'Traspaso a hucha' }), tx({ bookingDate: `${m}-12`, amount: 50000, account: 'tr' }))
+  }
+  ts.push(tx({ bookingDate: '2026-11-20', amount: -5000, currency: 'USD', counterparty: 'Shop US' }))
+  const a = analyse(ts, { today: '2026-12-16', period: '2026-11', payslips: [slip({ year: 2026, month: 11, net: 2500 })], savings: new Set(['tr']) })
+  expect(a.summary).toMatchObject({ income: 250000, spending: 90000 + 1299 + 60000, saving: 50000, fixed: 90000 + 1299 })
+  expect(a.base).toMatchObject({ months: 2, spending: 90000 + 1299 + 30000, income: 250000 })
+  expect(a.summary.categories.map(c => c.id)).toEqual(['vivienda', 'supermercado', 'suscripciones'])
+  expect(a.missing).toEqual(['USD'])
+  expect(a.recurring.map(r => [r.payee, r.every, r.amount])).toEqual([['Alquiler piso', 'month', 90000], ['NETFLIX.COM', 'month', 1799]])
+  expect(a.recurring[1]!.change).toEqual({ from: 1299, to: 1799 })
+  expect(a.pay.matches[0]).toMatchObject({ year: 2026, month: 11, status: 'ok' })
+  expect(a.months.map(m => m.month)).toEqual(['2026-08', '2026-09', '2026-10', '2026-11'])
+  const texts = a.insights.map(i => i.text)
+  expect(texts).toContain('Has gastado {amount}, un {pct} más de lo habitual.')
+  expect(a.insights.find(i => i.params?.category)).toMatchObject({ params: { category: 'supermercado', pct: '100 %' } })
+  expect(texts).not.toContain('{payee} ha subido de {from} a {to}.') // news about now, not November
+  expect(texts).toContain('La nómina de {period} llegó el {date}: {amount}, lo mismo que su líquido.')
+  // The month in progress: a projection from what the usual month spends after today.
+  const now = analyse(ts, { today: '2026-12-16' })
+  expect(now.insights[0]!.text).toStartWith('Llevas {spent}')
+  expect(now.insights.map(i => i.text)).toContain('{payee} ha subido de {from} a {to}.')
+  expect(shiftMonth('2026-12', 1)).toBe('2027-01')
+})
