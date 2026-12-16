@@ -85,16 +85,19 @@ export function fromEbBalances(bs: EbBalance[], now = new Date().toISOString()) 
   }
 }
 
-/** An account in a session → the fields of ours. `matchKey` (identification_hash) stays the same across consents. */
+const KIND: Partial<Record<AccountType, string>> = { checking: 'Cuenta', savings: 'Ahorro', card: 'Tarjeta', loan: 'Préstamo' }
+/** An account in a session → the fields of ours. `matchKey` (identification_hash) stays the same across consents.
+ *  The bank's `name` is the holder's name, so the account is named by its product, else by its kind and last digits. */
 export function fromEbAccount(a: EbAccount) {
   const id = a.account_id?.iban || a.account_id?.other?.identification || ''
   const type: AccountType = a.cash_account_type === 'CARD' ? 'card' : a.cash_account_type === 'SVGS' ? 'savings' : a.cash_account_type === 'LOAN' ? 'loan' : 'checking'
+  const mask = id.replace(/\s/g, '').slice(-4) || undefined
   return {
     externalId: a.uid,
     matchKey: a.identification_hash || a.uid,
-    name: (a.name || a.product || a.details || 'Cuenta').trim().slice(0, 80),
+    name: (a.product?.trim() || a.details?.trim() || `${KIND[type]}${mask ? ` ··${mask}` : ''}`).slice(0, 80),
     type,
     currency: (a.currency || 'EUR').toUpperCase(),
-    mask: id.replace(/\s/g, '').slice(-4) || undefined
+    mask
   }
 }

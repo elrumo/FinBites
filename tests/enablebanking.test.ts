@@ -55,8 +55,11 @@ test('balances: booked before available, the bank’s time kept', () => {
 })
 
 test('accounts: last four of the IBAN only, type from the cash account type', () => {
-  const a = fromEbAccount({ uid: 'u1', identification_hash: 'h1', account_id: { iban: 'ES91 2100 0418 4502 0005 1332' }, cash_account_type: 'SVGS', currency: 'eur', name: 'Ahorro' })
-  expect(a).toEqual({ externalId: 'u1', matchKey: 'h1', name: 'Ahorro', type: 'savings', currency: 'EUR', mask: '1332' })
+  const a = fromEbAccount({ uid: 'u1', identification_hash: 'h1', account_id: { iban: 'ES91 2100 0418 4502 0005 1332' }, cash_account_type: 'SVGS', currency: 'eur', name: 'ANA GARCIA', product: 'Cuenta Online' })
+  expect(a).toEqual({ externalId: 'u1', matchKey: 'h1', name: 'Cuenta Online', type: 'savings', currency: 'EUR', mask: '1332' })
+  // `name` is the holder: never the account's name, even when it's all the bank sends.
+  expect(fromEbAccount({ uid: 'u2', account_id: { iban: 'ES91 2100 0418 4502 0005 9876' }, cash_account_type: 'CARD', name: 'ANA GARCIA' }).name).toBe('Tarjeta ··9876')
+  expect(fromEbAccount({ uid: 'u3', name: 'ANA GARCIA' }).name).toBe('Cuenta')
 })
 
 test('the JWT is RS256 with the app id as kid, for one hour', () => {

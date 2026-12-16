@@ -3,7 +3,6 @@ const { t } = useI18n()
 useHead({ title: `${t('Ajustes')} · FinBites` })
 const { user } = useAuth()
 const toast = useToast()
-const legal = useLegal()
 const form = reactive({ current: '', next: '' })
 const loading = ref(false)
 // The account made in /setup may change the server's AI and storage there.
@@ -113,8 +112,8 @@ async function changePassword() {
         </section>
 
         <p class="flex justify-center gap-4 text-xs text-muted">
-          <ULink :to="legal.privacy" target="_blank">{{ t('Política de privacidad') }}</ULink>
-          <ULink :to="legal.terms" target="_blank">{{ t('Términos') }}</ULink>
+          <ULink :to="LEGAL.privacy">{{ t('Política de privacidad') }}</ULink>
+          <ULink :to="LEGAL.terms">{{ t('Términos') }}</ULink>
         </p>
       </div>
     </template>

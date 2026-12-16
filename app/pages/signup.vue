@@ -1,8 +1,6 @@
 <script setup lang="ts">
 import type { AuthFormField, FormSubmitEvent } from '@nuxt/ui'
 
-const legal = useLegal()
-
 definePageMeta({ layout: 'auth' })
 const { t } = useI18n()
 useHead({ title: `${t('Crear cuenta')} · FinBites` })
@@ -40,8 +38,8 @@ async function submit({ data }: FormSubmitEvent<any>) {
       {{ t('¿Ya tienes cuenta?') }} <ULink to="/login" class="text-primary font-medium">{{ t('Entra') }}</ULink>
       <p class="mt-3 text-xs text-muted">
         <I18nText k="Al crear la cuenta aceptas los {terms} y la {privacy}.">
-          <template #terms><ULink :to="legal.terms" target="_blank" class="underline">{{ t('términos') }}</ULink></template>
-          <template #privacy><ULink :to="legal.privacy" target="_blank" class="underline">{{ t('política de privacidad') }}</ULink></template>
+          <template #terms><ULink :to="LEGAL.terms" target="_blank" class="underline">{{ t('términos') }}</ULink></template>
+          <template #privacy><ULink :to="LEGAL.privacy" target="_blank" class="underline">{{ t('política de privacidad') }}</ULink></template>
         </I18nText>
       </p>
     </template>
