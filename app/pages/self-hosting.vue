@@ -1,17 +1,17 @@
 <script setup lang="ts">
-// How to run your own financeBites: the full image (Compose: accounts, MongoDB, Parse, Redis) and Lite (one container,
+// How to run your own FinBites: the full image (Compose: accounts, MongoDB, Parse, Redis) and Lite (one container,
 // data in the browser), plus connecting the Apple app and building from source. Same facts as the README.
 definePageMeta({ layout: 'site' })
 const { t } = useI18n()
 useSeoMeta({
-  title: t('Autoaloja financeBites · Guía'),
-  description: t('Cómo arrancar financeBites en tu servidor con Docker: la versión completa, con cuentas y base de datos, y Lite, que guarda tus nóminas en el navegador.')
+  title: t('Autoaloja FinBites · Guía'),
+  description: t('Cómo arrancar FinBites en tu servidor con Docker: la versión completa, con cuentas y base de datos, y Lite, que guarda tus nóminas en el navegador.')
 })
 
 const toc = [
   { label: t('¿Cuál elijo?'), to: '#elige' },
-  { label: t('financeBites completa'), to: '#completa' },
-  { label: t('financeBites Lite'), to: '#lite' },
+  { label: t('FinBites completa'), to: '#completa' },
+  { label: t('FinBites Lite'), to: '#lite' },
   { label: t('La app de iPhone y Mac'), to: '#app' },
   { label: t('Desde el código'), to: '#codigo' }
 ]
@@ -34,7 +34,7 @@ const COMPOSE = 'oci://docker.io/elrumo/financebites-compose'
     <UPage>
       <UPageHeader
         :headline="t('Guía')"
-        :title="t('Autoaloja financeBites')"
+        :title="t('Autoaloja FinBites')"
         :description="t('Dos imágenes de Docker: la completa, con cuentas y base de datos, y Lite, que guarda tus nóminas en el navegador. Elige una y arráncala con un comando.')"
         :ui="{ title: 'display', root: 'pt-10 sm:pt-14' }"
       />
@@ -64,7 +64,7 @@ const COMPOSE = 'oci://docker.io/elrumo/financebites-compose'
         </section>
 
         <section id="completa" class="scroll-mt-24">
-          <h2>{{ t('financeBites completa') }}</h2>
+          <h2>{{ t('FinBites completa') }}</h2>
           <p>{{ t('Necesitas Docker con Compose 2.34 o posterior, el que trae Docker Desktop.') }}</p>
 
           <ol class="steps">
@@ -127,7 +127,7 @@ const COMPOSE = 'oci://docker.io/elrumo/financebites-compose'
         </section>
 
         <section id="lite" class="scroll-mt-24">
-          <h2>{{ t('financeBites Lite') }}</h2>
+          <h2>{{ t('FinBites Lite') }}</h2>
           <p>{{ t('Un solo contenedor, sin cuentas ni base de datos: tus nóminas se quedan en tu navegador.') }}</p>
 
           <ol class="steps">
@@ -179,7 +179,7 @@ const COMPOSE = 'oci://docker.io/elrumo/financebites-compose'
 
         <section id="app" class="scroll-mt-24">
           <h2>{{ t('La app de iPhone y Mac') }}</h2>
-          <p>{{ t('FinBites funciona sola, con tus datos en iCloud, o conectada a tu financeBites completa.') }}</p>
+          <p>{{ t('FinBites funciona sola, con tus datos en iCloud, o conectada a tu FinBites completa.') }}</p>
           <ol class="steps">
             <li>
               <h3>{{ t('Instálala desde TestFlight') }}</h3>
@@ -189,7 +189,7 @@ const COMPOSE = 'oci://docker.io/elrumo/financebites-compose'
             <li>
               <h3>{{ t('Elige tu servidor') }}</h3>
               <p>
-                <I18nText k="Al empezar, elige «En mi servidor de financeBites» y escribe su dirección con https, por ejemplo {url}.">
+                <I18nText k="Al empezar, elige «En mi servidor de FinBites» y escribe su dirección con https, por ejemplo {url}.">
                   <template #url><code>https://nominas.ejemplo.es</code></template>
                 </I18nText>
               </p>
@@ -205,7 +205,7 @@ const COMPOSE = 'oci://docker.io/elrumo/financebites-compose'
         <section id="codigo" class="scroll-mt-24">
           <h2>{{ t('Desde el código') }}</h2>
           <p>{{ t('Todo está en GitHub: la web, el servidor y la app. Para construir tus propias imágenes:') }}</p>
-          <CodeBlock :code="`git clone ${GITHUB_URL}.git\ncd finance-bites\ndocker build -t financebites .\ndocker build --build-arg LITE=1 -t financebites-lite .`" />
+          <CodeBlock :code="`git clone ${GITHUB_URL}.git\ncd FinBites\ndocker build -t financebites .\ndocker build --build-arg LITE=1 -t financebites-lite .`" />
           <p>{{ t('Para desarrollar Lite, con Bun:') }}</p>
           <CodeBlock :code="'bun install\nLITE=1 bun run dev'" />
           <p>{{ t('La completa necesita también MongoDB, Parse y Redis: el README explica cómo arrancarlos.') }}</p>

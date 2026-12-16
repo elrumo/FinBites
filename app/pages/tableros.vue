@@ -5,7 +5,7 @@ import type { Dashboard, Widget } from '#shared/utils/dashboards'
 // Tableros: dashboards the AI makes from the payslips and market data. A request makes a whole dashboard, one widget
 // or one chart, shown as it streams in; each widget keeps its request, so "Rehacer" makes it again on today's data.
 // ?t=<id> is the dashboard shown. Saved after each change (useDashboards: Parse, or lite's localStorage).
-useHead({ title: 'Tableros · financeBites' })
+useHead({ title: 'Tableros · FinBites' })
 const { data } = usePayslips()
 const models = useModels()
 const { lite } = useRuntimeConfig().public

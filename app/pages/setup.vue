@@ -2,7 +2,7 @@
 // First run (no account yet): the admin account, the AI and where PDFs go. Afterwards the admin comes back
 // here (Cuenta › Servidor) to change the AI or storage. Settings are stored on the server, never in the browser.
 definePageMeta({ layout: false, middleware: () => { if (useRuntimeConfig().public.lite) return navigateTo('/') } })
-useHead({ title: 'Configurar · financeBites' })
+useHead({ title: 'Configurar · FinBites' })
 const { refresh } = useAuth()
 const toast = useToast()
 
@@ -69,7 +69,7 @@ async function save() {
       <AppLogo class="justify-center text-lg" />
       <div class="text-center space-y-1">
         <h1 class="display text-3xl text-highlighted">
-          {{ first ? 'Configura financeBites' : 'Ajustes del servidor' }}
+          {{ first ? 'Configura FinBites' : 'Ajustes del servidor' }}
         </h1>
         <p class="text-muted">
           {{ first ? 'Solo esta vez. Podrás cambiar la IA y el almacenamiento más adelante.' : 'Para todas las cuentas de este servidor.' }}

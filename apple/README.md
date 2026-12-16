@@ -1,10 +1,10 @@
-# FinBites: financeBites for iPhone, iPad and Mac
+# FinBites for iPhone, iPad and Mac
 
-FinBites is a native SwiftUI app that does everything the financeBites web app does, with two places for the data:
+FinBites is a native SwiftUI app that does everything the FinBites web app does, with two places for the data:
 
 - **On the device**, synced with iCloud. No account. AI runs on Apple Intelligence (on device, or Private Cloud
   Compute) or on your own AI endpoint.
-- **On your own financeBites server**, the one you use on the web. Same payslips, same totals, same conversations.
+- **On your own FinBites server**, the one you use on the web. Same payslips, same totals, same conversations.
 
 ## Status
 

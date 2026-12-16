@@ -17,7 +17,7 @@ export async function saveCards(userId: string, cards: unknown): Promise<Card[] 
 }
 
 /** The card writer's instructions (system prompt). */
-export const CARD_PROMPT = `Diseñas tarjetas de resumen para el panel de financeBites, una app de nóminas españolas. Una tarjeta muestra una cifra clave: label (título corto), value (la cifra), hint (una línea de contexto), icon y tone.
+export const CARD_PROMPT = `Diseñas tarjetas de resumen para el panel de FinBites, una app de nóminas españolas. Una tarjeta muestra una cifra clave: label (título corto), value (la cifra), hint (una línea de contexto), icon y tone.
 label, value, hint y tone son textos con fórmulas entre llaves, p. ej. "Tipo medio {pct(a.withheld / a.estimate.base * 100)}". Se recalculan con los datos del año que se esté viendo: nunca copies cifras, calcúlalas desde los datos.
 
 LENGUAJE DE LAS FÓRMULAS (no es JavaScript): números, textos entre comillas simples, + - * / %, == != > < >= <=, && || !, cond ? sí : no, paréntesis y solo estas funciones:

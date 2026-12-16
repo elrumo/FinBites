@@ -24,7 +24,7 @@ const URLS = {
   anthropic: { placeholder: 'https://api.anthropic.com/v1', description: 'Vacía para la de Anthropic.' },
   litellm: { placeholder: 'http://host.docker.internal:4000', description: 'Vacía para un LiteLLM en tu Mac, en el puerto 4000.' },
   chatgpt: { placeholder: '', description: '' },
-  bob: { placeholder: 'http://host.docker.internal:4001', description: 'financeBites lo busca solo en el puerto 4001 de este ordenador. En otro puerto: http://localhost:<puerto> (desde Docker, http://host.docker.internal:<puerto>).' }
+  bob: { placeholder: 'http://host.docker.internal:4001', description: 'FinBites lo busca solo en el puerto 4001 de este ordenador. En otro puerto: http://localhost:<puerto> (desde Docker, http://host.docker.internal:<puerto>).' }
 }
 const KEYS = { openai: 'sk-…', anthropic: 'sk-ant-…', litellm: 'Clave de LiteLLM', chatgpt: '', bob: 'La KEY con la que arrancaste el puente' }
 // The Bob bridge (public/bob-bridge.mjs) runs on this machine, where Bob Shell is signed in; this app serves it.
@@ -122,7 +122,7 @@ async function logout() {
   const { revoked } = await $fetch<{ revoked: boolean }>('/api/lite/chatgpt/logout', { method: 'POST' })
   toast.add({
     title: 'Sesión de ChatGPT cerrada',
-    description: revoked ? undefined : 'OpenAI no confirmó el cierre: desconecta financeBites en los ajustes de ChatGPT.',
+    description: revoked ? undefined : 'OpenAI no confirmó el cierre: desconecta FinBites en los ajustes de ChatGPT.',
     color: revoked ? 'success' : 'warning', icon: 'i-lucide-log-out'
   })
   available.value = []
@@ -331,7 +331,7 @@ if (route.query.chatgpt) router.replace({ query: {} })
       <UButton type="submit" label="Guardar" icon="i-lucide-check" />
     </div>
 
-    <AppSheet v-model:open="welcome" title="Estás usando tu plan de ChatGPT" description="La IA de financeBites (leer nóminas y el Asistente) usa ahora tu plan de ChatGPT. Revisa el uso y los límites en los ajustes de ChatGPT.">
+    <AppSheet v-model:open="welcome" title="Estás usando tu plan de ChatGPT" description="La IA de FinBites (leer nóminas y el Asistente) usa ahora tu plan de ChatGPT. Revisa el uso y los límites en los ajustes de ChatGPT.">
       <template #footer>
         <UButton label="Entendido" @click="welcome = false" />
         <UButton label="Gestionar uso" to="https://chatgpt.com/settings/usage" target="_blank" color="neutral" variant="ghost" />

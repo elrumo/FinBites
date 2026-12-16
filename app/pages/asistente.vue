@@ -2,7 +2,7 @@
 import type { Attachment, Chat, Turn } from '~/composables/useChats'
 import type { Step } from '~/composables/useLlmStream'
 
-useHead({ title: 'Asistente · financeBites' })
+useHead({ title: 'Asistente · FinBites' })
 const { data } = usePayslips()
 const models = useModels()
 const { lite } = useRuntimeConfig().public

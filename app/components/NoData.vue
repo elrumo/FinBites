@@ -25,7 +25,7 @@ const SAMPLE = [['var(--chart-1)', 64], ['var(--chart-2)', 20], ['var(--chart-3)
           Entiende a dónde va cada euro de tu sueldo
         </h2>
         <p class="mt-3 max-w-md text-muted">
-          Sube tus nóminas en PDF y financeBites te enseña tu sueldo, tus impuestos y tu renta, mes a mes y año a año.
+          Sube tus nóminas en PDF y FinBites te enseña tu sueldo, tus impuestos y tu renta, mes a mes y año a año.
         </p>
         <div class="mt-6 flex flex-wrap gap-2">
           <UButton label="Subir nóminas" icon="i-lucide-upload" size="xl" class="rounded-xl" @click="uploading = true" />

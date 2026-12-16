@@ -1,5 +1,5 @@
 <script setup lang="ts">
-useHead({ title: 'Ajustes · financeBites' })
+useHead({ title: 'Ajustes · FinBites' })
 const { user } = useAuth()
 const toast = useToast()
 const form = reactive({ current: '', next: '' })

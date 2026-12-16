@@ -19,7 +19,7 @@ export default defineNuxtConfig({
 
   app: {
     head: {
-      title: 'financeBites',
+      title: 'FinBites',
       htmlAttrs: { lang: 'es' },
       // viewport-fit=cover: edge to edge on phones; the navbar and the tab bar pad themselves by the safe-area insets.
       viewport: 'width=device-width, initial-scale=1, viewport-fit=cover',
@@ -34,7 +34,7 @@ export default defineNuxtConfig({
         { name: 'mobile-web-app-capable', content: 'yes' },
         { name: 'apple-mobile-web-app-capable', content: 'yes' },
         { name: 'apple-mobile-web-app-status-bar-style', content: 'black-translucent' },
-        { name: 'apple-mobile-web-app-title', content: 'financeBites' },
+        { name: 'apple-mobile-web-app-title', content: 'FinBites' },
         // Amounts and dates are not phone numbers to tap.
         { name: 'format-detection', content: 'telephone=no, date=no, address=no, email=no' }
       ]
@@ -46,7 +46,7 @@ export default defineNuxtConfig({
 
   runtimeConfig: {
     public: {
-      appName: 'financeBites',
+      appName: 'FinBites',
       lite
     }
   },
@@ -66,8 +66,8 @@ export default defineNuxtConfig({
   pwa: {
     registerType: 'autoUpdate',
     manifest: {
-      name: 'financeBites',
-      short_name: 'financeBites',
+      name: 'FinBites',
+      short_name: 'FinBites',
       description: 'Tus nóminas, analizadas',
       lang: 'es',
       theme_color: '#f5f7fa',

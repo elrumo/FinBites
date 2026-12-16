@@ -42,7 +42,7 @@
 	<key>NSFaceIDUsageDescription</key>
 	<string>Para bloquear FinBites con Face ID.</string>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>Para conectarte a tu servidor de financeBites en tu red.</string>
+	<string>Para conectarte a tu servidor de FinBites en tu red.</string>
 	<key>NSServices</key>
 	<array>
 		<dict>

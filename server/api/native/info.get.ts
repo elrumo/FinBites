@@ -1,4 +1,4 @@
-// What the native app asks first, when someone types a server's address in onboarding: is it a financeBites server,
+// What the native app asks first, when someone types a server's address in onboarding: is it a FinBites server,
 // which API versions it serves, and what it offers. Public and secret-free. The lite image answers too, with no API
 // versions: it has no accounts, so the app can't use it (its data lives in the browser).
 export default defineEventHandler(async (event) => {

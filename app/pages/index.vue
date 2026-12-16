@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { TableColumn } from '@nuxt/ui'
 
-useHead({ title: 'Resumen · financeBites' })
+useHead({ title: 'Resumen · FinBites' })
 const { data, list, current: a, all, year } = usePayslips()
 const mobile = useIsMobile()
 

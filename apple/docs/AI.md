@@ -15,7 +15,7 @@ relying on it.
 |---|---|---|---|---|
 | `AppleOnDevice` | `SystemLanguageModel.default` (Foundation Models) | 4K tokens on AFM 2 and on AFM 3 before 27.2; 8K on AFM 3 from 27.2 on A17 Pro/M2 and later; 8K on AFM 3 Core Advanced | iOS/macOS 26+, Apple Intelligence on, model downloaded | Nothing |
 | `ApplePrivateCloud` | `PrivateCloudComputeLanguageModel` (AFM 3 Cloud) | 32K, reasoning `.light`/`.moderate`/`.deep` | iOS/macOS **27**+, the managed entitlement, network | The prompt, to Apple's Private Cloud Compute (not stored, not visible to Apple) |
-| `ServerAI` | The financeBites server's LiteLLM (`/api/native/v1/*`) | The server model's | Server mode, and a server with AI (`info.ai.server`) | The PDF and data, to the user's own server (which already has them) |
+| `ServerAI` | The FinBites server's LiteLLM (`/api/native/v1/*`) | The server model's | Server mode, and a server with AI (`info.ai.server`) | The PDF and data, to the user's own server (which already has them) |
 | `CustomEndpoint` | Any OpenAI-compatible API (OpenAI, OpenRouter, Ollama, LM Studio, LiteLLM) or Anthropic's Messages API | The model's | A URL, a key, a model | The prompt, redacted text, and attachments, to that provider |
 
 Not ported from the web: **ChatGPT plan** sign-in (OAuth that only works on `localhost`) and **IBM Bob** (needs a local

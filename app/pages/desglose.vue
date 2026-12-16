@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { TableColumn } from '@nuxt/ui'
 
-useHead({ title: 'Desglose · financeBites' })
+useHead({ title: 'Desglose · FinBites' })
 const UBadge = resolveComponent('UBadge')
 const { data, list, current: a } = usePayslips()
 const search = ref('')

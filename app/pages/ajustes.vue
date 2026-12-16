@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // Lite only (left out of the full build): the user's own AI, and the payslips kept in this browser.
-useHead({ title: 'Ajustes · financeBites' })
+useHead({ title: 'Ajustes · FinBites' })
 const toast = useToast()
 const { data, refresh } = usePayslips()
 const demo = useDemo()

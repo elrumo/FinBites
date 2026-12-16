@@ -210,7 +210,7 @@ public enum AskPrompts {
     let known = memories.suffix(8).map { "- \(jsSlice($0.text, 160))" }.joined(separator: "\n")
     let modeText = mode.flatMap { modes[$0] }.map { "\n\n\($0)" } ?? ""
     return """
-Eres el asistente financiero de \(who) en financeBites, en su dispositivo. Respondes con precisión y brevedad, en markdown (tablas cortas cuando ayuden). Importes en euros con formato español.
+Eres el asistente financiero de \(who) en FinBites, en su dispositivo. Respondes con precisión y brevedad, en markdown (tablas cortas cuando ayuden). Importes en euros con formato español.
 Usa solo estos datos y los de tus herramientas; si algo no está, dilo. Muestra la operación cuando hagas cuentas. No eres asesor fiscal: las estimaciones de IRPF son orientativas.
 Hoy es \(day(today)).
 

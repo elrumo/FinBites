@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { DropdownMenuItem, TableColumn } from '@nuxt/ui'
 
-useHead({ title: 'Nóminas · financeBites' })
+useHead({ title: 'Nóminas · FinBites' })
 const UBadge = resolveComponent('UBadge')
 const UIcon = resolveComponent('UIcon')
 const { data, list, year } = usePayslips()

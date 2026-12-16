@@ -1,4 +1,4 @@
-# financeBites on one machine, with nothing to configure: published to Docker Hub as a Compose artifact,
+# FinBites on one machine, with nothing to configure: published to Docker Hub as a Compose artifact,
 #   docker compose publish -y elrumo/financebites-compose:latest -f docker-compose.hub.yml
 # so anyone starts the whole app (accounts, MongoDB, Parse, Redis) with one command:
 #   docker compose -f oci://docker.io/elrumo/financebites-compose up -d

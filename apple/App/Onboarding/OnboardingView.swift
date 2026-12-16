@@ -138,7 +138,7 @@ private struct PlaceStep: View {
       ChoiceCard(symbol: "icloud", title: "En este dispositivo",
                  text: "Tus nóminas se guardan en tu iPhone y se sincronizan con iCloud en tus otros dispositivos. Sin cuentas ni servidores.",
                  selected: server == false) { server = false }
-      ChoiceCard(symbol: "server.rack", title: "En mi servidor de financeBites",
+      ChoiceCard(symbol: "server.rack", title: "En mi servidor de FinBites",
                  text: "Conéctate al servidor que ya usas en la web y verás las nóminas que ya tienes.", selected: server == true) { server = true }
       Text("Puedes cambiarlo después en Ajustes › Datos.").font(.footnote).foregroundStyle(.secondary)
     }
@@ -232,7 +232,7 @@ struct ServerStep: View {
         }
         client = APIClient(base: base); info = i
       } catch {
-        self.error = (error as? APIError)?.message ?? "No encuentro un servidor de financeBites en esa dirección."
+        self.error = (error as? APIError)?.message ?? "No encuentro un servidor de FinBites en esa dirección."
       }
     }
   }

@@ -215,7 +215,7 @@ const description = computed(() => view.value === 'json'
           accept="application/json,.json"
           icon="i-lucide-braces"
           label="Arrastra aquí tu copia JSON"
-          description="Del panel «Mi nómina» o exportada desde financeBites."
+          description="Del panel «Mi nómina» o exportada desde FinBites."
           class="w-full min-h-44"
         />
         <p class="flex items-center gap-1.5 text-xs text-muted">

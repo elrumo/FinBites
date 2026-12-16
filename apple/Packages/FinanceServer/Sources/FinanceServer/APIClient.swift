@@ -37,8 +37,8 @@ public struct ServerInfo: Sendable, Equatable {
 
   /// Why the app can't use this server, in onboarding's words; nil when it can.
   public func problem(base: URL, build: Int) -> String? {
-    if app != "financeBites" { return "No encuentro un servidor de financeBites en esa dirección." }
-    if mode == "lite" { return "Ese servidor es financeBites Lite: guarda las nóminas en el navegador y no tiene cuentas. Elige «En este dispositivo»." }
+    if app != "financeBites" { return "No encuentro un servidor de FinBites en esa dirección." }
+    if mode == "lite" { return "Ese servidor es FinBites Lite: guarda las nóminas en el navegador y no tiene cuentas. Elige «En este dispositivo»." }
     if setupNeeded { return "Ese servidor aún no está configurado. Termina la configuración en la web: \(base.absoluteString)/setup" }
     if !api.contains(1) { return (api.max() ?? 0) > 1 ? "Actualiza la app para conectarte a ese servidor." : "Ese servidor es de una versión anterior: actualízalo para usar la app." }
     if minimumBuild > build { return "Actualiza la app para conectarte a ese servidor." }
@@ -87,12 +87,12 @@ public actor APIClient {
     return p[0] == 10 || (p[0] == 192 && p[1] == 168) || (p[0] == 172 && (16...31).contains(p[1]))
   }
 
-  /// `GET /api/native/info`: any answer that isn't this JSON means it isn't a financeBites server.
+  /// `GET /api/native/info`: any answer that isn't this JSON means it isn't a FinBites server.
   public static func info(_ base: URL, session: URLSession = .shared) async throws -> ServerInfo {
     var req = URLRequest(url: base.appending(path: "api/native/info"), timeoutInterval: 15)
     req.setValue("application/json", forHTTPHeaderField: "Accept")
     guard let (data, _) = try? await session.data(for: req), let j = try? JSONValue.parse(data), j["app"] != nil else {
-      throw APIError(status: 0, message: "No encuentro un servidor de financeBites en esa dirección.")
+      throw APIError(status: 0, message: "No encuentro un servidor de FinBites en esa dirección.")
     }
     return ServerInfo(j)
   }

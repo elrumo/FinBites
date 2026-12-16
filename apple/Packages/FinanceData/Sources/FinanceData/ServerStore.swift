@@ -6,7 +6,7 @@ import Network
 import Observation
 import SwiftData
 
-/// Server mode (DATA_AND_SYNC.md, "Server mode"): a financeBites server is the truth, and a local SwiftData cache
+/// Server mode (DATA_AND_SYNC.md, "Server mode"): a FinBites server is the truth, and a local SwiftData cache
 /// (never synced to iCloud) keeps the last sync so the app opens and reads offline.
 /// Writes go to the cache at once and to the outbox (Outbox.swift), which sends them when the server can be reached.
 @MainActor @Observable

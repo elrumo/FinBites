@@ -173,7 +173,7 @@ const menu = computed<DropdownMenuItem[][]>(() => {
 
     <UAlert
       v-if="update"
-      :title="`Hay una versión nueva de financeBites (${update.version})`"
+      :title="`Hay una versión nueva de FinBites (${update.version})`"
       icon="i-lucide-circle-arrow-up"
       color="info"
       variant="subtle"
@@ -200,7 +200,7 @@ const menu = computed<DropdownMenuItem[][]>(() => {
     <AppSheet
       v-if="lite"
       v-model:open="setup"
-      title="Bienvenido a financeBites"
+      title="Bienvenido a FinBites"
       description="Tus nóminas se quedan en este navegador. Para leer los PDF y usar el Asistente, conecta tu IA."
       :dismissible="false"
       width="sm:max-w-xl"

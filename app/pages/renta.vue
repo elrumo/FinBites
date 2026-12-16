@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { TableColumn } from '@nuxt/ui'
 
-useHead({ title: 'Renta · financeBites' })
+useHead({ title: 'Renta · FinBites' })
 const { data, current: a } = usePayslips()
 
 // What the payslips say, plus what the renta wizard or the assistant added (RentaWizard), plus whatever the user

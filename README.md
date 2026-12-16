@@ -12,7 +12,7 @@ bun startbites deploy                          # GitHub repo + Dokploy app + env
 
 Duplicating the repo (GitHub "Use this template", a plain copy) works the same as the CLI: run `bun startbites init` in it. `bun startbites status` reads `.env` and tells you what is on, off or half-configured, whichever way the project was made.
 
-## financeBites lite (one Docker image, your data stays in your browser)
+## FinBites lite (one Docker image, your data stays in your browser)
 
 ```bash
 docker run -d --name financebites -p 3000:3000 --restart unless-stopped -v financebites-data:/app/.data elrumo/financebites-lite
@@ -43,7 +43,7 @@ Open http://localhost:3000: the first visit asks for your AI (later, **Ajustes**
 - **Run it on your own machine only.** Whoever reaches it can make it call any URL with any key; don't put it on the internet.
 - Build it yourself with `docker build --build-arg LITE=1 -t financebites-lite .`, or develop with `LITE=1 bun run dev`. Published images also get `--build-arg GIT_SHA=<short sha>`, the tag they carry on Docker Hub, which the update check compares with `latest`. `LITE=1` makes an SPA (`ssr: false`) and leaves out the account pages and the `auth`/`payslips` routes; the normal build leaves out `/ajustes`, `/api/lite/*` and `/auth/callback` (`nuxt.config.ts`).
 
-## financeBites, the whole app with one command (accounts, database, your server)
+## FinBites, the whole app with one command (accounts, database, your server)
 
 ```bash
 docker compose -f oci://docker.io/elrumo/financebites-compose up -d
@@ -88,7 +88,7 @@ Anything marked off costs nothing: no service runs, no code path is hit. The app
 
 ## The native app (iPhone, iPad, Mac)
 
-[`apple/`](apple/) holds the plan for a native SwiftUI app that does everything the web app does. It keeps the data either on the device, synced with iCloud, or on your own financeBites server, which it reaches through the native API in `server/api/native/` (bearer tokens; documented in [`apple/docs/SERVER_API.md`](apple/docs/SERVER_API.md)). AI runs on Apple Intelligence, the server's LiteLLM or your own endpoint. Start with [`apple/AGENTS.md`](apple/AGENTS.md). The Swift code is checked against the TypeScript through generated fixtures: after changing `shared/utils` or a prompt, run `bun apple/fixtures/generate.ts` (a test fails until you do).
+[`apple/`](apple/) holds the plan for a native SwiftUI app that does everything the web app does. It keeps the data either on the device, synced with iCloud, or on your own FinBites server, which it reaches through the native API in `server/api/native/` (bearer tokens; documented in [`apple/docs/SERVER_API.md`](apple/docs/SERVER_API.md)). AI runs on Apple Intelligence, the server's LiteLLM or your own endpoint. Start with [`apple/AGENTS.md`](apple/AGENTS.md). The Swift code is checked against the TypeScript through generated fixtures: after changing `shared/utils` or a prompt, run `bun apple/fixtures/generate.ts` (a test fails until you do).
 
 ## The CLI
 

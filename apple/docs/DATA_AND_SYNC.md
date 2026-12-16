@@ -4,7 +4,7 @@ The user picks one **data location** in onboarding (DESIGN.md):
 
 - **En este dispositivo (iCloud).** Everything is stored with SwiftData and synced through the user's private CloudKit
   database. No account and no server. AI runs on Apple Intelligence or the user's own AI (AI.md).
-- **En mi servidor de financeBites.** The user's own Nuxt + Parse server is the source of truth (SERVER_API.md). The
+- **En mi servidor de FinBites.** The user's own Nuxt + Parse server is the source of truth (SERVER_API.md). The
   app keeps a local cache so it opens instantly and works offline, and queues edits made offline.
 
 The rest of the app never knows which one it is: every screen talks to the `FinanceStore` protocol.

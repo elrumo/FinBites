@@ -4,7 +4,7 @@
 definePageMeta({ layout: 'site' })
 const { t } = useI18n()
 useSeoMeta({
-  title: t('financeBites: tus nóminas, analizadas en tu servidor'),
+  title: t('FinBites: tus nóminas, analizadas en tu servidor'),
   description: t('Sube los PDF de tus nóminas y entiende a dónde va tu bruto, cómo cambia cada año y cuánto te devolverá la renta. De código abierto y en tu propio servidor.')
 })
 
@@ -19,7 +19,7 @@ const features = [
 
 const modes = [
   { icon: 'i-lucide-cloud', title: t('Sola, con iCloud'), description: t('Tus nóminas se guardan en tu dispositivo y se sincronizan con tu iCloud privado entre iPhone, iPad y Mac. Sin cuentas ni servidores. Apple Intelligence las lee en el propio dispositivo o, si hace falta, con Private Cloud Compute.') },
-  { icon: 'i-lucide-server', title: t('Con tu servidor de financeBites'), description: t('Entra con tu cuenta y verás las mismas nóminas que en la web. Abre al instante, funciona sin conexión y sube tus cambios cuando vuelve la red. Puede usar la IA de tu servidor.') }
+  { icon: 'i-lucide-server', title: t('Con tu servidor de FinBites'), description: t('Entra con tu cuenta y verás las mismas nóminas que en la web. Abre al instante, funciona sin conexión y sube tus cambios cuando vuelve la red. Puede usar la IA de tu servidor.') }
 ]
 
 const extras = [
@@ -54,7 +54,7 @@ const bars = [62, 64, 63, 66, 65, 100, 67, 68, 66, 69, 70, 100]
         {{ t('Tus nóminas, analizadas.') }} <span class="text-primary">{{ t('En tu servidor.') }}</span>
       </template>
       <template #description>
-        {{ t('Sube los PDF de tus nóminas y financeBites te enseña a dónde va tu bruto, cómo cambia cada año y cuánto te devolverá la renta. En un servidor tuyo, sin anuncios y sin dar tus datos a nadie que no elijas.') }}
+        {{ t('Sube los PDF de tus nóminas y FinBites te enseña a dónde va tu bruto, cómo cambia cada año y cuánto te devolverá la renta. En un servidor tuyo, sin anuncios y sin dar tus datos a nadie que no elijas.') }}
       </template>
       <template #links>
         <UButton to="/self-hosting" :label="t('Instálalo en tu servidor')" trailing-icon="i-lucide-arrow-right" size="xl" />
@@ -144,7 +144,7 @@ const bars = [62, 64, 63, 66, 65, 100, 67, 68, 66, 69, 70, 100]
           />
           <p class="flex items-start gap-2 px-1 text-sm text-muted">
             <UIcon name="i-lucide-info" class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-            {{ t('Con iCloud no hay ningún servidor de financeBites de por medio: tus nóminas van de tu dispositivo a tu iCloud.') }}
+            {{ t('Con iCloud no hay ningún servidor de FinBites de por medio: tus nóminas van de tu dispositivo a tu iCloud.') }}
           </p>
         </div>
       </UPageSection>

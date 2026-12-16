@@ -2,7 +2,7 @@
 import type { AuthFormField, FormSubmitEvent } from '@nuxt/ui'
 
 definePageMeta({ layout: 'auth' })
-useHead({ title: 'Entrar · financeBites' })
+useHead({ title: 'Entrar · FinBites' })
 const { login } = useAuth()
 const route = useRoute()
 const error = ref('')

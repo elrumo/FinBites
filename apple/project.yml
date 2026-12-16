@@ -72,7 +72,7 @@ targets:
           UIApplicationSupportsMultipleScenes: true
         NSCameraUsageDescription: Para escanear tus nóminas en papel.
         NSFaceIDUsageDescription: Para bloquear FinBites con Face ID.
-        NSLocalNetworkUsageDescription: Para conectarte a tu servidor de financeBites en tu red.
+        NSLocalNetworkUsageDescription: Para conectarte a tu servidor de FinBites en tu red.
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
         FBAppGroup: group.$(FB_BUNDLE_ID)

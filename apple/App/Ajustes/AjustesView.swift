@@ -104,7 +104,7 @@ struct AjustesView: View {
             model.settings.ticker = t.isEmpty ? nil : t
           }
         LabeledContent("Versión", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "—")
-        Link("El proyecto en GitHub", destination: URL(string: "https://github.com/elrumo/finance-bites")!)
+        Link("El proyecto en GitHub", destination: URL(string: "https://github.com/elrumo/FinBites")!)
       }
     }
     .formStyle(.grouped)
