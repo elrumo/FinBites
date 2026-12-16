@@ -57,3 +57,17 @@ public func jsToFixed(_ v: Double, _ d: Int) -> String {
   if !v.isFinite || abs(v) >= 1e21 { return jsString(v) }
   return esNumber(v == 0 ? 0 : v, min: d, max: d).replacingOccurrences(of: ".", with: "").replacingOccurrences(of: ",", with: ".")
 }
+
+/// `eur0(v)`: whole euros, for chart axes and tooltips (`12.346 €`).
+public func eur0(_ v: Double) -> String { esNumber(v, min: 0, max: 0) + "\u{00A0}€" }
+
+/// Month labels that stay unique when a month has a second payslip ("Ene", "Ene 2").
+public func monthLabels(_ ps: [Payslip]) -> [String] {
+  var seen: [String: Int] = [:]
+  return ps.map { p in
+    let m = String(MONTHS[p.month - 1].prefix(3))
+    let n = (seen[m] ?? 0) + 1
+    seen[m] = n
+    return n > 1 ? "\(m) \(n)" : m
+  }
+}

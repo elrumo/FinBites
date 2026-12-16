@@ -176,18 +176,18 @@ Work in this order. Each milestone ends with its acceptance criteria met, its te
 
 ### M2: Data and read-only screens
 
-- [ ] FinanceData: the SwiftData models (versioned schema), `DeviceStore` with CloudKit, `DemoStore`, JSON import and
+- [x] FinanceData: the SwiftData models (versioned schema), `DeviceStore` with CloudKit, `DemoStore`, JSON import and
       export (both of the web's shapes), CSV export, the `Deduplicator`.
-- [ ] FinanceUI:
+- [x] FinanceUI:
   - `AmountText` with privacy blur;
   - `StatCard`;
   - the chart views: gross bar, Mes a mes, Evolución, donut, Tipo de retención;
   - the colours;
   - the Lucide → SF Symbols map.
-- [ ] Screens with real data and no AI: Resumen (cards read-only), Nóminas + detail (PDF in Quick Look), Desglose,
+- [x] Screens with real data and no AI: Resumen (cards read-only), Nóminas + detail (PDF in Quick Look), Desglose,
       Renta (hero, Tus datos, Tramos, Normativa; no wizard), Buscar. Also the year selection, "Ocultar cifras", the
       empty states, and Ajustes › Datos and General.
-- [ ] The navigation shell from DESIGN.md on iPhone, iPad and Mac.
+- [x] The navigation shell from DESIGN.md on iPhone, iPad and Mac.
 
 **Done when:**
 

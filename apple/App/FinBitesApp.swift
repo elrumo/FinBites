@@ -1,11 +1,28 @@
+import FinanceUI
 import SwiftUI
 
 @main
 struct FinBitesApp: App {
+  @State private var model = AppModel()
+
   var body: some Scene {
     WindowGroup {
-      Text("FinBites")
-        .font(.largeTitle.bold())
+      RootView()
+        .environment(model)
+        .environment(\.hideAmounts, model.hideAmounts)
+        .preferredColorScheme(model.theme.scheme)
     }
+    #if os(macOS)
+    .commands { AppCommands(model: model) }
+    #endif
+    #if os(macOS)
+    Settings {
+      AjustesView()
+        .environment(model)
+        .environment(\.hideAmounts, model.hideAmounts)
+        .frame(width: 520, height: 560)
+        .preferredColorScheme(model.theme.scheme)
+    }
+    #endif
   }
 }

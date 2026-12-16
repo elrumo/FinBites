@@ -8,6 +8,7 @@ let package = Package(
   products: [.library(name: "FinanceData", targets: ["FinanceData"])],
   dependencies: [.package(path: "../FinanceCore"), .package(path: "../FinanceServer")],
   targets: [
-    .target(name: "FinanceData", dependencies: ["FinanceCore", "FinanceServer"])
+    .target(name: "FinanceData", dependencies: ["FinanceCore", "FinanceServer"]),
+    .testTarget(name: "FinanceDataTests", dependencies: ["FinanceData"]),
   ]
 )

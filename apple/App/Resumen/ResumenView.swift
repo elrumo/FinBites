@@ -1,0 +1,360 @@
+import FinanceCore
+import FinanceData
+import FinanceUI
+import SwiftUI
+
+/// Resumen (index.vue): the year in one figure, the cards, month by month, shares, the trend and year by year.
+struct ResumenView: View {
+  @Environment(AppModel.self) private var model
+
+  var body: some View {
+    NavigationStack {
+      Group {
+        if model.store.payslips.isEmpty {
+          NoDataView()
+        } else if let a = model.current {
+          ScrollView {
+            VStack(spacing: 20) {
+              Hero(a: a)
+              CardsRow(year: a.year)
+              MonthlyCard(year: a.year)
+              SharesCard()
+              TrendCard()
+              YearsCard()
+              NavigationLink(value: "desglose") {
+                Label("Desglose: acciones, empresa y cada concepto", systemImage: "list.bullet.rectangle")
+                  .frame(maxWidth: .infinity, alignment: .leading)
+                  .cardStyle()
+              }
+              .buttonStyle(.plain)
+            }
+            .padding()
+            .frame(maxWidth: 1100)
+            .frame(maxWidth: .infinity)
+          }
+          .background(Color.canvas)
+          .navigationDestination(for: String.self) { _ in DesgloseView(embedded: true) }
+        }
+      }
+      .dataScreen("Resumen", subtitle: model.current.map { "Tu \(String($0.year)) de un vistazo" } ?? "")
+    }
+  }
+}
+
+/// What reached the account, and where the rest of the gross went.
+private struct Hero: View {
+  let a: Annual
+  @Environment(\.horizontalSizeClass) private var size
+
+  var breakdown: [(cat: Cat, value: Double)] {
+    Cat.allCases.map { ($0, a.cats[$0]) }.filter { $0.1 > 0.5 }
+  }
+
+  var body: some View {
+    let total = sum(Cat.allCases) { a.cats[$0] }
+    let layout = size == .compact ? AnyLayout(VStackLayout(alignment: .leading, spacing: 24)) : AnyLayout(HStackLayout(alignment: .center, spacing: 40))
+    layout {
+      VStack(alignment: .leading, spacing: 6) {
+        Text("\(String(a.year)) · \(a.count) \(a.count == 1 ? "nómina" : "nóminas")")
+          .font(.caption.weight(.semibold)).textCase(.uppercase).foregroundStyle(.secondary)
+        Text("Has cobrado").font(.subheadline.weight(.medium)).foregroundStyle(.secondary).padding(.top, 6)
+        AmountText(a.net).font(.system(size: 44, weight: .bold, design: .rounded)).minimumScaleFactor(0.6).lineLimit(1)
+        (Text("netos, de ") + Text(eur(a.gross)).monospacedDigit().foregroundStyle(.primary) + Text(" brutos. Te quedas el ")
+          + Text(pct(a.gross != 0 ? a.net / a.gross * 100 : 0)).monospacedDigit().bold().foregroundStyle(.green) + Text("."))
+          .font(.subheadline).foregroundStyle(.secondary).privateAmount()
+        SplitBar(breakdown).padding(.top, 16)
+        Text("Tu bruto, repartido: lo verde llega a tu cuenta.").font(.caption).foregroundStyle(.secondary)
+      }
+      .frame(maxWidth: .infinity, alignment: .leading)
+      VStack(spacing: 10) {
+        ForEach(breakdown, id: \.cat) { c in
+          LegendRow(color: c.cat.color, label: c.cat.label, share: c.value / total * 100, value: c.value)
+        }
+      }
+      .frame(maxWidth: 340)
+      .accessibilityElement(children: .contain)
+      .accessibilityLabel("A dónde va tu bruto")
+    }
+    .padding(8)
+    .cardStyle()
+  }
+}
+
+/// The cards (useCards), read-only until M5: a row to swipe on iPhone, a grid elsewhere.
+private struct CardsRow: View {
+  let year: Int
+  @Environment(AppModel.self) private var model
+  @Environment(\.horizontalSizeClass) private var size
+
+  var body: some View {
+    let data = cardData(model.store.payslips, model.store.profiles, year)
+    let shown = (model.store.cards ?? DEFAULT_CARDS).map { ($0, showCard($0, data)) }
+    Group {
+      if size == .compact {
+        ScrollView(.horizontal) {
+          LazyHStack(spacing: 12) {
+            ForEach(shown, id: \.0.id) { card, s in
+              StatCard(label: s.label, value: s.value, hint: s.hint, icon: card.icon, tone: s.tone).frame(width: 190)
+            }
+          }
+          .scrollTargetLayout()
+        }
+        .scrollTargetBehavior(.viewAligned)
+        .scrollIndicators(.hidden)
+        .contentMargins(.horizontal, 16)
+        .padding(.horizontal, -16)
+      } else {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 190), spacing: 12)], spacing: 12) {
+          ForEach(shown, id: \.0.id) { card, s in
+            StatCard(label: s.label, value: s.value, hint: s.hint, icon: card.icon, tone: s.tone)
+          }
+        }
+      }
+    }
+    .accessibilityElement(children: .contain)
+    .accessibilityLabel("Tus cifras")
+  }
+}
+
+private struct MonthlyCard: View {
+  let year: Int
+  @Environment(AppModel.self) private var model
+  @State private var mode = MonthlyChart.Mode.cats
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 12) {
+      SectionHeader(title: "Mes a mes", hint: (mode == .cats ? "A dónde fue el bruto de cada nómina." : "Lo que ganaste y lo que llegó a tu cuenta.") + " Pulsa un mes para abrir su nómina.")
+      Picker("Vista", selection: $mode) {
+        ForEach(MonthlyChart.Mode.allCases) { Text($0.rawValue).tag($0) }
+      }
+      .pickerStyle(.segmented).fixedSize()
+      MonthlyChart(model.list, mode: mode) { model.open($0) }
+        .frame(height: 260)
+        .accessibilityLabel("Nóminas de \(String(year)), mes a mes")
+    }
+    .cardStyle()
+  }
+}
+
+/// Tus acciones (SharesCard.vue): ESPP and RSU at each payslip's close, and what they're worth today.
+private struct SharesCard: View {
+  @Environment(AppModel.self) private var model
+  @State private var draft = ""
+
+  var body: some View {
+    let ls = lots(model.store.payslips, model.quote)
+    if !ls.isEmpty {
+      let all = holding(ls)
+      VStack(alignment: .leading, spacing: 12) {
+        SectionHeader(title: "Tus acciones", hint: "ESPP comprado con la nómina y RSU recibidas (en bruto), al cierre del mes de cada nómina y en euros al cambio de ese día.")
+        if let q = model.quote {
+          Text(quoteLine(q)).font(.caption).foregroundStyle(.secondary).privateAmount()
+        } else if let e = model.quoteError {
+          Text(e).font(.caption).foregroundStyle(.red)
+        } else {
+          Text("Escribe el ticker de tu empresa para ver cuánto valen hoy.").font(.caption).foregroundStyle(.secondary)
+        }
+        HStack {
+          TextField("Ticker, p. ej. IBM", text: $draft)
+            .textFieldStyle(.roundedBorder)
+            .autocorrectionDisabled()
+            #if os(iOS)
+            .textInputAutocapitalization(.characters)
+            #endif
+            .frame(maxWidth: 200)
+            .onSubmit(save)
+            .accessibilityLabel("Ticker de tu empresa")
+          Button("Ver", action: save).buttonStyle(.bordered)
+          if model.quoteLoading { ProgressView().controlSize(.small) }
+        }
+        if model.quote != nil {
+          LazyVGrid(columns: [GridItem(.adaptive(minimum: 140), spacing: 10)], spacing: 10) {
+            tile("ESPP aportado", eur(all.espp))
+            tile("RSU recibidas", eur(all.rsu))
+            tile("Valen hoy", eur(all.value))
+            tile("Ganancia", signedEur(all.gain), sub: "\(all.pct >= 0 ? "+" : "")\(pct(all.pct)) · \(esNumber(all.shares, min: 0, max: 2)) acciones",
+                 color: all.gain >= 0 ? .green : .red)
+          }
+        }
+        Divider()
+        ForEach(holdingsByYear(ls), id: \.year) { y, h in
+          HStack {
+            Text(verbatim: String(y)).font(.subheadline.weight(.semibold))
+            Spacer()
+            VStack(alignment: .trailing, spacing: 2) {
+              if model.quote != nil {
+                AmountText(h.value).font(.subheadline.weight(.medium))
+                Text("\(signedEur(h.gain)) · \(h.pct >= 0 ? "+" : "")\(pct(h.pct))").font(.caption).monospacedDigit()
+                  .foregroundStyle(h.gain >= 0 ? .green : .red).privateAmount()
+              } else {
+                Text("ESPP \(eur(h.espp)) · RSU \(eur(h.rsu))").font(.subheadline).monospacedDigit().privateAmount()
+              }
+            }
+          }
+          .accessibilityElement(children: .combine)
+        }
+      }
+      .cardStyle()
+      .onAppear { draft = model.settings.ticker ?? "" }
+    }
+  }
+
+  func save() {
+    let t = draft.trimmingCharacters(in: .whitespaces).uppercased()
+    draft = t
+    model.settings.ticker = t.isEmpty ? nil : t
+  }
+
+  func quoteLine(_ q: Quote) -> String {
+    var s = "\(q.name) · \(money(q.price, q.currency))"
+    if q.currency != "EUR" { s += " = \(eur(q.eur)) · 1 \(q.currency) = \(esNumber(q.rate, min: 0, max: 4)) €" }
+    if let d = parseISODate(q.time) { s += " · " + d.formatted(.dateTime.day().month(.twoDigits).year(.twoDigits).hour().minute().locale(Locale(identifier: "es_ES"))) }
+    return s
+  }
+
+  func tile(_ label: String, _ value: String, sub: String? = nil, color: Color = .primary) -> some View {
+    VStack(alignment: .leading, spacing: 4) {
+      Text(label).font(.caption.weight(.semibold)).textCase(.uppercase).foregroundStyle(.secondary)
+      Text(value).font(.title3.bold()).monospacedDigit().foregroundStyle(color).minimumScaleFactor(0.7).lineLimit(1)
+      if let sub { Text(sub).font(.caption).foregroundStyle(.secondary).monospacedDigit() }
+    }
+    .privateAmount()
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .padding(12)
+    .background(.quaternary.opacity(0.4), in: .rect(cornerRadius: 10))
+    .accessibilityElement(children: .combine)
+  }
+}
+
+func signedEur(_ v: Double) -> String { (v >= 0 ? "+" : "") + eur(v) }
+
+/// An amount in another currency, es-ES (`toLocaleString('es-ES', { style: 'currency', currency })`).
+func money(_ v: Double, _ currency: String) -> String {
+  v.formatted(.currency(code: currency).locale(Locale(identifier: "es_ES")))
+}
+
+/// Evolución (TrendChart.vue): the metrics per year or per month, as they are or compared.
+private struct TrendCard: View {
+  @Environment(AppModel.self) private var model
+  @State private var months = false
+  @State private var compare = Compare.value
+
+  var picked: [Metric] {
+    (model.settings.trendMetrics ?? ["gross", "net", "tax", "espp"]).compactMap(Metric.init(rawValue:))
+  }
+
+  var body: some View {
+    let ps = model.store.payslips
+    let multiYear = model.years.count > 1
+    let rows = months ? perMonth(ps, compare) : perYear(ps, compare)
+    let base = compare == .mom ? "el mes anterior" : months ? "el mismo mes del año anterior" : "el año anterior, en los meses que tienen los dos"
+    let click = months ? " Pulsa un mes para abrir la nómina." : ""
+    let hint = (compare == .value ? (months ? "Cada mes, con sus pagas extra." : "Total de cada año.") : "Variación sobre \(base).") + click
+    VStack(alignment: .leading, spacing: 12) {
+      SectionHeader(title: "Evolución", hint: hint)
+      HStack {
+        Picker("Periodo", selection: $months) { Text("Años").tag(false); Text("Meses").tag(true) }
+          .pickerStyle(.segmented).fixedSize()
+        Picker("Comparar", selection: $compare) {
+          Text("Valor").tag(Compare.value)
+          if multiYear { Text("Año contra año").tag(Compare.yoy) }
+          if months { Text("Mes contra mes").tag(Compare.mom) }
+        }
+        .pickerStyle(.menu).fixedSize()
+      }
+      ScrollView(.horizontal) {
+        HStack(spacing: 6) {
+          ForEach(Metric.allCases, id: \.self) { m in
+            let on = picked.contains(m)
+            Button { toggle(m) } label: {
+              HStack(spacing: 6) {
+                Circle().fill(on ? m.color : Color.secondary.opacity(0.3)).frame(width: 8, height: 8)
+                Text(m.label).font(.caption.weight(.medium))
+              }
+              .padding(.horizontal, 10).padding(.vertical, 5)
+              .background(on ? AnyShapeStyle(.quaternary) : AnyShapeStyle(.clear), in: .capsule)
+              .overlay(Capsule().strokeBorder(.quaternary))
+              .foregroundStyle(on ? .primary : .secondary)
+            }
+            .buttonStyle(.plain)
+            .accessibilityAddTraits(on ? .isSelected : [])
+          }
+        }
+      }
+      .scrollIndicators(.hidden)
+      TrendChart(rows: rows, metrics: picked, months: months, compare: compare) { id in
+        if let p = ps.first(where: { $0.id == id }) { model.open(p) }
+      }
+      .frame(height: 260)
+      Divider().padding(.vertical, 4)
+      SectionHeader(title: "Tipo de retención", hint: compare == .value
+        ? "IRPF retenido sobre el bruto, y el tipo que figura en la nómina\(months ? "" : " (media ponderada por el bruto)")."
+        : "Puntos de diferencia con \(base).")
+      RateChart(rows: rows, months: months, compare: compare).frame(height: 180)
+    }
+    .cardStyle()
+    .onChange(of: months) { _, m in if !m && compare == .mom { compare = .yoy } }
+  }
+
+  func toggle(_ m: Metric) {
+    var next = picked
+    if !next.contains(m) { next.append(m) } else if next.count > 1 { next.removeAll { $0 == m } }
+    model.settings.trendMetrics = next.map(\.rawValue)
+  }
+}
+
+/// Año a año: one row per year; tapping one picks it.
+private struct YearsCard: View {
+  @Environment(AppModel.self) private var model
+  @Environment(\.horizontalSizeClass) private var size
+
+  var body: some View {
+    let years = model.all.reversed()
+    VStack(alignment: .leading, spacing: 12) {
+      SectionHeader(title: "Año a año", hint: "«Atribuido al año» cuenta los incentivos cobrados al año siguiente. Pulsa un año para verlo.")
+      if size == .compact {
+        ForEach(Array(years), id: \.year) { y in
+          Button { model.year = y.year } label: {
+            HStack {
+              VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 6) {
+                  Text(verbatim: String(y.year)).font(.title3.weight(.semibold))
+                  if y.year == model.year { Circle().fill(.tint).frame(width: 6, height: 6) }
+                }
+                Text("\(y.count) nóminas · IRPF \(eur0(y.withheld))").font(.caption).foregroundStyle(.secondary).privateAmount()
+              }
+              Spacer()
+              VStack(alignment: .trailing, spacing: 2) {
+                AmountText(y.net).fontWeight(.semibold)
+                Text("líquido de \(eur0(y.gross))").font(.caption).foregroundStyle(.secondary).privateAmount()
+              }
+            }
+            .contentShape(.rect)
+          }
+          .buttonStyle(.plain)
+          .accessibilityAddTraits(y.year == model.year ? .isSelected : [])
+          if y.year != years.last?.year { Divider() }
+        }
+      } else {
+        Table(Array(years), selection: Binding(get: { model.year }, set: { if let y = $0 { model.year = y } })) {
+          TableColumn("Año") { Text(verbatim: String($0.year)).fontWeight(.semibold) }
+          TableColumn("Nóminas") { Text("\($0.count)").monospacedDigit() }
+          TableColumn("Bruto salarial") { AmountText($0.salary) }
+          TableColumn("Atribuido al año") { AmountText($0.earned) }
+          TableColumn("Líquido") { AmountText($0.net) }
+          TableColumn("IRPF retenido") { AmountText($0.withheld) }
+          TableColumn("Seg. Social") { AmountText($0.ss) }
+          TableColumn("ESPP") { AmountText($0.espp) }
+          TableColumn("Renta estimada") { AmountText($0.estimate.refund) }
+        }
+        .frame(minHeight: CGFloat(years.count) * 32 + 40)
+        .scrollDisabled(true)
+      }
+    }
+    .cardStyle()
+  }
+}
+
+extension Annual: @retroactive Identifiable {
+  public var id: Int { year }
+}

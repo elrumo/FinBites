@@ -36,6 +36,18 @@ targets:
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         ENABLE_HARDENED_RUNTIME: YES
         TARGETED_DEVICE_FAMILY: "1,2"
+    # iCloud for DeviceStore (CloudKit) and SyncedSettings (key-value store). Only takes effect in a signed build with
+    # a team (Config/Local.xcconfig); unsigned, the store stays local (`.localOnly`).
+    entitlements:
+      path: App/FinBites.entitlements
+      properties:
+        com.apple.developer.icloud-container-identifiers: [iCloud.$(PRODUCT_BUNDLE_IDENTIFIER)]
+        com.apple.developer.icloud-services: [CloudKit]
+        com.apple.developer.ubiquity-kvstore-identifier: $(TeamIdentifierPrefix)$(CFBundleIdentifier)
+        com.apple.security.app-sandbox: true
+        com.apple.security.network.client: true
+        com.apple.security.files.user-selected.read-write: true
+        aps-environment: development
     info:
       path: App/Info.plist
       properties:

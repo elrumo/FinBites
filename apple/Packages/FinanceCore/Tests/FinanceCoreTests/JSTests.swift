@@ -47,3 +47,10 @@ import Testing
   #expect(jsToFixed(-0.001, 2) == "-0.00")
   #expect(jsToFixed(123456.789, 4) == "123456.7890")
 }
+
+@Test func wholeEurosAndMonthLabels() {
+  #expect(eur0(12345.6) == "12.346\u{00A0}€")
+  #expect(eur0(1234.5) == "1235\u{00A0}€")
+  let ps = [Payslip(id: "a", year: 2026, month: 1), Payslip(id: "b", year: 2026, month: 1), Payslip(id: "c", year: 2026, month: 2)]
+  #expect(monthLabels(ps) == ["Ene", "Ene 2", "Feb"])
+}
