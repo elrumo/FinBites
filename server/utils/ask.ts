@@ -33,15 +33,15 @@ export function askTurns(messages: unknown): ChatMessage[] {
 
 type Renta = { profiles: TaxProfile[], save?: (p: TaxProfile) => Promise<unknown> }
 
-export function askStream(event: H3Event, who: string, ps: Payslip[], body: { messages?: unknown, model?: string, mode?: string }, ai?: UserAi, renta: Renta = { profiles: [] }) {
+export function askStream(event: H3Event, who: string, ps: Payslip[], body: { messages?: unknown, model?: string, mode?: string, ticker?: unknown }, ai?: UserAi, renta: Renta = { profiles: [] }) {
   const turns = askTurns(body?.messages)
   if (turns.at(-1)?.role !== 'user') throw createError({ statusCode: 400, statusMessage: 'Escribe una pregunta' })
-  const ticker = getCookie(event, 'ticker')
+  // The web app keeps the ticker in a cookie; the native app sends it with the question.
+  const ticker = typeof body?.ticker === 'string' ? body.ticker.slice(0, 20) : getCookie(event, 'ticker')
 
   return sseStream(event, async (send, signal) => {
     const company = ticker ? await quote(ticker).catch(() => undefined) : undefined
-    // ponytail: whole history in the prompt (~250 tokens per payslip, cached); switch to tools/retrieval past a few hundred payslips.
-    const system = askPrompt({ who, payslips: ps, profiles: renta.profiles, company, lots: company && lots(ps, company), mode: typeof body?.mode === 'string' ? body.mode : undefined })
+    const system = askSystem({ who, payslips: ps, company, profiles: renta.profiles, mode: body?.mode })
 
     // Each tool call and the model's reasoning go to the page too, so the chat shows what it looked up and where from.
     // Long lists (a price history) and texts (the law) go as their length: the page shows the call, not the data.

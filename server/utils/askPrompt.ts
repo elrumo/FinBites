@@ -2,16 +2,18 @@ import { encode } from '@toon-format/toon'
 import { annual, byPeriod, byYear, round, tagOf, taxcalc, type Item, type Payslip, type Tag } from '../../shared/utils/payroll'
 import { withProfile, type TaxProfile } from '../../shared/utils/renta'
 import { lawFor } from '../../shared/utils/rentaLaw'
-import { holding, type Lot, type Quote } from '../../shared/utils/shares'
+import { holding, lots, type Lot, type Quote } from '../../shared/utils/shares'
 import type { ChatPart } from './litellm'
 import { rentaProfiles, rentaRules } from './renta'
 
-// The assistant's system prompt (ask.ts), built to cost few tokens and to be cached by the provider:
+// The assistant's system prompt (ask.ts; the native app ports it: apple/docs/PARITY.md), built to cost few tokens
+// and to be cached by the provider:
 // - the data is written compactly: each payslip as a few lines with every label next to its value (a concept's type
 //   said once, in a legend, instead of on every line), the yearly summaries a field per line with a value per year,
 //   and the share lots, a long list of few fields, as a TOON table (toonformat.dev: the field names once, then a
 //   row each). All carry the same figures as the JSON did, rounded to the cent (it had 30149.280000000002).
-//   Measured with the demo's 23 payslips: 12.8k → 10.7k tokens a question; 69 payslips: 32.9k → 25.4k.
+//   Measured with the demo's 23 payslips: 12.8k → 10.7k tokens a question; 69 payslips: 32.9k → 25.6k.
+//   ponytail: every payslip in the prompt (~300 tokens each); switch to tools/retrieval past a few hundred.
 // - it comes in three parts, from the most to the least stable: instructions and payslips (the same for every
 //   question until the payslips change), the renta profiles (they change when guardar_renta saves), and today's
 //   date, the company's price and the mode (they change by the minute). Providers cache a prompt's longest
@@ -19,7 +21,7 @@ import { rentaProfiles, rentaRules } from './renta'
 //   prompt_cache_key), so a question asked again, and each round of tool calls, pays it at the cached price.
 
 // How the AI draws (app/components/AiMarkdown.vue renders it): ```chart fences (AiChart) and Vue components it writes (AiComponent).
-const DRAW = `GRÁFICOS: cuando un gráfico explique mejor la respuesta (evolución en el tiempo, comparar años o conceptos, un reparto), dibújalo con un bloque de código chart con JSON, y da también las cifras clave en texto. Por ejemplo:
+export const ASK_DRAW_PROMPT = `GRÁFICOS: cuando un gráfico explique mejor la respuesta (evolución en el tiempo, comparar años o conceptos, un reparto), dibújalo con un bloque de código chart con JSON, y da también las cifras clave en texto. Por ejemplo:
 \`\`\`chart
 {"type":"bar","title":"Bruto y neto por año","index":"año","categories":[{"key":"bruto","label":"Bruto"},{"key":"neto","label":"Neto"}],"format":"eur","data":[{"año":"2023","bruto":48355.21,"neto":22443.66},{"año":"2024","bruto":74416.85,"neto":36956.37}]}
 \`\`\`
@@ -42,7 +44,7 @@ export default {
 Se ejecuta aislado y sin red: solo Vue (el global Vue; sin <script setup>, sin importar otros paquetes, sin Tailwind ni Nuxt UI), con su propio HTML y CSS. props.data = { payslips, years }, siempre al día, así que calcula a partir de ellos en vez de copiar cifras: payslips = las NÓMINAS de abajo como objetos { year, month, kind, gross, ded, net, rate, ssbase, ssacc, taxbaseacc, taxacc, pensionMonthly, items: [[concepto, devengo, deducción, tipo]], employer: [[concepto, importe]] }; years = los RESÚMENES ANUALES, con los campos de su tabla (cats y estimate como objetos: years[i].estimate.refund). Cotizaciones: await quote('SÍMBOLO') → { symbol, name, currency, price, eur, time, points: [{ date, close, eur }] mensuales }. Colores en variables CSS: --text, --muted, --border, --bg-elevated, --primary, --chart-1 … --chart-6. Euros con toLocaleString('es-ES', { style: 'currency', currency: 'EUR' }).`
 
 // What a dashboard (pages/tableros.vue) asks for: widgets as `## Título` sections (shared/utils/dashboards.ts toWidgets).
-const ASK_MODES: Record<string, string> = {
+export const ASK_MODES: Record<string, string> = {
   dashboard: 'TABLERO: esta petición crea un tablero entero. Responde SOLO con sus widgets, sin introducción ni cierre: entre 4 y 8, cada uno empieza con una línea "## Título" y sigue con su contenido: una cifra clave en negrita con una línea de contexto, una tabla corta, un gráfico chart o un componente vue. Breve: es un tablero, no un informe.',
   widget: 'WIDGET: esta petición crea un solo widget de un tablero. Responde SOLO con él, sin introducción ni cierre: una línea "## Título" y su contenido (una cifra clave en negrita con una línea de contexto, una tabla corta, un gráfico chart o un componente vue). Breve.'
 }
@@ -87,18 +89,22 @@ export function payslipsText(ps: Payslip[]) {
   return { legend: [...legend].map(([tag, cs]) => `${tag}: ${cs.join('; ')}`).join('\n'), payslips: blocks.join('\n') }
 }
 
+/** The yearly summaries the assistant sees, each with its renta estimate (the profile's items added). */
+export function askSummaries(ps: Payslip[], profiles: TaxProfile[]) {
+  const years = byYear(ps)
+  return [...years].map(([y, list]) => {
+    const { last, taxIn, ...a } = annual(y, list, years.get(y + 1))
+    return { ...a, estimate: taxcalc(withProfile(taxIn, profiles.find(p => p.year === y)), lawFor(y)) }
+  })
+}
+
 /**
- * The yearly summaries (with each year's renta profile in its estimate), cats and estimate flattened: one line per
- * field with a value per year. A few years and 34 fields: a row per year would make the model count 30 columns
- * to find estimate.refund; this way every value sits next to its name.
+ * The yearly summaries (askSummaries), cats and estimate flattened: one line per field with a value per year. A few
+ * years and 34 fields: a row per year would make the model count 30 columns to find estimate.refund; this way every
+ * value sits next to its name.
  */
 export function yearsTable(ps: Payslip[], profiles: TaxProfile[] = []) {
-  const years = byYear(ps)
-  const rows = [...years].map(([y, list]) => {
-    const { last, taxIn, cats, estimate: _, ...a } = annual(y, list, years.get(y + 1))
-    const estimate = taxcalc(withProfile(taxIn, profiles.find(p => p.year === y)), lawFor(y))
-    return rounded({ ...a, ...flat('cats', cats), ...flat('estimate', estimate) })
-  })
+  const rows = askSummaries(ps, profiles).map(({ cats, estimate, ...a }) => rounded({ ...a, ...flat('cats', cats), ...flat('estimate', estimate) }))
   return Object.keys(rows[0] ?? {}).map(k => `${k}: ${rows.map(r => r[k]).join(' | ')}`).join('\n')
 }
 
@@ -111,24 +117,18 @@ export function lotsTable(ls: Lot[]) {
   })) })
 }
 
-export type AskContext = {
-  who: string
-  payslips: Payslip[]
-  profiles?: TaxProfile[]
-  /** The company's share price today (the `ticker` cookie), and its lots. */
-  company?: Quote
-  lots?: Lot[]
-  mode?: string
-  today?: string
-}
-
-/** The system prompt as its three parts (see above); the first is the one to cache. */
-export function askPrompt(c: AskContext): ChatPart[] {
+/**
+ * The assistant's instructions (system prompt) as its three parts (see above), the first the one to cache: every
+ * payslip and yearly summary (with the renta estimate), then the renta profiles, then today's date, the company's
+ * shares when there's a ticker and, for a dashboard, the shape of its answer. Joined with blank lines, it's one text.
+ */
+export function askSystem(c: { who: string, payslips: Payslip[], company?: Quote, profiles: TaxProfile[], mode?: unknown, today?: Date }): ChatPart[] {
+  const today = c.today ?? new Date()
   const { legend, payslips } = payslipsText(c.payslips)
   const stable = `Eres el asistente financiero de ${c.who} en financeBites. Respondes en el idioma de la pregunta, con precisión y brevedad, usando markdown (tablas cuando ayuden). Importes en euros con formato español.
 Usa solo estos datos y los de tus herramientas; si algo no está en ellos, dilo. Calcula con cuidado y muestra la operación cuando hagas cuentas. No eres asesor fiscal: las estimaciones de IRPF son orientativas.
 
-${DRAW}
+${ASK_DRAW_PROMPT}
 
 ${FORMAT}
 
@@ -143,22 +143,22 @@ ${payslips}
 
 ${MARKET}
 
-${rentaRules()}`
+${rentaRules(today)}`
 
   const { company } = c
-  const owned = c.lots ?? []
+  const owned = company ? lots(c.payslips, company) : []
   const shares = company
     ? `ACCIONES DE LA EMPRESA (${company.symbol}, ${company.name}): hoy ${company.price} ${company.currency} = ${company.eur.toFixed(2)} € (1 ${company.currency} = ${company.rate.toFixed(4)} €, ${company.time}).
 Lotes de las nóminas: kind espp = comprado con deducciones de la nómina, rsu = recibido en especie (bruto). cost = euros de la nómina; price = cierre del mes de la nómina (close en ${company.currency}, eur en euros al cambio de ese día); shares = cost / price.eur; value = shares × precio de hoy en euros. Aproximación: sin el descuento del plan ESPP ni la fecha exacta de compra.
 ${lotsTable(owned)}
 Total: ${JSON.stringify(rounded(holding(owned)))}`
     : 'El ticker de la empresa no está configurado: para valorar sus acciones ESPP o RSU, pídele que lo escriba en Resumen › Tus acciones, o búscalo con buscar_valor si te dice la empresa.'
-  const mode = c.mode && Object.hasOwn(ASK_MODES, c.mode) ? `\n\n${ASK_MODES[c.mode]}` : ''
-  const live = `Hoy es ${c.today ?? new Date().toISOString().slice(0, 10)}.\n${shares}${mode}`
+  const mode = typeof c.mode === 'string' && Object.hasOwn(ASK_MODES, c.mode) ? `\n\n${ASK_MODES[c.mode]}` : ''
+  const live = `Hoy es ${today.toISOString().slice(0, 10)}.\n${shares}${mode}`
 
   return [
     { type: 'text', text: stable, cache: true },
-    { type: 'text', text: rentaProfiles(c.profiles ?? []) },
+    { type: 'text', text: rentaProfiles(c.profiles) },
     { type: 'text', text: live }
   ]
 }

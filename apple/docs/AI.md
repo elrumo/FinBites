@@ -1,0 +1,541 @@
+# FinanceAI: Apple Intelligence, the server's AI, or the user's own
+
+The web app sends every AI task to one place: the server's LiteLLM gateway, or (lite) the user's own endpoint. The
+native app has four **engines** and picks one per task. This document says what each engine can do, how the app
+chooses, and how each AI feature (reading payslips, the Asistente, the renta wizard, cards, dashboards) works on
+each engine with the **same prompts and the same checks** as the server.
+
+Facts about Apple's frameworks below were checked against developer.apple.com on 2026-12-15. Links are at the end
+of each section. Anything marked *unconfirmed* was not in Apple's documentation at that date: check it again before
+relying on it.
+
+## The engines
+
+| Engine | Where it runs | Context | Needs | Data that leaves the device |
+|---|---|---|---|---|
+| `AppleOnDevice` | `SystemLanguageModel.default` (Foundation Models) | 4K tokens on AFM 2 and on AFM 3 before 27.2; 8K on AFM 3 from 27.2 on A17 Pro/M2 and later; 8K on AFM 3 Core Advanced | iOS/macOS 26+, Apple Intelligence on, model downloaded | Nothing |
+| `ApplePrivateCloud` | `PrivateCloudComputeLanguageModel` (AFM 3 Cloud) | 32K, reasoning `.light`/`.moderate`/`.deep` | iOS/macOS **27**+, the managed entitlement, network | The prompt, to Apple's Private Cloud Compute (not stored, not visible to Apple) |
+| `ServerAI` | The financeBites server's LiteLLM (`/api/native/v1/*`) | The server model's | Server mode, and a server with AI (`info.ai.server`) | The PDF and data, to the user's own server (which already has them) |
+| `CustomEndpoint` | Any OpenAI-compatible API (OpenAI, OpenRouter, Ollama, LM Studio, LiteLLM) or Anthropic's Messages API | The model's | A URL, a key, a model | The prompt, redacted text, and attachments, to that provider |
+
+Not ported from the web: **ChatGPT plan** sign-in (OAuth that only works on `localhost`) and **IBM Bob** (needs a local
+bridge). Someone who uses them on the web uses an OpenAI or Anthropic key here.
+
+All four conform to one protocol in `Packages/FinanceAI`:
+
+```swift
+public protocol AIEngine: Sendable {
+  var id: EngineID { get }                       // .appleOnDevice, .applePrivateCloud, .server, .custom
+  var displayName: String { get }               // "Apple Intelligence", "IA de tu servidor", "Claude (Anthropic)"…
+  func availability() async -> EngineAvailability   // .ready / .unavailable(reason: LocalizedStringResource)
+  var contextTokens: Int { get async }          // the budget routing uses
+  func tokenCount(_ text: String) async -> Int  // exact where the API gives it, else an estimate (below)
+
+  /// One complete answer (payslip reading, renta step, card). `schema`: guided generation where the engine has it.
+  func complete(_ request: AIRequest) async throws -> AIAnswer
+  /// A streamed answer with tools (Asistente, dashboards). Cancelled with the Task.
+  func stream(_ request: AIRequest) -> AsyncThrowingStream<AIEvent, Error>
+}
+
+public enum AIEvent: Sendable {          // the same events as the server's ask stream (SERVER_API.md)
+  case token(String), reasoning(String)
+  case tool(ToolEvent)                   // sent when it starts, then again with `result`
+  case renta(TaxProfile)                 // guardar_renta saved a profile
+  case done(model: String)
+}
+```
+
+`ServerAI` implements `stream` by reading the server's SSE (`POST /api/native/v1/ask`): the server runs the tools.
+The other three run the tool loop in the app (`ToolRunner`, below), so the tools are the same Swift code for all of
+them.
+
+### Token counts
+
+- Apple: `SystemLanguageModel.tokenCount(for:)` (iOS/macOS **26.4+**, which is why 26.4 is the app's minimum) and
+  `contextSize`.
+- Others: estimate as `utf8.count / 3.2` for Spanish text with JSON. Over-estimating is safe; under-estimating gives a
+  context error that the router has to catch anyway (below).
+- Keep a **reserve for the answer**: 1,500 tokens for a payslip reading, 1,200 for a renta step, 400 for a card,
+  2,000 for a chat answer.
+
+## Choosing an engine
+
+### In onboarding and Ajustes
+
+The onboarding's AI step (DESIGN.md) offers, in this order, only what can work on this device and mode:
+
+1. **Apple Intelligence**: "En tu iPhone, privado. Si hace falta, con Private Cloud Compute de Apple." Shown when
+   `SystemLanguageModel.default.availability` is `.available`, or `.unavailable(.modelNotReady)` (say it is
+   downloading). For `.appleIntelligenceNotEnabled` show the option disabled with "Activa Apple Intelligence en
+   Ajustes". Hide it for `.deviceNotEligible`.
+2. **La IA de tu servidor**: server mode only, when `info.ai.server` is true.
+3. **Tu propia IA**: provider (OpenAI-compatible / Anthropic), URL (optional for OpenAI and Anthropic), key, then
+   "Probar conexión" (`GET {url}/models`; Anthropic `/models?limit=1000` with `x-api-key` and
+   `anthropic-version: 2023-06-01`) and a model picker, default first. Same as the web's AiForm.
+4. **Sin IA por ahora**: the app works without AI (import a JSON copy, see the numbers); every AI button then says
+   "Elige una IA en Ajustes".
+
+Ajustes › Inteligencia shows the same choice later, plus two switches when Apple Intelligence is chosen:
+"Usar Private Cloud Compute cuando haga falta" (on by default where available) and, if a custom endpoint is also
+configured, "Usar tu IA cuando Apple no pueda" (off by default: it sends data to a third party).
+
+Persist the choice as `AIPreferences` in `UserDefaults` (synced through `NSUbiquitousKeyValueStore` in device
+mode). The custom endpoint's key goes in the Keychain: service `financeBites.ai`, account = URL,
+`kSecAttrSynchronizable = true` so it follows the user through iCloud Keychain.
+`NSUbiquitousKeyValueStore` must never hold the key: Apple says not to put sensitive data there.
+
+### Per task: the router
+
+`AIRouter.engine(for task: AITask, size: Int) async throws -> AIEngine` runs this:
+
+1. Take the engines the user allowed, in their order: the primary choice, then PCC (if it is Apple and the switch is
+   on), then the custom endpoint (if its switch is on).
+2. Skip engines that aren't `.ready`, and engines that can't do the task (the table below).
+3. Pick the first whose `contextTokens` holds `size + reserve`. `size` comes from `tokenCount`.
+4. None fits: for payslips, try the **chunked** reading on the on-device model (below). Otherwise throw
+   `AIError.tooBig(suggestion:)`. The UI says what would work ("Esta pregunta necesita más contexto del que tiene el
+   modelo de tu iPhone. Activa Private Cloud Compute o elige tu propia IA en Ajustes.").
+
+When the engine fails mid-task with a context error (`exceededContextWindowSize` on 26,
+`LanguageModelError.contextSizeExceeded` on 27), the router moves to the next engine once. Never switch silently
+**from Apple to a third party**: that needs the switch on.
+
+| Task | AppleOnDevice | ApplePrivateCloud | ServerAI | CustomEndpoint |
+|---|---|---|---|---|
+| Read a text PDF payslip | Yes, 1 page at a time, chunked if needed | Yes | Yes (server reads it) | Yes |
+| Read a scanned PDF | Yes, after Vision OCR | Yes, after Vision OCR | Yes (the server sends the PDF to its model) | Yes, after Vision OCR |
+| Split a long PDF into payslips | Yes (start/end of each page) | Yes | Yes | Yes |
+| Renta wizard step | Compact context (below) | Yes | Yes (`/renta/wizard`) | Yes |
+| Card from a prompt | Yes | Yes | Yes (`/cards/ai`) | Yes |
+| Asistente | Retrieval tools, short answers | Yes, full prompt up to ~25 payslips, retrieval beyond | Yes (`/ask`) | Yes, full prompt |
+| Dashboards | Widgets one at a time | Yes | Yes (`/ask` mode) | Yes |
+| Image attachments | iOS/macOS 27 (`Attachment`) | 27 | If the server's model takes images | If the model takes images |
+
+## Reading a payslip
+
+The server's pipeline (`server/utils/payslips.ts › extractPayslips`) is the reference. The app runs the same steps
+whenever it reads the PDF itself, that is on every engine except `ServerAI`:
+
+```
+PDF ─▶ layout text per page ─▶ redactIds ─▶ scanned? ─▶ (split if > 6 pages) ─▶ read each part ─▶ clean + check ─▶ retry once ─▶ store
+            PDFKit             FinanceCore     Vision OCR      PAYSLIP_SPLIT        engine          FinanceCore     PAYSLIP_RETRY
+```
+
+Then:
+
+- **Server mode** posts the PDF with the readings (`POST /api/native/v1/payslips`, multipart `file` + `readings`).
+  The server re-runs `clean` and `check`, so its status wins.
+- **Device mode** stores them locally (DATA_AND_SYNC.md).
+
+With `ServerAI` the app only uploads the PDF (no `readings`) and shows the server's progress events.
+
+### 1. Layout text (PDFKit)
+
+Port `layoutPages`: for each `PDFPage`, rebuild rows and columns so the model can see which column an amount is in.
+
+- Words and their boxes: walk `page.string` by index with `page.characterBounds(at:)`, or use
+  `page.selection(for: page.bounds(for: .mediaBox))?.selectionsByLine()` and split each line into runs at gaps. Use
+  the page's coordinate space (72 dpi, origin bottom-left) and apply `page.rotation`.
+- Group into rows when the y of two runs differs by less than `0.4 ×` the font size. Sort rows top to bottom.
+- Inside a row, sort cells by x. A gap smaller than the font size joins the piece to the previous one (with a space if
+  the gap is more than `0.15 ×` the font size). A larger gap pads the line with spaces to column `round(x / 4)`.
+- Vertical text (margin notes) goes after the page. Prefix every page with `--- Página n ---`.
+
+PDFKit's glyph boxes differ slightly from pdf.js's, so `extraction.json` is checked structurally (PARITY.md). Run
+`sample-payslip.pdf` through it in a test.
+
+### 2. Redaction and scanned PDFs
+
+- `redactIds` (exact port, fixture `extraction.json`) replaces IBAN, DNI/NIE and NAF before any text leaves the app,
+  whatever the engine.
+- `scanned` means less than 80 characters once page headers and whitespace are removed. The web then sends the whole
+  PDF, unredacted, to the model. **The app does better.** It runs Vision's `RecognizeDocumentsRequest` (iOS/macOS 26)
+  on each page rendered at 300 dpi, then:
+  - rebuilds the rows from the recognised lines' bounding boxes with the same row and column rules;
+  - runs `redactIds`;
+  - reads it like a text PDF.
+
+  A scan's text never leaves the device unredacted. Only `ServerAI` sends the PDF itself, and it already lives on
+  that server.
+- On iOS also offer **Escanear nómina** (VisionKit `VNDocumentCameraViewController`). It makes a PDF that goes
+  through the same path.
+
+### 3. Splitting long PDFs
+
+Past 6 pages, ask which pages make each payslip with `PAYSLIP_SPLIT_PROMPT` (from `prompts.json`). The user message
+is each page's first 20 and last 8 lines (`brief`), the whole thing cut at 60,000 characters. On the on-device model,
+send fewer lines per page (first 8, last 4) until it fits.
+
+- Parse the answer with `pageRanges` (exact port). An empty result reads the whole document as one part.
+- Read the parts 3 at a time on remote engines, **one at a time on the device** (a session handles one request; a
+  second gives `concurrentRequests`).
+
+### 4. Reading: one call, guided where possible
+
+`CustomEndpoint` and `ApplePrivateCloud` get **exactly** the server's prompt:
+
+- system = `PAYSLIP_PROMPT(payslipExample(example))`, where `example` is the latest payslip with status `ok`;
+- user = the part's text, cut at 60,000 characters;
+- on `CustomEndpoint` the answer is parsed with `readAnswer`, with temperature 0 where the provider allows it (not
+  Anthropic models that refuse it) and `maxTokens` 16,000.
+
+`prompts.json` keys `payslip.*` check the prompt character for character.
+
+Both Apple engines use **guided generation**, so the answer is always well-formed. PCC keeps the full prompt (its
+format paragraph is redundant there but harmless). The on-device model gets a compact prompt (below).
+
+```swift
+@Generable(description: "Una nómina española")
+struct PayslipReading {
+  @Guide(description: "Año del periodo liquidado") var year: Int
+  @Guide(description: "Mes del periodo liquidado, 1 a 12", .range(1...12)) var month: Int
+  @Guide(description: "Ordinaria, Paga extra, Atrasos…") var kind: String
+  @Guide(description: "Cada concepto que suma a los totales", .maximumCount(200)) var items: [ReadingLine]
+  @Guide(.maximumCount(50)) var employer: [EmployerReading]
+  var gross: Double; var ded: Double; var net: Double; var rate: Double
+  var ssbase: Double; var ssacc: Double; var taxbaseacc: Double; var taxacc: Double; var pensionMonthly: Double
+}
+@Generable struct ReadingLine { var concept: String; var earning: Double; var deduction: Double; var tag: ReadingTag }
+@Generable enum ReadingTag { case fixed, variable, prior, arrears, kind, shares, allowance, tax, other, ss, advance }
+@Generable struct PayslipAnswer { @Guide(.maximumCount(12)) var payslips: [PayslipReading] }
+```
+
+- On device, the system prompt is `PayslipPrompts.compactSystem(example:)`: the server's rules without the JSON
+  format paragraph, which the schema replaces (about 30 % shorter). Measure it with `tokenCount` in a test, and keep it
+  under 900 tokens.
+- Convert the result to `JSONValue` and run it through the same `clean`. The schema can't promise the totals add up;
+  `check` does.
+
+**Fitting the on-device model.** A one-page payslip's layout text is roughly 1,500–3,000 tokens, the compact prompt
+about 900, and the answer up to 1,500. That's over 4K and close to 8K, so:
+
+1. Compact the layout text: join a row's cells with ` | ` instead of padding them with spaces, and prefix each numeric
+   cell with its column (`@37 1.708,40`), so the model still sees which column an amount is in. Keep the full layout
+   for remote engines. Compare the two on the fixture and on real payslips, and keep the compact one only if it reads
+   as well.
+2. Leave out the example when it doesn't fit.
+3. Still too big (always on 4K devices): read in **chunks**.
+   - Pass 1, `PayslipHeader`: the first 15 and last 15 rows → period, kind, totals, rate, bases, accumulated values.
+   - Pass 2, `[ReadingLine]` for each block of about 25 body rows, with the column header rows repeated on top.
+   - Put them together, then `clean` + `check`.
+
+Each of those calls fits in 4K. They are slower (3 to 6 calls a page) but stay private.
+
+### 5. Checking and the retry
+
+- If `readAnswer` (or `clean` on the guided output) reports problems (`check` texts, a bad period), ask once more,
+  as the server does.
+  - Remote engines: the conversation + `PAYSLIP_RETRY(problems)`.
+  - On-device: a new session with the compact prompt + the problems + "Vuelve a leer…" (the old answer doesn't fit).
+- Keep the better reading: the retry wins only if it reads at least as many payslips with fewer problems.
+- If neither adds up and PCC or the custom endpoint is allowed, the router may try one of them once, saying so in the
+  progress text ("Lo intento con Private Cloud Compute…").
+- Otherwise store it with status `review`. The UI already explains "No cuenta como fiable hasta que cuadre", and the
+  user can "Releer" with another engine.
+
+### 6. Progress
+
+Drive the same `ReadingProgress` (`Progress` in `payroll.ts`): `stage` (`upload`/`text`/`ai`/`check`), `pages`,
+`split`, `parts`, `read`, `retry`. The upload UI's four steps (Enviar, Leer, Extraer, Comprobar) and their texts are
+in DESIGN.md. With `ServerAI` the same values arrive as SSE `step` events.
+
+### Duplicates
+
+Before reading, compute the PDF's SHA-256.
+
+- Server mode: the server answers 409 when it already has that file (`assertNewPdf`).
+- Device mode: look it up locally first and skip with "Este PDF ya está subido".
+
+After reading, match each reading against existing payslips with `sameSlip`/`readingFor` (FinanceCore). An existing
+payslip without a PDF gets this one attached; one with a different PDF is skipped with "{periodo} ya tiene PDF".
+
+## The Asistente
+
+### Requests
+
+The conversation is at most the last 20 turns, as `askTurns` (server/utils/ask.ts) makes it:
+
+- past 20, the oldest go 6 at a time, so the conversation's start (cached by the provider) stays the same for a few
+  questions; it never starts with an answer;
+- each turn is cut at 8,000 characters;
+- earlier answers go back without their ` ```vue ` blocks (`pastAnswer`), all but the latest one;
+- files go only with the latest 3 questions; older ones are named, not sent (`recentFiles` in shared/utils/chat.ts,
+  `withFiles` in server/utils/chats.ts).
+
+Each question can carry up to 10 files:
+
+- images: long side ≤ 1,568 px, JPEG 0.85;
+- PDFs: PDFKit text, at most 50,000 characters;
+- text files: at most 50,000 characters.
+
+The extra system text for dashboards is `ASK_MODES.dashboard` / `.widget`.
+
+### On `ServerAI`
+
+`POST /api/native/v1/ask` with `{ messages, model, mode?, ticker? }`. Map the SSE events to `AIEvent` (SERVER_API.md
+has the table). The server has the payslips; the app sends only the conversation.
+
+### On `CustomEndpoint` and `ApplePrivateCloud`: the full prompt
+
+Port `llmStream`'s tool loop as `ToolRunner`:
+
+- System prompt: `askSystem` (exact port, fixture `ask.*`) with the user's payslips, the company quote if there's a
+  ticker, the renta profiles and the mode. It returns three text parts, from the most to the least stable:
+  instructions and data (`cache: true`), the renta profiles, then today's date, the company's shares and the mode.
+  Where a provider takes one system text, join them with a blank line.
+- Tools: `buscar_valor`, `cotizacion`, `normativa_renta`, `guardar_renta`. Their schemas are in `prompts.json ›
+  tools`. Their code:
+  - `MarketClient`: Yahoo, below.
+  - `normativa_renta`: `lawFor` + `lawText` from FinanceCore. The model gets the result without `fuentes` (the text
+    ends with the same list); the `.tool` event keeps them for the links.
+  - `guardar_renta`: `mergeProfile`, then save, then emit `.renta`.
+- Up to 6 tool rounds. Each round streams text, and collects tool calls. Then:
+  - emit `.tool` without a result;
+  - run the tools, those of one round concurrently;
+  - emit `.tool` again with the result (as `brief` does: arrays over 20 items become "N elementos", strings over
+    2,000 characters "N caracteres");
+  - send the results back.
+- Wire formats:
+  - OpenAI-compatible: `POST {url}/chat/completions` with `stream: true`, `tools: [{type:"function",function:{…}}]`.
+    Read `choices[0].delta.content`, `delta.tool_calls[i]` (accumulate `function.arguments` by index), and
+    reasoning from `delta.reasoning_content` or `delta.reasoning`. Send results as
+    `{role:"tool", tool_call_id, content}` after an assistant message with the `tool_calls`. Only to `api.openai.com`,
+    also send `prompt_cache_key`: `"fb-"` + the first 32 hex digits of the SHA-256 of the cached part.
+  - Anthropic: `POST {url}/messages`, `anthropic-version: 2023-06-01`, `x-api-key`, `max_tokens` 8,192, `system` on
+    its own, `tools: [{name, description, input_schema}]`. Prompt caching: `system` as the three text blocks, the
+    first with `cache_control: {type: "ephemeral"}`; every message's content as blocks, and the same `cache_control`
+    on the last block of the last message, in every round. Stream events: `content_block_start` (`tool_use`),
+    `content_block_delta` (`text_delta`, `input_json_delta`, `thinking_delta`), `message_delta`. Results go back as a
+    user message with `tool_result` blocks.
+  - Images: OpenAI `image_url` parts, Anthropic `image` blocks with base64 `source`. PDFs are sent as their text,
+    never as files.
+- On PCC, run the same loop through `LanguageModelSession(model: PrivateCloudComputeLanguageModel(), tools:
+  instructions:)`. Foundation Models runs the tools itself; the `Tool` adapters below emit the `.tool` events from
+  inside `call(arguments:)`.
+  - Reasoning level `.moderate` for the Asistente, `.light` for dashboards.
+  - About 300 tokens per payslip, plus about 4K for the rest of the prompt and the tools (o200k counts; check with
+    `tokenCount(for:)`, Apple's tokenizer differs), so 32K holds about 70 payslips with room for the conversation.
+    Past that, PCC switches to the retrieval set below, with the last 12 payslips inline.
+
+### On `AppleOnDevice`: compact prompt + retrieval tools
+
+The full prompt doesn't fit in 4K or 8K. The on-device Asistente gets:
+
+- `AskPrompts.compactSystem(...)`: who it is, today's date, the drawing rules shortened to the chart fence only (no Vue
+  components on device), the yearly summaries for at most the last 3 years in a short table, and the renta rules in 3
+  lines. Budget ≤ 1,500 tokens; measure it in a test.
+- Fewer than 6 tools: each definition costs context.
+
+```swift
+struct ResumenAnual: Tool { … }        // "resumen_anual" (año) → annual() + estimate, compact
+struct Nominas: Tool { … }             // "nominas" (año, mes?) → the payslips of a year or month, items included
+struct Conceptos: Tool { … }           // "conceptos" (año, texto?) → the Desglose rows, filtered
+struct Cotizacion: Tool { … }          // the market tool, fewer points (30)
+struct Renta: Tool { … }               // "renta" (año, datos?, partidas?) → normativa + guardar in one, fewer fields
+```
+
+- Answers are short. If a context error happens mid-conversation, start a new session with
+  `Transcript` = system + a one-paragraph summary of the conversation so far (ask the model for it, or take the last
+  user and assistant turns) + the new question.
+- Streaming: `session.streamResponse(to:)` gives cumulative snapshots; send `.token(newSuffix)` for the UI's
+  fade-in.
+- `prewarm(promptPrefix:)` when the Asistente opens.
+
+### What the UI renders
+
+The answer is Markdown with two fenced kinds (DESIGN.md has the views):
+
+- ` ```chart ` → `AIChartSpec` JSON `{type: bar|line|area|donut, title, index, data, categories[{key,label}], stacked,
+  format: eur|pct|num}` → Swift Charts. If it can't be decoded, show "No se pudo dibujar este gráfico.".
+- ` ```vue ` → an AI-written Vue 3 component.
+  - It runs in a `WKWebView` with the bundled `vue.global.prod.js` (no CDN), on a page with CSP `default-src 'none';
+    script-src 'unsafe-eval' 'self'; style-src 'unsafe-inline'`.
+  - A `WKContentRuleList` blocks every network load, and `WKWebsiteDataStore.nonPersistent()` keeps nothing.
+  - `props.data = { payslips, years }`; `quote(symbol)` is bridged with `WKScriptMessageHandlerWithReply` to
+    `MarketClient`.
+  - The theme's colours go in as CSS variables (`--text`, `--muted`, `--border`, `--bg-elevated`, `--primary`,
+    `--chart-1…6`), and the height is reported to native through `ResizeObserver` (16–2,000 pt).
+  - Not on watchOS or in widgets. Keep a setting "Componentes interactivos de la IA" (on) to turn them into a code
+    block.
+
+### Tool steps
+
+`AssistantSteps` shows what the model looked up. It has the same titles as the web: "Cotización de X", "Búsqueda de
+«t»", "Datos de tu renta Y", "Normativa IRPF Y". Store them with the conversation; unfinished ones become
+"Interrumpida".
+
+## Renta wizard
+
+The same step as `rentaStep`:
+
+- the pending question's answer goes into `facts` as `"{question} → {answer}"`;
+- system = `RENTA_WIZARD_PROMPT(year, today)`;
+- user = `rentaWizardContext(...)`;
+- the answer becomes `items`, `question` and `summary`, cleaned by `cleanProfile`;
+- `next` is `nil` past `RENTA_MAX_FACTS` facts.
+
+- Guided generation on Apple engines:
+
+  ```swift
+  @Generable struct RentaStep {
+    @Guide(.maximumCount(40)) var items: [RentaItemReading]   // kind, label, amount, note
+    var question: RentaQuestionReading?                       // text, why, options (0–5), input: number|text
+    @Guide(description: "1 a 3 frases") var summary: String
+  }
+  ```
+
+- On device, the law text (`lawText`, several thousand tokens) doesn't fit. Give the model a `normativa` tool that
+  returns the **rules for one topic** (`LawRule`s whose topic matches: vivienda, hijos, ahorro…) instead of the whole
+  text. Each rule is short and has its source id, so notes can still cite `[id]`.
+- Server mode with `ServerAI`: `POST /api/native/v1/renta/wizard`.
+
+## Cards
+
+The port of `cardAi`:
+
+- the data is `cardData(ps, profiles, year)` as `JSONValue`;
+- the messages are `CARD_PROMPT` + `cardRequest(data, prompt, card?)`;
+- parse with `cleanCards`, then `fill` every formula on the data;
+- on an error, one retry with `CARD_RETRY(error)`.
+
+On device:
+
+- guided generation with `@Generable struct CardReading { label, icon, value, hint, tone }`;
+- the `DATOS` part, about 1,200 tokens of JSON, is trimmed to the fields formulas can use (drop `taxIn`, `last.items`).
+
+Icons stay Lucide names (`i-lucide-landmark`), so cards look the same on the web. The app maps them to SF Symbols
+(DESIGN.md has the table) and falls back to `square.grid.2x2`.
+
+## Dashboards
+
+A dashboard request is an Asistente request with `mode: "dashboard"` (4–8 widgets) or `"widget"`. The answer is split
+by `toWidgets`.
+
+- On device, ask for **one widget per call**: the first call asks for up to 6 widget titles (`@Generable [String]`),
+  then one call per title with `mode: "widget"`. Each widget then appears as it is ready.
+- "Rehacer con los datos de hoy" re-runs the widget's stored `prompt`.
+
+## Market data
+
+- **Server mode**: `GET /api/native/v1/market/quote` and `/search` (SERVER_API.md). The server's `ask` calls Yahoo
+  itself.
+- **Device mode, and the tools on every engine but `ServerAI`**: call Yahoo Finance from the app. `MarketClient`
+  ports `quote` and `searchSymbols` from `server/utils/market.ts`:
+  - `GET https://query1.finance.yahoo.com/v8/finance/chart/{symbol}?interval=…&period1=…&period2=…`, and the same
+    for `USDEUR=X` (or the currency's pair) for euros;
+  - `GET /v1/finance/search?q=…&quotesCount=8&newsCount=0`;
+  - a desktop `User-Agent`;
+  - `toQuote` and `closes` from FinanceCore;
+  - a 5-minute memory cache.
+
+  It's an unofficial API: on failure show "No se pudo consultar la cotización" and keep going. Validate symbols with
+  `^[\w.\-^=]{1,20}$`.
+- The ticker is stored in the iCloud key-value store (`ticker`) in device mode, and sent with every `ask` in server
+  mode.
+
+## Privacy
+
+| Engine | Payslip text | Scanned PDF | Asistente data | Stored by |
+|---|---|---|---|---|
+| On device | stays | stays (OCR on device) | stays | nobody |
+| Private Cloud Compute | redacted text | redacted OCR text | the prompt | nobody: PCC keeps nothing |
+| Server | the PDF, to the user's server | the PDF, to the user's server | on the server already | the user's server |
+| Own AI | redacted text | redacted OCR text | the prompt (payslips, profiles) | the provider, by its terms |
+
+The first time a feature would send data to the user's own AI, show a sheet:
+
+- title: "Esto se envía a {proveedor}";
+- what goes: "el texto de la nómina, sin IBAN ni DNI";
+- buttons: "Continuar" / "Usar Apple Intelligence".
+
+Remember the answer per provider. App Store privacy labels: "Financial Info" is collected only in server mode, by the
+user's own server, and the app collects nothing itself.
+
+## Private Cloud Compute: what's required
+
+- Request the **managed entitlement** `com.apple.developer.private-cloud-compute` (developer.apple.com/private-cloud-compute).
+  - It's open to developers in the App Store Small Business Program with fewer than 2M first-time downloads across
+    their apps, at no cost.
+  - If the app outgrows that, there are 6 months to move.
+- Without the entitlement, **the first prompt crashes the app**, even though `availability` can say `.available`.
+  Compile PCC in only with a build setting:
+  - `SWIFT_ACTIVE_COMPILATION_CONDITIONS += FB_PCC`, set only in configurations whose provisioning profile has the
+    entitlement;
+  - wrap every use in `#if FB_PCC` and `if #available(iOS 27, macOS 27, *)`.
+
+  Builds without it simply don't offer PCC.
+- `PrivateCloudComputeLanguageModel().availability`: `.available`, `.unavailable(.deviceNotEligible)`,
+  `.unavailable(.systemNotReady)`.
+- **Quota.** There is a daily per-user limit; Apple doesn't publish the number.
+  - Read `quotaUsage` before long jobs (`isLimitReached`, `resetDate`).
+  - On `quotaLimitReached`, show "Has llegado al límite diario de Private Cloud Compute. Vuelve a estar disponible
+    {resetDate, relativo}." with a button that calls `limitIncreaseSuggestion.show()` (iCloud+ raises the limit).
+    Then fall back to on-device (chunked) for payslips.
+  - Test with Xcode's scheme option that simulates the limit.
+- Other errors: `networkFailure` → "Sin conexión: lo leo en el dispositivo" (fall back). `serviceUnavailable` → retry
+  once after 5 s, then fall back.
+
+## Apple Intelligence details
+
+- **Locale.** Check `SystemLanguageModel.default.supportsLocale(Locale(identifier: "es_ES"))`. Spanish has been an
+  Apple Intelligence language since iOS 18.4. Following Apple's advice for non-English locales, every instructions
+  string starts with "Responde siempre en español de España." The UI is Spanish (DESIGN.md).
+  - If the locale isn't supported, the on-device engine reports `.unavailable("Apple Intelligence no está
+    disponible en español en este dispositivo")`.
+- **Guardrails.** Payslip text can trip guardrails (amounts, "embargo", health insurance). Use
+  `SystemLanguageModel(useCase: .general, guardrails: .permissiveContentTransformations)` for **reading payslips**,
+  which transforms the user's own content. Use the default for the Asistente. On `guardrailViolation`, mark the
+  reading `review` with "Apple Intelligence no ha podido leer esta nómina", and offer another engine.
+- **Errors on both OS versions.** Map them to one `AIError`:
+
+  | iOS/macOS 26: `GenerationError` | 27: `LanguageModelError` / others | `AIError` | Message |
+  |---|---|---|---|
+  | `.exceededContextWindowSize` | `.contextSizeExceeded` | `.tooBig` | Router moves on, or "Es demasiado largo para…" |
+  | `.guardrailViolation`, `.refusal` | `.guardrailViolation`, `.refusal` | `.refused` | "Apple Intelligence no ha querido responder a esto" |
+  | `.rateLimited`, `.concurrentRequests` | `.rateLimited`, `LanguageModelSession.Error` | `.busy` | Wait 2 s, retry once |
+  | `.unsupportedLanguageOrLocale` | n/a | `.unavailable` | as above |
+  | `.assetsUnavailable` | `SystemLanguageModel.Error.assetsUnavailable` | `.unavailable` | "El modelo se está descargando" |
+  | `.decodingFailure` | `.timeout` | `.failed` | Retry once, then show the error |
+
+- **Model variants (27).** `SystemLanguageModel.default.variant` is `.core3` or `.coreAdvanced3`, and
+  `contextSize` gives the real budget. Don't hard-code 4K or 8K.
+- **Custom adapters.** Don't use them. `SystemLanguageModel.Adapter` is gone from Apple's documentation for OS 27
+  (an official retirement notice is *unconfirmed*).
+- **OS 27 extras, optional:**
+  - `Attachment` images in prompts: attachments in the Asistente on device.
+  - Vision's `OCRTool`: not needed, because the app OCRs before prompting. Note that it isn't available in Simulator.
+  - The `LanguageModel` protocol: `CustomEndpoint` *could* conform so every engine runs through one
+    `LanguageModelSession`. Keep the own `AIEngine` (it also runs on 26) and consider that later.
+  - The Evaluations framework: use it for the payslip reading evals below.
+
+## Testing
+
+- **Prompt builders** (`PayslipPrompts`, `CardPrompts`, `RentaPrompts`, `AskPrompts`, compact variants included):
+  - the full ones equal `prompts.json` for its inputs;
+  - the compact ones have snapshot tests and token-budget tests on a device with Apple Intelligence.
+- **`ToolRunner`**: a `MockEngine` that replays recorded OpenAI and Anthropic SSE streams (record them from the real
+  APIs once, into `Tests/Resources/streams/`). Assert the `AIEvent` sequence.
+- **Reading pipeline**: `MockEngine` returns canned readings for `sample-payslip.pdf`. Assert redaction before the
+  engine sees text, the retry on a wrong total, and the review status.
+- **Reading quality** (manual, before each release):
+  - Run the on-device pipeline over a folder of real payslips that never goes in the repo (`~/financeBites-eval/`).
+  - Count those that add up on the first try, after the retry, and never.
+  - Record the numbers in the release notes. Target at least 90 % that add up on a device with 8K context.
+- **Router**: given availabilities and sizes, it picks the expected engine, and never moves to the custom endpoint
+  without the switch.
+
+## Apple sources
+
+- Foundation Models: https://developer.apple.com/documentation/foundationmodels and what's new,
+  https://developer.apple.com/documentation/updates/foundationmodels
+- `SystemLanguageModel`: https://developer.apple.com/documentation/foundationmodels/systemlanguagemodel
+- Model versions and context sizes: https://developer.apple.com/documentation/foundationmodels/detecting-available-apple-foundation-models
+- `LanguageModelSession`: https://developer.apple.com/documentation/foundationmodels/languagemodelsession
+- `Tool`: https://developer.apple.com/documentation/foundationmodels/tool
+- Errors on 27: https://developer.apple.com/documentation/foundationmodels/languagemodelerror
+- Languages: https://developer.apple.com/documentation/foundationmodels/supporting-languages-and-locales-with-foundation-models
+- Private Cloud Compute: https://developer.apple.com/documentation/foundationmodels/adding-server-side-intelligence-with-private-cloud-compute
+  and eligibility, https://developer.apple.com/private-cloud-compute/
+- WWDC26 session 241, "What's new in the Foundation Models framework": https://developer.apple.com/videos/play/wwdc2026/241/
+- PDFKit lines: https://developer.apple.com/documentation/pdfkit/pdfselection/selectionsbyline()
+- Vision documents: https://developer.apple.com/documentation/vision/recognizedocumentsrequest

@@ -85,6 +85,10 @@ Good to know:
 
 Anything marked off costs nothing: no service runs, no code path is hit. The app reads its configuration from env vars only (`.env.example` documents every one), which is also how the CLI detects what is present.
 
+## The native app (iPhone, iPad, Mac)
+
+[`apple/`](apple/) holds the plan for a native SwiftUI app that does everything the web app does. It keeps the data either on the device, synced with iCloud, or on your own financeBites server, which it reaches through the native API in `server/api/native/` (bearer tokens; documented in [`apple/docs/SERVER_API.md`](apple/docs/SERVER_API.md)). AI runs on Apple Intelligence, the server's LiteLLM or your own endpoint. Start with [`apple/AGENTS.md`](apple/AGENTS.md). The Swift code is checked against the TypeScript through generated fixtures: after changing `shared/utils` or a prompt, run `bun apple/fixtures/generate.ts` (a test fails until you do).
+
 ## The CLI
 
 `bun startbites <command>`, or `bun run cli:install` once to get `startbites` / `sb` in every terminal (`cli:uninstall` removes it). An unfinished or failed run keeps your answers (`~/.startbites/progress.json`, mode 0600; keys included, shown as "saved") and offers them as defaults next time. No dependencies; `--yes` skips every prompt and `--set KEY=VALUE` answers one, so it scripts.
@@ -143,6 +147,7 @@ parse/               Parse Server image with the S3 adapter
 cli/                 the startbites CLI
 docker-compose.yml   the stack; docker-compose.dev.yml publishes ports for local development
 tests/               bun test
+apple/               the native iOS/macOS app: guide, fixtures, API contract (apple/AGENTS.md)
 ```
 
 Add your own thing the way the examples do: a connector in `server/utils/`, an endpoint in `server/api/` that starts with `await requireUser(event)` and `await rateLimit(...)`. `server/api/llm/chat.post.ts` is the template for AI endpoints, `server/api/examples/cached.get.ts` for cached ones, `utils/searchIndexes.ts` for searchable collections.
@@ -162,6 +167,7 @@ Run locally with `bun run <name>` (they read `.env`), or in a deployment with `d
 ## Security notes
 
 - The browser never sees a Parse session token: it lives in an httpOnly cookie. Parse itself is never public; the app is its only client.
+- The native app's API (`/api/native/v1/*`) takes the session token only as an `Authorization: Bearer` header, never the cookie, so a page can't use it with the browser's session. The app keeps the token in the Keychain; changing the password signs out the other devices.
 - Sign-up, login (per IP and per account), password change, tickets, LLM and search are rate limited (Redis when present, else per process).
 - Machine endpoints (`/api/embeddings`, `/api/admin/search/*`) answer 404 until their token env var is set, and compare tokens in constant time.
 - `/api/llm/chat` needs a signed-in user unless `LLM_PUBLIC=true`; browsers cannot choose the model beyond `LITELLM_ALLOWED_MODELS` or inject `system` messages.

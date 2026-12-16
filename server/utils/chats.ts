@@ -75,18 +75,18 @@ export async function getChat(userId: string, id: string) {
   return { id: o.objectId as string, title: o.title as string, messages: (o.messages || []) as ChatTurn[], updatedAt: o.updatedAt as string }
 }
 
-/** Create (no `id`) or replace one of the user's conversations → its id. */
-export async function saveChat(userId: string, body: any) {
+/** Create (no `id`) or replace one of the user's conversations → its id and when it changed. */
+export async function saveChat(userId: string, body: any): Promise<{ id: string, updatedAt: string }> {
   const chat = cleanChat(body)
   if (body?.id) {
     const { id } = await getChat(userId, String(body.id))
-    await parseRequest(`/classes/Chat/${id}`, { method: 'PUT', body: chat, master: true })
-    return { id }
+    const { updatedAt } = await parseRequest<{ updatedAt: string }>(`/classes/Chat/${id}`, { method: 'PUT', body: chat, master: true })
+    return { id, updatedAt }
   }
-  const { objectId } = await parseRequest<{ objectId: string }>('/classes/Chat', {
+  const { objectId, createdAt } = await parseRequest<{ objectId: string, createdAt: string }>('/classes/Chat', {
     body: { ...chat, owner: owner(userId), ACL: { [userId]: { read: true, write: true } } }, master: true
   })
-  return { id: objectId }
+  return { id: objectId, updatedAt: createdAt }
 }
 
 export async function deleteChat(userId: string, id: string) {

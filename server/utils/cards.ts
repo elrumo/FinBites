@@ -16,7 +16,8 @@ export async function saveCards(userId: string, cards: unknown): Promise<Card[] 
   return next
 }
 
-const SYSTEM = `Diseñas tarjetas de resumen para el panel de financeBites, una app de nóminas españolas. Una tarjeta muestra una cifra clave: label (título corto), value (la cifra), hint (una línea de contexto), icon y tone.
+/** The card writer's instructions (system prompt). */
+export const CARD_PROMPT = `Diseñas tarjetas de resumen para el panel de financeBites, una app de nóminas españolas. Una tarjeta muestra una cifra clave: label (título corto), value (la cifra), hint (una línea de contexto), icon y tone.
 label, value, hint y tone son textos con fórmulas entre llaves, p. ej. "Tipo medio {pct(a.withheld / a.estimate.base * 100)}". Se recalculan con los datos del año que se esté viendo: nunca copies cifras, calcúlalas desde los datos.
 
 LENGUAJE DE LAS FÓRMULAS (no es JavaScript): números, textos entre comillas simples, + - * / %, == != > < >= <=, && || !, cond ? sí : no, paréntesis y solo estas funciones:
@@ -37,6 +38,12 @@ value corto (una cifra o dos con " vs "); hint de una línea.
 Responde SOLO con un objeto JSON, sin markdown. Ejemplo:
 {"label":"Renta {a.year}","icon":"i-lucide-landmark","value":"{eur(abs(a.estimate.refund))}","hint":"{a.estimate.refund >= 0 ? 'A devolver' : 'A pagar'} · tramo marginal {pct(a.estimate.marginal)}","tone":"{a.estimate.refund >= 0 ? 'success' : 'error'}"}`
 
+/** The card writer's user message: the year's data (cardData), the card being changed if any, and the request. */
+export const cardRequest = (data: object, prompt: string, current?: Card) =>
+  `DATOS:\n${JSON.stringify(data)}\n\n${current ? `TARJETA ACTUAL:\n${JSON.stringify(current)}\n\nCAMBIO QUE PIDE` : 'TARJETA QUE PIDE'}: ${prompt}`
+/** The card writer's second go, when a formula of its card fails on the data. */
+export const CARD_RETRY = (error: string) => `Esa tarjeta falla: ${error}. Corrígela y responde solo con el JSON.`
+
 /**
  * One card from `body.prompt` (with `body.card`, a change to that card) on `body.year`'s data. The card is tried on
  * that data, and the model gets one more go with the error when a formula fails.
@@ -48,10 +55,7 @@ export async function cardAi(ps: Payslip[], profiles: TaxProfile[], body: { prom
   if (!prompt) throw createError({ statusCode: 400, statusMessage: 'Describe la tarjeta' })
   const current = body?.card ? cleanCards([body.card])[0] : undefined
 
-  const messages: ChatMessage[] = [
-    { role: 'system', content: SYSTEM },
-    { role: 'user', content: `DATOS:\n${JSON.stringify(data)}\n\n${current ? `TARJETA ACTUAL:\n${JSON.stringify(current)}\n\nCAMBIO QUE PIDE` : 'TARJETA QUE PIDE'}: ${prompt}` }
-  ]
+  const messages: ChatMessage[] = [{ role: 'system', content: CARD_PROMPT }, { role: 'user', content: cardRequest(data, prompt, current) }]
   for (let attempt = 0; ; attempt++) {
     const { text } = await llmChat(messages, { model: body?.model, ai, maxTokens: 8000 })
     let error = ''
@@ -64,6 +68,6 @@ export async function cardAi(ps: Payslip[], profiles: TaxProfile[], body: { prom
       error = e?.message || String(e)
     }
     if (attempt) throw createError({ statusCode: 502, statusMessage: `La IA no devolvió una tarjeta válida (${error}): prueba otra vez o con otro modelo` })
-    messages.push({ role: 'assistant', content: text }, { role: 'user', content: `Esa tarjeta falla: ${error}. Corrígela y responde solo con el JSON.` })
+    messages.push({ role: 'assistant', content: text }, { role: 'user', content: CARD_RETRY(error) })
   }
 }

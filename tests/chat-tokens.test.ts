@@ -2,7 +2,7 @@ import { afterAll, expect, test } from 'bun:test'
 import { decode } from '@toon-format/toon'
 import { encode } from 'gpt-tokenizer'
 import { askTurns } from '../server/utils/ask'
-import { askPrompt, lotsTable, payslipsText, yearsTable } from '../server/utils/askPrompt'
+import { askSystem, lotsTable, payslipsText, yearsTable } from '../server/utils/askPrompt'
 import { type ChatMessage, llmStream, type Tool } from '../server/utils/litellm'
 import { normativaTool } from '../server/utils/renta'
 import { recentFiles } from '../shared/utils/chat'
@@ -26,7 +26,7 @@ test('the payslips cost a fifth fewer tokens than as JSON, the share lots 40 % f
   const owned = lots(ps, company)
   expect(tokens(lotsTable(owned))).toBeLessThan(tokens(JSON.stringify(owned)) * 0.6)
   // The whole system prompt for the demo, with the company's shares: it was 12.1k tokens as JSON.
-  const prompt = askPrompt({ who: 'Ana', payslips: ps, company, lots: owned }).map(p => p.text).join('\n\n')
+  const prompt = askSystem({ who: 'Ana', payslips: ps, company, profiles: [] }).map(p => p.text).join('\n\n')
   expect(tokens(prompt)).toBeLessThan(10_200)
 })
 
@@ -70,16 +70,17 @@ test('nothing is lost: the yearly summaries and the lots read back to the same f
 })
 
 test('the cached part is the same whatever the day, the price or the mode; those go last', () => {
-  const a = askPrompt({ who: 'Ana', payslips: ps, company, lots: lots(ps, company), today: '2026-12-15' })
-  const b = askPrompt({ who: 'Ana', payslips: ps, company: { ...company, price: 260, time: '2026-12-16T15:30:00.000Z' }, lots: lots(ps, company), today: '2026-12-16', mode: 'widget' })
+  const day = (d: string) => new Date(`${d}T10:00:00Z`)
+  const a = askSystem({ who: 'Ana', payslips: ps, company, profiles: [], today: day('2026-12-15') })
+  const b = askSystem({ who: 'Ana', payslips: ps, company: { ...company, price: 260, time: '2026-12-16T15:30:00.000Z' }, profiles: [], today: day('2026-12-16'), mode: 'widget' })
   expect(a.map(p => p.type === 'text' && Boolean(p.cache))).toEqual([true, false, false])
   expect(a[0]).toEqual(b[0])
   expect((a[0] as any).text).not.toContain('2026-12-15')
   expect((a[2] as any).text).toStartWith('Hoy es 2026-12-15.')
   expect((b[2] as any).text).toContain('WIDGET:')
   // The renta profiles sit between them: they change when the assistant saves, the payslips don't.
-  const c = askPrompt({ who: 'Ana', payslips: ps, profiles: [{ year: 2025, facts: ['Alquiler'], items: [], next: null, summary: '' }], today: '2026-12-15' })
-  expect(c[0]).toEqual(askPrompt({ who: 'Ana', payslips: ps, today: '2026-12-15' })[0])
+  const c = askSystem({ who: 'Ana', payslips: ps, profiles: [{ year: 2025, facts: ['Alquiler'], items: [], next: null, summary: '' }], today: day('2026-12-15') })
+  expect(c[0]).toEqual(askSystem({ who: 'Ana', payslips: ps, profiles: [], today: day('2026-12-15') })[0])
   expect((c[1] as any).text).toContain('"facts":["Alquiler"]')
 })
 
