@@ -17,6 +17,10 @@ const TABS = [
 ]
 const active = (to: string) => to === '/' ? route.path === '/' : route.path.startsWith(to)
 const MORE = computed(() => [
+  ...(lite ? [] : [
+    { label: 'Cuentas', hint: 'Tus bancos, tarjetas e inversiones', icon: 'i-lucide-wallet', to: '/cuentas' },
+    { label: 'Movimientos', hint: 'Todo lo que entra y sale', icon: 'i-lucide-arrow-left-right', to: '/movimientos' }
+  ]),
   { label: 'Desglose', hint: 'Cada concepto del año y tus acciones', icon: 'i-lucide-chart-pie', to: '/desglose' },
   { label: 'Tableros', hint: 'Paneles a medida que monta la IA', icon: 'i-lucide-layout-grid', to: '/tableros' },
   lite

@@ -1,0 +1,100 @@
+// Enable Banking's shapes (https://enablebanking.com/docs/api/reference/) → ours (money.ts). Pure, so they're tested on
+// sanitised samples of what the API returns, with no network.
+import { keyOf, toMinor, type AccountType, type Incoming } from './money'
+
+export type EbAmount = { currency: string, amount: string }
+export type EbTransaction = {
+  entry_reference?: string | null
+  transaction_id?: string | null
+  transaction_amount: EbAmount
+  credit_debit_indicator?: 'CRDT' | 'DBIT'
+  status?: string
+  booking_date?: string | null
+  value_date?: string | null
+  transaction_date?: string | null
+  creditor?: { name?: string | null } | null
+  debtor?: { name?: string | null } | null
+  remittance_information?: string[] | null
+  bank_transaction_code?: { description?: string | null } | null
+  exchange_rate?: { instructed_amount?: EbAmount | null } | null
+}
+export type EbBalance = { name?: string, balance_amount: EbAmount, balance_type: string, last_change_date_time?: string | null, reference_date?: string | null }
+export type EbAccount = {
+  uid: string
+  identification_hash?: string
+  account_id?: { iban?: string | null, other?: { identification?: string } | null } | null
+  name?: string | null
+  details?: string | null
+  product?: string | null
+  cash_account_type?: string | null
+  currency?: string | null
+}
+
+/** A movement from the bank → ours; null for one that didn't happen (cancelled, rejected) or isn't settled yet (on hold). */
+export function fromEbTransaction(t: EbTransaction): Incoming | null {
+  const status = t.status === 'BOOK' ? 'booked' : t.status === 'PDNG' ? 'pending' : t.status ? null : 'booked'
+  if (!status) return null
+  const currency = (t.transaction_amount?.currency || 'EUR').toUpperCase()
+  const raw = toMinor(t.transaction_amount?.amount ?? '', currency)
+  const date = (t.booking_date || t.value_date || t.transaction_date || '').slice(0, 10)
+  if (Number.isNaN(raw) || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return null
+  // The indicator says the direction; a bank that also signs the amount must not flip it twice.
+  const amount = t.credit_debit_indicator === 'DBIT' ? -Math.abs(raw) : t.credit_debit_indicator === 'CRDT' ? Math.abs(raw) : raw
+  const counterparty = ((amount < 0 ? t.creditor?.name : t.debtor?.name) || '').trim()
+  const description = (t.remittance_information || []).join(' ').replace(/\s+/g, ' ').trim() || t.bank_transaction_code?.description?.trim() || counterparty || 'Movimiento'
+  const original = t.exchange_rate?.instructed_amount
+  const row: Omit<Incoming, 'externalId'> = {
+    kind: 'payment', status, amount, currency, bookingDate: date,
+    valueDate: t.value_date?.slice(0, 10) || undefined,
+    description: description.slice(0, 300), counterparty: counterparty.slice(0, 120),
+    ...(original && original.currency && original.currency.toUpperCase() !== currency && {
+      original: { amount: Math.sign(amount) * Math.abs(toMinor(original.amount, original.currency.toUpperCase())), currency: original.currency.toUpperCase() }
+    })
+  }
+  // entry_reference is the bank's own and stays; Enable Banking says transaction_id may change between fetches, so
+  // without the first the movement is known by its contents (keyOf), never by the second.
+  return { externalId: t.entry_reference ? `ref:${t.entry_reference}` : '', ...row }
+}
+
+/** The movements of one fetch, with keys for those without a reference (the same ones on a day numbered). */
+export function fromEbTransactions(ts: EbTransaction[]): Incoming[] {
+  const rows = ts.map(fromEbTransaction).filter((t): t is Incoming => !!t)
+  const seen = new Map<string, number>()
+  return rows.map((r) => {
+    if (r.externalId) return r
+    const base = keyOf(r, 0) + r.status
+    const nth = (seen.get(base) || 0) + 1
+    seen.set(base, nth)
+    return { ...r, externalId: `${r.status === 'pending' ? 'p:' : ''}${keyOf(r, nth)}` }
+  })
+}
+
+const BOOKED = ['CLBD', 'ITBD', 'XPCD', 'OTHR', 'INFO', 'VALU', 'PRCD', 'OPBD']
+const AVAILABLE = ['ITAV', 'CLAV', 'FWAV', 'OPAV', 'XPCD']
+/** The balances the bank gives → the account's balance (booked) and what's available, and when the bank said them. */
+export function fromEbBalances(bs: EbBalance[], now = new Date().toISOString()) {
+  const pick = (order: string[]) => order.map(t => bs.find(b => b.balance_type === t)).find(Boolean)
+  const booked = pick(BOOKED) ?? bs[0]
+  const available = pick(AVAILABLE)
+  const minor = (b?: EbBalance) => b ? toMinor(b.balance_amount.amount, b.balance_amount.currency.toUpperCase()) : null
+  return {
+    balance: minor(booked),
+    available: minor(available),
+    currency: (booked ?? available)?.balance_amount.currency.toUpperCase(),
+    balanceAt: booked?.last_change_date_time || (booked?.reference_date ? `${booked.reference_date.slice(0, 10)}T00:00:00.000Z` : now)
+  }
+}
+
+/** An account in a session → the fields of ours. `matchKey` (identification_hash) stays the same across consents. */
+export function fromEbAccount(a: EbAccount) {
+  const id = a.account_id?.iban || a.account_id?.other?.identification || ''
+  const type: AccountType = a.cash_account_type === 'CARD' ? 'card' : a.cash_account_type === 'SVGS' ? 'savings' : a.cash_account_type === 'LOAN' ? 'loan' : 'checking'
+  return {
+    externalId: a.uid,
+    matchKey: a.identification_hash || a.uid,
+    name: (a.name || a.product || a.details || 'Cuenta').trim().slice(0, 80),
+    type,
+    currency: (a.currency || 'EUR').toUpperCase(),
+    mask: id.replace(/\s/g, '').slice(-4) || undefined
+  }
+}

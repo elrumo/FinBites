@@ -1,6 +1,8 @@
 import { createError, type H3Event } from 'h3'
 import { parseRequest } from './parse'
 import { currentUser } from './session'
+import { readApp } from './banking'
+import { seal } from './secrets'
 
 // What the first-run setup (/setup) decides instead of .env: the AI connector, optional S3 storage for the
 // PDFs, and whether others may sign up. Kept in Parse Config as one master-key-only param, so every app
@@ -15,6 +17,8 @@ export type Settings = {
   signup?: boolean
   ai?: { url: string, key: string, model: string }
   s3?: S3Settings
+  /** Enable Banking application for connecting banks; `key` sealed (secrets.ts). */
+  banking?: { appId: string, key: string }
 }
 
 const TTL = 30_000
@@ -57,7 +61,7 @@ const text = (v: unknown, max = 500) => String(v ?? '').trim().slice(0, max)
  * the URL stays the same (it is sent to that URL); S3 secrets never leave this server (requests are signed).
  */
 export function nextSettings(current: Settings, body: any): Settings {
-  const next: Settings = { ...current, signup: body?.signup === true, ai: undefined, s3: undefined }
+  const next: Settings = { ...current, signup: body?.signup === true, ai: undefined, s3: undefined, banking: undefined }
   const url = text(body?.ai?.url).replace(/\/+$/, '')
   if (url) {
     if (!/^https?:\/\/[^\s/]+/i.test(url)) throw createError({ statusCode: 400, statusMessage: 'La URL de la IA debe empezar por http:// o https://' })
@@ -76,6 +80,13 @@ export function nextSettings(current: Settings, body: any): Settings {
     if (s3.endpoint && !/^https?:\/\//i.test(s3.endpoint)) throw createError({ statusCode: 400, statusMessage: 'El endpoint de S3 debe empezar por http:// o https://' })
     next.s3 = s3
   }
+  // A blank key keeps the stored one for the same application id.
+  const appId = text(body?.banking?.appId, 64)
+  if (appId) {
+    const key = text(body.banking.key, 10_000)
+    next.banking = key ? { appId: readApp({ appId, key }).appId, key: seal(key) } : current.banking?.appId === appId ? current.banking : undefined
+    if (!next.banking) throw createError({ statusCode: 400, statusMessage: 'Pega la clave privada (.pem) de la aplicación de Enable Banking' })
+  }
   return next
 }
 
@@ -83,7 +94,8 @@ export function nextSettings(current: Settings, body: any): Settings {
 export const publicSettings = (s: Settings) => ({
   signup: Boolean(s.signup),
   ai: s.ai ? { url: s.ai.url, model: s.ai.model, hasKey: Boolean(s.ai.key) } : null,
-  s3: s.s3 ? { bucket: s.s3.bucket, region: s.s3.region, endpoint: s.s3.endpoint, accessKey: s.s3.accessKey, hasSecret: Boolean(s.s3.secretKey) } : null
+  s3: s.s3 ? { bucket: s.s3.bucket, region: s.s3.region, endpoint: s.s3.endpoint, accessKey: s.s3.accessKey, hasSecret: Boolean(s.s3.secretKey) } : null,
+  banking: s.banking ? { appId: s.banking.appId, hasKey: true } : null
 })
 
 /** A client for the S3 bucket chosen in setup, or null when PDFs go to Parse. */

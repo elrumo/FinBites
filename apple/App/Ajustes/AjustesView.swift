@@ -105,6 +105,8 @@ struct AjustesView: View {
           }
         LabeledContent("Versión", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "—")
         Link("El proyecto en GitHub", destination: URL(string: "https://github.com/elrumo/finance-bites")!)
+        Link("Política de privacidad", destination: URL(string: "https://helpbites.app/legal/pk_3a053991e0197609803e5b62/privacy")!)
+        Link("Términos", destination: URL(string: "https://helpbites.app/legal/pk_3a053991e0197609803e5b62/terms")!)
       }
     }
     .formStyle(.grouped)

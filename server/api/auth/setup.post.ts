@@ -9,6 +9,10 @@ export default defineEventHandler(async (event) => {
   const next = nextSettings(await settings(), body)
   if (next.ai) await llmModels({ provider: 'openai', url: next.ai.url, key: next.ai.key })
   if (next.s3) await checkS3(next.s3)
+  // A new Enable Banking key: one call proves the id and key go together.
+  if (next.banking && next.banking !== (await settings()).banking) {
+    await ebAspsps({ appId: next.banking.appId, key: unseal(next.banking.key) }, 'ES').catch((e) => { throw createError({ statusCode: 400, statusMessage: `Enable Banking: ${e.message}` }) })
+  }
   if (!first) {
     await saveSettings(next)
     return { ok: true }

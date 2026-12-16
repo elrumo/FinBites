@@ -1,0 +1,171 @@
+import { createError } from 'h3'
+import { cleanAccount, inOut, mergeTransactions, type Account, type Incoming, type Txn } from '../../shared/utils/money'
+
+// Accounts and their movements in Parse: `Account`, `Transaction` and `BalanceSnapshot` (a balance the bank or a
+// statement gave on a day; the net worth's history is made of these and nothing else). Each object is owned by a
+// user (pointer + owner-only ACL) and the app reads them with the master key, so every query here filters by owner:
+// that filter is the access control, as in payslips.ts. Amounts are integer minor units (money.ts).
+
+const owner = (userId: string) => ({ __type: 'Pointer', className: '_User', objectId: userId })
+const acl = (userId: string) => ({ [userId]: { read: true, write: true } })
+const where = (w: object) => encodeURIComponent(JSON.stringify(w))
+const ID = /^[\w-]{1,32}$/
+
+export const toAccount = (o: any): Account => ({
+  id: o.objectId, connection: o.connection || undefined, provider: o.provider || 'manual', name: o.name || '', customName: o.customName || undefined,
+  type: o.type || 'checking', currency: o.currency || 'EUR', mask: o.mask || undefined, institution: o.institution || undefined,
+  balance: o.balance ?? null, available: o.available ?? null, balanceAt: o.balanceAt || undefined,
+  inNetWorth: o.inNetWorth !== false, hidden: Boolean(o.hidden), archived: Boolean(o.archived), imports: o.imports || [], updatedAt: o.updatedAt
+})
+
+export const toTxn = (o: any): Txn => ({
+  id: o.objectId, account: o.account, externalId: o.externalId, kind: o.kind || 'payment', status: o.status || 'booked',
+  amount: o.amount, currency: o.currency || 'EUR', original: o.original || undefined, bookingDate: o.bookingDate, valueDate: o.valueDate || undefined,
+  description: o.description || '', counterparty: o.counterparty || '', isin: o.isin || undefined, quantity: o.quantity ?? undefined,
+  category: o.category || undefined, categorySource: o.categorySource || undefined, tags: o.tags || [], note: o.note || '', importId: o.importId || undefined, updatedAt: o.updatedAt
+})
+
+/** One object of `className` that `userId` owns, as Parse has it; 404 otherwise (someone else's looks the same as none). */
+export async function ownedObject(className: string, userId: string, id: string, what = 'No encontrado') {
+  const o = ID.test(id) ? await parseRequest(`/classes/${className}/${id}`, { master: true }).catch(() => null) : null
+  if (!o || o.owner?.objectId !== userId) throw createError({ statusCode: 404, statusMessage: what })
+  return o
+}
+export const ownedAccount = async (userId: string, id: string) => toAccount(await ownedObject('Account', userId, id, 'Cuenta no encontrada'))
+
+/** Every object of a class the user owns that matches `w`, page by page (`keys` to fetch fewer fields). */
+export async function ownedAll(className: string, userId: string, w: object = {}, keys?: string, order = 'objectId') {
+  const out: any[] = []
+  for (let skip = 0; ; skip += 1000) {
+    const { results } = await parseRequest<{ results: any[] }>(`/classes/${className}?where=${where({ ...w, owner: owner(userId) })}&limit=1000&skip=${skip}&order=${order}${keys ? `&keys=${keys}` : ''}`, { master: true })
+    out.push(...results)
+    if (results.length < 1000) return out
+  }
+}
+
+export const listAccounts = async (userId: string) => (await ownedAll('Account', userId, {}, undefined, 'createdAt')).map(toAccount)
+
+/**
+ * Many writes in few requests (Parse's /batch, 50 at a time). Each request: { method, path: '/classes/…', body }.
+ * Throws with the first error after sending them all, so what worked stays done and a retry finishes the rest.
+ */
+export async function parseBatch(requests: { method: 'POST' | 'PUT' | 'DELETE', path: string, body?: object }[]) {
+  const mount = new URL(parseEndpoints()[0]!).pathname.replace(/\/+$/, '')
+  let failed: string | undefined
+  const results: any[] = []
+  for (let i = 0; i < requests.length; i += 50) {
+    const res = await parseRequest<any[]>('/batch', { master: true, body: { requests: requests.slice(i, i + 50).map(r => ({ ...r, path: mount + r.path })) } })
+    for (const r of res) if (r.error) failed ??= String(r.error.error || r.error.code)
+    results.push(...res)
+  }
+  if (failed) throw createError({ statusCode: 502, statusMessage: `No se pudieron guardar todos los cambios (${failed})` })
+  return results
+}
+
+/** A new account of the user's (kept by hand, or from a connection with `extra`). */
+export async function newAccount(userId: string, data: ReturnType<typeof cleanAccount>, extra: Record<string, unknown> = {}) {
+  const { objectId } = await parseRequest<{ objectId: string }>('/classes/Account', {
+    master: true, body: { inNetWorth: true, hidden: false, archived: false, provider: 'manual', balance: null, ...data, ...extra, owner: owner(userId), ACL: acl(userId) }
+  })
+  return ownedAccount(userId, objectId)
+}
+
+export async function editAccount(userId: string, id: string, patch: Record<string, unknown>) {
+  await ownedAccount(userId, id)
+  await parseRequest(`/classes/Account/${id}`, { method: 'PUT', master: true, body: patch })
+  return ownedAccount(userId, id)
+}
+
+/** An account and everything in it: movements, holdings and balances. */
+export async function dropAccount(userId: string, id: string) {
+  await ownedAccount(userId, id)
+  for (const className of ['Transaction', 'Holding', 'BalanceSnapshot']) {
+    const objs = await ownedAll(className, userId, { account: id }, 'objectId')
+    await parseBatch(objs.map(o => ({ method: 'DELETE' as const, path: `/classes/${className}/${o.objectId}` })))
+  }
+  await parseRequest(`/classes/Account/${id}`, { method: 'DELETE', master: true })
+}
+
+/** The balance an account had on a day, as its bank or a statement said it: one per account and day, the latest wins. */
+export async function saveSnapshot(userId: string, account: string, date: string, balance: number) {
+  const [old] = await ownedAll('BalanceSnapshot', userId, { account, date }, 'objectId')
+  if (old) return parseRequest(`/classes/BalanceSnapshot/${old.objectId}`, { method: 'PUT', master: true, body: { balance } })
+  return parseRequest('/classes/BalanceSnapshot', { master: true, body: { account, date, balance, owner: owner(userId), ACL: acl(userId) } })
+}
+
+const shift = (date: string, days: number) => new Date(Date.parse(date) + days * 86_400_000).toISOString().slice(0, 10)
+
+/**
+ * A provider's or a statement's movements for one account, merged into what's stored (mergeTransactions): new ones
+ * added, changed ones updated, stale pending ones removed. `from`: the first day the provider was asked about.
+ * Callers hold the account's (or its connection's) lock, so two runs never add the same movement twice.
+ */
+export async function saveIncoming(userId: string, account: string, incoming: Incoming[], from: string, extra: { importId?: string } = {}) {
+  if (!incoming.length) return { inserted: 0, updated: 0, removed: 0 }
+  const earliest = incoming.reduce((d, t) => t.bookingDate < d ? t.bookingDate : d, from)
+  // A few days before: a provider may move a movement's date a little between fetches.
+  const stored = (await ownedAll('Transaction', userId, { account, bookingDate: { $gte: shift(earliest, -7) } })).map(toTxn)
+  const { insert, update, remove } = mergeTransactions(stored, incoming, from)
+  await parseBatch([
+    ...insert.map(t => ({ method: 'POST' as const, path: '/classes/Transaction', body: { tags: [], note: '', ...t, ...extra, account, owner: owner(userId), ACL: acl(userId) } })),
+    ...update.map(u => ({ method: 'PUT' as const, path: `/classes/Transaction/${u.id}`, body: u.patch })),
+    ...remove.map(id => ({ method: 'DELETE' as const, path: `/classes/Transaction/${id}` }))
+  ])
+  return { inserted: insert.length, updated: update.length, removed: remove.length }
+}
+
+export type TxnQuery = { accounts?: string[], from?: string, to?: string, q?: string, dir?: 'in' | 'out', status?: 'booked' | 'pending', kind?: string, category?: string }
+
+/** A query's `where` from the movements page's filters (already checked by readTxnQuery). */
+function txnWhere(f: TxnQuery) {
+  const w: Record<string, any> = {}
+  if (f.accounts) w.account = { $in: f.accounts }
+  if (f.from || f.to) w.bookingDate = { ...(f.from && { $gte: f.from }), ...(f.to && { $lte: f.to }) }
+  if (f.dir) w.amount = f.dir === 'in' ? { $gt: 0 } : { $lt: 0 }
+  if (f.status) w.status = f.status
+  if (f.kind) w.kind = f.kind
+  if (f.category !== undefined) w.category = f.category || { $in: ['', null] }
+  if (f.q) {
+    const re = { $regex: f.q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), $options: 'i' }
+    w.$or = [{ description: re }, { counterparty: re }, { note: re }]
+  }
+  return w
+}
+
+/** The movements page's query string → filters, checked. */
+export function readTxnQuery(q: Record<string, any>, accountIds: string[]): TxnQuery {
+  const day = (v: unknown) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : undefined
+  const asked = String(q.account || '').split(',').filter(id => accountIds.includes(id))
+  return {
+    accounts: asked.length ? asked : accountIds,
+    from: day(q.from), to: day(q.to),
+    q: typeof q.q === 'string' && q.q.trim() ? q.q.trim().slice(0, 100) : undefined,
+    dir: q.dir === 'in' || q.dir === 'out' ? q.dir : undefined,
+    status: q.status === 'booked' || q.status === 'pending' ? q.status : undefined,
+    kind: typeof q.kind === 'string' && /^[a-z]{1,20}$/.test(q.kind) ? q.kind : undefined,
+    category: typeof q.category === 'string' ? q.category.slice(0, 40) : undefined
+  }
+}
+
+/** One page of movements, newest first, with how many match and what they add up to. */
+export async function queryTxns(userId: string, f: TxnQuery, skip = 0, limit = 100) {
+  const w = where({ ...txnWhere(f), owner: owner(userId) })
+  const [page, sums] = await Promise.all([
+    parseRequest<{ results: any[], count: number }>(`/classes/Transaction?where=${w}&order=-bookingDate,-createdAt&skip=${skip}&limit=${limit}&count=1`, { master: true }),
+    // ponytail: the sums read up to 10 000 matching amounts; use Parse's /aggregate if someone filters more than that.
+    parseRequest<{ results: { amount: number, currency: string }[] }>(`/classes/Transaction?where=${w}&keys=amount,currency&limit=10000`, { master: true })
+  ])
+  return { items: page.results.map(toTxn), total: page.count, sums: inOut(sums.results) }
+}
+
+/** Every matching movement (exports). */
+export const allTxns = async (userId: string, f: TxnQuery) => (await ownedAll('Transaction', userId, txnWhere(f), undefined, '-bookingDate')).map(toTxn)
+
+/** The same edit on several of the user's movements (one, or a selection): 404 if any isn't theirs. */
+export async function editTxns(userId: string, ids: string[], patch: Partial<Txn>) {
+  if (!ids.length || ids.length > 500 || !ids.every(id => ID.test(id))) throw createError({ statusCode: 400, statusMessage: 'Elige entre 1 y 500 movimientos' })
+  const mine = await ownedAll('Transaction', userId, { objectId: { $in: ids } }, 'objectId')
+  if (mine.length !== new Set(ids).size) throw createError({ statusCode: 404, statusMessage: 'Movimiento no encontrado' })
+  await parseBatch(ids.map(id => ({ method: 'PUT' as const, path: `/classes/Transaction/${id}`, body: patch })))
+  return ids.length
+}

@@ -80,6 +80,8 @@ const nav: NavigationMenuItem[][] = [
   [
     { label: 'Tu dinero', type: 'label' },
     { label: 'Resumen', icon: 'i-lucide-house', to: '/' },
+    // Lite has no accounts or movements (yet): its data is payslips in this browser.
+    ...(lite ? [] : [{ label: 'Cuentas', icon: 'i-lucide-wallet', to: '/cuentas' }, { label: 'Movimientos', icon: 'i-lucide-arrow-left-right', to: '/movimientos' }]),
     { label: 'Nóminas', icon: 'i-lucide-receipt-text', to: '/nominas' },
     { label: 'Desglose', icon: 'i-lucide-chart-pie', to: '/desglose' }
   ],

@@ -25,3 +25,18 @@ test('S3 is optional, keeps its secret for the same access key, and needs bucket
 test('the page never sees a secret', () => {
   expect(JSON.stringify(publicSettings(stored))).not.toMatch(/sk-old|"SK"/)
 })
+
+test('the Enable Banking key is sealed, kept for the same app id, and never shown', async () => {
+  process.env.PARSE_MASTER_KEY ||= 'test-master-key'
+  const { generateKeyPairSync } = await import('node:crypto')
+  const { unseal } = await import('../server/utils/secrets')
+  const pem = generateKeyPairSync('rsa', { modulusLength: 2048, privateKeyEncoding: { type: 'pkcs8', format: 'pem' }, publicKeyEncoding: { type: 'spki', format: 'pem' } }).privateKey
+  const withBank = nextSettings(stored, { banking: { appId: 'app-id-1234', key: pem } })
+  expect(withBank.banking!.key).not.toContain('PRIVATE')
+  expect(unseal(withBank.banking!.key)).toBe(pem.trim())
+  expect(nextSettings(withBank, { banking: { appId: 'app-id-1234', key: '' } }).banking).toEqual(withBank.banking)
+  expect(() => nextSettings(withBank, { banking: { appId: 'other-app-99', key: '' } })).toThrow()
+  expect(() => nextSettings({}, { banking: { appId: 'app-id-1234', key: 'not a key' } })).toThrow()
+  expect(nextSettings(withBank, {}).banking).toBeUndefined()
+  expect(JSON.stringify(publicSettings(withBank))).not.toContain(withBank.banking!.key)
+})

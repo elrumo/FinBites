@@ -1,6 +1,7 @@
 {
   "name": "start-bites",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "dev": "nuxt dev --port 3000",

@@ -105,8 +105,8 @@ export async function syncSince(user: SessionUser, since?: string) {
 }
 
 /**
- * Delete an account and everything in it: payslips and their PDFs, conversations, dashboards, renta profiles,
- * sessions and the user (App Store guideline 5.1.1(v): an app that creates accounts lets people delete them).
+ * Delete an account and everything in it: payslips and their PDFs, conversations, dashboards, renta profiles, bank
+ * connections, accounts and movements, sessions and the user (App Store guideline 5.1.1(v): an app that creates accounts lets people delete them).
  * The admin made in /setup can't: nobody could change the server's settings after.
  */
 export async function deleteAccount(user: SessionUser) {
@@ -116,7 +116,9 @@ export async function deleteAccount(user: SessionUser) {
   const s3 = s3Client((await settings()).s3)
   const files = new Set<string>()
   const keys = new Set<string>()
-  for (const className of ['Payslip', 'Chat', 'Dashboard', 'TaxProfile']) {
+  // Banks first: their consents are revoked upstream before the connections go (banking.ts).
+  await revokeConnections(user.objectId)
+  for (const className of ['Payslip', 'Chat', 'Dashboard', 'TaxProfile', 'BankConnection', 'Account', 'Transaction', 'Holding', 'BalanceSnapshot']) {
     for (;;) {
       const page = await ownedObjects(className, user.objectId, { keys: 'file,pdfKey', limit: 200, order: 'createdAt' })
       if (!page.length) break

@@ -86,6 +86,26 @@ Good to know:
 
 Anything marked off costs nothing: no service runs, no code path is hit. The app reads its configuration from env vars only (`.env.example` documents every one), which is also how the CLI detects what is present.
 
+## Bank accounts
+
+**Cuentas** and **Movimientos** gather every account in one place: manual ones, bank statements imported as CSV
+(N26, DEGIRO and any bank's export, with a column mapping) or Norma 43 (the AEB format Spanish banks export), and
+banks connected through [Enable Banking](https://enablebanking.com) (PSD2 account information: read-only, never payments).
+
+Connecting banks is optional. To switch it on, create an application in Enable Banking's control panel:
+
+1. **Production**, "Generate in the browser" for the key. Keep the `.pem` it downloads out of the repo (`*.pem` is
+   git- and docker-ignored), e.g. in `~/.config/financebites/enablebanking/` with `chmod 600`.
+2. Allowed redirect URL: `${APP_URL}/banking/callback` (`APP_URL` is the app's public address; `http://localhost:3000/banking/callback` for local).
+3. Activate it "by linking accounts": restricted mode is free for personal use and reads only the accounts you link.
+4. Paste the application id and the key in **/setup › Bancos** (for every account on this server), or in
+   **Ajustes › Bancos** (just yours). The key is sealed with AES-256-GCM under a key derived from `PARSE_MASTER_KEY` and
+   never sent back to a browser; changing the master key means entering it again.
+
+Each connection is read every 6 hours (PSD2 allows 4 background reads a day) and whenever you press refresh. Consents
+last up to 180 days; Cuentas asks to renew 7 days before. Disconnecting revokes the consent at the bank and keeps the
+accounts as manual ones, or deletes them. `BANK_SYNC=off` stops the background reads.
+
 ## The native app (iPhone, iPad, Mac)
 
 [`apple/`](apple/) holds the plan for a native SwiftUI app that does everything the web app does. It keeps the data either on the device, synced with iCloud, or on your own financeBites server, which it reaches through the native API in `server/api/native/` (bearer tokens; documented in [`apple/docs/SERVER_API.md`](apple/docs/SERVER_API.md)). AI runs on Apple Intelligence, the server's LiteLLM or your own endpoint. Start with [`apple/AGENTS.md`](apple/AGENTS.md). The Swift code is checked against the TypeScript through generated fixtures: after changing `shared/utils` or a prompt, run `bun apple/fixtures/generate.ts` (a test fails until you do).
@@ -172,8 +192,13 @@ Run locally with `bun run <name>` (they read `.env`), or in a deployment with `d
 - Sign-up, login (per IP and per account), password change, tickets, LLM and search are rate limited (Redis when present, else per process).
 - Machine endpoints (`/api/embeddings`, `/api/admin/search/*`) answer 404 until their token env var is set, and compare tokens in constant time.
 - `/api/llm/chat` needs a signed-in user unless `LLM_PUBLIC=true`; browsers cannot choose the model beyond `LITELLM_ALLOWED_MODELS` or inject `system` messages.
+- Bank connections are read-only (Enable Banking's account information API; there is no payment code). Every query on accounts, movements and connections filters by owner; the bank session id and Enable Banking keys are stored sealed, and IBANs are kept as their last four digits.
 - Not included: email verification and password reset (both need a Parse mail adapter and a public Parse URL, which this setup avoids on purpose).
 
 ## Tests
 
 `bun test` covers the CLI (against mock Dokploy and HelpBites servers), role and peer handling, failover, and the Meilisearch/embedding connectors.
+
+## Licence
+
+[MIT](LICENSE): the web app, the server, the CLI and the Apple app in `apple/`.
