@@ -5,7 +5,6 @@ import type { NavigationMenuItem } from '@nuxt/ui'
 const { t } = useI18n()
 const { user } = useAuth()
 const route = useRoute()
-const legal = useLegal()
 // In-page anchors are never "active": vue-router would light all three up on /welcome.
 const items = computed<NavigationMenuItem[]>(() => [
   { label: t('Funciones'), to: '/welcome#funciones', active: false },
@@ -61,8 +60,8 @@ const items = computed<NavigationMenuItem[]>(() => [
         </p>
       </template>
       <template #right>
-        <UButton :to="legal.privacy" target="_blank" :label="t('Privacidad')" color="neutral" variant="link" />
-        <UButton :to="legal.terms" target="_blank" :label="t('Términos')" color="neutral" variant="link" />
+        <UButton :to="LEGAL.privacy" :label="t('Privacidad')" color="neutral" variant="link" />
+        <UButton :to="LEGAL.terms" :label="t('Términos')" color="neutral" variant="link" />
         <UButton to="/self-hosting" :label="t('Autoalojar')" color="neutral" variant="link" />
         <UButton :to="TESTFLIGHT_URL" target="_blank" :label="t('Beta en TestFlight')" icon="i-lucide-apple" color="neutral" variant="link" />
         <UButton :to="GITHUB_URL" target="_blank" :label="t('GitHub')" icon="i-lucide-github" color="neutral" variant="link" />

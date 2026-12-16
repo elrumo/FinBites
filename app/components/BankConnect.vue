@@ -57,7 +57,7 @@ async function go(b: Bank) {
         </ul>
         <p class="text-xs text-muted">
           A través de Enable Banking, proveedor autorizado de información de cuentas (PSD2). El permiso dura hasta 180 días; después te pediremos renovarlo.
-          Cómo tratamos estos datos: <ULink :to="useLegal().privacy" target="_blank" class="underline">política de privacidad</ULink>.
+          Cómo tratamos estos datos: <ULink :to="LEGAL.privacy" target="_blank" class="underline">política de privacidad</ULink>.
         </p>
       </div>
     </template>

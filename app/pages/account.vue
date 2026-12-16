@@ -2,7 +2,6 @@
 useHead({ title: 'Ajustes · financeBites' })
 const { user } = useAuth()
 const toast = useToast()
-const legal = useLegal()
 const form = reactive({ current: '', next: '' })
 const loading = ref(false)
 // The account made in /setup may change the server's AI and storage there.
@@ -112,8 +111,8 @@ async function changePassword() {
         </section>
 
         <p class="flex justify-center gap-4 text-xs text-muted">
-          <ULink :to="legal.privacy" target="_blank">Política de privacidad</ULink>
-          <ULink :to="legal.terms" target="_blank">Términos</ULink>
+          <ULink :to="LEGAL.privacy">Política de privacidad</ULink>
+          <ULink :to="LEGAL.terms">Términos</ULink>
         </p>
       </div>
     </template>
