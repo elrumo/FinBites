@@ -1,3 +1,4 @@
+import CloudKit
 import CoreData
 import CryptoKit
 import FinanceCore
@@ -5,6 +6,17 @@ import FinanceServer
 import Foundation
 import Observation
 import SwiftData
+
+/// What iCloud's account state means for `status`: "Sin iCloud" when there's no account (or it's restricted), idle again
+/// when it's back. Errors and local-only stay as they are.
+/// ponytail: `.temporarilyUnavailable` isn't shown (CloudKit retries on its own), and there's no banner: Ajustes shows it.
+func iCloudStatus(_ state: CKAccountStatus, _ current: SyncStatus) -> SyncStatus {
+  switch (state, current) {
+  case (.available, .signedOut): return .idle
+  case (.noAccount, .idle), (.restricted, .idle): return .signedOut
+  default: return current
+  }
+}
 
 /// Device mode: SwiftData, synced through the user's private CloudKit database. No account, no server.
 @MainActor @Observable
@@ -74,6 +86,12 @@ public final class DeviceStore: FinanceStore {
         MainActor.assumeIsolated { self?.remoteChanged() }
       })
     }
+    if let id = configuration.cloudKitContainerIdentifier {
+      observers.append(NotificationCenter.default.addObserver(forName: .CKAccountChanged, object: nil, queue: .main) { [weak self] _ in
+        MainActor.assumeIsolated { self?.checkAccount(id) }
+      })
+      checkAccount(id)
+    }
     _ = try? deduplicate(context)
     reload()
   }
@@ -104,6 +122,14 @@ public final class DeviceStore: FinanceStore {
     guard let kvs else { return memoryCards }
     guard let text = kvs.string(forKey: "cards"), let v = try? JSONValue.parse(text) else { return nil }
     return cleanCards(v)
+  }
+
+  /// iCloud's account, at launch and whenever it changes (DATA_AND_SYNC.md).
+  private func checkAccount(_ id: String) {
+    Task {
+      guard let state = try? await CKContainer(identifier: id).accountStatus() else { return }
+      status = iCloudStatus(state, status)
+    }
   }
 
   /// Changes from iCloud come in bursts: wait for a quiet 2 s, then fold duplicates and reload.

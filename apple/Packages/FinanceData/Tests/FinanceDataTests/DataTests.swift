@@ -1,3 +1,4 @@
+import CloudKit
 import FinanceCore
 import FinanceServer
 import Foundation
@@ -239,5 +240,15 @@ let fixtureProfiles = cleanProfiles(fixture("renta")["cleanProfiles"]![1])
     #expect(store.dashboards.first?.widgets.first?.wide == true)
     try await store.delete(dashboard: d.id)
     #expect(store.dashboards.isEmpty)
+  }
+}
+
+@Suite struct ICloudTests {
+  @Test func accountStatusMovesOnlyIdleAndSignedOut() {
+    #expect(iCloudStatus(.noAccount, .idle) == .signedOut)
+    #expect(iCloudStatus(.restricted, .idle) == .signedOut)
+    #expect(iCloudStatus(.available, .signedOut) == .idle)
+    #expect(iCloudStatus(.temporarilyUnavailable, .idle) == .idle)
+    #expect(iCloudStatus(.noAccount, .localOnly("x")) == .localOnly("x"))
   }
 }
