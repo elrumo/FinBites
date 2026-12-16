@@ -13,7 +13,8 @@ A native SwiftUI app that does everything the financeBites web app does, with tw
 | Native API on the server (`server/api/native/`) | Done, covered by `tests/native.test.ts` and `contract/smoke.ts` |
 | Parity fixtures and generated resources | Done (`fixtures/`, `bun test tests/apple-fixtures.test.ts`) |
 | Guide for building the app (`AGENTS.md`, `docs/`) | Done |
-| M0–M9 (the app itself) | Not started: see `AGENTS.md` |
+| M0: project and CI | Done: `project.yml`, `Config/`, the five packages, the app on iOS and macOS, `.github/workflows/apple.yml` |
+| M1–M9 | Not started: see `AGENTS.md` |
 
 ## What's here
 
@@ -52,5 +53,12 @@ PORT=3100 PARSE_URL=http://localhost:4999/parse PARSE_ID=app PARSE_MASTER_KEY=mk
 BASE=http://localhost:3100 bun apple/contract/smoke.ts
 ```
 
-Once the Xcode project exists (M0): `xcodegen` in `apple/`, then open `financeBites.xcodeproj`. Set your team and
-bundle id in `Config/Local.xcconfig`.
+Make the Xcode project with [XcodeGen](https://github.com/yonaskolb/XcodeGen) **2.46.0** (the version CI uses), then
+open it. Put your team and bundle id in `Config/Local.xcconfig` (git-ignored; `Config/Base.xcconfig` says how):
+
+```bash
+cd apple && xcodegen && open FinBites.xcodeproj
+```
+
+Package tests run with `swift test --package-path apple/Packages/FinanceCore` (also on Linux) or `xcodebuild test
+-scheme <Package>` inside the package's folder.

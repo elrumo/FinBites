@@ -9,7 +9,7 @@ type ToolStep = Extract<Step, { type: 'tool' }>
 const money = (v: number, currency = 'EUR') => Number.isFinite(v) ? v.toLocaleString('es-ES', { style: 'currency', currency, maximumFractionDigits: 4 }) : '—'
 const when = (iso?: string) => iso ? new Date(iso).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' }) : '—'
 const show = (v: unknown) => typeof v === 'object' && v !== null ? JSON.stringify(v) : String(v)
-const ICONS: Record<string, string> = { cotizacion: 'i-lucide-chart-line', buscar_valor: 'i-lucide-search', guardar_renta: 'i-lucide-save', normativa_renta: 'i-lucide-scale' }
+const ICONS: Record<string, string> = { cotizacion: 'i-lucide-chart-line', buscar_valor: 'i-lucide-search', guardar_renta: 'i-lucide-save', normativa_renta: 'i-lucide-scale', guardar_memoria: 'i-lucide-brain' }
 const day = (d?: string) => d ? new Date(d).toLocaleDateString('es-ES') : '—'
 
 function title({ name, args: a }: ToolStep) {
@@ -18,6 +18,7 @@ function title({ name, args: a }: ToolStep) {
   if (name === 'buscar_valor') return `Búsqueda de «${a.texto}»`
   if (name === 'guardar_renta') return `Datos de tu renta ${a.ejercicio ?? ''}`
   if (name === 'normativa_renta') return `Normativa IRPF ${a.ejercicio ?? ''}`
+  if (name === 'guardar_memoria') return a.borrar ? 'Olvidar un dato' : `Recordar «${a.texto || a.valor}»`
   return name
 }
 
@@ -27,6 +28,7 @@ function suffix({ name, result: r }: ToolStep) {
   if (name === 'cotizacion') return `${money(r.price, r.currency)} · ${r.fuente}`
   if (name === 'buscar_valor') return `${r.resultados?.length ?? 0} resultados · ${r.fuente}`
   if (name === 'guardar_renta') return 'guardados'
+  if (name === 'guardar_memoria') return r.borrado ? 'quitado de tu memoria' : 'guardado en tu memoria'
   if (name === 'normativa_renta') return `${r.fuentes?.length ?? 0} fuentes oficiales · comprobadas el ${day(r.comprobada)}`
   return ''
 }
@@ -102,6 +104,9 @@ function rows({ name, args, result: r }: ToolStep): [string, string][] {
             <span class="text-dimmed"> · {{ f.publisher }} · actualizada {{ f.updated }}</span>
           </li>
         </ul>
+        <ULink v-if="s.name === 'guardar_memoria' && s.result && !s.result.error" to="/#memoria" class="mt-1 inline-flex items-center gap-1 text-xs underline">
+          Ver y cambiar tu memoria
+        </ULink>
         <ULink v-if="s.result?.url" :to="s.result.url" target="_blank" class="mt-1 inline-flex items-center gap-1 text-xs underline">
           Ver en {{ s.result.fuente }}<UIcon name="i-lucide-external-link" class="size-3" aria-hidden="true" />
         </ULink>

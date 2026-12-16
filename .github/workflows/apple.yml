@@ -1,0 +1,69 @@
+name: apple
+
+on:
+  push:
+    branches: [main]
+    paths: &paths
+      - apple/**
+      - shared/**
+      - server/**
+      - tests/apple-fixtures.test.ts
+      - tests/native.test.ts
+      - .github/workflows/apple.yml
+  pull_request:
+    paths: *paths
+
+jobs:
+  # The fixtures and resources match the TypeScript, and the native API works.
+  fixtures:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - run: bun test tests/apple-fixtures.test.ts tests/native.test.ts
+
+  # FinanceCore stays Foundation-only: it must build and pass on Linux.
+  core-linux:
+    runs-on: ubuntu-latest
+    container: swift:6.2
+    steps:
+      - uses: actions/checkout@v4
+      - run: swift test --package-path apple/Packages/FinanceCore
+
+  apple:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+      - name: XcodeGen 2.46.0
+        run: |
+          curl -sSL https://github.com/yonaskolb/XcodeGen/releases/download/2.46.0/xcodegen.zip -o /tmp/xcodegen.zip
+          unzip -q /tmp/xcodegen.zip -d /tmp
+          /tmp/xcodegen/bin/xcodegen --spec apple/project.yml
+      - name: Package tests
+        run: |
+          for p in FinanceCore FinanceAI; do
+            (cd apple/Packages/$p && xcodebuild test -scheme $p -destination 'platform=macOS' -quiet)
+          done
+      - name: App on the iOS simulator
+        run: xcodebuild build -project apple/FinBites.xcodeproj -scheme FinBites -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO -quiet
+      - name: App on macOS
+        run: xcodebuild build -project apple/FinBites.xcodeproj -scheme FinBites -destination 'platform=macOS' CODE_SIGNING_ALLOWED=NO -quiet
+
+  # The native API's contract, end to end, against the built server and an in-memory Parse.
+  contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - run: bun run build
+      - name: smoke.ts
+        run: |
+          bun apple/contract/fake-parse.ts &
+          PORT=3100 PARSE_URL=http://localhost:4999/parse PARSE_ID=app PARSE_MASTER_KEY=mk bun .output/server/index.mjs &
+          for i in $(seq 60); do curl -sf http://localhost:3100/api/native/info >/dev/null && break; sleep 1; done
+          BASE=http://localhost:3100 bun apple/contract/smoke.ts

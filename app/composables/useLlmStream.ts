@@ -13,7 +13,7 @@ export type Step =
  * example, /api/llm/chat). POST, so it can't use EventSource; reads the body.
  *   const { text, streaming, error, send, stop } = useLlmStream()
  *   await send({ prompt: 'Hello' })      // `text` fills in as tokens arrive
- * `on`: handlers for the endpoint's other events, by name (the assistant's `renta`).
+ * `on`: handlers for the endpoint's other events, by name (the assistant's `renta` and `memories`).
  */
 export function useLlmStream(endpoint = '/api/llm/chat', headers: () => Record<string, string> = () => ({}), on: Record<string, (data: any) => void> = {}) {
   const text = ref('')
@@ -25,7 +25,7 @@ export function useLlmStream(endpoint = '/api/llm/chat', headers: () => Record<s
   const steps = ref<Step[]>([])
   let controller: AbortController | null = null
 
-  async function send(payload: { prompt?: string, messages?: Turn[], system?: string, model?: string, payslips?: Payslip[], renta?: TaxProfile[], mode?: string }): Promise<string> {
+  async function send(payload: { prompt?: string, messages?: Turn[], system?: string, model?: string, payslips?: Payslip[], renta?: TaxProfile[], memories?: Memory[], mode?: string }): Promise<string> {
     stop()
     text.value = ''
     error.value = ''

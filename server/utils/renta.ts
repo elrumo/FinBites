@@ -70,14 +70,14 @@ export const RENTA_MAX_FACTS = 40
  * The renta wizard's next step for `body.year`: the answer to the pending question goes into the facts, then the
  * model returns the items so far and the next question. Returns the new profile; the caller stores it.
  */
-export async function rentaStep(ps: Payslip[], profiles: TaxProfile[], body: { year?: unknown, answer?: unknown, model?: string }, ai?: UserAi): Promise<TaxProfile> {
+export async function rentaStep(ps: Payslip[], profiles: TaxProfile[], body: { year?: unknown, answer?: unknown, model?: string }, ai?: UserAi, memories: Memory[] = []): Promise<TaxProfile> {
   const year = Math.trunc(Number(body?.year))
   if (!byYear(ps).has(year)) throw createError({ statusCode: 400, statusMessage: `No hay nóminas de ${year}` })
   let p = profiles.find(x => x.year === year) ?? emptyProfile(year)
   const answer = String(body?.answer ?? '').trim().slice(0, 500)
   if (answer) p = { ...p, facts: [...p.facts, p.next ? `${p.next.text} → ${answer}` : answer] }
 
-  const { text } = await llmChat([{ role: 'system', content: RENTA_WIZARD_PROMPT(year) }, { role: 'user', content: rentaWizardContext(ps, profiles, p, year) }], { model: body?.model, ai, maxTokens: 16_000 })
+  const { text } = await llmChat([{ role: 'system', content: RENTA_WIZARD_PROMPT(year) }, { role: 'user', content: rentaWizardContext(ps, profiles, p, year, memories) }], { model: body?.model, ai, maxTokens: 16_000 })
   let out: any
   try { out = JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1)) } catch {
     throw createError({ statusCode: 502, statusMessage: 'La IA no devolvió una respuesta válida: prueba otra vez o con otro modelo' })
@@ -92,17 +92,17 @@ export async function rentaStep(ps: Payslip[], profiles: TaxProfile[], body: { y
 
 /**
  * The renta wizard's user message for `year`: the year's payslips summed up (with the estimate on profile `p`'s
- * items), what the user told for the year before, what they told so far (p.facts, the latest answer included) and
- * the items so far.
+ * items), the user's memories, what they told for the year before, what they told so far (p.facts, the latest answer
+ * included) and the items so far.
  */
-export function rentaWizardContext(ps: Payslip[], profiles: TaxProfile[], p: TaxProfile, year: number) {
+export function rentaWizardContext(ps: Payslip[], profiles: TaxProfile[], p: TaxProfile, year: number, memories: Memory[] = []) {
   const years = byYear(ps)
   const list = years.get(year) || []
   const { last, cats, estimate, ...a } = annual(year, list, years.get(year + 1))
   const prev = profiles.find(x => x.year === year - 1)
   return `NÓMINAS DE ${year} (resumen; taxIn = lo que ya entra en el cálculo, estimate = la estimación con las partidas actuales; months = meses con nómina):
 ${JSON.stringify({ ...a, estimate: taxcalc(withProfile(a.taxIn, p), lawFor(year)), months: list.map(x => x.month), concepts: [...new Set(list.flatMap(x => x.items.map(i => i[0])))] })}
-${prev?.facts.length ? `\nLO QUE CONTÓ PARA ${year - 1} (confírmalo en vez de preguntarlo de nuevo; puede haber cambiado):\n${prev.facts.map(f => `- ${f}`).join('\n')}\n` : ''}
+${memoryContext(memories)}${prev?.facts.length ? `\nLO QUE CONTÓ PARA ${year - 1} (confírmalo en vez de preguntarlo de nuevo; puede haber cambiado):\n${prev.facts.map(f => `- ${f}`).join('\n')}\n` : ''}
 LO QUE YA SABES DE ${year}:
 ${p.facts.map(f => `- ${f}`).join('\n') || '(nada todavía: empieza)'}
 

@@ -68,7 +68,7 @@ async function ownedObjects(className: string, userId: string, o: { after?: stri
  * - payslips and dashboards: the ones created or changed since (`changed`) and the ids of all there are now (`ids`):
  *   anything the app has that isn't in `ids` was deleted;
  * - chats: every conversation's id, title and updatedAt (their messages: GET chats/:id when updatedAt moved);
- * - renta, cards and the user: always whole (small).
+ * - renta, cards, memories and the user: always whole (small).
  */
 export async function syncSince(user: SessionUser, since?: string) {
   const serverTime = new Date().toISOString()
@@ -80,14 +80,15 @@ export async function syncSince(user: SessionUser, since?: string) {
   }
   const id = user.objectId
   // ponytail: 1000 payslips and 100 dashboards, the limits the web's lists have; page with parseEach past them.
-  const [payslips, payslipIds, dashboards, dashboardIds, chats, renta, cards] = await Promise.all([
+  const [payslips, payslipIds, dashboards, dashboardIds, chats, renta, cards, memories] = await Promise.all([
     ownedObjects('Payslip', id, { after, limit: 1000, order: 'year,month,createdAt' }),
     after ? ownedObjects('Payslip', id, { keys: 'objectId', limit: 1000, order: 'year,month,createdAt' }) : undefined,
     ownedObjects('Dashboard', id, { after, limit: 100, order: '-updatedAt' }),
     after ? ownedObjects('Dashboard', id, { keys: 'objectId', limit: 100, order: '-updatedAt' }) : undefined,
     listChats(id),
     listProfiles(id),
-    readCards(id)
+    readCards(id),
+    readMemories(id)
   ])
   return {
     serverTime,
@@ -98,7 +99,8 @@ export async function syncSince(user: SessionUser, since?: string) {
     chats,
     renta,
     /** null: the default cards (shared/utils/cards.ts DEFAULT_CARDS). */
-    cards
+    cards,
+    memories
   }
 }
 

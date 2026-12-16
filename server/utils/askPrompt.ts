@@ -3,7 +3,9 @@ import { annual, byPeriod, byYear, round, tagOf, taxcalc, type Item, type Paysli
 import { withProfile, type TaxProfile } from '../../shared/utils/renta'
 import { lawFor } from '../../shared/utils/rentaLaw'
 import { holding, lots, type Lot, type Quote } from '../../shared/utils/shares'
+import { memoryValue, type Memory } from '../../shared/utils/memories'
 import type { ChatPart } from './litellm'
+import { memoryList, memoryRules } from './memories'
 import { rentaProfiles, rentaRules } from './renta'
 
 // The assistant's system prompt (ask.ts; the native app ports it: apple/docs/PARITY.md), built to cost few tokens
@@ -15,8 +17,8 @@ import { rentaProfiles, rentaRules } from './renta'
 //   Measured with the demo's 23 payslips: 12.8k → 10.7k tokens a question; 69 payslips: 32.9k → 25.6k.
 //   ponytail: every payslip in the prompt (~300 tokens each); switch to tools/retrieval past a few hundred.
 // - it comes in three parts, from the most to the least stable: instructions and payslips (the same for every
-//   question until the payslips change), the renta profiles (they change when guardar_renta saves), and today's
-//   date, the company's price and the mode (they change by the minute). Providers cache a prompt's longest
+//   question until the payslips change), the memories and renta profiles (they change when guardar_memoria or
+//   guardar_renta saves), and today's date, the company's price and the mode (they change by the minute). Providers cache a prompt's longest
 //   unchanged beginning, and the first part is marked for that (litellm.ts: Anthropic's cache_control, OpenAI's
 //   prompt_cache_key), so a question asked again, and each round of tool calls, pays it at the cached price.
 
@@ -119,11 +121,13 @@ export function lotsTable(ls: Lot[]) {
 
 /**
  * The assistant's instructions (system prompt) as its three parts (see above), the first the one to cache: every
- * payslip and yearly summary (with the renta estimate), then the renta profiles, then today's date, the company's
- * shares when there's a ticker and, for a dashboard, the shape of its answer. Joined with blank lines, it's one text.
+ * payslip and yearly summary (with the renta estimate), then the memories and renta profiles, then today's date, the
+ * company's shares when there's a ticker and, for a dashboard, the shape of its answer. Joined with blank lines, it's
+ * one text.
  */
-export function askSystem(c: { who: string, payslips: Payslip[], company?: Quote, profiles: TaxProfile[], mode?: unknown, today?: Date }): ChatPart[] {
+export function askSystem(c: { who: string, payslips: Payslip[], company?: Quote, profiles: TaxProfile[], memories?: Memory[], mode?: unknown, today?: Date }): ChatPart[] {
   const today = c.today ?? new Date()
+  const memories = c.memories ?? []
   const { legend, payslips } = payslipsText(c.payslips)
   const stable = `Eres el asistente financiero de ${c.who} en financeBites. Respondes en el idioma de la pregunta, con precisión y brevedad, usando markdown (tablas cuando ayuden). Importes en euros con formato español.
 Usa solo estos datos y los de tus herramientas; si algo no está en ellos, dilo. Calcula con cuidado y muestra la operación cuando hagas cuentas. No eres asesor fiscal: las estimaciones de IRPF son orientativas.
@@ -143,13 +147,16 @@ ${payslips}
 
 ${MARKET}
 
+${memoryRules()}
+
 ${rentaRules(today)}`
 
   const { company } = c
-  const owned = company ? lots(c.payslips, company) : []
+  const discount = memoryValue(memories, 'esppDiscount')
+  const owned = company ? lots(c.payslips, company, discount) : []
   const shares = company
     ? `ACCIONES DE LA EMPRESA (${company.symbol}, ${company.name}): hoy ${company.price} ${company.currency} = ${company.eur.toFixed(2)} € (1 ${company.currency} = ${company.rate.toFixed(4)} €, ${company.time}).
-Lotes de las nóminas: kind espp = comprado con deducciones de la nómina, rsu = recibido en especie (bruto). cost = euros de la nómina; price = cierre del mes de la nómina (close en ${company.currency}, eur en euros al cambio de ese día); shares = cost / price.eur; value = shares × precio de hoy en euros. Aproximación: sin el descuento del plan ESPP ni la fecha exacta de compra.
+Lotes de las nóminas: kind espp = comprado con deducciones de la nómina, rsu = recibido en especie (bruto). cost = euros de la nómina; price = cierre del mes de la nómina (close en ${company.currency}, eur en euros al cambio de ese día); ${discount ? `shares = cost / (price.eur × (100 − ${discount}) / 100) en las espp, con el descuento del plan ESPP de su memoria (${discount} %), y cost / price.eur en las rsu` : 'shares = cost / price.eur'}; value = shares × precio de hoy en euros. Aproximación: sin ${discount ? '' : 'el descuento del plan ESPP (pregúntaselo si habla de sus acciones ESPP y guárdalo con guardar_memoria, clave esppDiscount) ni '}la fecha exacta de compra.
 ${lotsTable(owned)}
 Total: ${JSON.stringify(rounded(holding(owned)))}`
     : 'El ticker de la empresa no está configurado: para valorar sus acciones ESPP o RSU, pídele que lo escriba en Resumen › Tus acciones, o búscalo con buscar_valor si te dice la empresa.'
@@ -158,7 +165,7 @@ Total: ${JSON.stringify(rounded(holding(owned)))}`
 
   return [
     { type: 'text', text: stable, cache: true },
-    { type: 'text', text: rentaProfiles(c.profiles) },
+    { type: 'text', text: `${memoryList(memories)}\n\n${rentaProfiles(c.profiles)}` },
     { type: 'text', text: live }
   ]
 }

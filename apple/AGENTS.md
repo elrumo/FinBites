@@ -1,6 +1,6 @@
 # Building financeBites for iPhone, iPad and Mac
 
-You are building the native financeBites app: SwiftUI, one multiplatform target for iOS, iPadOS and macOS. It lives in
+You are building the native financeBites app, called **FinBites** on the device (target, scheme and display name): SwiftUI, one multiplatform target for iOS, iPadOS and macOS. It lives in
 this folder, `apple/`, inside the web app's repository. That's on purpose: the Swift code is checked against the same
 TypeScript the web and the server run.
 
@@ -63,13 +63,13 @@ This file is the plan and the rules. The details are in `docs/`. Read them in th
 apple/
   AGENTS.md                this file
   README.md
-  project.yml              XcodeGen spec → financeBites.xcodeproj (generated, not committed)
+  project.yml              XcodeGen spec → FinBites.xcodeproj (generated, not committed)
   Config/
     Base.xcconfig          FB_BUNDLE_ID, FB_TEAM_ID placeholders, Swift settings
     Local.xcconfig         your team and bundle id (git-ignored)
     PCC.xcconfig           adds FB_PCC (only with the PCC entitlement; AI.md)
   App/                     the multiplatform app target
-    financeBitesApp.swift  scenes: WindowGroup, Settings (macOS), WindowGroup(for: Payslip.ID) (macOS)
+    FinBitesApp.swift  scenes: WindowGroup, Settings (macOS), WindowGroup(for: Payslip.ID) (macOS)
     AppModel.swift         the current FinanceStore, AIRouter, selected year/tab, onboarding state
     Onboarding/ Resumen/ Nominas/ Upload/ Desglose/ Renta/ Asistente/ Tableros/ Buscar/ Ajustes/
     Resources/             Assets.xcassets (AccentColor, chart1…chart10, AppIcon), Localizable.xcstrings,
@@ -136,7 +136,7 @@ packages under `packages:`. Add `*.xcodeproj` and `Config/Local.xcconfig` to `ap
 | `com.apple.developer.private-cloud-compute` | **Managed**: request it first; only in `PCC.xcconfig` builds (AI.md) |
 | `BGTaskSchedulerPermittedIdentifiers` | `<id>.refresh` (server sync), `<id>.reading` (`BGContinuedProcessingTask`) |
 | `NSCameraUsageDescription` | "Para escanear tus nóminas en papel." |
-| `NSFaceIDUsageDescription` | "Para bloquear financeBites con Face ID." |
+| `NSFaceIDUsageDescription` | "Para bloquear FinBites con Face ID." |
 | `NSLocalNetworkUsageDescription` | "Para conectarte a tu servidor de financeBites en tu red." |
 | `NSAppTransportSecurity › NSAllowsLocalNetworking` | Plain http only to local servers |
 | `CFBundleDevelopmentRegion = es`, `ITSAppUsesNonExemptEncryption = NO` | |

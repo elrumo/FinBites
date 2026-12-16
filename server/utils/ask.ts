@@ -9,7 +9,8 @@ import type { ChatMessage } from './litellm'
 // acciones) its ESPP and RSU lots go in too, valued today, and the model can look up live and past prices and
 // exchange rates itself (marketTools). The renta profiles go in too (rentaProfiles): the assistant asks what the
 // return needs and keeps it with guardar_renta, which `renta.save` stores (an account's, in Parse) and a `renta`
-// event tells the page (lite: the browser stores it).
+// event tells the page (lite: the browser stores it). The memories go in too (memoryList): it keeps what it learns
+// with guardar_memoria, and a `memories` event sends the page the new list.
 const MAX_MESSAGES = 20
 const MAX_CHARS = 8000
 // Past MAX_MESSAGES the oldest go this many at a time, so the conversation's start, which the provider caches,
@@ -32,8 +33,10 @@ export function askTurns(messages: unknown): ChatMessage[] {
 }
 
 type Renta = { profiles: TaxProfile[], save?: (p: TaxProfile) => Promise<unknown> }
+/** The memories, and how one change is stored (an account's: changeMemories); without `apply`, the list here only (lite). */
+type Memories = { list: Memory[], apply?: (c: MemoryChange) => Promise<Memory[]> }
 
-export function askStream(event: H3Event, who: string, ps: Payslip[], body: { messages?: unknown, model?: string, mode?: string, ticker?: unknown }, ai?: UserAi, renta: Renta = { profiles: [] }) {
+export function askStream(event: H3Event, who: string, ps: Payslip[], body: { messages?: unknown, model?: string, mode?: string, ticker?: unknown }, ai?: UserAi, renta: Renta = { profiles: [] }, memories: Memories = { list: [] }) {
   const turns = askTurns(body?.messages)
   if (turns.at(-1)?.role !== 'user') throw createError({ statusCode: 400, statusMessage: 'Escribe una pregunta' })
   // The web app keeps the ticker in a cookie; the native app sends it with the question.
@@ -41,14 +44,20 @@ export function askStream(event: H3Event, who: string, ps: Payslip[], body: { me
 
   return sseStream(event, async (send, signal) => {
     const company = ticker ? await quote(ticker).catch(() => undefined) : undefined
-    const system = askSystem({ who, payslips: ps, company, profiles: renta.profiles, mode: body?.mode })
+    const system = askSystem({ who, payslips: ps, company, profiles: renta.profiles, memories: memories.list, mode: body?.mode })
+    let kept = memories.list
+    const remember = memoryTool(async (c) => {
+      kept = memories.apply ? await memories.apply(c) : mergeMemory(kept, c)
+      send('memories', kept)
+      return kept
+    })
 
     // Each tool call and the model's reasoning go to the page too, so the chat shows what it looked up and where from.
     // Long lists (a price history) and texts (the law) go as their length: the page shows the call, not the data.
     const brief = (v: unknown) => JSON.parse(JSON.stringify(v ?? null, (_, x) => Array.isArray(x) && x.length > 20 ? `${x.length} elementos` : typeof x === 'string' && x.length > 2000 ? `${x.length} caracteres` : x))
     const onTool = (call: ToolEvent) => send('tool', { ...call, result: call.result === undefined ? undefined : brief(call.result) })
     const onReasoning = (delta: string) => send('reasoning', { delta })
-    for await (const delta of llmStream([{ role: 'system', content: system }, ...turns], { model: body.model, signal, ai, tools: [...marketTools, normativaTool, rentaTool(renta.profiles, async (p) => { await renta.save?.(p); send('renta', p) })], onTool, onReasoning })) send('token', { delta })
+    for await (const delta of llmStream([{ role: 'system', content: system }, ...turns], { model: body.model, signal, ai, tools: [...marketTools, normativaTool, rentaTool(renta.profiles, async (p) => { await renta.save?.(p); send('renta', p) }), remember], onTool, onReasoning })) send('token', { delta })
     send('done', { model: ai ? body.model : resolveModel(body.model) })
   })
 }

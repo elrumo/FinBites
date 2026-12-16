@@ -99,7 +99,7 @@ The first call in onboarding, after the user types an address.
 `user` is `{ objectId, email, username, name }`. The email is the username and is lowercased.
 
 **Account deletion** (App Store guideline 5.1.1(v)) removes every payslip and its PDF, every conversation,
-dashboard and renta profile, every session and the user. The admin made in `/setup` can't be deleted from the app
+dashboard and renta profile, every session and the user (with its cards and memories). The admin made in `/setup` can't be deleted from the app
 (409 with an explanation). Put it in Ajustes › Cuenta › "Eliminar cuenta", ask for the password again, and confirm
 with a destructive alert that says what is deleted. After a 200, wipe the local cache and Keychain entries and go back
 to onboarding.
@@ -120,7 +120,8 @@ changed since then.
   "dashboards": { "changed": [ "<Dashboard>" ], "ids": [ "…" ] },
   "chats": [ { "id": "…", "title": "…", "updatedAt": "…" } ],
   "renta": [ "<TaxProfile>" ],
-  "cards": null
+  "cards": null,
+  "memories": [ "<Memory>" ]
 }
 ```
 
@@ -134,7 +135,8 @@ How to apply it, in one SwiftData transaction:
    one, fetch `GET chats/:id` (lazily when opened, or in the background on Wi-Fi). Delete local chats not listed.
 4. `renta`: every profile, whole. Replace by `year`.
 5. `cards`: the whole list, or `null` for the defaults (`DEFAULT_CARDS`, see PARITY.md).
-6. Store `serverTime` as the next `since`.
+6. `memories`: the whole list. Replace it.
+7. Store `serverTime` as the next `since`.
 
 `changed` can repeat objects the app already has, because the server overlaps the window by 2 minutes for clock skew.
 Upserts are idempotent, so that's harmless. Sync on launch, on `scenePhase == .active`, after every write the app
@@ -196,7 +198,7 @@ on. It's used by the payslip editor and by "Volver a leer" done on the device (d
 
 **Reparse on the server** streams like the upload when asked to.
 
-## Renta, cards, conversations, dashboards
+## Renta, cards, memories, conversations, dashboards
 
 | Method and path | Body | Answer |
 |---|---|---|
@@ -206,6 +208,8 @@ on. It's used by the payslip editor and by "Volver a leer" done on the device (d
 | `GET /api/native/v1/cards` | | `{ cards: [Card] \| null }` |
 | `PUT /api/native/v1/cards` | `{ cards: [Card] \| null }` | `{ cards }` (`null` = back to the defaults) |
 | `POST /api/native/v1/cards/ai` | `{ prompt, card?, year, model? }` | `Card`, not stored (server AI) |
+| `GET /api/native/v1/memories` | | `[Memory]`, oldest first |
+| `PUT /api/native/v1/memories` | `[Memory]` | `[Memory]` as stored (cleaned; last write wins) |
 | `GET /api/native/v1/chats` | | `[{ id, title, updatedAt }]`, newest first |
 | `POST /api/native/v1/chats` | `{ title?, messages }` | `{ id, updatedAt }` |
 | `GET /api/native/v1/chats/:id` | | `{ id, title, messages, updatedAt }` |
@@ -221,6 +225,9 @@ Shapes (from `shared/utils`, the same in on-device mode):
 
 - `TaxProfile = { year, facts: [String], items: [{ kind, label, amount, note }], next: { text, why, options, input: "text" | "number" } | null, summary }`.
   `kind` is one of `general, savings, expenses, reduction, family, extraDed, withheld`.
+- `Memory = { id, text, key?, value?, updatedAt }`: what the assistant (`guardar_memoria`) or the user keeps for every
+  AI to know. `key` is one of `MEMORY_KEYS` (`esppDiscount`: the ESPP plan's discount in %, which `lots` uses), with
+  its number in `value`. Edit with `mergeMemory` and PUT the whole list. At most 100, one per key.
 - `Card = { id, label, icon, value, hint, tone }`. `label`, `value`, `hint` and `tone` are templates with
   `{formula}` holes (PARITY.md, "Card formulas"). `icon` is a Lucide name (`i-lucide-wallet`): map it to an SF Symbol
   (DESIGN.md, "Icons").
@@ -247,6 +254,7 @@ the data. The app sends only the question.
 | `tool` | `{ id, name, args, result? }` | A tool call. The first event (no `result`) shows "Consultando…"; the second, with the same `id` and a `result`, completes the step. |
 | `token` | `{ delta }` | Appends to the answer's markdown. |
 | `renta` | `TaxProfile` | The assistant stored a renta profile (`guardar_renta`): replace it locally. |
+| `memories` | `[Memory]` | The assistant stored, changed or removed a memory (`guardar_memoria`): replace the list locally. |
 | `done` | `{ model }` | The model that answered. |
 | `error` | `{ message, statusCode?, data? }` | Show `message` under the answer. |
 

@@ -11,6 +11,7 @@ type Step = (year: number, answer?: string, model?: string) => Promise<TaxProfil
 export function useRenta(): { profiles: Ref<TaxProfile[]>, keep: (p: TaxProfile) => TaxProfile, save: (p: TaxProfile) => Promise<TaxProfile>, step: Step } {
   if (useRuntimeConfig().public.lite) {
     const { data: payslips, demo } = useLocalPayslips()
+    const { memories } = useMemories()
     const written = useState('renta-written', () => 0) // bumped on each write, so `profiles` reads again
     const profiles = computed(() => { void written.value; return read(demo.value) })
     const keep = (p: TaxProfile) => {
@@ -20,9 +21,9 @@ export function useRenta(): { profiles: Ref<TaxProfile[]>, keep: (p: TaxProfile)
     }
     return {
       profiles, keep, save: async p => keep(p),
-      // The server reads with the user's AI and keeps nothing; the payslips and profiles go along.
+      // The server reads with the user's AI and keeps nothing; the payslips, profiles and memories go along.
       step: (year, answer, model) => $fetch<TaxProfile>('/api/lite/renta', {
-        method: 'POST', headers: aiHeaders(), body: { year, answer, model, payslips: payslips.value, profiles: profiles.value }
+        method: 'POST', headers: aiHeaders(), body: { year, answer, model, payslips: payslips.value, profiles: profiles.value, memories: memories.value }
       }).then(keep)
     }
   }
