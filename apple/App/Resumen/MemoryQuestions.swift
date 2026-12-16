@@ -31,14 +31,15 @@ private struct QuestionCard: View {
     HStack(alignment: .top, spacing: 12) {
       Image(systemName: "questionmark.bubble").font(.title3).foregroundStyle(.tint).accessibilityHidden(true)
       VStack(alignment: .leading, spacing: 10) {
-        Text(q.title).font(.subheadline.weight(.semibold)).accessibilityAddTraits(.isHeader)
-        Text(q.text).font(.subheadline).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+        // FinanceCore writes the question in Spanish: the catalog has it (docs/I18N.md).
+        Text(LocalizedStringKey(q.title)).font(.subheadline.weight(.semibold)).accessibilityAddTraits(.isHeader)
+        Text(LocalizedStringKey(q.text)).font(.subheadline).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
         ViewThatFits(in: .horizontal) {
           HStack(spacing: 8) { field; buttons }
           VStack(alignment: .leading, spacing: 8) { field; HStack(spacing: 8) { buttons } }
         }
         if let v = value, v != 0 {
-          Text(q.effect(v)).font(.caption).foregroundStyle(.secondary).privateAmount()
+          Text(effect(v)).font(.caption).foregroundStyle(.secondary).privateAmount()
         }
       }
     }
@@ -57,7 +58,7 @@ private struct QuestionCard: View {
         #if os(iOS)
         .keyboardType(.decimalPad)
         #endif
-        .accessibilityLabel(q.key.label)
+        .accessibilityLabel(LocalizedStringKey(q.key.label))
         .privateAmount()
       Text(verbatim: "%").foregroundStyle(.secondary)
       Button("Guardar") { if let v = value { answer(v) } }
@@ -66,14 +67,21 @@ private struct QuestionCard: View {
   }
 
   @ViewBuilder var buttons: some View {
-    Button(q.none) { answer(0) }.buttonStyle(.bordered).disabled(saving)
+    Button(LocalizedStringKey(q.none)) { answer(0) }.buttonStyle(.bordered).disabled(saving)
     Button("Ahora no") { model.questionsLater.insert(q.key) }.buttonStyle(.borderless)
+  }
+
+  /// `q.effect(v)` in the person's language.
+  func effect(_ v: Double) -> String {
+    switch q.key {
+    case .esppDiscount: String(localized: "100 € de la nómina compran \(eur(100 / (1 - v / 100))) en acciones.")
+    }
   }
 
   func answer(_ v: Double) {
     saving = true
     Task {
-      await model.run("Guardado en Memoria") {
+      await model.run(String(localized: "Guardado en Memoria")) {
         _ = try await model.store.change(memory: MemoryChange(text: q.said(v), key: q.key.rawValue, value: v))
       }
       saving = false

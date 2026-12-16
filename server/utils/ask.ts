@@ -1,5 +1,6 @@
-import { createError, getCookie, type H3Event } from 'h3'
+import { createError, getCookie, getHeader, type H3Event } from 'h3'
 import { recentFiles } from '../../shared/utils/chat'
+import { langOf, languageRule } from '../../shared/utils/i18n'
 import { withFiles } from './chats'
 import type { ChatMessage } from './litellm'
 
@@ -36,6 +37,9 @@ type Renta = { profiles: TaxProfile[], save?: (p: TaxProfile) => Promise<unknown
 /** The memories, and how one change is stored (an account's: changeMemories); without `apply`, the list here only (lite). */
 type Memories = { list: Memory[], apply?: (c: MemoryChange) => Promise<Memory[]> }
 
+/** The language the AI writes in for this request (shared/utils/i18n.ts). */
+export const requestLang = (event: H3Event) => langOf(getCookie(event, 'lang'), getHeader(event, 'accept-language'))
+
 export function askStream(event: H3Event, who: string, ps: Payslip[], body: { messages?: unknown, model?: string, mode?: string, ticker?: unknown }, ai?: UserAi, renta: Renta = { profiles: [] }, memories: Memories = { list: [] }) {
   const turns = askTurns(body?.messages)
   if (turns.at(-1)?.role !== 'user') throw createError({ statusCode: 400, statusMessage: 'Escribe una pregunta' })
@@ -45,6 +49,8 @@ export function askStream(event: H3Event, who: string, ps: Payslip[], body: { me
   return sseStream(event, async (send, signal) => {
     const company = ticker ? await quote(ticker).catch(() => undefined) : undefined
     const system = askSystem({ who, payslips: ps, company, profiles: renta.profiles, memories: memories.list, mode: body?.mode })
+    const rule = languageRule(requestLang(event))
+    if (rule) system.push({ type: 'text', text: rule.trim() })
     let kept = memories.list
     const remember = memoryTool(async (c) => {
       kept = memories.apply ? await memories.apply(c) : mergeMemory(kept, c)

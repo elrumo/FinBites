@@ -13,7 +13,7 @@ struct BuscarView: View {
       let q = text.trimmingCharacters(in: .whitespaces).lowercased()
       let ps = stableSorted(model.store.payslips, by: byPeriod).reversed()
       let slips = q.isEmpty ? [] : ps.filter { p in
-        periodLabel(p).lowercased().contains(q) || (p.kind ?? "").lowercased().contains(q)
+        periodName(p).lowercased().contains(q) || kindName(p.kind ?? "").lowercased().contains(q)
           || p.items.contains { $0.concept.lowercased().contains(q) }
       }
       let concepts = q.isEmpty ? [] : conceptTotals(model.store.payslips).filter { $0.concept.lowercased().contains(q) }
@@ -24,8 +24,8 @@ struct BuscarView: View {
               Button { model.open(p) } label: {
                 HStack {
                   VStack(alignment: .leading, spacing: 2) {
-                    Text(periodLabel(p)).fontWeight(.medium)
-                    if let k = p.kind, k != "Ordinaria" { Text(k).font(.caption).foregroundStyle(.secondary) }
+                    Text(periodName(p)).fontWeight(.medium)
+                    if let k = p.kind, k != "Ordinaria" { Text(kindName(k)).font(.caption).foregroundStyle(.secondary) }
                   }
                   Spacer()
                   AmountText(p.net)
@@ -42,7 +42,7 @@ struct BuscarView: View {
               HStack(alignment: .firstTextBaseline) {
                 VStack(alignment: .leading, spacing: 2) {
                   Text(c.concept).fontWeight(.medium)
-                  Text("\(c.months) \(c.months == 1 ? "nómina" : "nóminas") · \(c.years)").font(.caption).foregroundStyle(.secondary)
+                  Text(verbatim: String(localized: "\(c.months) nóminas") + " · " + c.years).font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer()
                 VStack(alignment: .trailing, spacing: 2) {

@@ -13,14 +13,25 @@ public struct AppleOnDevice: AIEngine {
 
   /// Apple's advice for other languages: say which one first, in every instructions string.
   static let spanish = "Responde siempre en español de España.\n"
-  static let noSpanish = "Apple Intelligence no está disponible en español en este dispositivo"
+
+  /// `system` (with or without `AppLanguage.rule` at its end) with its language said first: the app's when the model
+  /// `speaks` it (English; docs/I18N.md), otherwise Spanish, and then the rule comes out.
+  static func instructions(_ system: String, speaks: Bool, rule: String = AppLanguage.rule) -> String {
+    guard !rule.isEmpty else { return spanish + system }
+    let bare = system.replacingOccurrences(of: rule, with: "")
+    return speaks ? rule.trimmingCharacters(in: .newlines) + "\n\n" + bare : spanish + bare
+  }
+  #if canImport(FoundationModels)
+  static var speaksAppLanguage: Bool { SystemLanguageModel.default.supportsLocale(Locale(identifier: AppLanguage.code)) }
+  #endif
+  static let noSpanish = String(localized: "Apple Intelligence no está disponible en español en este dispositivo")
 
   public func availability() async -> EngineAvailability {
     let m = SystemLanguageModel.default
     switch m.availability {
     case .available: return m.supportsLocale(Locale(identifier: "es_ES")) ? .ready : .unavailable(Self.noSpanish)
     case .unavailable(.modelNotReady): return .downloading
-    case .unavailable(.appleIntelligenceNotEnabled): return .unavailable("Activa Apple Intelligence en Ajustes")
+    case .unavailable(.appleIntelligenceNotEnabled): return .unavailable(String(localized: "Activa Apple Intelligence en Ajustes"))
     case .unavailable: return .hidden
     }
   }
@@ -33,7 +44,7 @@ public struct AppleOnDevice: AIEngine {
 
   /// ponytail: earlier turns go in the prompt as text; a Transcript when the Asistente (M6) needs real history.
   public func complete(_ request: AIRequest) async throws -> AIAnswer {
-    let session = LanguageModelSession(model: .default, instructions: Self.spanish + request.system)
+    let session = LanguageModelSession(model: .default, instructions: Self.instructions(request.system, speaks: Self.speaksAppLanguage))
     let r = try await Self.run { try await session.respond(to: Self.prompt(request), options: Self.options(request)) }
     return AIAnswer(text: r.content, model: displayName)
   }
@@ -122,15 +133,15 @@ public struct AppleOnDevice: AIEngine {
   /// Foundation Models' errors on 26 and 27 → AIError.
   static func map(_ error: Error) -> Error {
     if error is CancellationError || error is AIError { return error }
-    let tooBig = AIError.tooBig(suggestion: "Es demasiado largo para Apple Intelligence en este dispositivo. Activa Private Cloud Compute o elige tu propia IA en Ajustes.")
-    let failed = AIError.failed("Apple Intelligence no ha podido responder: inténtalo de nuevo")
+    let tooBig = AIError.tooBig(suggestion: String(localized: "Es demasiado largo para Apple Intelligence en este dispositivo. Activa Private Cloud Compute o elige tu propia IA en Ajustes."))
+    let failed = AIError.failed(String(localized: "Apple Intelligence no ha podido responder: inténtalo de nuevo"))
     if let e = error as? LanguageModelSession.GenerationError {
       switch e {
       case .exceededContextWindowSize: return tooBig
       case .guardrailViolation, .refusal: return AIError.refused
       case .rateLimited, .concurrentRequests: return AIError.busy
       case .unsupportedLanguageOrLocale: return AIError.unavailable(noSpanish)
-      case .assetsUnavailable: return AIError.unavailable("El modelo se está descargando")
+      case .assetsUnavailable: return AIError.unavailable(String(localized: "El modelo se está descargando"))
       default: return failed
       }
     }
@@ -145,7 +156,7 @@ public struct AppleOnDevice: AIEngine {
         }
       }
       if error is LanguageModelSession.Error { return AIError.busy }
-      if error is SystemLanguageModel.Error { return AIError.unavailable("El modelo se está descargando") }
+      if error is SystemLanguageModel.Error { return AIError.unavailable(String(localized: "El modelo se está descargando")) }
     }
     return failed
   }
@@ -245,7 +256,7 @@ public struct ApplePrivateCloud: AIEngine {
       case .available:
         if m.quotaUsage.isLimitReached { return .unavailable(Self.quota(m.quotaUsage.resetDate)) }
         return (try? await m.supportsLocale(Locale(identifier: "es_ES"))) == false ? .hidden : .ready
-      case .unavailable(.systemNotReady): return .unavailable("Private Cloud Compute no está listo todavía")
+      case .unavailable(.systemNotReady): return .unavailable(String(localized: "Private Cloud Compute no está listo todavía"))
       case .unavailable: return .hidden
       }
     }
@@ -258,23 +269,26 @@ public struct ApplePrivateCloud: AIEngine {
   public func complete(_ request: AIRequest) async throws -> AIAnswer {
     #if canImport(FoundationModels)
     if #available(iOS 27, macOS 27, *) {
-      let session = LanguageModelSession(model: PrivateCloudComputeLanguageModel(), instructions: AppleOnDevice.spanish + request.system)
+      let model = PrivateCloudComputeLanguageModel()
+      let speaks = (try? await model.supportsLocale(Locale(identifier: AppLanguage.code))) ?? false
+      let session = LanguageModelSession(model: model, instructions: AppleOnDevice.instructions(request.system, speaks: speaks))
       do {
         let r = try await session.respond(to: AppleOnDevice.prompt(request), options: AppleOnDevice.options(request))
         return AIAnswer(text: r.content, model: displayName)
       } catch let e as PrivateCloudComputeLanguageModel.Error {
         switch e {
-        case .networkFailure: throw AIError.unavailable("Sin conexión con Private Cloud Compute")
+        case .networkFailure: throw AIError.unavailable(String(localized: "Sin conexión con Private Cloud Compute"))
         case .quotaLimitReached(let q): throw AIError.unavailable(Self.quota(q.resetDate))
-        default: throw AIError.unavailable("Private Cloud Compute no está disponible ahora")
+        default: throw AIError.unavailable(String(localized: "Private Cloud Compute no está disponible ahora"))
         }
       } catch { throw AppleOnDevice.map(error) }
     }
     #endif
-    throw AIError.unavailable("Private Cloud Compute no está disponible")
+    throw AIError.unavailable(String(localized: "Private Cloud Compute no está disponible"))
   }
 
   static func quota(_ reset: Date?) -> String {
-    "Has llegado al límite diario de Private Cloud Compute." + (reset.map { " Vuelve a estar disponible \($0.formatted(.relative(presentation: .named)))." } ?? "")
+    guard let reset else { return String(localized: "Has llegado al límite diario de Private Cloud Compute.") }
+    return String(localized: "Has llegado al límite diario de Private Cloud Compute. Vuelve a estar disponible \(reset.formatted(.relative(presentation: .named))).")
   }
 }

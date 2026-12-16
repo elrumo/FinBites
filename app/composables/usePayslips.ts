@@ -40,8 +40,9 @@ const pdfForm = (file: File, model?: string) => {
  * result comes back. A failure throws like $fetch's, with statusCode, statusMessage and the server's `data`.
  */
 export async function postWithProgress<T>(url: string, body: FormData, onStep: (p: Partial<Progress>) => void = () => {}, headers: Record<string, string> = {}): Promise<T> {
+  // The server's message as it came; useI18n only for the ones made here (lazily: the tests run this without Nuxt).
   const fail = (e: { statusCode?: number, statusMessage?: string, message?: string, data?: unknown }, status = 0) => {
-    const statusMessage = e.statusMessage || e.message || (status ? `Error ${status}` : 'No se pudo conectar con el servidor')
+    const statusMessage = e.statusMessage || e.message || (status ? useI18n().t('Error {status}', { status }) : useI18n().t('No se pudo conectar con el servidor'))
     return Object.assign(new Error(statusMessage), { statusCode: e.statusCode || status, statusMessage, data: e.data })
   }
   const res = await fetch(url, { method: 'POST', body, headers: { ...headers, accept: 'text/event-stream' } }).catch(() => { throw fail({}) })
@@ -51,7 +52,7 @@ export async function postWithProgress<T>(url: string, body: FormData, onStep: (
     else if (type === 'result') return data
     else if (type === 'error') throw fail(data, 500)
   }
-  throw fail({ statusMessage: 'La conexión se cortó antes de terminar' })
+  throw fail({ statusMessage: useI18n().t('La conexión se cortó antes de terminar') })
 }
 
 /** The account's payslips on the server. `localApi` (app/utils/lite.ts) does the same in the browser. */
@@ -96,9 +97,10 @@ export const eur0 = (v: number) => v.toLocaleString('es-ES', { style: 'currency'
 
 /** Month labels that stay unique when a month has a second (complementary) payslip. */
 export function monthLabels(ps: Payslip[]) {
+  const { shortMonth } = useI18n()
   const seen = new Map<string, number>()
   return ps.map((p) => {
-    const m = MONTHS[p.month - 1]!.slice(0, 3)
+    const m = shortMonth(p.month)
     const n = (seen.get(m) || 0) + 1
     seen.set(m, n)
     return n > 1 ? `${m} ${n}` : m

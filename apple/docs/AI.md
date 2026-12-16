@@ -546,7 +546,9 @@ user's own server, and the app collects nothing itself.
 
 - **Locale.** Check `SystemLanguageModel.default.supportsLocale(Locale(identifier: "es_ES"))`. Spanish has been an
   Apple Intelligence language since iOS 18.4. Following Apple's advice for non-English locales, every instructions
-  string starts with "Responde siempre en español de España." The UI is Spanish (DESIGN.md).
+  string starts with "Responde siempre en español de España.", unless the app's language is another one the model
+  supports (English): then the prompt keeps its `AppLanguage.rule` (docs/I18N.md) and loses that line. Catalan,
+  Basque, Galician and Occitan aren't Apple Intelligence languages, so there it answers in Spanish.
   - If the locale isn't supported, the on-device engine reports `.unavailable("Apple Intelligence no está
     disponible en español en este dispositivo")`.
 - **Guardrails.** Payslip text can trip guardrails (amounts, "embargo", health insurance). Use

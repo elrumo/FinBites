@@ -36,7 +36,7 @@ struct PayslipDetail: View {
                 .padding(.horizontal, 8).padding(.vertical, 3).background(.green.opacity(0.12), in: .capsule)
             }
           }
-          if let k = p.kind, k != "Ordinaria" { Text(k).font(.caption).foregroundStyle(.secondary) }
+          if let k = p.kind, k != "Ordinaria" { Text(kindName(k)).font(.caption).foregroundStyle(.secondary) }
         }
         FlexStack {
           tile("Bruto", eur(p.gross))
@@ -61,30 +61,30 @@ struct PayslipDetail: View {
           Label {
             VStack(alignment: .leading, spacing: 2) {
               Text("Revisa esta nómina").fontWeight(.semibold)
-              Text("\(p.note ?? "No cuadra"). No cuenta como fiable hasta que cuadre: prueba «Releer» con otro modelo.")
+              Text("\(p.note ?? String(localized: "No cuadra")). No cuenta como fiable hasta que cuadre: prueba «Releer» con otro modelo.")
                 .font(.subheadline).foregroundStyle(.secondary)
             }
           } icon: { Image(systemName: "exclamationmark.triangle").foregroundStyle(.orange) }
         }
       }
       Section("Devengos") {
-        ForEach(Array(earnings.enumerated()), id: \.offset) { _, x in line(x.concept, x.earning) }
-        line("Total devengado", p.gross, bold: true)
+        ForEach(Array(earnings.enumerated()), id: \.offset) { _, x in line(Text(x.concept), x.earning) }
+        line(Text("Total devengado"), p.gross, bold: true)
       }
       Section("Deducciones") {
-        ForEach(Array(deductions.enumerated()), id: \.offset) { _, x in line(x.concept, x.deduction, minus: true) }
-        line("Total deducciones", p.ded, bold: true, minus: true)
+        ForEach(Array(deductions.enumerated()), id: \.offset) { _, x in line(Text(x.concept), x.deduction, minus: true) }
+        line(Text("Total deducciones"), p.ded, bold: true, minus: true)
       }
-      Section { line("Líquido", p.net, bold: true) }
-      let facts = [("Base de cotización", p.ssbase), ("Cotización acumulada", p.ssacc), ("Base IRPF acumulada", p.taxbaseacc),
+      Section { line(Text("Líquido"), p.net, bold: true) }
+      let facts: [(LocalizedStringKey, Double)] = [("Base de cotización", p.ssbase), ("Cotización acumulada", p.ssacc), ("Base IRPF acumulada", p.taxbaseacc),
                    ("Retención IRPF acumulada", p.taxacc), ("Plan de pensiones (empresa)", p.pensionMonthly)].filter { $0.1 != 0 }
       if !facts.isEmpty {
-        Section { ForEach(facts, id: \.0) { line($0.0, $0.1) } }
+        Section { ForEach(Array(facts.enumerated()), id: \.offset) { _, f in line(Text(f.0), f.1) } }
       }
       if !employer.isEmpty {
         Section {
           ForEach(Array(employer.enumerated()), id: \.offset) { _, e in
-            line(e.name.replacing(#/\s*\(Informativo\)/#.ignoresCase(), with: ""), e.amount)
+            line(Text(e.name.replacing(#/\s*\(Informativo\)/#.ignoresCase(), with: "")), e.amount)
           }
         } header: {
           Text("Cotiza la empresa · \(eur(sum(employer) { $0.amount }))").privateAmount()
@@ -93,7 +93,7 @@ struct PayslipDetail: View {
         }
       }
     }
-    .navigationTitle("Nómina de \(periodLabel(p))")
+    .navigationTitle("Nómina de \(periodName(p))")
     #if os(iOS)
     .navigationBarTitleDisplayMode(.inline)
     #endif
@@ -147,17 +147,17 @@ struct PayslipDetail: View {
     }
     .onChange(of: model.pdfRequest) { if p.hasPdf == true { showPDF() } }
     .onChange(of: model.rereadRequest) { if p.hasPdf == true, !rereading { Task { rereading = true; await model.reread(p, with: nil); rereading = false } } }
-    .confirmationDialog("¿Eliminar la nómina de \(periodLabel(p))? No se puede deshacer.", isPresented: $confirmDelete, titleVisibility: .visible) {
+    .confirmationDialog("¿Eliminar la nómina de \(periodName(p))? No se puede deshacer.", isPresented: $confirmDelete, titleVisibility: .visible) {
       Button("Eliminar", role: .destructive) {
         Task {
-          await model.run("Nómina eliminada") { try await model.store.delete(payslip: p.id) }
+          await model.run(String(localized: "Nómina eliminada")) { try await model.store.delete(payslip: p.id) }
           model.openPayslip = nil
         }
       }
     }
   }
 
-  func tile(_ label: String, _ value: String) -> some View {
+  func tile(_ label: LocalizedStringKey, _ value: String) -> some View {
     VStack(alignment: .leading, spacing: 2) {
       Text(label).font(.caption).foregroundStyle(.secondary)
       Text(value).font(.subheadline.weight(.semibold)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7).privateAmount()
@@ -166,9 +166,10 @@ struct PayslipDetail: View {
     .accessibilityElement(children: .combine)
   }
 
-  func line(_ label: String, _ v: Double, bold: Bool = false, minus: Bool = false) -> some View {
+  /// `label`: `Text(concept)` for what the payslip says, a key for the app's own words.
+  func line(_ label: Text, _ v: Double, bold: Bool = false, minus: Bool = false) -> some View {
     FlexStack(alignment: .firstTextBaseline) {
-      Text(label).fontWeight(bold ? .semibold : .regular)
+      label.fontWeight(bold ? .semibold : .regular)
       Spacer(minLength: 12)
       AmountText(minus ? -v : v, format: { minus && $0 != 0 ? "−" + eur(-$0) : eur($0) }).fontWeight(bold ? .semibold : .regular)
     }
@@ -201,12 +202,12 @@ private struct ConflictSheet: View {
     .macSheet(width: 640, height: 520)
   }
 
-  func column(_ title: String, _ p: Payslip, keepMine: Bool) -> some View {
+  func column(_ title: LocalizedStringKey, _ p: Payslip, keepMine: Bool) -> some View {
     let other = keepMine ? theirs : mine
     return VStack(alignment: .leading, spacing: 8) {
       Text(title).font(.headline)
-      row("Periodo", periodLabel(p), periodLabel(other))
-      row("Tipo", p.kind ?? "Ordinaria", other.kind ?? "Ordinaria")
+      row("Periodo", periodName(p), periodName(other))
+      row("Tipo de nómina", kindName(p.kind ?? "Ordinaria"), kindName(other.kind ?? "Ordinaria"))
       row("Bruto", eur(p.gross), eur(other.gross))
       row("Deducciones", eur(p.ded), eur(other.ded))
       row("Líquido", eur(p.net), eur(other.net))
@@ -223,7 +224,7 @@ private struct ConflictSheet: View {
   }
 
   /// A figure, marked when the other version has a different one.
-  func row(_ label: String, _ value: String, _ other: String) -> some View {
+  func row(_ label: LocalizedStringKey, _ value: String, _ other: String) -> some View {
     VStack(alignment: .leading, spacing: 1) {
       Text(label).font(.caption).foregroundStyle(.secondary)
       Text(value).fontWeight(value == other ? .regular : .semibold).foregroundStyle(value == other ? Color.primary : Color.orange)

@@ -1,27 +1,28 @@
 <script setup lang="ts">
 import type { TableColumn } from '@nuxt/ui'
 
-useHead({ title: 'Desglose · FinBites' })
+const { t } = useI18n()
+useHead({ title: `${t('Desglose')} · FinBites` })
 const UBadge = resolveComponent('UBadge')
 const { data, list, current: a } = usePayslips()
 const search = ref('')
 // The year's ESPP and RSU at today's price (Resumen › Tus acciones has the ticker).
 const { quote, lots } = useShares()
 const today = (kind: Lot['kind'], fallback: string) => {
-  const t = holding(lots.value.filter(l => l.year === a.value?.year && l.kind === kind))
-  return quote.value && t.shares ? `Hoy valen ${eur(t.value)} (${t.pct >= 0 ? '+' : ''}${pct(t.pct)})` : fallback
+  const x = holding(lots.value.filter(l => l.year === a.value?.year && l.kind === kind))
+  return quote.value && x.shares ? t('Hoy valen {value} ({change})', { value: eur(x.value), change: `${x.pct >= 0 ? '+' : ''}${pct(x.pct)}` }) : fallback
 }
 
-const donut = computed(() => CATEGORIES.map(c => ({ name: c.label, value: Math.round(a.value?.cats[c.key] || 0) })).filter(d => d.value > 0))
-const colorOf = Object.fromEntries(CATEGORIES.map(c => [c.label, c.color]))
+const donut = computed(() => CATEGORIES.map(c => ({ name: t(c.label), value: Math.round(a.value?.cats[c.key] || 0) })).filter(d => d.value > 0))
+const colorOf = Object.fromEntries(CATEGORIES.map(c => [t(c.label), c.color]))
 
 type Row = { concept: string, cat: string, earning: number, deduction: number, months: number }
-const LABEL = Object.fromEntries(CATEGORIES.map(c => [c.key, c.label])) as Record<Cat, string>
+const LABEL = Object.fromEntries(CATEGORIES.map(c => [c.key, t(c.label)])) as Record<Cat, string>
 const concepts = computed(() => {
   const map = new Map<string, Row>()
   for (const p of list.value) for (const x of p.items) {
     const [concept, e, d] = x
-    const r = map.get(concept) || { concept, cat: d ? LABEL[category(x)] : 'Devengo', earning: 0, deduction: 0, months: 0 }
+    const r = map.get(concept) || { concept, cat: d ? LABEL[category(x)] : t('Devengo'), earning: 0, deduction: 0, months: 0 }
     Object.assign(r, { earning: r.earning + e, deduction: r.deduction + d, months: r.months + 1 })
     map.set(concept, r)
   }
@@ -30,7 +31,7 @@ const concepts = computed(() => {
 
 // Narrowed by kind (chips) and by name (search), for both the table and the phone list.
 const kind = ref<'all' | 'earning' | 'deduction'>('all')
-const kinds = [{ label: 'Todos', value: 'all' }, { label: 'Devengos', value: 'earning' }, { label: 'Deducciones', value: 'deduction' }]
+const kinds = [{ label: t('Todos'), value: 'all' }, { label: t('Devengos'), value: 'earning' }, { label: t('Deducciones'), value: 'deduction' }]
 const shown = computed(() => {
   const q = search.value.trim().toLocaleLowerCase('es')
   return concepts.value.filter(r => (kind.value === 'all' || (kind.value === 'earning' ? r.earning : r.deduction))
@@ -39,45 +40,45 @@ const shown = computed(() => {
 const total = computed(() => sum(donut.value, d => d.value))
 
 const columns: TableColumn<Row>[] = [
-  { accessorKey: 'concept', header: 'Concepto', meta: { class: { td: 'whitespace-normal font-medium text-highlighted' } } },
-  { accessorKey: 'cat', header: 'Grupo', cell: ({ row }) => h(UBadge, { label: row.original.cat, color: row.original.cat === 'Devengo' ? 'primary' : 'neutral', variant: 'subtle' }) },
-  money<Row>('earning', 'Devengo'),
-  money<Row>('deduction', 'Deducción'),
-  { accessorKey: 'months', header: 'Meses', meta: { class: { th: 'text-right', td: 'text-right num text-muted' } } }
+  { accessorKey: 'concept', header: t('Concepto'), meta: { class: { td: 'whitespace-normal font-medium text-highlighted' } } },
+  { accessorKey: 'cat', header: t('Grupo'), cell: ({ row }) => h(UBadge, { label: row.original.cat, color: row.original.cat === t('Devengo') ? 'primary' : 'neutral', variant: 'subtle' }) },
+  money<Row>('earning', t('Devengo')),
+  money<Row>('deduction', t('Deducción')),
+  { accessorKey: 'months', header: t('Meses'), meta: { class: { th: 'text-right', td: 'text-right num text-muted' } } }
 ]
 </script>
 
 <template>
   <UDashboardPanel id="breakdown">
     <template #header>
-      <AppNavbar title="Desglose" :description="a ? `Lo que cobras en acciones, lo que paga tu empresa y cada concepto de ${a.year}` : undefined" />
+      <AppNavbar :title="t('Desglose')" :description="a ? t('Lo que cobras en acciones, lo que paga tu empresa y cada concepto de {year}', { year: a.year }) : undefined" />
     </template>
 
     <template #body>
       <NoData v-if="!data.length" />
       <template v-else-if="a">
         <div class="grid-stats shrink-0">
-          <StatCard label="Acciones ESPP" icon="i-lucide-chart-candlestick" :value="eur(a.espp)" :hint="today('espp', 'Aportado desde la nómina')" class="rise" />
-          <StatCard label="RSU devengadas" icon="i-lucide-gem" :value="eur(a.rsu)" :hint="today('rsu', 'Bruto en especie, no acciones netas')" class="rise" style="--i: 1" />
-          <StatCard label="Cotiza la empresa" icon="i-lucide-building-2" :value="eur(a.employerSS)" hint="Lo paga aparte: no sale de tu sueldo" class="rise" style="--i: 2" />
-          <StatCard label="Plan de pensiones" icon="i-lucide-piggy-bank" :value="eur(a.pension)" hint="Aportación de la empresa" class="rise" style="--i: 3" />
+          <StatCard :label="t('Acciones ESPP')" icon="i-lucide-chart-candlestick" :value="eur(a.espp)" :hint="today('espp', t('Aportado desde la nómina'))" class="rise" />
+          <StatCard :label="t('RSU devengadas')" icon="i-lucide-gem" :value="eur(a.rsu)" :hint="today('rsu', t('Bruto en especie, no acciones netas'))" class="rise" style="--i: 1" />
+          <StatCard :label="t('Cotiza la empresa')" icon="i-lucide-building-2" :value="eur(a.employerSS)" :hint="t('Lo paga aparte: no sale de tu sueldo')" class="rise" style="--i: 2" />
+          <StatCard :label="t('Plan de pensiones')" icon="i-lucide-piggy-bank" :value="eur(a.pension)" :hint="t('Aportación de la empresa')" class="rise" style="--i: 3" />
         </div>
 
         <div class="grid gap-5 sm:gap-6 lg:grid-cols-3">
           <UCard>
             <template #header>
               <h2 class="card-title">
-                Reparto del bruto
+                {{ t('Reparto del bruto') }}
               </h2>
               <p class="card-hint">
-                Cada euro bruto de {{ a.year }}, por destino.
+                {{ t('Cada euro bruto de {year}, por destino.', { year: a.year }) }}
               </p>
             </template>
-            <UChart type="donut" :data="donut" index="name" :categories="['value']" :legend="false" :thickness="26" :colors="donut.map(d => colorOf[d.name]!)" :format="eur0" :height="220" :aria-label="`Reparto del bruto de ${a.year}`">
+            <UChart type="donut" :data="donut" index="name" :categories="['value']" :legend="false" :thickness="26" :colors="donut.map(d => colorOf[d.name]!)" :format="eur0" :height="220" :aria-label="t('Reparto del bruto de {year}', { year: a.year })">
               <template #center>
                 <div class="text-center">
                   <p class="eyebrow">
-                    Bruto
+                    {{ t('Bruto') }}
                   </p>
                   <p class="num font-semibold text-highlighted">
                     {{ eur0(a.gross) }}
@@ -98,13 +99,13 @@ const columns: TableColumn<Row>[] = [
               <div class="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <h2 class="card-title">
-                    Todos los conceptos de {{ a.year }}
+                    {{ t('Todos los conceptos de {year}', { year: a.year }) }}
                   </h2>
                   <p class="card-hint">
-                    Sumados entre todas tus nóminas del año.
+                    {{ t('Sumados entre todas tus nóminas del año.') }}
                   </p>
                 </div>
-                <UInput v-model="search" icon="i-lucide-search" placeholder="Buscar concepto" aria-label="Buscar concepto" class="max-sm:w-full sm:w-56" />
+                <UInput v-model="search" icon="i-lucide-search" :placeholder="t('Buscar concepto')" :aria-label="t('Buscar concepto')" class="max-sm:w-full sm:w-56" />
               </div>
               <UTabs v-model="kind" :items="kinds" :content="false" size="xs" class="mt-3 w-fit" />
             </template>
@@ -116,7 +117,7 @@ const columns: TableColumn<Row>[] = [
                     {{ r.concept }}
                   </p>
                   <p class="text-xs text-muted">
-                    {{ r.cat }} · {{ r.months }} {{ r.months === 1 ? 'mes' : 'meses' }}
+                    {{ r.cat }} · {{ t('{n} meses', { n: r.months }) }}
                   </p>
                 </div>
                 <p class="text-right text-sm">
@@ -125,10 +126,10 @@ const columns: TableColumn<Row>[] = [
                 </p>
               </li>
               <li v-if="!shown.length" class="px-5 py-8 text-center text-sm text-muted">
-                Ningún concepto coincide.
+                {{ t('Ningún concepto coincide.') }}
               </li>
             </ul>
-            <UTable :data="shown" :columns="columns" sticky class="max-h-[32rem] text-sm max-sm:hidden" empty="Ningún concepto coincide." />
+            <UTable :data="shown" :columns="columns" sticky class="max-h-[32rem] text-sm max-sm:hidden" :empty="t('Ningún concepto coincide.')" />
           </UCard>
         </div>
       </template>

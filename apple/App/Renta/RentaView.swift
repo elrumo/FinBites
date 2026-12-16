@@ -41,7 +41,7 @@ struct RentaView: View {
           .onChange(of: a.year) { edits = [:] }
         }
       }
-      .dataScreen("Renta", subtitle: model.current.map { "Tu declaración de \(String($0.year)) (campaña \(String($0.year + 1))), estimada con tus nóminas" } ?? "")
+      .dataScreen(String(localized: "Renta"), subtitle: model.current.map { String(localized: "Tu declaración de \(String($0.year)) (campaña \(String($0.year + 1))), estimada con tus nóminas") } ?? "")
     }
   }
 }
@@ -65,9 +65,7 @@ private struct Outcome: View {
       Text("Renta \(String(year)) · campaña \(String(year + 1)) · estimación").font(.caption.weight(.semibold)).textCase(.uppercase).foregroundStyle(.secondary)
       Text(good ? "Hacienda te devolverá unos" : "Te tocará pagar unos").font(.subheadline.weight(.medium)).foregroundStyle(.secondary).padding(.top, 6)
       AmountText(abs(r.refund)).font(.system(size: hero, weight: .bold, design: .rounded)).foregroundStyle(tone).minimumScaleFactor(0.6).lineLimit(1)
-      (Text(good ? "En tus nóminas te retuvieron más IRPF del que te corresponde: la diferencia vuelve a ti. " : "En tus nóminas te retuvieron menos IRPF del que te corresponde: te falta pagar la diferencia. ")
-        + Text("Pagas un ") + Text(pct(r.effective)).monospacedDigit().foregroundStyle(.primary) + Text(" de media; tu último euro, un ")
-        + Text(pct(r.marginal)).monospacedDigit().foregroundStyle(.primary) + Text("."))
+      Text("\(Text(good ? "En tus nóminas te retuvieron más IRPF del que te corresponde: la diferencia vuelve a ti." : "En tus nóminas te retuvieron menos IRPF del que te corresponde: te falta pagar la diferencia.")) Pagas un \(Text(pct(r.effective)).monospacedDigit().foregroundStyle(.primary)) de media; tu último euro, un \(Text(pct(r.marginal)).monospacedDigit().foregroundStyle(.primary)).")
         .font(.subheadline).foregroundStyle(.secondary)
     }
     .frame(maxWidth: .infinity, alignment: .leading)
@@ -78,7 +76,8 @@ private struct Outcome: View {
       row("Ya te retuvieron", "IRPF de tus nóminas de \(String(year))", eur(form.withheld))
       Divider()
       row("Te corresponde pagar",
-          "Estatal \(eur0(r.state)) + Madrid \(eur0(r.madrid)), sobre una base de \(eur0(r.base))\(r.savings != 0 ? " (ahorro \(eur0(r.savings)))" : "")",
+          r.savings != 0 ? "Estatal \(eur0(r.state)) + Madrid \(eur0(r.madrid)), sobre una base de \(eur0(r.base)) (ahorro \(eur0(r.savings)))"
+            : "Estatal \(eur0(r.state)) + Madrid \(eur0(r.madrid)), sobre una base de \(eur0(r.base))",
           "−" + eur(r.tax))
       Divider()
       FlexStack {
@@ -92,7 +91,7 @@ private struct Outcome: View {
     .background(.quaternary.opacity(0.35), in: .rect(cornerRadius: 12))
   }
 
-  func row(_ title: String, _ sub: String, _ value: String) -> some View {
+  func row(_ title: LocalizedStringKey, _ sub: LocalizedStringKey, _ value: String) -> some View {
     FlexStack(alignment: .top) {
       VStack(alignment: .leading, spacing: 2) {
         Text(title).font(.subheadline.weight(.medium))
@@ -110,7 +109,7 @@ private struct Fields: View {
   let year: Int, form: TaxInput
   @Binding var edits: [WritableKeyPath<TaxInput, Double>: Double]
 
-  static let fields: [(WritableKeyPath<TaxInput, Double>, String, String, Bool)] = [
+  static let fields: [(WritableKeyPath<TaxInput, Double>, LocalizedStringKey, LocalizedStringKey, Bool)] = [
     (\.income, "Rendimiento del trabajo", "Base IRPF acumulada de diciembre + ingresos a cuenta no repercutidos", false),
     (\.general, "Otros ingresos de la base general", "Otro pagador, paro, alquileres, imputación de inmuebles", true),
     (\.ss, "Cotizaciones a la Seguridad Social", "Gasto deducible", false),
@@ -126,11 +125,11 @@ private struct Fields: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 16) {
       HStack(alignment: .top) {
-        SectionHeader(title: "Tus datos de \(String(year))", hint: "Rellenados con tus nóminas y el asistente de la renta. Cambia cualquiera y verás el resultado arriba.")
+        SectionHeader(title: String(localized: "Tus datos de \(String(year))"), hint: String(localized: "Rellenados con tus nóminas y el asistente de la renta. Cambia cualquiera y verás el resultado arriba."))
         Button("Restablecer", systemImage: "arrow.counterclockwise") { edits = [:] }
           .buttonStyle(.borderless).disabled(edits.isEmpty)
       }
-      ForEach(Self.fields, id: \.1) { key, label, help, negative in
+      ForEach(Self.fields, id: \.0) { key, label, help, negative in
         VStack(alignment: .leading, spacing: 4) {
           Text(label).font(.subheadline.weight(.medium))
           Text(help).font(.caption).foregroundStyle(.secondary)
@@ -164,13 +163,13 @@ private struct Brackets: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: 12) {
-      SectionHeader(title: "Tramos del IRPF \(String(law.year))",
-                    hint: "Estado + Comunidad de Madrid, antes del mínimo personal (\(eur(law.minimum.state)) estatal, \(eur(law.minimum.madrid)) Madrid). Resaltado, el tramo de tu último euro.")
+      SectionHeader(title: String(localized: "Tramos del IRPF \(String(law.year))"),
+                    hint: String(localized: "Estado + Comunidad de Madrid, antes del mínimo personal (\(eur(law.minimum.state)) estatal, \(eur(law.minimum.madrid)) Madrid). Resaltado, el tramo de tu último euro."))
       ForEach(brackets) { b in
         FlexStack {
           VStack(alignment: .leading, spacing: 2) {
-            Text("\(eur0(b.from)) – \(b.to.isFinite ? eur0(b.to) : "más")").monospacedDigit().fontWeight(b.active ? .semibold : .regular)
-            Text("\(pct((b.state + b.madrid) * 100)) · \(b.used != 0 ? "tu base: \(eur0(b.used))" : "no llegas")").font(.caption).foregroundStyle(.secondary).privateAmount()
+            (b.to.isFinite ? Text(verbatim: "\(eur0(b.from)) – \(eur0(b.to))") : Text("\(eur0(b.from)) – más")).monospacedDigit().fontWeight(b.active ? .semibold : .regular)
+            (b.used != 0 ? Text("\(pct((b.state + b.madrid) * 100)) · tu base: \(eur0(b.used))") : Text("\(pct((b.state + b.madrid) * 100)) · no llegas")).font(.caption).foregroundStyle(.secondary).privateAmount()
           }
           Spacer()
           AmountText(b.used * (b.state + b.madrid)).fontWeight(.medium).foregroundStyle(b.used != 0 ? .primary : .tertiary)
@@ -203,10 +202,17 @@ private struct Notes: View {
 
       VStack(alignment: .leading, spacing: 10) {
         Text("Normativa y fuentes").font(.headline)
-        // `toLocaleDateString('es-ES')`: 15/12/2026.
-        let checked = law.checked.split(separator: "-").reversed().map { String(Int($0) ?? 0) }.joined(separator: "/")
-        Text("Ejercicio \(String(law.year))\(law.year != year ? " (aún no hay datos de \(String(year)))" : ""), Estado y Comunidad de Madrid. Comprobada el \(checked) en fuentes oficiales; la usan el cálculo, el asistente de la renta y el Asistente.")
-          .font(.caption).foregroundStyle(.secondary)
+        // 2026-12-15 as a date in the person's language (15/12/2026 in Spanish).
+        let ymd = law.checked.split(separator: "-").compactMap { Int($0) }
+        let checked = ymd.count == 3 ? Calendar.current.date(from: DateComponents(year: ymd[0], month: ymd[1], day: ymd[2]))?.formatted(date: .numeric, time: .omitted) ?? law.checked : law.checked
+        Group {
+          if law.year == year {
+            Text("Ejercicio \(String(law.year)), Estado y Comunidad de Madrid. Comprobada el \(checked) en fuentes oficiales; la usan el cálculo, el asistente de la renta y el Asistente.")
+          } else {
+            Text("Ejercicio \(String(law.year)) (aún no hay datos de \(String(year))), Estado y Comunidad de Madrid. Comprobada el \(checked) en fuentes oficiales; la usan el cálculo, el asistente de la renta y el Asistente.")
+          }
+        }
+        .font(.caption).foregroundStyle(.secondary)
         ForEach(law.sources, id: \.id) { s in
           HStack(spacing: 4) {
             if let url = URL(string: s.url) { Link(s.title, destination: url) } else { Text(s.title) }
@@ -220,7 +226,7 @@ private struct Notes: View {
               VStack(alignment: .leading, spacing: 2) {
                 Text(r.topic).font(.subheadline.weight(.medium))
                 Text(r.text).font(.subheadline).foregroundStyle(.secondary)
-                Text("\(r.ref) · \(law.sources.first { $0.id == r.source }?.title ?? r.source)").font(.caption).foregroundStyle(.secondary)
+                Text(verbatim: "\(r.ref) · \(law.sources.first { $0.id == r.source }?.title ?? r.source)").font(.caption).foregroundStyle(.secondary)
               }
             }
           }

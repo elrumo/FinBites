@@ -1,5 +1,6 @@
 <script setup lang="ts">
 const props = defineProps<{ label: string, value: string, hint?: string, icon?: string, tone?: 'success' | 'error' }>()
+const { t } = useI18n()
 // A hint that opens with a change ("+0,2 p.p. vs año anterior", "-0,7 % vs …") shows it as a pill with its direction.
 // Neutral colour: whether up is good depends on the figure (more gross, yes; more tax, no).
 const trend = computed(() => {
@@ -22,7 +23,7 @@ const trend = computed(() => {
     <p v-if="trend" class="private mt-1.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-muted">
       <span class="inline-flex items-center gap-0.5 rounded-full bg-elevated px-1.5 py-0.5 font-medium text-toned tabular-nums">
         <UIcon :name="trend.up ? 'i-lucide-arrow-up-right' : 'i-lucide-arrow-down-right'" class="size-3" aria-hidden="true" />
-        <span class="sr-only">{{ trend.up ? 'Sube' : 'Baja' }}</span>{{ trend.change }}
+        <span class="sr-only">{{ trend.up ? t('Sube') : t('Baja') }}</span>{{ trend.change }}
       </span>
       {{ trend.rest }}
     </p>

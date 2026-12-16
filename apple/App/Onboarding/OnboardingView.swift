@@ -30,8 +30,8 @@ struct OnboardingView: View {
 
 /// A step's layout: content scrolling, the main button at the bottom.
 private struct StepPage<Content: View>: View {
-  let title: String
-  var button: String?
+  let title: LocalizedStringKey
+  var button: LocalizedStringKey?
   var enabled = true
   var busy = false
   var action: () -> Void = {}
@@ -68,7 +68,7 @@ private struct Welcome: View {
       VStack(spacing: 28) {
         Image("Logo").resizable().frame(width: 96, height: 96).clipShape(.rect(cornerRadius: 22)).accessibilityHidden(true)
         VStack(spacing: 8) {
-          Text("FinBites").font(.largeTitle.bold())
+          Text(verbatim: "FinBites").font(.largeTitle.bold())
           Text("Entiende a dónde va cada euro de tu sueldo").font(.title3).foregroundStyle(.secondary).multilineTextAlignment(.center)
         }
         VStack(alignment: .leading, spacing: 20) {
@@ -87,7 +87,7 @@ private struct Welcome: View {
     }
   }
 
-  func row(_ symbol: String, _ title: String, _ text: String) -> some View {
+  func row(_ symbol: String, _ title: LocalizedStringKey, _ text: LocalizedStringKey) -> some View {
     HStack(alignment: .top, spacing: 14) {
       Image(systemName: symbol).font(.title2).foregroundStyle(.tint).frame(width: 36)
       VStack(alignment: .leading, spacing: 2) {
@@ -101,7 +101,7 @@ private struct Welcome: View {
 
 /// A large selectable card (onboarding's choices).
 struct ChoiceCard: View {
-  let symbol: String, title: String, text: String
+  let symbol: String, title: LocalizedStringKey, text: Text
   let selected: Bool
   var disabled = false
   let action: () -> Void
@@ -112,7 +112,7 @@ struct ChoiceCard: View {
         Image(systemName: symbol).font(.title2).foregroundStyle(.tint).frame(width: 36)
         VStack(alignment: .leading, spacing: 4) {
           Text(title).font(.headline)
-          Text(text).font(.subheadline).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+          text.font(.subheadline).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
         }
         Spacer(minLength: 0)
         Image(systemName: selected ? "checkmark.circle.fill" : "circle").font(.title3).foregroundStyle(selected ? AnyShapeStyle(.tint) : AnyShapeStyle(.tertiary))
@@ -136,10 +136,10 @@ private struct PlaceStep: View {
   var body: some View {
     StepPage(title: "¿Dónde guardamos tus datos?", button: "Continuar", enabled: server != nil, action: { next(server ?? false) }) {
       ChoiceCard(symbol: "icloud", title: "En este dispositivo",
-                 text: "Tus nóminas se guardan en tu iPhone y se sincronizan con iCloud en tus otros dispositivos. Sin cuentas ni servidores.",
+                 text: Text("Tus nóminas se guardan en tu iPhone y se sincronizan con iCloud en tus otros dispositivos. Sin cuentas ni servidores."),
                  selected: server == false) { server = false }
       ChoiceCard(symbol: "server.rack", title: "En mi servidor de FinBites",
-                 text: "Conéctate al servidor que ya usas en la web y verás las nóminas que ya tienes.", selected: server == true) { server = true }
+                 text: Text("Conéctate al servidor que ya usas en la web y verás las nóminas que ya tienes."), selected: server == true) { server = true }
       Text("Puedes cambiarlo después en Ajustes › Datos.").font(.footnote).foregroundStyle(.secondary)
     }
   }
@@ -187,7 +187,7 @@ struct ServerStep: View {
       let years = ps.map(\.year)
       StepPage(title: "Hola, \(signedIn.name.isEmpty ? signedIn.email : signedIn.name)", button: "Continuar", action: { done(!ps.isEmpty) }) {
         if let lo = years.min(), let hi = years.max() {
-          Text("Tienes \(ps.count) \(ps.count == 1 ? "nómina" : "nóminas") \(lo == hi ? "de \(String(lo))" : "de \(String(lo)) a \(String(hi))").")
+          Text(lo == hi ? "Tienes \(nominas(ps.count)) de \(String(lo))." : "Tienes \(nominas(ps.count)) de \(String(lo)) a \(String(hi)).")
             .font(.title3).foregroundStyle(.secondary)
         } else {
           Text("Aún no tienes nóminas en este servidor.").font(.title3).foregroundStyle(.secondary)
@@ -232,7 +232,7 @@ struct ServerStep: View {
         }
         client = APIClient(base: base); info = i
       } catch {
-        self.error = (error as? APIError)?.message ?? "No encuentro un servidor de FinBites en esa dirección."
+        self.error = (error as? APIError)?.message ?? String(localized: "No encuentro un servidor de FinBites en esa dirección.")
       }
     }
   }

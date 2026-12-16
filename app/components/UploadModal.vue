@@ -4,16 +4,17 @@ const { refresh } = usePayslips()
 const api = usePayslipApi()
 const { lite } = useRuntimeConfig().public
 const toast = useToast()
+const { t, period } = useI18n()
 const models = useModels('payslips')
 const model = ref<string>()
 watchEffect(() => { model.value ??= models.value[0] })
 
 /** The stages of a PDF's reading (Progress), as the dialog names them; the last three also explain it before uploading. */
 const STAGES = [
-  { stage: 'upload', label: 'Enviar', icon: 'i-lucide-upload', hint: '' },
-  { stage: 'text', label: 'Leer', icon: 'i-lucide-scan-text', hint: 'El texto del PDF, sin IBAN ni DNI' },
-  { stage: 'ai', label: 'Extraer', icon: 'i-lucide-sparkles', hint: 'La IA saca cada concepto e importe' },
-  { stage: 'save', label: 'Comprobar', icon: 'i-lucide-check-check', hint: 'Bruto − deducciones = líquido' }
+  { stage: 'upload', label: t('Enviar'), icon: 'i-lucide-upload', hint: '' },
+  { stage: 'text', label: t('Leer'), icon: 'i-lucide-scan-text', hint: t('El texto del PDF, sin IBAN ni DNI') },
+  { stage: 'ai', label: t('Extraer'), icon: 'i-lucide-sparkles', hint: t('La IA saca cada concepto e importe') },
+  { stage: 'save', label: t('Comprobar'), icon: 'i-lucide-check-check', hint: t('Bruto − deducciones = líquido') }
 ] as const
 
 type Job = {
@@ -79,18 +80,19 @@ const counts = computed(() => ({
   skipped: jobs.value.filter(j => j.state === 'skipped').length,
   failed: jobs.value.filter(j => j.state === 'error').length
 }))
-const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
+/** «3 nóminas leídas de 2 PDF». */
+const readSummary = computed(() => t('{read} de {pdfs}', { read: t('{n} nóminas leídas', { n: slips.value.length }), pdfs: t('{n} PDF', { n: jobs.value.length }) }))
 
 // With the dialog closed, a toast says how it went; with it open, the summary does.
 function done() {
   if (open.value) return
   const { failed, skipped, review } = counts.value
   toast.add({
-    title: `${plural(slips.value.length, 'nómina leída', 'nóminas leídas')} de ${plural(jobs.value.length, 'PDF', 'PDF')}`,
-    description: [failed && plural(failed, 'con error', 'con error'), review && plural(review, 'para revisar', 'para revisar'), skipped && plural(skipped, 'ya estaba', 'ya estaban')].filter(Boolean).join(' · ') || undefined,
+    title: readSummary.value,
+    description: [failed && t('{n} con error', { n: failed }), review && t('{n} para revisar', { n: review }), skipped && t('{n} ya estaban', { n: skipped })].filter(Boolean).join(' · ') || undefined,
     color: failed ? 'error' : review || skipped ? 'warning' : 'success',
     icon: failed ? 'i-lucide-circle-alert' : 'i-lucide-file-check',
-    actions: [{ label: 'Ver detalles', color: 'neutral', variant: 'outline', onClick: () => { open.value = true } }]
+    actions: [{ label: t('Ver detalles'), color: 'neutral', variant: 'outline', onClick: () => { open.value = true } }]
   })
 }
 // Closed once it's all done: the next opening starts afresh.
@@ -129,32 +131,32 @@ const stageLabel = (stage: Progress['stage']) => STAGES.find(s => s.stage === st
 
 /** What is happening to a PDF right now, in words. */
 function activity({ progress: p }: Job) {
-  if (p.stage === 'upload') return 'Enviando el PDF…'
-  if (p.stage === 'text') return 'Leyendo su texto y ocultando IBAN y DNI…'
-  if (p.stage === 'save') return 'Comprobando que cuadra y guardando…'
-  if (p.retry?.length) return 'La primera lectura tenía errores: la IA lo intenta de nuevo…'
-  if (p.split) return `Buscando dónde empieza cada nómina en sus ${p.pages} páginas…`
-  if ((p.parts ?? 1) > 1) return `La IA lee ${p.parts} nóminas: ${p.read ?? 0} de ${p.parts} listas…`
-  return `La IA lee ${p.pages === 1 ? 'la página' : `las ${p.pages} páginas`} y extrae cada concepto…`
+  if (p.stage === 'upload') return t('Enviando el PDF…')
+  if (p.stage === 'text') return t('Leyendo su texto y ocultando IBAN y DNI…')
+  if (p.stage === 'save') return t('Comprobando que cuadra y guardando…')
+  if (p.retry?.length) return t('La primera lectura tenía errores: la IA lo intenta de nuevo…')
+  if (p.split) return t('Buscando dónde empieza cada nómina en sus {pages} páginas…', { pages: p.pages ?? '' })
+  if ((p.parts ?? 1) > 1) return t('La IA lee {parts} nóminas: {read} de {parts} listas…', { parts: p.parts ?? 1, read: p.read ?? 0 })
+  return t('La IA lee las {n} páginas y extrae cada concepto…', { n: p.pages ?? 1 })
 }
 
 /** The line under a PDF's name. */
 function meta(j: Job) {
-  if (j.state === 'waiting') return j.error ? 'En cola para reintentar' : 'En cola'
+  if (j.state === 'waiting') return j.error ? t('En cola para reintentar') : t('En cola')
   if (j.state === 'working') return [j.model, elapsed(j)].filter(Boolean).join(' · ')
-  if (j.state === 'skipped') return 'No se ha subido: ya estaba'
-  if (j.state === 'error') return `Falló en el paso «${stageLabel(j.progress.stage)}» · ${elapsed(j)}`
-  return `${plural(j.payslips!.length, 'nómina', 'nóminas')} · ${[j.model, elapsed(j)].filter(Boolean).join(' · ')}`
+  if (j.state === 'skipped') return t('No se ha subido: ya estaba')
+  if (j.state === 'error') return `${t('Falló en el paso «{step}»', { step: stageLabel(j.progress.stage) })} · ${elapsed(j)}`
+  return `${t('{n} nóminas', { n: j.payslips!.length })} · ${[j.model, elapsed(j)].filter(Boolean).join(' · ')}`
 }
 
 /** What to do about an error. Ajustes exists in lite only. */
 function hint(e: NonNullable<Job['error']>) {
-  if (e.problems?.length) return 'Lo intentó dos veces. Prueba con un modelo más potente.'
-  if (e.status === 422) return 'Usa el PDF original de tu portal de nóminas o, si solo lo tienes escaneado, un modelo que lea PDF.'
-  if (e.status === 413) return 'Cada PDF puede ocupar hasta 10 MB.'
-  if (e.status === 429) return 'Has subido muchos PDF en poco tiempo. Espera un rato y reinténtalo.'
-  if (!e.status) return 'Comprueba tu conexión y reinténtalo.'
-  return lite ? 'Comprueba en Ajustes que tu IA está conectada y que el modelo existe, y reinténtalo.' : 'Reinténtalo en un rato o con otro modelo.'
+  if (e.problems?.length) return t('Lo intentó dos veces. Prueba con un modelo más potente.')
+  if (e.status === 422) return t('Usa el PDF original de tu portal de nóminas o, si solo lo tienes escaneado, un modelo que lea PDF.')
+  if (e.status === 413) return t('Cada PDF puede ocupar hasta 10 MB.')
+  if (e.status === 429) return t('Has subido muchos PDF en poco tiempo. Espera un rato y reinténtalo.')
+  if (!e.status) return t('Comprueba tu conexión y reinténtalo.')
+  return lite ? t('Comprueba en Ajustes que tu IA está conectada y que el modelo existe, y reinténtalo.') : t('Reinténtalo en un rato o con otro modelo.')
 }
 const toSettings = (e: NonNullable<Job['error']>) => lite && !e.problems?.length && ![0, 409, 413, 422, 429].includes(e.status)
 
@@ -171,7 +173,7 @@ watch(dropped, (files) => {
   if (backup) json.value = backup
   view.value = found.length ? 'pdf' : backup ? 'json' : view.value
   const others = files.filter(f => !isPdf(f) && f !== backup).length
-  if (others) toast.add({ title: `${others} archivo${others > 1 ? 's' : ''} ignorado${others > 1 ? 's' : ''}`, description: 'Solo PDF o una copia JSON.', color: 'warning', icon: 'i-lucide-file-x' })
+  if (others) toast.add({ title: t('{n} archivos ignorados', { n: others }), description: t('Solo PDF o una copia JSON.'), color: 'warning', icon: 'i-lucide-file-x' })
   dropped.value = []
 })
 
@@ -182,12 +184,12 @@ async function importJson() {
   try {
     const r = await api.importRows(JSON.parse(await json.value.text()))
     await refresh()
-    toast.add({ title: `${r.imported} nóminas importadas`, description: r.skipped ? `${r.skipped} ya estaban` : undefined, color: 'success', icon: 'i-lucide-check' })
+    toast.add({ title: t('{n} nóminas importadas', { n: r.imported }), description: r.skipped ? t('{n} ya estaban', { n: r.skipped }) : undefined, color: 'success', icon: 'i-lucide-check' })
     json.value = null
     view.value = 'pdf'
     open.value = false
   } catch (e) {
-    toast.add({ title: e instanceof SyntaxError ? 'El archivo no es un JSON válido' : errorMessage(e), color: 'error', icon: 'i-lucide-circle-alert' })
+    toast.add({ title: e instanceof SyntaxError ? t('El archivo no es un JSON válido') : errorMessage(e), color: 'error', icon: 'i-lucide-circle-alert' })
   } finally {
     importing.value = false
   }
@@ -197,12 +199,12 @@ async function importJson() {
 const chatgpt = computed(() => open.value && lite && readAi().provider === 'chatgpt')
 const noAi = computed(() => lite && !models.value.length)
 const modelHint = computed(() => noAi.value
-  ? 'Conecta tu IA (OpenAI, Anthropic, LiteLLM, ChatGPT o IBM Bob) para leer los PDF. Importar una copia JSON no la necesita.'
-  : `${chatgpt.value ? 'Con tu plan de ChatGPT. ' : ''}Si alguna no cuadra, reléela con uno más potente.`)
-const title = computed(() => view.value === 'json' ? 'Importar copia JSON' : !jobs.value.length ? 'Subir nóminas' : busy.value ? 'Leyendo nóminas' : 'Nóminas leídas')
+  ? t('Conecta tu IA (OpenAI, Anthropic, LiteLLM, ChatGPT o IBM Bob) para leer los PDF. Importar una copia JSON no la necesita.')
+  : `${chatgpt.value ? `${t('Con tu plan de ChatGPT.')} ` : ''}${t('Si alguna no cuadra, reléela con uno más potente.')}`)
+const title = computed(() => view.value === 'json' ? t('Importar copia JSON') : !jobs.value.length ? t('Subir nóminas') : busy.value ? t('Leyendo nóminas') : t('Nóminas leídas'))
 const description = computed(() => view.value === 'json'
-  ? 'Restaura una copia de seguridad. No usa la IA.'
-  : 'Sube los PDF que te da tu empresa: la IA extrae cada nómina y comprueba que cuadra.')
+  ? t('Restaura una copia de seguridad. No usa la IA.')
+  : t('Sube los PDF que te da tu empresa: la IA extrae cada nómina y comprueba que cuadra.'))
 </script>
 
 <template>
@@ -214,13 +216,13 @@ const description = computed(() => view.value === 'json'
           v-model="json"
           accept="application/json,.json"
           icon="i-lucide-braces"
-          label="Arrastra aquí tu copia JSON"
-          description="Del panel «Mi nómina» o exportada desde FinBites."
+          :label="t('Arrastra aquí tu copia JSON')"
+          :description="t('Del panel «Mi nómina» o exportada desde FinBites.')"
           class="w-full min-h-44"
         />
         <p class="flex items-center gap-1.5 text-xs text-muted">
           <UIcon name="i-lucide-info" class="size-3.5 shrink-0" />
-          Las nóminas que ya tienes, con el mismo mes e importes, se saltan.
+          {{ t('Las nóminas que ya tienes, con el mismo mes e importes, se saltan.') }}
         </p>
       </div>
 
@@ -232,12 +234,12 @@ const description = computed(() => view.value === 'json'
           accept="application/pdf"
           layout="list"
           icon="i-lucide-file-up"
-          label="Arrastra aquí tus nóminas en PDF"
-          description="O haz clic para elegirlas. Hasta 10 MB cada una, todas las que quieras."
+          :label="t('Arrastra aquí tus nóminas en PDF')"
+          :description="t('O haz clic para elegirlas. Hasta 10 MB cada una, todas las que quieras.')"
           class="w-full min-h-44"
         />
 
-        <ol class="grid gap-2 sm:grid-cols-3" aria-label="Cómo se lee cada PDF">
+        <ol class="grid gap-2 sm:grid-cols-3" :aria-label="t('Cómo se lee cada PDF')">
           <li v-for="(s, i) in STAGES.slice(1)" :key="s.stage" class="flex items-start gap-2.5 rounded-lg bg-elevated/60 p-3">
             <span class="flex size-7 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
               <UIcon :name="s.icon" class="size-4" />
@@ -250,10 +252,10 @@ const description = computed(() => view.value === 'json'
         </ol>
         <p class="flex items-center gap-1.5 text-xs text-muted">
           <UIcon name="i-lucide-info" class="size-3.5 shrink-0" />
-          Un PDF escaneado (sin texto) se envía entero a la IA, con IBAN y DNI, y necesita un modelo que lea PDF.
+          {{ t('Un PDF escaneado (sin texto) se envía entero a la IA, con IBAN y DNI, y necesita un modelo que lea PDF.') }}
         </p>
 
-        <UFormField label="Modelo de IA" :description="modelHint">
+        <UFormField :label="t('Modelo de IA')" :description="modelHint">
           <ModelSelect v-model="model" class="w-full" />
         </UFormField>
       </div>
@@ -264,17 +266,17 @@ const description = computed(() => view.value === 'json'
           <div class="flex flex-wrap items-center justify-between gap-2">
             <p class="text-sm font-medium text-highlighted" role="status">
               <template v-if="busy">
-                {{ finished }} de {{ jobs.length }} PDF listos
+                {{ t('{done} de {total} PDF listos', { done: finished, total: jobs.length }) }}
               </template>
               <template v-else>
-                {{ plural(slips.length, 'nómina leída', 'nóminas leídas') }} de {{ plural(jobs.length, 'PDF', 'PDF') }}
+                {{ readSummary }}
               </template>
             </p>
             <div class="flex flex-wrap gap-1.5">
-              <UBadge v-if="counts.ok" color="success" variant="soft" icon="i-lucide-check" :label="`${counts.ok} cuadra${counts.ok === 1 ? '' : 'n'}`" />
-              <UBadge v-if="counts.review" color="warning" variant="soft" icon="i-lucide-triangle-alert" :label="`${counts.review} para revisar`" />
-              <UBadge v-if="counts.skipped" color="neutral" variant="soft" icon="i-lucide-circle-minus" :label="`${counts.skipped} ya estaba${counts.skipped === 1 ? '' : 'n'}`" />
-              <UBadge v-if="counts.failed" color="error" variant="soft" icon="i-lucide-circle-x" :label="`${counts.failed} con error`" />
+              <UBadge v-if="counts.ok" color="success" variant="soft" icon="i-lucide-check" :label="t('{n} cuadran', { n: counts.ok })" />
+              <UBadge v-if="counts.review" color="warning" variant="soft" icon="i-lucide-triangle-alert" :label="t('{n} para revisar', { n: counts.review })" />
+              <UBadge v-if="counts.skipped" color="neutral" variant="soft" icon="i-lucide-circle-minus" :label="t('{n} ya estaban', { n: counts.skipped })" />
+              <UBadge v-if="counts.failed" color="error" variant="soft" icon="i-lucide-circle-x" :label="t('{n} con error', { n: counts.failed })" />
             </div>
           </div>
           <UProgress :model-value="finished" :max="jobs.length" size="sm" />
@@ -301,7 +303,7 @@ const description = computed(() => view.value === 'json'
 
             <!-- Where it is (or where it stopped) -->
             <div v-if="j.state === 'working' || j.state === 'error'" class="mt-3">
-              <ol class="grid grid-cols-4 gap-1.5" :aria-label="`Paso ${stageIndex(j) + 1} de ${STAGES.length}`">
+              <ol class="grid grid-cols-4 gap-1.5" :aria-label="t('Paso {step} de {total}', { step: stageIndex(j) + 1, total: STAGES.length })">
                 <li v-for="(s, i) in STAGES" :key="s.stage" class="min-w-0 space-y-1">
                   <div
                     class="h-1.5 rounded-full"
@@ -338,18 +340,18 @@ const description = computed(() => view.value === 'json'
                   variant="soft"
                   :color="p.status === 'ok' ? 'success' : 'warning'"
                   :icon="p.status === 'ok' ? 'i-lucide-check' : 'i-lucide-triangle-alert'"
-                  :label="`${periodLabel(p)}${p.kind && p.kind !== 'Ordinaria' ? ` · ${p.kind}` : ''} · ${p.status === 'ok' ? 'cuadra' : 'revisar'}`"
+                  :label="`${period(p)}${p.kind && p.kind !== 'Ordinaria' ? ` · ${t(p.kind)}` : ''} · ${p.status === 'ok' ? t('cuadra') : t('revisar')}`"
                   @click="open = false"
                 />
               </div>
               <p v-if="j.payslips!.some(p => p.status !== 'ok')" class="text-xs text-muted">
-                Ábrela para ver qué no cuadra, o reléela desde allí con otro modelo.
+                {{ t('Ábrela para ver qué no cuadra, o reléela desde allí con otro modelo.') }}
               </p>
             </div>
 
             <!-- Already stored -->
             <p v-else-if="j.state === 'skipped'" class="mt-2 text-sm text-muted">
-              {{ j.error!.message }}. Para cambiar su PDF, abre la nómina y usa «PDF › Reemplazar».
+              {{ t('{message}. Para cambiar su PDF, abre la nómina y usa «PDF › Reemplazar».', { message: j.error!.message }) }}
             </p>
 
             <!-- Failed -->
@@ -357,7 +359,7 @@ const description = computed(() => view.value === 'json'
               <div>
                 <!-- With problems, the message is "…válida (the first problem)": the list says them all. -->
                 <p class="text-sm font-medium text-error text-pretty">
-                  {{ j.error!.problems?.length ? 'La IA no devolvió una nómina válida' : j.error!.message }}
+                  {{ j.error!.problems?.length ? t('La IA no devolvió una nómina válida') : j.error!.message }}
                 </p>
                 <ul v-if="j.error!.problems?.length" class="private mt-1 list-disc space-y-0.5 pl-4 text-sm text-default">
                   <li v-for="(x, k) in j.error!.problems" :key="k">
@@ -371,30 +373,30 @@ const description = computed(() => view.value === 'json'
               <details v-if="j.error!.answer" class="group rounded-md bg-default/60 text-xs ring ring-default">
                 <summary class="flex cursor-pointer select-none list-none items-center gap-1.5 px-2.5 py-2 font-medium text-toned [&::-webkit-details-marker]:hidden">
                   <UIcon name="i-lucide-chevron-right" class="size-3.5 transition-transform group-open:rotate-90" />
-                  Ver la respuesta de la IA
+                  {{ t('Ver la respuesta de la IA') }}
                 </summary>
                 <div class="private space-y-2 px-2.5 pb-2.5">
                   <pre class="max-h-40 overflow-auto whitespace-pre-wrap break-words rounded bg-muted p-2 font-mono text-xs text-muted">{{ j.error!.answer }}</pre>
                   <p class="text-dimmed">
-                    Modelo: {{ j.model || 'por defecto' }}
+                    {{ t('Modelo: {model}', { model: j.model || t('por defecto') }) }}
                     <template v-if="j.error!.status">
-                      · Código {{ j.error!.status }}
+                      · {{ t('Código {code}', { code: j.error!.status }) }}
                     </template>
                   </p>
                 </div>
               </details>
               <div class="flex flex-wrap items-center gap-2">
                 <UFieldGroup size="sm">
-                  <UButton icon="i-lucide-rotate-ccw" label="Reintentar" color="neutral" variant="outline" @click="retry(j)" />
+                  <UButton icon="i-lucide-rotate-ccw" :label="t('Reintentar')" color="neutral" variant="outline" @click="retry(j)" />
                   <UDropdownMenu
                     v-if="models.length > 1"
-                    :items="[{ type: 'label', label: 'Reintentar con…' }, ...models.map(m => ({ label: m, icon: m === j.model ? 'i-lucide-check' : undefined, onSelect: () => retry(j, m) }))]"
+                    :items="[{ type: 'label', label: t('Reintentar con…') }, ...models.map(m => ({ label: m, icon: m === j.model ? 'i-lucide-check' : undefined, onSelect: () => retry(j, m) }))]"
                     :content="{ align: 'start' }"
                   >
-                    <UButton icon="i-lucide-chevron-down" color="neutral" variant="outline" aria-label="Reintentar con otro modelo" />
+                    <UButton icon="i-lucide-chevron-down" color="neutral" variant="outline" :aria-label="t('Reintentar con otro modelo')" />
                   </UDropdownMenu>
                 </UFieldGroup>
-                <UButton v-if="toSettings(j.error!)" to="/ajustes" size="sm" color="neutral" variant="ghost" icon="i-lucide-settings" label="Ajustes" @click="open = false" />
+                <UButton v-if="toSettings(j.error!)" to="/ajustes" size="sm" color="neutral" variant="ghost" icon="i-lucide-settings" :label="t('Ajustes')" @click="open = false" />
               </div>
             </div>
           </li>
@@ -405,25 +407,25 @@ const description = computed(() => view.value === 'json'
 
     <template #footer>
       <template v-if="view === 'json'">
-        <UButton color="neutral" variant="ghost" icon="i-lucide-arrow-left" label="Volver" @click="view = 'pdf'" />
-        <UButton icon="i-lucide-import" label="Importar" :loading="importing" :disabled="!json" @click="importJson" />
+        <UButton color="neutral" variant="ghost" icon="i-lucide-arrow-left" :label="t('Volver')" @click="view = 'pdf'" />
+        <UButton icon="i-lucide-import" :label="t('Importar')" :loading="importing" :disabled="!json" @click="importJson" />
       </template>
       <template v-else-if="!jobs.length">
-        <UButton color="neutral" variant="ghost" icon="i-lucide-braces" label="Importar copia JSON" @click="view = 'json'" />
-        <UButton icon="i-lucide-sparkles" :label="pdfs.length ? `Leer ${plural(pdfs.length, 'PDF', 'PDF')}` : 'Leer PDF'" :disabled="!pdfs.length || noAi" @click="process" />
+        <UButton color="neutral" variant="ghost" icon="i-lucide-braces" :label="t('Importar copia JSON')" @click="view = 'json'" />
+        <UButton icon="i-lucide-sparkles" :label="pdfs.length ? t('Leer {n} PDF', { n: pdfs.length }) : t('Leer PDF')" :disabled="!pdfs.length || noAi" @click="process" />
       </template>
       <template v-else-if="busy">
         <p class="flex min-w-0 items-center gap-1.5 text-xs text-muted">
           <UIcon name="i-lucide-info" class="size-3.5 shrink-0" />
-          Puedes cerrar: sigue en segundo plano.
+          {{ t('Puedes cerrar: sigue en segundo plano.') }}
         </p>
-        <UButton color="neutral" variant="outline" label="Cerrar" @click="open = false" />
+        <UButton color="neutral" variant="outline" :label="t('Cerrar')" @click="open = false" />
       </template>
       <template v-else>
-        <UButton color="neutral" variant="ghost" icon="i-lucide-plus" label="Subir más" @click="jobs = []" />
+        <UButton color="neutral" variant="ghost" icon="i-lucide-plus" :label="t('Subir más')" @click="jobs = []" />
         <div class="flex gap-2">
-          <UButton v-if="counts.failed > 1" color="neutral" variant="outline" icon="i-lucide-rotate-ccw" :label="`Reintentar ${counts.failed}`" @click="retryFailed" />
-          <UButton label="Hecho" @click="open = false" />
+          <UButton v-if="counts.failed > 1" color="neutral" variant="outline" icon="i-lucide-rotate-ccw" :label="t('Reintentar {n}', { n: counts.failed })" @click="retryFailed" />
+          <UButton :label="t('Hecho')" @click="open = false" />
         </div>
       </template>
     </template>

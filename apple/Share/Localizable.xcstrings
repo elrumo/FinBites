@@ -1,0 +1,220 @@
+{
+  "sourceLanguage" : "es",
+  "strings" : {
+    "Esta instalación de FinBites no puede recibir PDFs: le falta su App Group." : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aquesta instal·lació de FinBites no pot rebre PDF: li falta el seu App Group."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This FinBites installation can’t receive PDFs: it’s missing its App Group."
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FinBites-en instalazio honek ezin ditu PDFak jaso: bere App Group falta zaio."
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta instalación de FinBites non pode recibir PDF: fáltalle o seu App Group."
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aguesta installacion de FinBites non pòt recéber PDF: li manca eth sòn App Group."
+          }
+        }
+      }
+    },
+    "Guardando en FinBites…" : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desant a FinBites…"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saving to FinBites…"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FinBites-en gordetzen…"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gardando en FinBites…"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enregistrant en FinBites…"
+          }
+        }
+      }
+    },
+    "Listo: abre FinBites para leer las %lld nóminas." : {
+      "localizations" : {
+        "ca" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Fet: obre FinBites per llegir la nòmina."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Fet: obre FinBites per llegir les %lld nòmines."
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Done: open FinBites to read the payslip."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Done: open FinBites to read the %lld payslips."
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Listo: abre FinBites para leer la nómina."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Listo: abre FinBites para leer las %lld nóminas."
+                }
+              }
+            }
+          }
+        },
+        "eu" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Eginda: ireki FinBites nomina irakurtzeko."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Eginda: ireki FinBites %lld nominak irakurtzeko."
+                }
+              }
+            }
+          }
+        },
+        "gl" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Feito: abre FinBites para ler a nómina."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Feito: abre FinBites para ler as %lld nóminas."
+                }
+              }
+            }
+          }
+        },
+        "oc" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Lèst: daurís FinBites entà léger era nòmina."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Lèst: daurís FinBites entà léger es %lld nòmines."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "No hay ningún PDF que guardar." : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No hi ha cap PDF per desar."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "There’s no PDF to save."
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ez dago gordetzeko PDFrik."
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non hai ningún PDF que gardar."
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non i a cap PDF entà enregistrar."
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

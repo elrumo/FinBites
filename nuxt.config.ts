@@ -20,7 +20,6 @@ export default defineNuxtConfig({
   app: {
     head: {
       title: 'FinBites',
-      htmlAttrs: { lang: 'es' },
       // viewport-fit=cover: edge to edge on phones; the navbar and the tab bar pad themselves by the safe-area insets.
       viewport: 'width=device-width, initial-scale=1, viewport-fit=cover',
       link: [

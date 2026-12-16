@@ -101,7 +101,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
       (try? Data(contentsOf: url)).map { (name: url.lastPathComponent, data: $0) }
     }
     guard let model = Self.model, !files.isEmpty else {
-      error.pointee = "No hay ningún PDF que leer."
+      error.pointee = String(localized: "No hay ningún PDF que leer.") as NSString
       return
     }
     model.uploads.add(files)

@@ -34,7 +34,7 @@ public struct MarkdownView: View {
       VStack(alignment: .leading, spacing: 4) {
         ForEach(Array(items.enumerated()), id: \.offset) { i, item in
           HStack(alignment: .firstTextBaseline, spacing: 6) {
-            Text(ordered ? "\(i + 1)." : "•").monospacedDigit().foregroundStyle(.secondary)
+            Text(verbatim: ordered ? "\(i + 1)." : "•").monospacedDigit().foregroundStyle(.secondary)
             Text(inline(item))
           }
           .padding(.leading, CGFloat(item.prefix { $0 == " " }.count) * 4)
@@ -208,7 +208,7 @@ public struct AIChartView: View {
         chart(c).frame(height: 240)
       }
       .accessibilityElement(children: .combine)
-      .accessibilityLabel(c.title.isEmpty ? "Gráfico" : c.title)
+      .accessibilityLabel(c.title.isEmpty ? String(localized: "Gráfico") : c.title)
       .accessibilityValue(c.rows.map { r in "\(r.x): " + c.categories.compactMap { k in r.values[k.key].map { "\(k.label) \(c.formatted($0))" } }.joined(separator: ", ") }.joined(separator: "; "))
     } else if streaming {
       RoundedRectangle(cornerRadius: 12).fill(.quaternary.opacity(0.5)).frame(height: 240)

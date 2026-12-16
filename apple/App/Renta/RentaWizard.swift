@@ -72,7 +72,7 @@ struct RentaWizard: View {
                 VStack(alignment: .leading, spacing: 3) {
                   HStack(spacing: 6) {
                     Text(x.label).font(.subheadline.weight(.medium))
-                    Text(x.kind.label).font(.caption2).padding(.horizontal, 6).padding(.vertical, 2).background(.quaternary, in: .capsule)
+                    Text(LocalizedStringKey(x.kind.label)).font(.caption2).padding(.horizontal, 6).padding(.vertical, 2).background(.quaternary, in: .capsule)
                   }
                   if !x.note.isEmpty { Text(x.note).font(.caption).foregroundStyle(.secondary) }
                 }
@@ -106,7 +106,7 @@ struct RentaWizard: View {
     }
   }
 
-  func answerField(_ prompt: String, number: Bool, send: String) -> some View {
+  func answerField(_ prompt: LocalizedStringKey, number: Bool, send: LocalizedStringKey) -> some View {
     HStack {
       TextField(prompt, text: $answer)
         .textFieldStyle(.roundedBorder)

@@ -9,6 +9,14 @@
     "dashboard": "TABLERO: esta petición crea un tablero entero. Responde SOLO con sus widgets, sin introducción ni cierre: entre 4 y 8, cada uno empieza con una línea \"## Título\" y sigue con su contenido: una cifra clave en negrita con una línea de contexto, una tabla corta, un gráfico chart o un componente vue. Breve: es un tablero, no un informe.",
     "widget": "WIDGET: esta petición crea un solo widget de un tablero. Responde SOLO con él, sin introducción ni cierre: una línea \"## Título\" y su contenido (una cifra clave en negrita con una línea de contexto, una tabla corta, un gráfico chart o un componente vue). Breve."
   },
+  "languageRules": {
+    "es": "",
+    "ca": "\n\nIDIOMA: la persona usa la app en catalán. Escribe en catalán todo lo que vaya a leer (respuestas, títulos, textos, preguntas y opciones), aunque estas instrucciones y los datos estén en español; si te escribe en otro idioma, contéstale en el suyo. Los conceptos de las nóminas, los nombres de leyes y modelos de Hacienda, el código y los nombres de funciones y campos de las fórmulas se quedan como están.",
+    "eu": "\n\nIDIOMA: la persona usa la app en euskera. Escribe en euskera todo lo que vaya a leer (respuestas, títulos, textos, preguntas y opciones), aunque estas instrucciones y los datos estén en español; si te escribe en otro idioma, contéstale en el suyo. Los conceptos de las nóminas, los nombres de leyes y modelos de Hacienda, el código y los nombres de funciones y campos de las fórmulas se quedan como están.",
+    "gl": "\n\nIDIOMA: la persona usa la app en gallego. Escribe en gallego todo lo que vaya a leer (respuestas, títulos, textos, preguntas y opciones), aunque estas instrucciones y los datos estén en español; si te escribe en otro idioma, contéstale en el suyo. Los conceptos de las nóminas, los nombres de leyes y modelos de Hacienda, el código y los nombres de funciones y campos de las fórmulas se quedan como están.",
+    "oc": "\n\nIDIOMA: la persona usa la app en aranés (el occitano del Valle de Arán). Escribe en aranés (el occitano del Valle de Arán) todo lo que vaya a leer (respuestas, títulos, textos, preguntas y opciones), aunque estas instrucciones y los datos estén en español; si te escribe en otro idioma, contéstale en el suyo. Los conceptos de las nóminas, los nombres de leyes y modelos de Hacienda, el código y los nombres de funciones y campos de las fórmulas se quedan como están.",
+    "en": "\n\nIDIOMA: la persona usa la app en inglés (británico). Escribe en inglés (británico) todo lo que vaya a leer (respuestas, títulos, textos, preguntas y opciones), aunque estas instrucciones y los datos estén en español; si te escribe en otro idioma, contéstale en el suyo. Los conceptos de las nóminas, los nombres de leyes y modelos de Hacienda, el código y los nombres de funciones y campos de las fórmulas se quedan como están."
+  },
   "tools": [
     {
       "name": "buscar_valor",

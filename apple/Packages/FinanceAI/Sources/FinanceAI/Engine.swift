@@ -74,7 +74,8 @@ extension AIEngine {
 /// Spanish text with JSON is about 3.2 bytes a token; over-estimating is safe (AI.md, "Token counts").
 public func estimateTokens(_ text: String) -> Int { Int((Double(text.utf8.count) / 3.2).rounded(.up)) }
 
-/// What goes wrong with an AI, in the words the UI shows. Never carries payslip text.
+/// What goes wrong with an AI, in the words the UI shows (the person's language: the app's catalog has these keys, by
+/// hand). Never carries payslip text.
 public enum AIError: Error, LocalizedError, Sendable, Equatable {
   /// Over the context of every engine allowed; `suggestion` says what would work.
   case tooBig(suggestion: String)
@@ -95,13 +96,14 @@ public enum AIError: Error, LocalizedError, Sendable, Equatable {
     switch self {
     case .tooBig(let s): s
     case .unavailable(let s): s
-    case .provider(let status, let message): "Tu IA respondió \(status)\(message.isEmpty ? "" : ": \(message)")"
-    case .badAnswer(let problems, _): "El modelo no devolvió una nómina válida (\(problems.first ?? ""))"
-    case .refused: "Apple Intelligence no ha querido responder a esto"
-    case .busy: "La IA está ocupada: vuelve a intentarlo en un momento"
+    case .provider(let status, let message):
+      message.isEmpty ? String(localized: "Tu IA respondió \(status)") : String(localized: "Tu IA respondió \(status): \(message)")
+    case .badAnswer(let problems, _): String(localized: "El modelo no devolvió una nómina válida (\(problems.first ?? ""))")
+    case .refused: String(localized: "Apple Intelligence no ha querido responder a esto")
+    case .busy: String(localized: "La IA está ocupada: vuelve a intentarlo en un momento")
     case .failed(let s): s
-    case .badPDF: "No se puede abrir: no es un PDF o está dañado"
-    case .noEngine: "Elige una IA en Ajustes"
+    case .badPDF: String(localized: "No se puede abrir: no es un PDF o está dañado")
+    case .noEngine: String(localized: "Elige una IA en Ajustes")
     }
   }
 }

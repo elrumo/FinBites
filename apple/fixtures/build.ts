@@ -14,6 +14,7 @@ import * as shares from '../../shared/utils/shares'
 import * as dashboards from '../../shared/utils/dashboards'
 import * as memories from '../../shared/utils/memories'
 import { demoPayslips } from '../../shared/utils/demo'
+import { LANGUAGES, languageRule, type Lang } from '../../shared/utils/i18n'
 
 const { annual, byPeriod, byYear, category, cats, check, checked, clean, eur, pct, periodLabel, periodsLabel, readingFor, round, sameSlip, tagOf, taxcalc } = payroll
 type Payslip = payroll.Payslip
@@ -357,6 +358,8 @@ export async function resources(): Promise<Record<string, unknown>> {
       rentaMaxFacts: rentaAi.RENTA_MAX_FACTS,
       askDraw: ask.ASK_DRAW_PROMPT,
       askModes: ask.ASK_MODES,
+      // What the assistant's, cards' and wizard's prompts add so the AI writes in the app's language ('' in Spanish).
+      languageRules: Object.fromEntries(Object.keys(LANGUAGES).map(l => [l, languageRule(l as Lang)])),
       tools: [...market.marketTools, rentaAi.normativaTool, rentaAi.rentaTool([], async () => {}), memoryAi.memoryTool(async () => [])].map(({ name, description, parameters }) => ({ name, description, parameters }))
     }
   }

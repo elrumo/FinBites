@@ -43,7 +43,7 @@ public struct StatCard: View {
             .monospacedDigit()
             .padding(.horizontal, 6).padding(.vertical, 2)
             .background(.quaternary.opacity(0.6), in: .capsule)
-            .accessibilityLabel("\(t.up ? "Sube" : "Baja") \(t.change)")
+            .accessibilityLabel(t.up ? "Sube \(t.change)" : "Baja \(t.change)")
           Text(t.rest).font(.caption).foregroundStyle(.secondary)
         }
         .privateAmount()

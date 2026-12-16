@@ -67,7 +67,8 @@ extension CustomEndpointTests {
     #expect(first.object?.keys == ["model", "messages", "stream", "tools"])
     #expect(first["stream"] == true)
     #expect(first["tools"] == .array(AITools.all.map { ["type": "function", "function": $0.json] }))
-    let system = AskPrompts.system(who: "Ana", payslips: demo, profiles: profiles, today: today).joined(separator: "\n\n")
+    // The app's language rule goes last, as its own part (in the test runner, its language).
+    let system = (AskPrompts.system(who: "Ana", payslips: demo, profiles: profiles, today: today) + languagePart).joined(separator: "\n\n")
     #expect(first["messages"] == [["role": "system", "content": .string(system)], ["role": "user", "content": .string(question.messages[0].content)]])
 
     // Round 2: the conversation, the assistant's calls, then each result as a `tool` message, in call order.
@@ -123,7 +124,7 @@ extension CustomEndpointTests {
     let first = try #require(calls[0].body)
     #expect(first.object?.keys == ["model", "system", "messages", "stream", "max_tokens", "tools"])
     // Prompt caching: the system's first part and the last message's last block are marked.
-    let system = AskPrompts.system(who: "Ana", payslips: demo, profiles: profiles, today: today)
+    let system = AskPrompts.system(who: "Ana", payslips: demo, profiles: profiles, today: today) + languagePart
     #expect(first["system"] == .array(system.enumerated().map { i, t in ["type": "text", "text": .string(t), "cache_control": i == 0 ? ["type": "ephemeral"] : JSONValue?.none] }))
     #expect(first["messages"] == [["role": "user", "content": [["type": "text", "text": "Vivo de alquiler en Madrid", "cache_control": ["type": "ephemeral"]]]]])
     #expect(first["max_tokens"] == 8192)
@@ -153,6 +154,15 @@ extension CustomEndpointTests {
 }
 
 @Suite struct AskOnDeviceTests {
+  /// The language said first: Spanish, or the app's when Apple Intelligence speaks it (the rule moves to the top).
+  @Test func instructionsLanguage() {
+    let rule = "\n\nIDIOMA: inglés."
+    #expect(AppleOnDevice.instructions("S", speaks: true, rule: "") == AppleOnDevice.spanish + "S")
+    #expect(AppleOnDevice.instructions("S" + rule, speaks: true, rule: rule) == "IDIOMA: inglés.\n\nS")
+    #expect(AppleOnDevice.instructions("S" + rule, speaks: false, rule: rule) == AppleOnDevice.spanish + "S")
+    #expect(AppleOnDevice.instructions("S", speaks: false, rule: rule) == AppleOnDevice.spanish + "S")
+  }
+
   /// AI.md: who, today, the chart fence only, at most 3 years, the renta in 3 lines; ≤ 1,500 tokens.
   @Test func compactPrompt() async throws {
     let p = AskPrompts.compactSystem(who: "Ana", payslips: payslips + demo, company: quote, profiles: profiles, memories: memories, today: today, calendar: utc)
@@ -225,3 +235,6 @@ extension CustomEndpointTests {
   }
   #endif
 }
+
+/// What `ask` adds after the assistant's prompt: the app's language rule, when it isn't Spanish.
+let languagePart = [AppLanguage.rule.trimmingCharacters(in: .newlines)].filter { !$0.isEmpty }

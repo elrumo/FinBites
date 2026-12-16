@@ -30,7 +30,7 @@ struct DesgloseView: View {
         .background(Color.canvas)
       }
     }
-    .dataScreen("Desglose", subtitle: model.current.map { "Lo que cobras en acciones, lo que paga tu empresa y cada concepto de \(String($0.year))" } ?? "")
+    .dataScreen(String(localized: "Desglose"), subtitle: model.current.map { String(localized: "Lo que cobras en acciones, lo que paga tu empresa y cada concepto de \(String($0.year))") } ?? "")
   }
 }
 
@@ -41,15 +41,15 @@ private struct Stats: View {
   /// The year's ESPP or RSU at today's price, when there's a quote.
   func today(_ kind: Lot.Kind, _ fallback: String) -> String {
     let t = holding(model.lots.filter { $0.year == a.year && $0.kind == kind })
-    return model.quote != nil && t.shares != 0 ? "Hoy valen \(eur(t.value)) (\(t.pct >= 0 ? "+" : "")\(pct(t.pct)))" : fallback
+    return model.quote != nil && t.shares != 0 ? String(localized: "Hoy valen \(eur(t.value)) (\((t.pct >= 0 ? "+" : "") + pct(t.pct)))") : fallback
   }
 
   var body: some View {
     LazyVGrid(columns: [GridItem(.adaptive(minimum: 220), spacing: 12)], spacing: 12) {
-      StatCard(label: "Acciones ESPP", value: eur(a.espp), hint: today(.espp, "Aportado desde la nómina"), icon: "chart-candlestick")
-      StatCard(label: "RSU devengadas", value: eur(a.rsu), hint: today(.rsu, "Bruto en especie, no acciones netas"), icon: "gem")
-      StatCard(label: "Cotiza la empresa", value: eur(a.employerSS), hint: "Lo paga aparte: no sale de tu sueldo", icon: "building-2")
-      StatCard(label: "Plan de pensiones", value: eur(a.pension), hint: "Aportación de la empresa", icon: "piggy-bank")
+      StatCard(label: String(localized: "Acciones ESPP"), value: eur(a.espp), hint: today(.espp, String(localized: "Aportado desde la nómina")), icon: "chart-candlestick")
+      StatCard(label: String(localized: "RSU devengadas"), value: eur(a.rsu), hint: today(.rsu, String(localized: "Bruto en especie, no acciones netas")), icon: "gem")
+      StatCard(label: String(localized: "Cotiza la empresa"), value: eur(a.employerSS), hint: String(localized: "Lo paga aparte: no sale de tu sueldo"), icon: "building-2")
+      StatCard(label: String(localized: "Plan de pensiones"), value: eur(a.pension), hint: String(localized: "Aportación de la empresa"), icon: "piggy-bank")
     }
   }
 }
@@ -60,10 +60,10 @@ private struct Split: View {
     let parts = Cat.allCases.map { ($0, jsRound(a.cats[$0])) }.filter { $0.1 > 0 }
     let total = sum(parts) { $0.1 }
     VStack(alignment: .leading, spacing: 12) {
-      SectionHeader(title: "Reparto del bruto", hint: "Cada euro bruto de \(String(a.year)), por destino.")
+      SectionHeader(title: String(localized: "Reparto del bruto"), hint: String(localized: "Cada euro bruto de \(String(a.year)), por destino."))
       DonutChart(parts.map { (cat: $0.0, value: $0.1) }, total: a.gross).frame(height: 220)
       ForEach(parts, id: \.0) { c, v in
-        LegendRow(color: c.color, label: c.label, share: v / total * 100, value: v, format: eur0)
+        LegendRow(color: c.color, label: c.localizedLabel, share: v / total * 100, value: v, format: eur0)
       }
     }
     .cardStyle()
@@ -83,7 +83,7 @@ private struct Concepts: View {
     var order: [String] = [], map: [String: Row] = [:]
     for p in model.list {
       for x in p.items {
-        var r = map[x.concept] ?? Row(concept: x.concept, cat: x.deduction != 0 ? category(x).label : "Devengo", earning: 0, deduction: 0, months: 0)
+        var r = map[x.concept] ?? Row(concept: x.concept, cat: x.deduction != 0 ? category(x).localizedLabel : String(localized: "Devengo"), earning: 0, deduction: 0, months: 0)
         if map[x.concept] == nil { order.append(x.concept) }
         r.earning += x.earning; r.deduction += x.deduction; r.months += 1
         map[x.concept] = r
@@ -101,9 +101,9 @@ private struct Concepts: View {
         && (q.isEmpty || r.concept.lowercased().contains(q) || r.cat.lowercased().contains(q))
     }
     VStack(alignment: .leading, spacing: 12) {
-      SectionHeader(title: "Todos los conceptos de \(String(year))", hint: "Sumados entre todas tus nóminas del año.")
+      SectionHeader(title: String(localized: "Todos los conceptos de \(String(year))"), hint: String(localized: "Sumados entre todas tus nóminas del año."))
       HStack {
-        Picker("Tipo", selection: $kind) { ForEach(Kind.allCases, id: \.self) { Text($0.rawValue).tag($0) } }
+        Picker("Tipo de concepto", selection: $kind) { ForEach(Kind.allCases, id: \.self) { Text(LocalizedStringKey($0.rawValue)).tag($0) } }
           .pickerStyle(.segmented).fixedSize()
         TextField("Buscar concepto", text: $search).textFieldStyle(.roundedBorder).frame(maxWidth: 240)
       }
@@ -115,7 +115,7 @@ private struct Concepts: View {
         HStack(alignment: .firstTextBaseline) {
           VStack(alignment: .leading, spacing: 2) {
             Text(r.concept).font(.subheadline.weight(.medium))
-            Text("\(r.cat) · \(r.months) \(r.months == 1 ? "mes" : "meses")").font(.caption).foregroundStyle(.secondary)
+            Text(verbatim: "\(r.cat) · " + String(localized: "\(r.months) meses")).font(.caption).foregroundStyle(.secondary)
           }
           Spacer(minLength: 12)
           VStack(alignment: .trailing, spacing: 2) {

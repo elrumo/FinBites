@@ -5,7 +5,7 @@ import WidgetKit
 /// The figures the app last wrote; the app reloads the timelines when they change.
 struct Provider: TimelineProvider {
   struct Entry: TimelineEntry { var date = Date.now; var s: Snapshot? }
-  static let sample = Snapshot(period: "Noviembre 2026", lastID: "", net: 2724.59, previousNet: 2701.13,
+  static let sample = Snapshot(period: String(localized: "Noviembre 2026"), lastID: "", net: 2724.59, previousNet: 2701.13,
                                years: [.init(year: 2026, count: 11, gross: 43266.13, net: 29970.54, refund: 180.72)])
 
   func placeholder(in context: Context) -> Entry { Entry(s: Self.sample) }
@@ -38,8 +38,12 @@ struct NetWidget: SwiftUI.Widget {
   var body: some WidgetConfiguration {
     StaticConfiguration(kind: "net", provider: Provider()) { e in
       Card(e.s) { s in
-        Figure(label: "Líquido · \(s.period)", amount: s.net,
-               detail: s.previousNet.map { p in p == 0 ? nil : "\(s.net >= p ? "↑" : "↓") \(pct(abs(s.net / p - 1) * 100)) vs el mes anterior" } ?? nil)
+        Figure(label: String(localized: "Líquido · \(s.period)"), amount: s.net,
+               detail: s.previousNet.map { p -> String? in
+                 guard p != 0 else { return nil }
+                 let change = "\(s.net >= p ? "↑" : "↓") \(pct(abs(s.net / p - 1) * 100))"
+                 return String(localized: "\(change) vs el mes anterior")
+               } ?? nil)
       }
     }
     .configurationDisplayName("Líquido del mes")
@@ -53,8 +57,8 @@ struct RentaWidget: SwiftUI.Widget {
     StaticConfiguration(kind: "renta", provider: Provider()) { e in
       Card(e.s) { s in
         if let y = s.years.first {
-          Figure(label: "Renta \(String(y.year)) · \(y.refund >= 0 ? "a devolver" : "a pagar")", amount: abs(y.refund),
-                 detail: "Estimada con \(y.count) nóminas", tint: y.refund >= 0 ? .green : .red)
+          Figure(label: y.refund >= 0 ? String(localized: "Renta \(String(y.year)) · a devolver") : String(localized: "Renta \(String(y.year)) · a pagar"),
+                 amount: abs(y.refund), detail: String(localized: "Estimada con \(y.count) nóminas"), tint: y.refund >= 0 ? .green : .red)
         }
       }
     }
@@ -69,8 +73,9 @@ struct YearWidget: SwiftUI.Widget {
     StaticConfiguration(kind: "year", provider: Provider()) { e in
       Card(e.s) { s in
         if let y = s.years.first {
-          Figure(label: "\(String(y.year)) · \(y.count) nóminas", amount: y.net,
-                 detail: "netos de \(eur0(y.gross)) brutos · \(pct(y.gross > 0 ? y.net / y.gross * 100 : 0))")
+          // A no-break space: "11 nóminas" stays on one line (and its key differs from the app's "%lld nóminas").
+          Figure(label: "\(String(y.year)) · \(String(localized: "\(y.count)\u{00A0}nóminas"))", amount: y.net,
+                 detail: String(localized: "netos de \(eur0(y.gross)) brutos") + " · " + pct(y.gross > 0 ? y.net / y.gross * 100 : 0))
         }
       }
     }
@@ -101,6 +106,7 @@ struct Card<Content: View>: View {
 
 struct Figure: View {
   @Environment(\.widgetFamily) private var family
+  /// Already in the person's language (String(localized:)).
   var label: String
   var amount: Double
   var detail: String?
@@ -110,7 +116,7 @@ struct Figure: View {
     switch family {
     #if os(iOS)
     case .accessoryInline:
-      Text("\(label): \(eur0(amount))").privacySensitive()
+      Text(verbatim: "\(label): \(eur0(amount))").privacySensitive()
     case .accessoryRectangular:
       VStack(alignment: .leading) {
         Text(label).font(.caption).lineLimit(1)

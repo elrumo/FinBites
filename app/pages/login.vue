@@ -2,15 +2,16 @@
 import type { AuthFormField, FormSubmitEvent } from '@nuxt/ui'
 
 definePageMeta({ layout: 'auth' })
-useHead({ title: 'Entrar · FinBites' })
+const { t } = useI18n()
+useHead({ title: `${t('Entrar')} · FinBites` })
 const { login } = useAuth()
 const route = useRoute()
 const error = ref('')
 const loading = ref(false)
 
 const fields: AuthFormField[] = [
-  { name: 'email', type: 'email', label: 'Email', autocomplete: 'email', required: true },
-  { name: 'password', type: 'password', label: 'Contraseña', autocomplete: 'current-password', required: true }
+  { name: 'email', type: 'email', label: t('Email'), autocomplete: 'email', required: true },
+  { name: 'password', type: 'password', label: t('Contraseña'), autocomplete: 'current-password', required: true }
 ]
 
 async function submit({ data }: FormSubmitEvent<any>) {
@@ -29,12 +30,12 @@ async function submit({ data }: FormSubmitEvent<any>) {
 </script>
 
 <template>
-  <UAuthForm title="Entrar" description="Tus nóminas, analizadas." icon="i-lucide-lock" :fields="fields" :loading="loading" :submit="{ label: 'Entrar' }" @submit="submit">
+  <UAuthForm :title="t('Entrar')" :description="t('Tus nóminas, analizadas.')" icon="i-lucide-lock" :fields="fields" :loading="loading" :submit="{ label: t('Entrar') }" @submit="submit">
     <template #validation>
       <UAlert v-if="error" color="error" variant="subtle" icon="i-lucide-circle-alert" :title="error" />
     </template>
     <template #footer>
-      ¿Tienes invitación? <ULink to="/signup" class="text-primary font-medium">Crea tu cuenta</ULink>
+      {{ t('¿Tienes invitación?') }} <ULink to="/signup" class="text-primary font-medium">{{ t('Crea tu cuenta') }}</ULink>
     </template>
   </UAuthForm>
 </template>

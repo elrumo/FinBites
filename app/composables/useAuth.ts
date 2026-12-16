@@ -34,5 +34,5 @@ export function useAuth() {
   return { user, loaded, setup, refresh, login, signup, logout }
 }
 
-/** Message from a failed $fetch, ready to show. */
-export const errorMessage = (e: any) => e?.data?.statusMessage || e?.statusMessage || e?.message || 'Something went wrong'
+/** Message from a failed $fetch, ready to show (the server's as it came; called from handlers, where useI18n works on the client). */
+export const errorMessage = (e: any): string => e?.data?.statusMessage || e?.statusMessage || e?.message || useI18n().t('Algo ha fallado')

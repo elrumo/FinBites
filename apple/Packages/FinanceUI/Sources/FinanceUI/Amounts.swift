@@ -19,7 +19,7 @@ public extension View {
 }
 
 /// How VoiceOver reads an amount: the number, not the text with its no-break space ("2.853,17 euros").
-public func spokenEuros(_ v: Double) -> String { esNumber(abs(v) < 0.005 ? 0 : v, min: 0, max: 2) + " euros" }
+public func spokenEuros(_ v: Double) -> String { String(localized: "\(esNumber(abs(v) < 0.005 ? 0 : v, min: 0, max: 2)) euros") }
 
 /// An amount as the web writes it (`eur`, `eur0`, `pct`…), with tabular digits, blurred by "Ocultar cifras".
 public struct AmountText: View {
@@ -43,7 +43,7 @@ public struct AmountText: View {
       .contentTransition(reduceMotion ? .identity : .numericText(value: value))
       .animation(reduceMotion ? nil : .default, value: value)
       .privateAmount()
-      .accessibilityLabel(hidden ? "Importe oculto" : spoken ?? spokenEuros(value))
+      .accessibilityLabel(hidden ? String(localized: "Importe oculto") : spoken ?? spokenEuros(value))
   }
 }
 

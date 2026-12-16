@@ -8,12 +8,13 @@ typealias Widget = FinanceCore.Widget
 /// Tableros (tableros.vue): boards of widgets the AI writes from a request, each one remade on today's data.
 struct TablerosView: View {
   enum Kind: String, CaseIterable { case dashboard = "Tablero", widget = "Widget", chart = "Gráfico" }
-  static let newTitle = "Nuevo tablero"
+  /// A new board's name and the suggestions are written in the person's language, as on the web.
+  static let newTitle = String(localized: "Nuevo tablero")
   static let suggestions = [
-    "Mi sueldo año a año: bruto, neto, IRPF y cómo ha crecido",
-    "Mis impuestos: retenciones, tipo efectivo y la renta de cada año",
-    "Mis acciones ESPP y RSU y cómo van en bolsa",
-    "Un simulador del neto que cobraría con otra subida de sueldo",
+    String(localized: "Mi sueldo año a año: bruto, neto, IRPF y cómo ha crecido"),
+    String(localized: "Mis impuestos: retenciones, tipo efectivo y la renta de cada año"),
+    String(localized: "Mis acciones ESPP y RSU y cómo van en bolsa"),
+    String(localized: "Un simulador del neto que cobraría con otra subida de sueldo"),
   ]
 
   @Environment(AppModel.self) private var model
@@ -39,7 +40,7 @@ struct TablerosView: View {
       Group {
         if model.store.payslips.isEmpty { NoDataView() } else { content }
       }
-      .navigationTitle(board?.title ?? "Tableros")
+      .navigationTitle(board?.title ?? String(localized: "Tableros"))
       #if os(iOS)
       .navigationBarTitleDisplayMode(.inline)
       #endif
@@ -175,7 +176,7 @@ struct TablerosView: View {
 
   var promptBar: some View {
     VStack(spacing: 6) {
-      Picker("Qué crear", selection: $kind) { ForEach(Kind.allCases, id: \.self) { Text($0.rawValue).tag($0) } }
+      Picker("Qué crear", selection: $kind) { ForEach(Kind.allCases, id: \.self) { Text(LocalizedStringKey($0.rawValue)).tag($0) } }
         .pickerStyle(.segmented).frame(maxWidth: 320)
       HStack(alignment: .bottom, spacing: 8) {
         TextField(placeholder, text: $input, axis: .vertical)
@@ -194,7 +195,7 @@ struct TablerosView: View {
     .padding(.horizontal).padding(.bottom, 8)
   }
 
-  var placeholder: String {
+  var placeholder: LocalizedStringKey {
     switch kind {
     case .dashboard: "Describe el tablero: «mi sueldo e impuestos año a año»…"
     case .widget: "Añade un widget: «un simulador de subida de sueldo»…"
@@ -225,7 +226,7 @@ struct TablerosView: View {
       }
       if Task.isCancelled { return }
       let made = toWidgets(text, content)
-      guard !made.isEmpty else { error = "La IA no devolvió ningún widget. Prueba a pedirlo de otra forma."; return }
+      guard !made.isEmpty else { error = String(localized: "La IA no devolvió ningún widget. Prueba a pedirlo de otra forma."); return }
       if let redo, var b = model.store.dashboards.first(where: { $0.id == d?.id }), let i = b.widgets.firstIndex(where: { $0.id == redo.id }) {
         b.widgets[i].title = made[0].title
         b.widgets[i].body = made[0].body
@@ -245,7 +246,7 @@ struct TablerosView: View {
         b.widgets += made
         await save(b)
       } else {
-        await create(Dashboard(id: "", title: "Mi tablero", widgets: made))
+        await create(Dashboard(id: "", title: String(localized: "Mi tablero"), widgets: made))
       }
     }
   }
@@ -255,7 +256,7 @@ struct TablerosView: View {
   }
 
   func save(_ d: Dashboard) async {
-    do { _ = try await model.store.save(dashboard: d) } catch { self.error = (error as? APIError)?.message ?? "No se pudo guardar el tablero" }
+    do { _ = try await model.store.save(dashboard: d) } catch { self.error = (error as? APIError)?.message ?? String(localized: "No se pudo guardar el tablero") }
   }
 
   func update(_ id: String, _ change: (inout Widget) -> Void) {

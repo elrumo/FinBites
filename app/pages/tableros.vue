@@ -5,7 +5,8 @@ import type { Dashboard, Widget } from '#shared/utils/dashboards'
 // Tableros: dashboards the AI makes from the payslips and market data. A request makes a whole dashboard, one widget
 // or one chart, shown as it streams in; each widget keeps its request, so "Rehacer" makes it again on today's data.
 // ?t=<id> is the dashboard shown. Saved after each change (useDashboards: Parse, or lite's localStorage).
-useHead({ title: 'Tableros · FinBites' })
+const { t } = useI18n()
+useHead({ title: `${t('Tableros')} · FinBites` })
 const { data } = usePayslips()
 const models = useModels()
 const { lite } = useRuntimeConfig().public
@@ -27,12 +28,12 @@ const find = (id?: string) => list.value.find(d => d.id === id)
 let saving: Promise<string> = Promise.resolve('')
 function persist(d: Dashboard) {
   saving = saving.then(() => save(d)).catch(() => {
-    toast.add({ title: 'No se pudo guardar el tablero', color: 'error', icon: 'i-lucide-circle-alert' })
+    toast.add({ title: t('No se pudo guardar el tablero'), color: 'error', icon: 'i-lucide-circle-alert' })
     return ''
   })
   return saving
 }
-const NEW = 'Nuevo tablero'
+const NEW = t('Nuevo tablero')
 async function create(d: Omit<Dashboard, 'id'>) {
   const id = await persist({ id: '', ...d })
   if (id) await navigateTo({ query: { t: id } }, { replace: true }) // `selected`, awaited: make() waits for it
@@ -40,14 +41,14 @@ async function create(d: Omit<Dashboard, 'id'>) {
 
 type Kind = 'dashboard' | 'widget' | 'chart'
 const KINDS = [
-  { label: 'Tablero', value: 'dashboard', icon: 'i-lucide-layout-dashboard' },
-  { label: 'Widget', value: 'widget', icon: 'i-lucide-square-plus' },
-  { label: 'Gráfico', value: 'chart', icon: 'i-lucide-chart-column' }
+  { label: t('Tablero'), value: 'dashboard', icon: 'i-lucide-layout-dashboard' },
+  { label: t('Widget'), value: 'widget', icon: 'i-lucide-square-plus' },
+  { label: t('Gráfico'), value: 'chart', icon: 'i-lucide-chart-column' }
 ]
 const PLACEHOLDERS: Record<Kind, string> = {
-  dashboard: 'Describe el tablero: «mi sueldo e impuestos año a año»…',
-  widget: 'Añade un widget: «un simulador de subida de sueldo»…',
-  chart: 'Añade un gráfico: «el líquido de cada mes»…'
+  dashboard: t('Describe el tablero: «mi sueldo e impuestos año a año»…'),
+  widget: t('Añade un widget: «un simulador de subida de sueldo»…'),
+  chart: t('Añade un gráfico: «el líquido de cada mes»…')
 }
 const ASK: Record<Kind, (q: string) => string> = {
   dashboard: q => q,
@@ -98,7 +99,7 @@ async function make(k: Kind, q: string, redo?: Widget) {
   try {
     if (cancelled || !answer) return
     const made = withIds(toWidgets(answer, content), id)
-    if (!made.length) return toast.add({ title: 'La IA no devolvió ningún widget', description: 'Prueba a pedirlo de otra forma.', color: 'warning', icon: 'i-lucide-circle-alert' })
+    if (!made.length) return toast.add({ title: t('La IA no devolvió ningún widget'), description: t('Prueba a pedirlo de otra forma.'), color: 'warning', icon: 'i-lucide-circle-alert' })
 
     // The dashboard it was asked for, even if another is open now.
     target = find(redo ? d?.id : into)
@@ -118,7 +119,7 @@ async function make(k: Kind, q: string, redo?: Widget) {
       if (target.title === NEW) target.title = title
       kind.value = 'widget' // what comes next is adding to it
     } else if (target) target.widgets.push(...made)
-    else return await create({ title: 'Mi tablero', widgets: made })
+    else return await create({ title: t('Mi tablero'), widgets: made })
   } finally {
     making.value = undefined
   }
@@ -132,9 +133,9 @@ function drop(w: Widget) {
   d.widgets.splice(i, 1)
   persist(d)
   toast.add({
-    title: `«${w.title}» eliminado`,
+    title: t('«{title}» eliminado', { title: w.title }),
     icon: 'i-lucide-trash-2',
-    actions: [{ label: 'Deshacer', color: 'neutral', variant: 'outline', onClick: () => {
+    actions: [{ label: t('Deshacer'), color: 'neutral', variant: 'outline', onClick: () => {
       const back = find(d.id)
       if (!back) return
       back.widgets.splice(i, 0, w)
@@ -143,10 +144,10 @@ function drop(w: Widget) {
   })
 }
 const widgetMenu = (w: Widget): DropdownMenuItem[][] => [[
-  { label: 'Rehacer con los datos de hoy', icon: 'i-lucide-refresh-cw', disabled: streaming.value, onSelect: () => make('widget', w.prompt, w) },
-  { label: w.wide ? 'Estrecho' : 'Ancho', icon: w.wide ? 'i-lucide-minimize-2' : 'i-lucide-maximize-2', onSelect: () => { w.wide = !w.wide; persist(board.value!) } }
+  { label: t('Rehacer con los datos de hoy'), icon: 'i-lucide-refresh-cw', disabled: streaming.value, onSelect: () => make('widget', w.prompt, w) },
+  { label: w.wide ? t('Estrecho') : t('Ancho'), icon: w.wide ? 'i-lucide-minimize-2' : 'i-lucide-maximize-2', onSelect: () => { w.wide = !w.wide; persist(board.value!) } }
 ], [
-  { label: 'Eliminar', icon: 'i-lucide-trash-2', color: 'error', onSelect: () => drop(w) }
+  { label: t('Eliminar'), icon: 'i-lucide-trash-2', color: 'error', onSelect: () => drop(w) }
 ]]
 
 const confirming = ref(false)
@@ -158,28 +159,28 @@ async function removeBoard() {
     confirming.value = false
     selected.value = list.value[0]?.id
   } catch {
-    toast.add({ title: 'No se pudo eliminar el tablero', color: 'error', icon: 'i-lucide-circle-alert' })
+    toast.add({ title: t('No se pudo eliminar el tablero'), color: 'error', icon: 'i-lucide-circle-alert' })
   } finally {
     deleting.value = false
   }
 }
 
 const SUGGESTIONS = [
-  'Mi sueldo año a año: bruto, neto, IRPF y cómo ha crecido',
-  'Mis impuestos: retenciones, tipo efectivo y la renta de cada año',
-  'Mis acciones ESPP y RSU y cómo van en bolsa',
-  'Un simulador del neto que cobraría con otra subida de sueldo'
+  t('Mi sueldo año a año: bruto, neto, IRPF y cómo ha crecido'),
+  t('Mis impuestos: retenciones, tipo efectivo y la renta de cada año'),
+  t('Mis acciones ESPP y RSU y cómo van en bolsa'),
+  t('Un simulador del neto que cobraría con otra subida de sueldo')
 ]
 </script>
 
 <template>
   <UDashboardPanel id="dashboards" :ui="{ body: 'max-lg:pb-6' }">
     <template #header>
-      <AppNavbar title="Tableros" description="Paneles a tu medida, montados por la IA con tus datos" :years="false">
-        <USelect v-if="boards.length" v-model="selected" :items="boards" icon="i-lucide-layout-grid" aria-label="Tablero" class="w-48 max-sm:w-32" />
-        <UButton icon="i-lucide-square-pen" label="Nuevo" color="neutral" variant="ghost" class="hit" :ui="{ label: 'max-sm:sr-only' }" :disabled="!data.length" @click="create({ title: NEW, widgets: [] })" />
-        <UDropdownMenu v-if="board" :items="[[{ label: 'Eliminar tablero', icon: 'i-lucide-trash-2', color: 'error', onSelect: () => { confirming = true } }]]">
-          <UButton icon="i-lucide-ellipsis-vertical" color="neutral" variant="ghost" class="hit" aria-label="Más acciones del tablero" />
+      <AppNavbar :title="t('Tableros')" :description="t('Paneles a tu medida, montados por la IA con tus datos')" :years="false">
+        <USelect v-if="boards.length" v-model="selected" :items="boards" icon="i-lucide-layout-grid" :aria-label="t('Tablero')" class="w-48 max-sm:w-32" />
+        <UButton icon="i-lucide-square-pen" :label="t('Nuevo')" color="neutral" variant="ghost" class="hit" :ui="{ label: 'max-sm:sr-only' }" :disabled="!data.length" @click="create({ title: NEW, widgets: [] })" />
+        <UDropdownMenu v-if="board" :items="[[{ label: t('Eliminar tablero'), icon: 'i-lucide-trash-2', color: 'error', onSelect: () => { confirming = true } }]]">
+          <UButton icon="i-lucide-ellipsis-vertical" color="neutral" variant="ghost" class="hit" :aria-label="t('Más acciones del tablero')" />
         </UDropdownMenu>
         <ModelSelect v-model="model" class="w-48 max-lg:hidden" />
       </AppNavbar>
@@ -196,7 +197,7 @@ const SUGGESTIONS = [
           v-model="board.title"
           variant="ghost"
           size="xl"
-          aria-label="Nombre del tablero"
+          :aria-label="t('Nombre del tablero')"
           class="private w-full max-w-xl shrink-0"
           :ui="{ base: 'px-0 text-xl font-semibold tracking-tight text-highlighted' }"
           @change="persist(board)"
@@ -206,10 +207,10 @@ const SUGGESTIONS = [
             <UIcon :name="streaming ? 'i-lucide-loader-circle' : 'i-lucide-layout-dashboard'" class="size-6" :class="{ 'animate-spin': streaming }" />
           </span>
           <h2 class="display mt-5 text-2xl text-highlighted sm:text-3xl">
-            {{ streaming ? 'Montando el tablero…' : 'Un tablero a tu medida' }}
+            {{ streaming ? t('Montando el tablero…') : t('Un tablero a tu medida') }}
           </h2>
           <p class="mt-2 max-w-md text-sm text-muted">
-            Describe lo que quieres ver y la IA lo monta con tus nóminas y datos de bolsa: cifras, tablas, gráficos o componentes a medida. O añade widgets de uno en uno.
+            {{ t('Describe lo que quieres ver y la IA lo monta con tus nóminas y datos de bolsa: cifras, tablas, gráficos o componentes a medida. O añade widgets de uno en uno.') }}
           </p>
           <ul v-if="!streaming" class="mt-6 grid w-full gap-2 text-left sm:grid-cols-2">
             <li v-for="(s, i) in SUGGESTIONS" :key="s" class="rise" :style="{ '--i': i }">
@@ -226,9 +227,9 @@ const SUGGESTIONS = [
               <h3 class="card-title private truncate">
                 {{ w.title }}
               </h3>
-              <UIcon v-if="making?.redo?.id === w.id" name="i-lucide-loader-circle" class="size-4 shrink-0 animate-spin text-muted" aria-label="Rehaciendo" />
+              <UIcon v-if="making?.redo?.id === w.id" name="i-lucide-loader-circle" class="size-4 shrink-0 animate-spin text-muted" :aria-label="t('Rehaciendo')" />
               <UDropdownMenu v-else-if="!preview.includes(w)" :items="widgetMenu(w)">
-                <UButton icon="i-lucide-ellipsis-vertical" size="xs" color="neutral" variant="ghost" :aria-label="`Acciones de ${w.title}`" />
+                <UButton icon="i-lucide-ellipsis-vertical" size="xs" color="neutral" variant="ghost" :aria-label="t('Acciones de {title}', { title: w.title })" />
               </UDropdownMenu>
             </template>
             <AiMarkdown
@@ -240,10 +241,10 @@ const SUGGESTIONS = [
         </div>
       </template>
 
-      <AppSheet v-model:open="confirming" title="¿Eliminar el tablero?" :description="`«${board?.title}» y sus widgets. No se puede deshacer.`" footer="justify-end">
+      <AppSheet v-model:open="confirming" :title="t('¿Eliminar el tablero?')" :description="t('«{title}» y sus widgets. No se puede deshacer.', { title: board?.title ?? '' })" footer="justify-end">
         <template #footer>
-          <UButton label="Cancelar" color="neutral" variant="outline" @click="confirming = false" />
-          <UButton label="Eliminar" color="error" :loading="deleting" @click="removeBoard" />
+          <UButton :label="t('Cancelar')" color="neutral" variant="outline" @click="confirming = false" />
+          <UButton :label="t('Eliminar')" color="error" :loading="deleting" @click="removeBoard" />
         </template>
       </AppSheet>
     </template>
@@ -251,11 +252,11 @@ const SUGGESTIONS = [
     <template #footer>
       <UContainer class="max-w-3xl pb-4 max-lg:pb-[calc(var(--tabbar)+0.75rem)]">
         <p v-if="streaming" class="mb-2 flex items-center gap-1.5 text-xs text-muted" aria-live="polite">
-          <UIcon name="i-lucide-loader-circle" class="size-3.5 animate-spin" aria-hidden="true" />{{ tool ? 'Consultando datos de mercado…' : 'Generando…' }}
+          <UIcon name="i-lucide-loader-circle" class="size-3.5 animate-spin" aria-hidden="true" />{{ tool ? t('Consultando datos de mercado…') : t('Generando…') }}
         </p>
         <UChatPrompt v-model="input" :error="error ? new Error(error) : undefined" :placeholder="PLACEHOLDERS[kind]" :disabled="!data.length" class="shadow-(--app-raised-shadow)" @submit="make(kind, input)">
           <template #footer>
-            <UTabs v-model="kind" :items="KINDS" :content="false" size="xs" aria-label="Qué crear" />
+            <UTabs v-model="kind" :items="KINDS" :content="false" size="xs" :aria-label="t('Qué crear')" />
             <UChatPromptSubmit :status="status" @stop="cancel" @reload="retry" />
           </template>
         </UChatPrompt>

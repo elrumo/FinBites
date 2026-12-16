@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import type { DropdownMenuItem, NavigationMenuItem } from '@nuxt/ui'
 
+const { t } = useI18n()
 const { user, logout } = useAuth()
 const { lite } = useRuntimeConfig().public
 const demo = lite ? useDemo() : undefined
-const name = computed(() => lite ? (demo?.on.value ? 'Demo' : 'Este navegador') : user.value?.name || user.value?.email)
+const name = computed(() => lite ? (demo?.on.value ? t('Demo') : t('Este navegador')) : user.value?.name || user.value?.email)
 const colorMode = useColorMode()
 const uploading = useState('upload', () => false)
 const uploadStatus = useState('upload-status', () => '') // UploadModal's queue: "2/5" while it reads
@@ -30,8 +31,8 @@ onMounted(async () => {
 })
 const toast = useToast()
 const copyUpdate = () => navigator.clipboard.writeText(update.value!.command).then(
-  () => toast.add({ title: 'Comando copiado', color: 'success', icon: 'i-lucide-check' }),
-  () => toast.add({ title: 'No se pudo copiar: selecciónalo y cópialo', color: 'error', icon: 'i-lucide-circle-alert' })
+  () => toast.add({ title: t('Comando copiado'), color: 'success', icon: 'i-lucide-check' }),
+  () => toast.add({ title: t('No se pudo copiar: selecciónalo y cópialo'), color: 'error', icon: 'i-lucide-circle-alert' })
 )
 // Lite: the user's own payslips (not the demo's), as Ajustes › Exportar copia saves them.
 const backup = () => download('nominas.json', localStorage.getItem('fb:payslips') || '[]')
@@ -60,36 +61,36 @@ onBeforeUnmount(() => Object.entries(listeners).forEach(([type, f]) => window.re
 // The sections, grouped by what they're for. Phones get the same ones in the tab bar (AppTabBar).
 const nav: NavigationMenuItem[][] = [
   [
-    { label: 'Tu dinero', type: 'label' },
-    { label: 'Resumen', icon: 'i-lucide-house', to: '/' },
-    { label: 'Nóminas', icon: 'i-lucide-receipt-text', to: '/nominas' },
-    { label: 'Desglose', icon: 'i-lucide-chart-pie', to: '/desglose' }
+    { label: t('Tu dinero'), type: 'label' },
+    { label: t('Resumen'), icon: 'i-lucide-house', to: '/' },
+    { label: t('Nóminas'), icon: 'i-lucide-receipt-text', to: '/nominas' },
+    { label: t('Desglose'), icon: 'i-lucide-chart-pie', to: '/desglose' }
   ],
   [
-    { label: 'Impuestos', type: 'label' },
-    { label: 'Renta', icon: 'i-lucide-landmark', to: '/renta' }
+    { label: t('Impuestos'), type: 'label' },
+    { label: t('Renta'), icon: 'i-lucide-landmark', to: '/renta' }
   ],
   [
-    { label: 'Con IA', type: 'label' },
-    { label: 'Asistente', icon: 'i-lucide-sparkles', to: '/asistente' },
-    { label: 'Tableros', icon: 'i-lucide-layout-grid', to: '/tableros' }
+    { label: t('Con IA'), type: 'label' },
+    { label: t('Asistente'), icon: 'i-lucide-sparkles', to: '/asistente' },
+    { label: t('Tableros'), icon: 'i-lucide-layout-grid', to: '/tableros' }
   ],
   // Lite: the AI and the data in this browser; full: the account (and the server, for admins).
-  [{ label: 'Ajustes', icon: 'i-lucide-settings', to: lite ? '/ajustes' : '/account' }]
+  [{ label: t('Ajustes'), icon: 'i-lucide-settings', to: lite ? '/ajustes' : '/account' }]
 ]
 
 const menu = computed<DropdownMenuItem[][]>(() => {
   const theme: DropdownMenuItem = {
-    label: colorMode.value === 'dark' ? 'Tema claro' : 'Tema oscuro',
+    label: colorMode.value === 'dark' ? t('Tema claro') : t('Tema oscuro'),
     icon: colorMode.value === 'dark' ? 'i-lucide-sun' : 'i-lucide-moon',
     onSelect: () => { colorMode.preference = colorMode.value === 'dark' ? 'light' : 'dark' }
   }
   // Lite: no account; the data is in this browser.
-  if (lite) return [[{ label: 'Ajustes', icon: 'i-lucide-settings', to: '/ajustes' }, theme]]
+  if (lite) return [[{ label: t('Ajustes'), icon: 'i-lucide-settings', to: '/ajustes' }, theme]]
   return [
     [{ label: user.value?.email, type: 'label' }],
-    [{ label: 'Ajustes', icon: 'i-lucide-settings', to: '/account' }, theme],
-    [{ label: 'Cerrar sesión', icon: 'i-lucide-log-out', onSelect: logout }]
+    [{ label: t('Ajustes'), icon: 'i-lucide-settings', to: '/account' }, theme],
+    [{ label: t('Cerrar sesión'), icon: 'i-lucide-log-out', onSelect: logout }]
   ]
 })
 </script>
@@ -111,10 +112,10 @@ const menu = computed<DropdownMenuItem[][]>(() => {
       <template #default="{ collapsed }">
         <UButton
           icon="i-lucide-upload"
-          :label="collapsed ? undefined : uploadStatus ? `Leyendo nóminas… ${uploadStatus}` : 'Subir nóminas'"
+          :label="collapsed ? undefined : uploadStatus ? t('Leyendo nóminas… {status}', { status: uploadStatus }) : t('Subir nóminas')"
           :square="collapsed"
           :loading="!!uploadStatus"
-          :aria-label="uploadStatus ? `Leyendo nóminas, ${uploadStatus} listas` : 'Subir nóminas'"
+          :aria-label="uploadStatus ? t('Leyendo nóminas, {status} listas', { status: uploadStatus }) : t('Subir nóminas')"
           size="lg"
           block
           class="mb-3 shadow-sm"
@@ -134,17 +135,17 @@ const menu = computed<DropdownMenuItem[][]>(() => {
         <ChatList v-if="!collapsed" />
         <!-- The demo, said where it can't be missed, with the way out. -->
         <div v-if="demo?.on.value" class="mt-auto">
-          <UTooltip v-if="collapsed" text="Salir de la demo">
-            <UButton icon="i-lucide-flask-conical-off" color="warning" variant="soft" square block aria-label="Salir de la demo" @click="demo.stop" />
+          <UTooltip v-if="collapsed" :text="t('Salir de la demo')">
+            <UButton icon="i-lucide-flask-conical-off" color="warning" variant="soft" square block :aria-label="t('Salir de la demo')" @click="demo.stop" />
           </UTooltip>
           <div v-else class="rounded-xl bg-warning/10 p-3 ring ring-warning/20">
             <p class="flex items-center gap-1.5 text-sm font-medium text-highlighted">
-              <UIcon name="i-lucide-flask-conical" class="size-4 text-warning" />Modo demo
+              <UIcon name="i-lucide-flask-conical" class="size-4 text-warning" />{{ t('Modo demo') }}
             </p>
             <p class="mt-0.5 text-xs text-muted">
-              Nóminas de ejemplo. Las tuyas siguen guardadas.
+              {{ t('Nóminas de ejemplo. Las tuyas siguen guardadas.') }}
             </p>
-            <UButton label="Salir de la demo" color="warning" variant="soft" size="sm" block class="mt-2.5" @click="demo.stop" />
+            <UButton :label="t('Salir de la demo')" color="warning" variant="soft" size="sm" block class="mt-2.5" @click="demo.stop" />
           </div>
         </div>
       </template>
@@ -173,26 +174,26 @@ const menu = computed<DropdownMenuItem[][]>(() => {
 
     <UAlert
       v-if="update"
-      :title="`Hay una versión nueva de FinBites (${update.version})`"
+      :title="t('Hay una versión nueva de FinBites ({version})', { version: update.version })"
       icon="i-lucide-circle-arrow-up"
       color="info"
       variant="subtle"
       close
-      :actions="lite ? [{ label: 'Exportar copia (JSON)', icon: 'i-lucide-download', color: 'neutral', variant: 'outline', onClick: backup }] : undefined"
+      :actions="lite ? [{ label: t('Exportar copia (JSON)'), icon: 'i-lucide-download', color: 'neutral', variant: 'outline', onClick: backup }] : undefined"
       class="fixed right-4 bottom-[calc(var(--tabbar)+1rem)] z-50 w-[min(36rem,calc(100vw-2rem))] rounded-xl bg-default shadow-(--app-raised-shadow) lg:bottom-4"
       @update:open="update = null"
     >
       <template #description>
-        <p>Para actualizar, ejecuta esto en una terminal del ordenador donde corre Docker:</p>
+        <p>{{ t('Para actualizar, ejecuta esto en una terminal del ordenador donde corre Docker:') }}</p>
         <div class="flex items-start gap-1 my-2">
           <pre class="flex-1 rounded-md bg-elevated p-2 text-xs whitespace-pre-wrap wrap-anywhere select-all"><code>{{ update.command }}</code></pre>
-          <UButton icon="i-lucide-copy" size="sm" color="neutral" variant="ghost" aria-label="Copiar el comando" @click="copyUpdate" />
+          <UButton icon="i-lucide-copy" size="sm" color="neutral" variant="ghost" :aria-label="t('Copiar el comando')" @click="copyUpdate" />
         </div>
         <p v-if="lite">
-          No se pierde nada: tus nóminas, ajustes y chats siguen en este navegador, en esta misma dirección, y tu sesión de ChatGPT, si la hay, pasa al nuevo contenedor.
+          {{ t('No se pierde nada: tus nóminas, ajustes y chats siguen en este navegador, en esta misma dirección, y tu sesión de ChatGPT, si la hay, pasa al nuevo contenedor.') }}
         </p>
         <p v-else>
-          No se pierde nada: los datos están en los volúmenes de Docker del proyecto financebites, y el comando los conserva.
+          {{ t('No se pierde nada: los datos están en los volúmenes de Docker del proyecto financebites, y el comando los conserva.') }}
         </p>
       </template>
     </UAlert>
@@ -200,8 +201,8 @@ const menu = computed<DropdownMenuItem[][]>(() => {
     <AppSheet
       v-if="lite"
       v-model:open="setup"
-      title="Bienvenido a FinBites"
-      description="Tus nóminas se quedan en este navegador. Para leer los PDF y usar el Asistente, conecta tu IA."
+      :title="t('Bienvenido a FinBites')"
+      :description="t('Tus nóminas se quedan en este navegador. Para leer los PDF y usar el Asistente, conecta tu IA.')"
       :dismissible="false"
       width="sm:max-w-xl"
     >
@@ -209,7 +210,7 @@ const menu = computed<DropdownMenuItem[][]>(() => {
         <AiForm @saved="setup = false" />
       </template>
       <template #footer>
-        <UButton label="Más tarde" color="neutral" variant="ghost" @click="skipSetup" />
+        <UButton :label="t('Más tarde')" color="neutral" variant="ghost" @click="skipSetup" />
       </template>
     </AppSheet>
 
@@ -220,10 +221,10 @@ const menu = computed<DropdownMenuItem[][]>(() => {
           <UIcon name="i-lucide-file-up" class="size-7 text-primary" />
         </span>
         <p class="display mt-3 text-xl text-highlighted">
-          Suelta tus nóminas
+          {{ t('Suelta tus nóminas') }}
         </p>
         <p class="text-sm text-muted">
-          PDF, o una copia JSON
+          {{ t('PDF, o una copia JSON') }}
         </p>
       </div>
     </div>

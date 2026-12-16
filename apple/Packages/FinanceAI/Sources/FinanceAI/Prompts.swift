@@ -8,6 +8,16 @@ import Foundation
 /// Resources/prompts.json: the fixed parts of the prompts and the tool schemas.
 let R: JSONValue = try! JSONValue.parse(Data(contentsOf: Bundle.module.url(forResource: "prompts", withExtension: "json")!))
 
+/// The app's language and what the prompts add so the AI writes in it (docs/I18N.md). Not in the prompt builders: the
+/// parity tests compare those with the server's Spanish ones.
+public enum AppLanguage {
+  /// The language the app shows, its String Catalog's pick for this person: es, ca, eu, gl, oc or en.
+  public static var code: String { Bundle.main.preferredLocalizations.first ?? "es" }
+  /// prompts.json's languageRules, the server's (shared/utils/i18n.ts): nothing in Spanish, the prompts' own.
+  public static var rule: String { rule(code) }
+  static func rule(_ code: String) -> String { R["languageRules"]?[code]?.string ?? "" }
+}
+
 /// The date part of `toISOString()`: the UTC day.
 func day(_ d: Date) -> String { String(isoString(d).prefix(10)) }
 func bullets(_ xs: [String]) -> String { xs.map { "- \($0)" }.joined(separator: "\n") }

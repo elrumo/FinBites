@@ -1,0 +1,174 @@
+{
+  "sourceLanguage" : "es",
+  "strings" : {
+    "Abrir la última nómina en ${applicationName}" : {
+      "localizations" : {
+        "ca" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Obre l’última nòmina a ${applicationName}"
+            ]
+          }
+        },
+        "en" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Open the latest payslip in ${applicationName}"
+            ]
+          }
+        },
+        "es" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Abrir la última nómina en ${applicationName}"
+            ]
+          }
+        },
+        "eu" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Ireki azken nomina ${applicationName} aplikazioan"
+            ]
+          }
+        },
+        "gl" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Abrir a última nómina en ${applicationName}"
+            ]
+          }
+        },
+        "oc" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Daurir era darrèra nòmina en ${applicationName}"
+            ]
+          }
+        }
+      }
+    },
+    "Subir nómina en ${applicationName}" : {
+      "localizations" : {
+        "ca" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Puja una nòmina a ${applicationName}",
+              "Afegeix una nòmina a ${applicationName}"
+            ]
+          }
+        },
+        "en" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Upload a payslip in ${applicationName}",
+              "Add a payslip to ${applicationName}"
+            ]
+          }
+        },
+        "es" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Subir nómina en ${applicationName}",
+              "Sube una nómina a ${applicationName}"
+            ]
+          }
+        },
+        "eu" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Igo nomina bat ${applicationName} aplikaziora",
+              "Gehitu nomina bat ${applicationName} aplikaziora"
+            ]
+          }
+        },
+        "gl" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Subir nómina en ${applicationName}",
+              "Sube unha nómina a ${applicationName}"
+            ]
+          }
+        },
+        "oc" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Cargar nòmina en ${applicationName}",
+              "Carga ua nòmina en ${applicationName}"
+            ]
+          }
+        }
+      }
+    },
+    "¿Cuánto he cobrado en ${applicationName}?" : {
+      "localizations" : {
+        "ca" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Quant he cobrat a ${applicationName}?",
+              "El meu sou a ${applicationName}"
+            ]
+          }
+        },
+        "en" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "How much have I earned in ${applicationName}?",
+              "My salary in ${applicationName}"
+            ]
+          }
+        },
+        "es" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "¿Cuánto he cobrado en ${applicationName}?",
+              "Mi sueldo en ${applicationName}"
+            ]
+          }
+        },
+        "eu" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Zenbat kobratu dut ${applicationName} aplikazioaren arabera?",
+              "Nire soldata ${applicationName} aplikazioan"
+            ]
+          }
+        },
+        "gl" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Canto cobrei en ${applicationName}?",
+              "O meu soldo en ${applicationName}"
+            ]
+          }
+        },
+        "oc" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Quant è cobrat en ${applicationName}?",
+              "Eth mèn salari en ${applicationName}"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

@@ -6,6 +6,7 @@
 const { data } = usePayslips()
 const { memories, change } = useMemories()
 const toast = useToast()
+const { t } = useI18n()
 const later = useState<string[]>('questions-later', () => [])
 const shown = computed(() => pendingQuestions(data.value, memories.value).filter(q => !later.value.includes(q.key)))
 const values = reactive<Record<string, number | ''>>({})
@@ -17,7 +18,7 @@ async function answer(q: (typeof QUESTIONS)[number], value: number) {
   saving.value = q.key
   try {
     await change({ key: q.key, value, text: q.said(value) })
-    toast.add({ title: 'Guardado en Memoria', description: q.said(value), icon: 'i-lucide-brain' })
+    toast.add({ title: t('Guardado en Memoria'), description: q.said(value), icon: 'i-lucide-brain' })
   } catch (e) {
     toast.add({ title: errorMessage(e), color: 'error', icon: 'i-lucide-circle-alert' })
   } finally {
@@ -37,10 +38,10 @@ async function answer(q: (typeof QUESTIONS)[number], value: number) {
       <UIcon name="i-lucide-message-circle-question" class="mt-0.5 size-5 shrink-0 text-primary" aria-hidden="true" />
       <div class="min-w-0 flex-1">
         <h2 :id="`q-${q.key}`" class="text-sm font-semibold text-highlighted">
-          {{ q.title }}
+          {{ t(q.title) }}
         </h2>
         <p class="mt-1 max-w-prose text-sm text-muted">
-          {{ q.text }}
+          {{ t(q.text) }}
         </p>
         <form class="mt-3 flex flex-wrap items-center gap-2" @submit.prevent="valid(values[q.key]) && answer(q, values[q.key] as number)">
           <UInput
@@ -51,7 +52,7 @@ async function answer(q: (typeof QUESTIONS)[number], value: number) {
             max="90"
             step="0.5"
             placeholder="15"
-            :aria-label="MEMORY_KEYS[q.key]"
+            :aria-label="t(MEMORY_KEYS[q.key])"
             class="private w-28"
             :ui="{ trailing: 'pointer-events-none' }"
           >
@@ -59,9 +60,9 @@ async function answer(q: (typeof QUESTIONS)[number], value: number) {
               <span class="text-xs text-muted">%</span>
             </template>
           </UInput>
-          <UButton type="submit" label="Guardar" size="sm" :loading="saving === q.key" :disabled="!valid(values[q.key])" />
-          <UButton :label="q.none" color="neutral" variant="outline" size="sm" :disabled="saving === q.key" @click="answer(q, 0)" />
-          <UButton label="Ahora no" color="neutral" variant="ghost" size="sm" @click="later.push(q.key)" />
+          <UButton type="submit" :label="t('Guardar')" size="sm" :loading="saving === q.key" :disabled="!valid(values[q.key])" />
+          <UButton :label="t(q.none)" color="neutral" variant="outline" size="sm" :disabled="saving === q.key" @click="answer(q, 0)" />
+          <UButton :label="t('Ahora no')" color="neutral" variant="ghost" size="sm" @click="later.push(q.key)" />
         </form>
         <p v-if="valid(values[q.key]) && values[q.key]" class="mt-2 text-xs text-muted" aria-live="polite">
           {{ q.effect(values[q.key] as number) }}

@@ -37,7 +37,7 @@ struct ResumenView: View {
           .navigationDestination(for: String.self) { _ in DesgloseView(embedded: true) }
         }
       }
-      .dataScreen("Resumen", subtitle: model.current.map { "Tu \(String($0.year)) de un vistazo" } ?? "")
+      .dataScreen(String(localized: "Resumen"), subtitle: model.current.map { String(localized: "Tu \(String($0.year)) de un vistazo") } ?? "")
     }
   }
 }
@@ -60,12 +60,11 @@ private struct Hero: View {
     let layout = size == .compact ? AnyLayout(VStackLayout(alignment: .leading, spacing: 24)) : AnyLayout(HStackLayout(alignment: .center, spacing: 40))
     layout {
       VStack(alignment: .leading, spacing: 6) {
-        Text("\(String(a.year)) · \(a.count) \(a.count == 1 ? "nómina" : "nóminas")")
+        Text(verbatim: "\(String(a.year)) · \(String(localized: "\(a.count) nóminas"))")
           .font(.caption.weight(.semibold)).textCase(.uppercase).foregroundStyle(.secondary)
         Text("Has cobrado").font(.subheadline.weight(.medium)).foregroundStyle(.secondary).padding(.top, 6)
         AmountText(a.net).font(.system(size: hero, weight: .bold, design: .rounded)).minimumScaleFactor(0.6).lineLimit(1)
-        (Text("netos, de ") + Text(eur(a.gross)).monospacedDigit().foregroundStyle(.primary) + Text(" brutos. Te quedas el ")
-          + Text(pct(a.gross != 0 ? a.net / a.gross * 100 : 0)).monospacedDigit().bold().foregroundStyle(.green) + Text("."))
+        Text("netos, de \(Text(eur(a.gross)).monospacedDigit().foregroundStyle(.primary)) brutos. Te quedas el \(Text(pct(a.gross != 0 ? a.net / a.gross * 100 : 0)).monospacedDigit().bold().foregroundStyle(.green)).")
           .font(.subheadline).foregroundStyle(.secondary).privateAmount()
         if stock.espp + stock.rsu >= 0.5 {
           ViewThatFits(in: .horizontal) {
@@ -81,8 +80,8 @@ private struct Hero: View {
       VStack(spacing: 10) {
         ForEach(breakdown, id: \.cat) { c in
           // What the payslips paid bought more at the plan's discount (the memory): the shares' market price then.
-          LegendRow(color: c.cat.color, label: c.cat.label,
-                    detail: c.cat == .espp && stock.esppMarket - stock.espp >= 0.5 ? "A precio de mercado \(eur(stock.esppMarket))" : nil,
+          LegendRow(color: c.cat.color, label: c.cat.localizedLabel,
+                    detail: c.cat == .espp && stock.esppMarket - stock.espp >= 0.5 ? String(localized: "A precio de mercado \(eur(stock.esppMarket))") : nil,
                     share: c.value / total * 100, value: c.value)
         }
       }
@@ -105,7 +104,7 @@ private struct Hero: View {
       if model.quote != nil && stock.shares != 0 {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
           AmountText(stock.value).font(.title2.weight(.semibold))
-          Text("\(stock.pct >= 0 ? "+" : "")\(pct(stock.pct))").font(.subheadline.weight(.medium)).monospacedDigit()
+          Text(verbatim: "\(stock.pct >= 0 ? "+" : "")\(pct(stock.pct))").font(.subheadline.weight(.medium)).monospacedDigit()
             .foregroundStyle(stock.gain >= 0 ? .green : .red).privateAmount()
         }
       } else {
@@ -131,7 +130,7 @@ private struct CardsRow: View {
 
   var body: some View {
     let data = cardData(model.store.payslips, model.store.profiles, year, model.discount ?? 0, model.quote)
-    let shown = cards.map { ($0, showCard($0, data)) }
+    let shown = cards.map { ($0, showCard($0.localized, data)) }
     VStack(alignment: .leading, spacing: 12) {
       Group {
         if size == .compact && !editing {
@@ -226,9 +225,10 @@ private struct MonthlyCard: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: 12) {
-      SectionHeader(title: "Mes a mes", hint: (mode == .cats ? "A dónde fue el bruto de cada nómina." : "Lo que ganaste y lo que llegó a tu cuenta.") + " Pulsa un mes para abrir su nómina.")
+      SectionHeader(title: String(localized: "Mes a mes"), hint: (mode == .cats ? String(localized: "A dónde fue el bruto de cada nómina.") : String(localized: "Lo que ganaste y lo que llegó a tu cuenta."))
+                    + " " + String(localized: "Pulsa un mes para abrir su nómina."))
       Picker("Vista", selection: $mode) {
-        ForEach(MonthlyChart.Mode.allCases) { Text($0.rawValue).tag($0) }
+        ForEach(MonthlyChart.Mode.allCases) { Text(LocalizedStringKey($0.rawValue)).tag($0) }
       }
       .pickerStyle(.segmented).fixedSize()
       MonthlyChart(model.list, mode: mode) { model.open($0) }
@@ -249,8 +249,8 @@ private struct SharesCard: View {
     if !ls.isEmpty {
       let all = holding(ls)
       VStack(alignment: .leading, spacing: 12) {
-        SectionHeader(title: "Tus acciones", hint: "ESPP comprado con la nómina y RSU recibidas (en bruto), al cierre del mes de cada nómina y en euros al cambio de ese día."
-                      + (model.discount.map { $0 != 0 ? " ESPP con tu descuento del \(pct($0))." : "" } ?? ""))
+        SectionHeader(title: String(localized: "Tus acciones"), hint: String(localized: "ESPP comprado con la nómina y RSU recibidas (en bruto), al cierre del mes de cada nómina y en euros al cambio de ese día.")
+                      + (model.discount.map { $0 != 0 ? " " + String(localized: "ESPP con tu descuento del \(pct($0)).") : "" } ?? ""))
         if let q = model.quote {
           Text(quoteLine(q)).font(.caption).foregroundStyle(.secondary).privateAmount()
         } else if let e = model.quoteError {
@@ -276,7 +276,7 @@ private struct SharesCard: View {
             tile("ESPP aportado", eur(all.espp))
             tile("RSU recibidas", eur(all.rsu))
             tile("Valen hoy", eur(all.value))
-            tile("Ganancia", signedEur(all.gain), sub: "\(all.pct >= 0 ? "+" : "")\(pct(all.pct)) · \(esNumber(all.shares, min: 0, max: 2)) acciones",
+            tile("Ganancia", signedEur(all.gain), sub: String(localized: "\((all.pct >= 0 ? "+" : "") + pct(all.pct)) · \(esNumber(all.shares, min: 0, max: 2)) acciones"),
                  color: all.gain >= 0 ? .green : .red)
           }
         }
@@ -288,10 +288,10 @@ private struct SharesCard: View {
             VStack(alignment: .trailing, spacing: 2) {
               if model.quote != nil {
                 AmountText(h.value).font(.subheadline.weight(.medium))
-                Text("\(signedEur(h.gain)) · \(h.pct >= 0 ? "+" : "")\(pct(h.pct))").font(.caption).monospacedDigit()
+                Text(verbatim: "\(signedEur(h.gain)) · \(h.pct >= 0 ? "+" : "")\(pct(h.pct))").font(.caption).monospacedDigit()
                   .foregroundStyle(h.gain >= 0 ? .green : .red).privateAmount()
               } else {
-                Text("ESPP \(eur(h.espp)) · RSU \(eur(h.rsu))").font(.subheadline).monospacedDigit().privateAmount()
+                Text(verbatim: "ESPP \(eur(h.espp)) · RSU \(eur(h.rsu))").font(.subheadline).monospacedDigit().privateAmount()
               }
             }
           }
@@ -312,11 +312,11 @@ private struct SharesCard: View {
   func quoteLine(_ q: Quote) -> String {
     var s = "\(q.name) · \(money(q.price, q.currency))"
     if q.currency != "EUR" { s += " = \(eur(q.eur)) · 1 \(q.currency) = \(esNumber(q.rate, min: 0, max: 4)) €" }
-    if let d = parseISODate(q.time) { s += " · " + d.formatted(.dateTime.day().month(.twoDigits).year(.twoDigits).hour().minute().locale(Locale(identifier: "es_ES"))) }
+    if let d = parseISODate(q.time) { s += " · " + d.formatted(.dateTime.day().month(.twoDigits).year(.twoDigits).hour().minute()) }
     return s
   }
 
-  func tile(_ label: String, _ value: String, sub: String? = nil, color: Color = .primary) -> some View {
+  func tile(_ label: LocalizedStringKey, _ value: String, sub: String? = nil, color: Color = .primary) -> some View {
     VStack(alignment: .leading, spacing: 4) {
       Text(label).font(.caption.weight(.semibold)).textCase(.uppercase).foregroundStyle(.secondary)
       Text(value).font(.title3.bold()).monospacedDigit().foregroundStyle(color).minimumScaleFactor(0.7).lineLimit(1)
@@ -351,11 +351,18 @@ private struct TrendCard: View {
     let ps = model.store.payslips
     let multiYear = model.years.count > 1
     let rows = months ? perMonth(ps, compare) : perYear(ps, compare)
-    let base = compare == .mom ? "el mes anterior" : months ? "el mismo mes del año anterior" : "el año anterior, en los meses que tienen los dos"
-    let click = months ? " Pulsa un mes para abrir la nómina." : ""
-    let hint = (compare == .value ? (months ? "Cada mes, con sus pagas extra." : "Total de cada año.") : "Variación sobre \(base).") + click
+    // Whole sentences, as the web has them (TrendChart.vue).
+    let base = compare == .mom ? 0 : months ? 1 : 2
+    let change = [String(localized: "Variación sobre el mes anterior."), String(localized: "Variación sobre el mismo mes del año anterior."),
+                  String(localized: "Variación sobre el año anterior, en los meses que tienen los dos.")]
+    let points = [String(localized: "Puntos de diferencia con el mes anterior."), String(localized: "Puntos de diferencia con el mismo mes del año anterior."),
+                  String(localized: "Puntos de diferencia con el año anterior, en los meses que tienen los dos.")]
+    let click = months ? " " + String(localized: "Pulsa un mes para abrir la nómina.") : ""
+    let hint = (compare == .value ? (months ? String(localized: "Cada mes, con sus pagas extra.") : String(localized: "Total de cada año.")) : change[base]) + click
+    let rateHint = compare != .value ? points[base] : months ? String(localized: "IRPF retenido sobre el bruto, y el tipo que figura en la nómina.")
+      : String(localized: "IRPF retenido sobre el bruto, y el tipo que figura en la nómina (media ponderada por el bruto).")
     VStack(alignment: .leading, spacing: 12) {
-      SectionHeader(title: "Evolución", hint: hint)
+      SectionHeader(title: String(localized: "Evolución"), hint: hint)
       HStack {
         Picker("Periodo", selection: $months) { Text("Años").tag(false); Text("Meses").tag(true) }
           .pickerStyle(.segmented).fixedSize()
@@ -373,7 +380,7 @@ private struct TrendCard: View {
             Button { toggle(m) } label: {
               HStack(spacing: 6) {
                 Circle().fill(on ? m.color : Color.secondary.opacity(0.3)).frame(width: 8, height: 8)
-                Text(m.label).font(.caption.weight(.medium))
+                Text(m.localizedLabel).font(.caption.weight(.medium))
               }
               .padding(.horizontal, 10).padding(.vertical, 5)
               .background(on ? AnyShapeStyle(.quaternary) : AnyShapeStyle(.clear), in: .capsule)
@@ -391,9 +398,7 @@ private struct TrendCard: View {
       }
       .frame(height: 260)
       Divider().padding(.vertical, 4)
-      SectionHeader(title: "Tipo de retención", hint: compare == .value
-        ? "IRPF retenido sobre el bruto, y el tipo que figura en la nómina\(months ? "" : " (media ponderada por el bruto)")."
-        : "Puntos de diferencia con \(base).")
+      SectionHeader(title: String(localized: "Tipo de retención"), hint: rateHint)
       RateChart(rows: rows, months: months, compare: compare).frame(height: 180)
     }
     .cardStyle()
@@ -415,7 +420,7 @@ private struct YearsCard: View {
   var body: some View {
     let years = model.all.reversed()
     VStack(alignment: .leading, spacing: 12) {
-      SectionHeader(title: "Año a año", hint: "«Atribuido al año» cuenta los incentivos cobrados al año siguiente. Pulsa un año para verlo.")
+      SectionHeader(title: String(localized: "Año a año"), hint: String(localized: "«Atribuido al año» cuenta los incentivos cobrados al año siguiente. Pulsa un año para verlo."))
       if size == .compact {
         ForEach(Array(years), id: \.year) { y in
           Button { model.year = y.year } label: {
@@ -425,7 +430,7 @@ private struct YearsCard: View {
                   Text(verbatim: String(y.year)).font(.title3.weight(.semibold))
                   if y.year == model.year { Circle().fill(.tint).frame(width: 6, height: 6) }
                 }
-                Text("\(nominas(y.count)) · IRPF \(eur0(y.withheld))").font(.caption).foregroundStyle(.secondary).privateAmount()
+                Text("\(String(localized: "\(y.count) nóminas")) · IRPF \(eur0(y.withheld))").font(.caption).foregroundStyle(.secondary).privateAmount()
               }
               Spacer()
               VStack(alignment: .trailing, spacing: 2) {
@@ -442,7 +447,7 @@ private struct YearsCard: View {
       } else {
         Table(Array(years), selection: Binding(get: { model.year }, set: { if let y = $0 { model.year = y } })) {
           TableColumn("Año") { Text(verbatim: String($0.year)).fontWeight(.semibold) }
-          TableColumn("Nóminas") { Text("\($0.count)").monospacedDigit() }
+          TableColumn("Nóminas") { Text(verbatim: "\($0.count)").monospacedDigit() }
           TableColumn("Bruto salarial") { AmountText($0.salary) }
           TableColumn("Atribuido al año") { AmountText($0.earned) }
           TableColumn("Líquido") { AmountText($0.net) }
@@ -461,4 +466,15 @@ private struct YearsCard: View {
 
 extension Annual: @retroactive Identifiable {
   public var id: Int { year }
+}
+
+extension Card {
+  /// The built-in cards in the person's language: their Spanish label and hint templates are catalog keys (docs/I18N.md).
+  /// Anyone's own card isn't in the catalog and comes back as it is.
+  var localized: Card {
+    var c = self
+    c.label = String(localized: String.LocalizationValue(label))
+    c.hint = String(localized: String.LocalizationValue(hint))
+    return c
+  }
 }

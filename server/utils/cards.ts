@@ -1,4 +1,5 @@
 import { createError } from 'h3'
+import { languageRule, type Lang } from '../../shared/utils/i18n'
 import type { UserAi } from './litellm'
 
 // Resumen's top cards (shared/utils/cards.ts) on the server: the account's list on its Parse user (field `cards`;
@@ -51,14 +52,14 @@ export const CARD_RETRY = (error: string) => `Esa tarjeta falla: ${error}. Corr√
  * in `s`; the share's price isn't looked up here, so `s.value` and the like are NaN (null to the model) until the page
  * works the card out with it.
  */
-export async function cardAi(ps: Payslip[], profiles: TaxProfile[], body: { prompt?: unknown, card?: unknown, year?: unknown, model?: string }, ai?: UserAi, memories: Memory[] = []): Promise<Card> {
+export async function cardAi(ps: Payslip[], profiles: TaxProfile[], body: { prompt?: unknown, card?: unknown, year?: unknown, model?: string }, ai?: UserAi, memories: Memory[] = [], lang: Lang = 'es'): Promise<Card> {
   const data = cardData(ps, profiles, Math.trunc(Number(body?.year)), memoryValue(memories, 'esppDiscount'))
   if (!data.a) throw createError({ statusCode: 400, statusMessage: `No hay n√≥minas de ${data.year}` })
   const prompt = String(body?.prompt ?? '').trim().slice(0, 1000)
   if (!prompt) throw createError({ statusCode: 400, statusMessage: 'Describe la tarjeta' })
   const current = body?.card ? cleanCards([body.card])[0] : undefined
 
-  const messages: ChatMessage[] = [{ role: 'system', content: CARD_PROMPT }, { role: 'user', content: cardRequest(data, prompt, current) }]
+  const messages: ChatMessage[] = [{ role: 'system', content: CARD_PROMPT + languageRule(lang) }, { role: 'user', content: cardRequest(data, prompt, current) }]
   for (let attempt = 0; ; attempt++) {
     const { text } = await llmChat(messages, { model: body?.model, ai, maxTokens: 8000 })
     let error = ''

@@ -17,7 +17,9 @@ The web app is the reference for behaviour and copy. Each section below names th
   the web (`12.345,68 €`), with `.monospacedDigit()`. Changing values animate with `.contentTransition(.numericText())`
   unless Reduce Motion is on.
 - **Spanish (Spain).** The development language is `es`. Every string is in `Localizable.xcstrings`, copied from the
-  web's wording; plurals use the catalog's plural variants ("1 nómina" / "N nóminas"). Dates use `es_ES`.
+  web's wording; plurals use the catalog's plural variants ("1 nómina" / "N nóminas"). The app is also in Catalan,
+  Basque, Galician, Occitan and English (docs/I18N.md); dates follow the app's language, amounts keep the Spanish
+  format.
 - **System components first:** `List`, `Form`, `Table` (Mac/iPad), `Chart`, `Menu`, `confirmationDialog`,
   `ContentUnavailableView`, `.searchable`, `.refreshable`, `.swipeActions`, `.contextMenu`, `ShareLink`,
   `.fileImporter`, `.quickLookPreview`, `.inspector`, `.sheet` with `.presentationDetents`.

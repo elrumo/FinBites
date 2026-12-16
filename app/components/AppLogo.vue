@@ -2,10 +2,11 @@
 defineProps<{ collapsed?: boolean }>()
 // The mark: a coin with a bite out of it. Ids per instance: the sidebar and a page may both show it.
 const id = useId()
+const { t } = useI18n()
 </script>
 
 <template>
-  <NuxtLink to="/" class="flex items-center gap-2.5 text-highlighted" aria-label="FinBites, inicio">
+  <NuxtLink to="/" class="flex items-center gap-2.5 text-highlighted" :aria-label="t('FinBites, inicio')">
     <svg viewBox="0 0 32 32" class="size-8 shrink-0 text-primary" aria-hidden="true">
       <defs>
         <mask :id="`bite-${id}`">

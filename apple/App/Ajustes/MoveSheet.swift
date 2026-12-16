@@ -16,7 +16,7 @@ struct MoveSheet: View {
         if let m = model.move {
           VStack(spacing: 16) {
             ProgressView(value: Double(m.done), total: Double(max(m.total, 1)))
-            Text("Copiando \(m.done) de \(m.total) \(m.total == 1 ? "nómina" : "nóminas")…").foregroundStyle(.secondary)
+            Text("Copiando \(m.done) de \(nominas(m.total))…").foregroundStyle(.secondary)
           }
           .padding(32)
         } else if let error {
@@ -25,7 +25,7 @@ struct MoveSheet: View {
           ServerStep(done: { _ in }) { client, user in await run { try await model.moveToServer(client, user: user) } }
         } else {
           VStack(alignment: .leading, spacing: 16) {
-            Text("Copia tus nóminas, sus PDF, tu renta y tus tarjetas de \(model.account?.base.host() ?? "tu servidor") a este dispositivo. Se guardarán en tu iCloud.")
+            Text("Copia tus nóminas, sus PDF, tu renta y tus tarjetas de \(model.account?.base.host() ?? String(localized: "tu servidor")) a este dispositivo. Se guardarán en tu iCloud.")
             Text("Tu cuenta del servidor sigue ahí: podrás cerrar sesión o eliminarla después.").foregroundStyle(.secondary)
             Button("Copiar a este dispositivo") { Task { await run { try await model.moveToDevice() } } }
               .buttonStyle(.borderedProminent).disabled(started)
@@ -46,7 +46,7 @@ struct MoveSheet: View {
     .alert("¿Borrar la copia de iCloud?", isPresented: $askErase) {
       Button("Mantenerla", role: .cancel) { dismiss() }
       Button("Borrar", role: .destructive) {
-        Task { await model.run("Copia de iCloud borrada") { try await model.device().eraseAll() }; dismiss() }
+        Task { await model.run(String(localized: "Copia de iCloud borrada")) { try await model.device().eraseAll() }; dismiss() }
       }
     } message: {
       Text("Tus nóminas ya están en el servidor. Si la mantienes, seguirá en tus dispositivos por si vuelves.")
@@ -58,7 +58,7 @@ struct MoveSheet: View {
     started = true
     do {
       try await action()
-      model.toast = Toast(text: toServer ? "Tus datos están en el servidor" : "Tus datos están en este dispositivo")
+      model.toast = Toast(text: toServer ? String(localized: "Tus datos están en el servidor") : String(localized: "Tus datos están en este dispositivo"))
       if toServer { askErase = true } else { dismiss() }
     } catch {
       self.error = (error as? APIError)?.message ?? error.localizedDescription

@@ -31,7 +31,7 @@ This file is the plan and the rules. The details are in `docs/`. Read them in th
      `bun apple/fixtures/generate.ts`. The fixtures diff tells you what to change in Swift.
 2. **Never use serif fonts.** Use the system font through text styles only. No bundled fonts.
 3. **Spanish first.** `es` is the development language and every string lives in the String Catalog, using the web's
-   wording. English can come later.
+   wording. The other languages (docs/I18N.md) are translations of it.
 4. **Privacy:**
    - Nothing leaves the device unless the user's choice of data location and AI says so (AI.md, "Privacy").
    - IBAN, DNI and NAF are redacted before any text goes to an AI.

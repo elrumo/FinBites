@@ -63,7 +63,7 @@ public func ask(_ input: AskInput, on engine: any AIEngine, tools: AskTools) -> 
       do {
         var input = input
         input.messages = input.messages.suffix(20).filter { $0.role == "user" || $0.role == "assistant" }
-        guard input.messages.last?.role == "user" else { throw AIError.failed("Escribe una pregunta") }
+        guard input.messages.last?.role == "user" else { throw AIError.failed(String(localized: "Escribe una pregunta")) }
         let emit: @Sendable (AskEvent) -> Void = { c.yield($0) }
         switch engine {
         case let e as CustomEndpoint:
@@ -76,7 +76,7 @@ public func ask(_ input: AskInput, on engine: any AIEngine, tools: AskTools) -> 
           // ponytail: PCC gets the full prompt without tools until it runs AskOnDevice's tools.
           let system = AskPrompts.system(who: input.who, payslips: input.payslips, company: input.company, profiles: input.profiles,
                                          memories: input.memories, mode: input.mode, today: input.today)
-          for try await e in engine.stream(AIRequest(system: system.joined(separator: "\n\n"), messages: input.messages, maxTokens: 8192)) {
+          for try await e in engine.stream(AIRequest(system: system.joined(separator: "\n\n") + AppLanguage.rule, messages: input.messages, maxTokens: 8192)) {
             switch e {
             case .token(let t): emit(.token(t))
             case .reasoning(let t): emit(.reasoning(t))
@@ -301,10 +301,11 @@ extension CustomEndpoint {
   /// and whose results go back in the provider's shape (AI.md, "Wire formats").
   func ask(_ input: AskInput, _ runner: ToolRunner, emit: @Sendable (AskEvent) -> Void) async throws {
     let model = config.model
-    guard !model.isEmpty else { throw AIError.failed("Elige un modelo en Ajustes") }
+    guard !model.isEmpty else { throw AIError.failed(String(localized: "Elige un modelo en Ajustes")) }
     let anthropic = config.provider == .anthropic
     let system = AskPrompts.system(who: input.who, payslips: input.payslips, company: input.company, profiles: input.profiles,
                                    memories: input.memories, mode: input.mode, today: input.today)
+      + [AppLanguage.rule.trimmingCharacters(in: .newlines)].filter { !$0.isEmpty }
     let turns: [JSONValue] = input.messages.map { ["role": .string($0.role), "content": .string($0.content)] }
     var tools = AITools.all
     var after: [JSONValue] = []
@@ -344,7 +345,7 @@ extension CustomEndpoint {
         guard let e = try? JSONValue.parse(data) else { continue }  // a partial or keepalive line
         if let f = e["error"], jsTruthy(f) {
           let why = f["message"]?.string ?? f["code"]?.string ?? f.string ?? ""
-          throw AIError.failed(why.isEmpty ? "Tu IA no respondió" : "Tu IA respondió: \(why.prefix(200))")
+          throw AIError.failed(why.isEmpty ? String(localized: "Tu IA no respondió") : String(localized: "Tu IA respondió: \(String(why.prefix(200)))"))
         }
         // OpenAI chunks, or Anthropic's content_block_delta events.
         let d = e["choices"]?[0]?["delta"]

@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import type { TableColumn } from '@nuxt/ui'
 
-useHead({ title: 'Renta · FinBites' })
+const { t } = useI18n()
+useHead({ title: `${t('Renta')} · FinBites` })
 const { data, current: a } = usePayslips()
 
 // What the payslips say, plus what the renta wizard or the assistant added (RentaWizard), plus whatever the user
@@ -15,16 +16,16 @@ const law = computed(() => lawFor(a.value!.year))
 const r = computed(() => taxcalc(form.value, law.value))
 
 const FIELDS: { key: keyof TaxInput, label: string, help: string }[] = [
-  { key: 'income', label: 'Rendimiento del trabajo', help: 'Base IRPF acumulada de diciembre + ingresos a cuenta no repercutidos' },
-  { key: 'general', label: 'Otros ingresos de la base general', help: 'Otro pagador, paro, alquileres, imputación de inmuebles' },
-  { key: 'ss', label: 'Cotizaciones a la Seguridad Social', help: 'Gasto deducible' },
-  { key: 'contrib', label: 'Contribución de la empresa al plan', help: 'Se imputa como rendimiento' },
-  { key: 'reduction', label: 'Reducciones de la base', help: 'Planes de pensiones (normalmente igual a la contribución), tributación conjunta' },
-  { key: 'expenses', label: 'Otros gastos deducibles', help: '2.000 € generales (art. 19 LIRPF), cuotas sindicales, colegio profesional' },
-  { key: 'family', label: 'Mínimo familiar y por discapacidad', help: 'Hijos, ascendientes, edad, discapacidad; además del mínimo personal' },
-  { key: 'savings', label: 'Base del ahorro', help: 'Ganancias (o pérdidas) por ventas, dividendos, intereses. Tributa al 19–30 %' },
-  { key: 'extraDed', label: 'Deducciones en la cuota', help: 'Alquiler, donativos, autonómicas…' },
-  { key: 'withheld', label: 'Retenciones e ingresos a cuenta', help: 'Lo que ya te han retenido, y deducciones reembolsables (maternidad)' }
+  { key: 'income', label: t('Rendimiento del trabajo'), help: t('Base IRPF acumulada de diciembre + ingresos a cuenta no repercutidos') },
+  { key: 'general', label: t('Otros ingresos de la base general'), help: t('Otro pagador, paro, alquileres, imputación de inmuebles') },
+  { key: 'ss', label: t('Cotizaciones a la Seguridad Social'), help: t('Gasto deducible') },
+  { key: 'contrib', label: t('Contribución de la empresa al plan'), help: t('Se imputa como rendimiento') },
+  { key: 'reduction', label: t('Reducciones de la base'), help: t('Planes de pensiones (normalmente igual a la contribución), tributación conjunta') },
+  { key: 'expenses', label: t('Otros gastos deducibles'), help: t('2.000 € generales (art. 19 LIRPF), cuotas sindicales, colegio profesional') },
+  { key: 'family', label: t('Mínimo familiar y por discapacidad'), help: t('Hijos, ascendientes, edad, discapacidad; además del mínimo personal') },
+  { key: 'savings', label: t('Base del ahorro'), help: t('Ganancias (o pérdidas) por ventas, dividendos, intereses. Tributa al 19–30 %') },
+  { key: 'extraDed', label: t('Deducciones en la cuota'), help: t('Alquiler, donativos, autonómicas…') },
+  { key: 'withheld', label: t('Retenciones e ingresos a cuenta'), help: t('Lo que ya te han retenido, y deducciones reembolsables (maternidad)') }
 ]
 const euro = { style: 'currency', currency: 'EUR' } as const
 
@@ -40,12 +41,12 @@ const brackets = computed<Bracket[]>(() => {
 const rate = (v: number) => pct(v * 100)
 const right = { class: { th: 'text-right', td: 'text-right num' } }
 const columns: TableColumn<Bracket>[] = [
-  { id: 'range', header: 'Base liquidable', cell: ({ row: { original: b } }) => `${eur0(b.from)} – ${Number.isFinite(b.to) ? eur0(b.to) : 'en adelante'}` },
-  { id: 'state', header: 'Estatal', meta: right, cell: ({ row }) => rate(row.original.state) },
+  { id: 'range', header: t('Base liquidable'), cell: ({ row: { original: b } }) => `${eur0(b.from)} – ${Number.isFinite(b.to) ? eur0(b.to) : t('en adelante')}` },
+  { id: 'state', header: t('Estatal'), meta: right, cell: ({ row }) => rate(row.original.state) },
   { id: 'madrid', header: 'Madrid', meta: right, cell: ({ row }) => rate(row.original.madrid) },
-  { id: 'total', header: 'Total', meta: right, cell: ({ row }) => rate(row.original.state + row.original.madrid) },
-  money<Bracket>('used', 'Tu base en el tramo'),
-  money<Bracket>('quota', 'Cuota del tramo', b => b.used * (b.state + b.madrid))
+  { id: 'total', header: t('Total'), meta: right, cell: ({ row }) => rate(row.original.state + row.original.madrid) },
+  money<Bracket>('used', t('Tu base en el tramo')),
+  money<Bracket>('quota', t('Cuota del tramo'), b => b.used * (b.state + b.madrid))
 ]
 const rowClass = ({ original: b }: { original: Bracket }) => b.active ? 'bg-primary/10 font-semibold' : b.used ? '' : 'text-muted'
 // The outcome reads as a sum: what was withheld, minus what is due, is what comes back (or is still owed).
@@ -55,7 +56,7 @@ const good = computed(() => r.value.refund >= 0)
 <template>
   <UDashboardPanel id="tax">
     <template #header>
-      <AppNavbar title="Renta" :description="a ? `Tu declaración de ${a.year} (campaña ${a.year + 1}), estimada con tus nóminas` : undefined" />
+      <AppNavbar :title="t('Renta')" :description="a ? t('Tu declaración de {year} (campaña {campaign}), estimada con tus nóminas', { year: a.year, campaign: a.year + 1 }) : undefined" />
     </template>
 
     <template #body>
@@ -67,25 +68,28 @@ const good = computed(() => r.value.refund >= 0)
           <div class="relative grid gap-7 lg:grid-cols-[minmax(0,1fr)_minmax(0,25rem)] lg:gap-12">
             <div class="min-w-0">
               <p class="eyebrow">
-                Renta {{ a.year }} · campaña {{ a.year + 1 }} · estimación
+                {{ t('Renta {year} · campaña {campaign} · estimación', { year: a.year, campaign: a.year + 1 }) }}
               </p>
               <h2 id="renta-title" class="mt-3 text-sm font-medium text-muted">
-                {{ good ? 'Hacienda te devolverá unos' : 'Te tocará pagar unos' }}
+                {{ good ? t('Hacienda te devolverá unos') : t('Te tocará pagar unos') }}
               </h2>
               <p class="num display mt-1 text-[2.6rem] leading-none sm:text-[3.5rem]" :class="good ? 'text-success' : 'text-error'">
                 {{ eur(Math.abs(r.refund)) }}
               </p>
               <p class="mt-3 max-w-prose text-sm text-muted">
-                {{ good ? 'En tus nóminas te retuvieron más IRPF del que te corresponde: la diferencia vuelve a ti.' : 'En tus nóminas te retuvieron menos IRPF del que te corresponde: te falta pagar la diferencia.' }}
-                Pagas un <span class="num font-medium text-default">{{ pct(r.effective) }}</span> de media; tu último euro, un <span class="num font-medium text-default">{{ pct(r.marginal) }}</span>.
+                {{ good ? t('En tus nóminas te retuvieron más IRPF del que te corresponde: la diferencia vuelve a ti.') : t('En tus nóminas te retuvieron menos IRPF del que te corresponde: te falta pagar la diferencia.') }}
+                <I18nText k="Pagas un {effective} de media; tu último euro, un {marginal}.">
+                  <template #effective><span class="num font-medium text-default">{{ pct(r.effective) }}</span></template>
+                  <template #marginal><span class="num font-medium text-default">{{ pct(r.marginal) }}</span></template>
+                </I18nText>
               </p>
             </div>
 
             <dl class="self-center rounded-xl bg-elevated/50 px-4 py-2 text-sm ring ring-default">
               <div class="flex items-start justify-between gap-3 py-2.5">
                 <dt>
-                  <span class="font-medium text-highlighted">Ya te retuvieron</span>
-                  <span class="block text-xs text-muted">IRPF de tus nóminas de {{ a.year }}</span>
+                  <span class="font-medium text-highlighted">{{ t('Ya te retuvieron') }}</span>
+                  <span class="block text-xs text-muted">{{ t('IRPF de tus nóminas de {year}', { year: a.year }) }}</span>
                 </dt>
                 <dd class="num font-medium text-highlighted">
                   {{ eur(form.withheld) }}
@@ -93,8 +97,12 @@ const good = computed(() => r.value.refund >= 0)
               </div>
               <div class="flex items-start justify-between gap-3 py-2.5">
                 <dt>
-                  <span class="font-medium text-highlighted">Te corresponde pagar</span>
-                  <span class="block text-xs text-muted">Estatal <span class="num">{{ eur0(r.state) }}</span> + Madrid <span class="num">{{ eur0(r.madrid) }}</span>, sobre una base de <span class="num">{{ eur0(r.base) }}</span>{{ r.savings ? ` (ahorro ${eur0(r.savings)})` : '' }}</span>
+                  <span class="font-medium text-highlighted">{{ t('Te corresponde pagar') }}</span>
+                  <span class="block text-xs text-muted"><I18nText k="Estatal {state} + Madrid {madrid}, sobre una base de {base}">
+                    <template #state><span class="num">{{ eur0(r.state) }}</span></template>
+                    <template #madrid><span class="num">{{ eur0(r.madrid) }}</span></template>
+                    <template #base><span class="num">{{ eur0(r.base) }}</span></template>
+                  </I18nText>{{ r.savings ? ` ${t('(ahorro {amount})', { amount: eur0(r.savings) })}` : '' }}</span>
                 </dt>
                 <dd class="num font-medium text-highlighted">
                   −{{ eur(r.tax) }}
@@ -102,7 +110,7 @@ const good = computed(() => r.value.refund >= 0)
               </div>
               <div class="flex items-center justify-between gap-3 border-t border-accented py-3">
                 <dt class="font-semibold text-highlighted">
-                  {{ good ? 'A devolver' : 'A pagar' }}
+                  {{ good ? t('A devolver') : t('A pagar') }}
                 </dt>
                 <dd class="num font-semibold" :class="good ? 'text-success' : 'text-error'">
                   {{ eur(Math.abs(r.refund)) }}
@@ -120,13 +128,13 @@ const good = computed(() => r.value.refund >= 0)
               <div class="flex items-start justify-between gap-2">
                 <div>
                   <h2 class="card-title">
-                    Tus datos de {{ a.year }}
+                    {{ t('Tus datos de {year}', { year: a.year }) }}
                   </h2>
                   <p class="card-hint">
-                    Rellenados con tus nóminas y el asistente de la renta. Cambia cualquiera y verás el resultado arriba.
+                    {{ t('Rellenados con tus nóminas y el asistente de la renta. Cambia cualquiera y verás el resultado arriba.') }}
                   </p>
                 </div>
-                <UButton icon="i-lucide-rotate-ccw" label="Restablecer" color="neutral" variant="ghost" size="sm" :disabled="!Object.keys(edits).length" @click="reset" />
+                <UButton icon="i-lucide-rotate-ccw" :label="t('Restablecer')" color="neutral" variant="ghost" size="sm" :disabled="!Object.keys(edits).length" @click="reset" />
               </div>
             </template>
             <div class="space-y-5">
@@ -140,10 +148,10 @@ const good = computed(() => r.value.refund >= 0)
             <UCard :ui="{ body: 'p-0 sm:p-0' }">
               <template #header>
                 <h2 class="card-title">
-                  Tramos del IRPF {{ law.year }}
+                  {{ t('Tramos del IRPF {year}', { year: law.year }) }}
                 </h2>
                 <p class="card-hint">
-                  Estado + Comunidad de Madrid, antes del mínimo personal ({{ eur(law.minimum.state) }} estatal, {{ eur(law.minimum.madrid) }} Madrid). Resaltado, el tramo de tu último euro.
+                  {{ t('Estado + Comunidad de Madrid, antes del mínimo personal ({state} estatal, {madrid} Madrid). Resaltado, el tramo de tu último euro.', { state: eur(law.minimum.state), madrid: eur(law.minimum.madrid) }) }}
                 </p>
               </template>
               <!-- Phones: each bracket with its combined rate and what it costs you. -->
@@ -151,10 +159,10 @@ const good = computed(() => r.value.refund >= 0)
                 <li v-for="b in brackets" :key="b.from" class="flex items-center justify-between gap-3 px-5 py-3 text-sm" :class="b.active ? 'bg-primary/8' : b.used ? '' : 'text-muted'">
                   <div class="min-w-0">
                     <p class="num" :class="b.active ? 'font-semibold text-highlighted' : 'text-default'">
-                      {{ eur0(b.from) }} – {{ Number.isFinite(b.to) ? eur0(b.to) : 'más' }}
+                      {{ eur0(b.from) }} – {{ Number.isFinite(b.to) ? eur0(b.to) : t('más') }}
                     </p>
                     <p class="text-xs text-muted">
-                      {{ rate(b.state + b.madrid) }} · {{ b.used ? `tu base: ${eur0(b.used)}` : 'no llegas' }}
+                      {{ rate(b.state + b.madrid) }} · {{ b.used ? t('tu base: {amount}', { amount: eur0(b.used) }) : t('no llegas') }}
                     </p>
                   </div>
                   <p class="num font-medium" :class="b.used ? 'text-highlighted' : 'text-dimmed'">
@@ -168,8 +176,8 @@ const good = computed(() => r.value.refund >= 0)
               color="neutral"
               variant="subtle"
               icon="i-lucide-info"
-              title="Estimación orientativa"
-              description="Tus nóminas más lo que le cuentes al asistente de la renta, con la escala estatal, la de la Comunidad de Madrid y la del ahorro. Si vives en otra comunidad, la cuota autonómica cambia. No sustituye al borrador de la Agencia Tributaria."
+              :title="t('Estimación orientativa')"
+              :description="t('Tus nóminas más lo que le cuentes al asistente de la renta, con la escala estatal, la de la Comunidad de Madrid y la del ahorro. Si vives en otra comunidad, la cuota autonómica cambia. No sustituye al borrador de la Agencia Tributaria.')"
             />
             <RentaSources :year="a.year" />
           </div>
