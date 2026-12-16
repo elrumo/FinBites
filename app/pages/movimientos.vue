@@ -3,11 +3,11 @@ import { TXN_CATEGORIES, fmtMoney, shownName, type Txn, type TxnKind } from '../
 
 // Every movement of every account (but hidden ones), newest first, 100 at a time. The filters live in the URL, so a
 // filtered list can be linked to (Cuentas opens it with ?account=) and survives a reload.
-useHead({ title: 'Movimientos · FinBites' })
+const { t, lang, shortMonth } = useI18n()
+useHead({ title: `${t('Movimientos')} · FinBites` })
 const route = useRoute()
 const router = useRouter()
 const toast = useToast()
-const { t } = useI18n()
 const { accounts, byId } = useAccounts()
 
 const filters = computed<TxnFilters>(() => {
@@ -49,15 +49,23 @@ const days = computed(() => {
   }
   return out
 })
-const dayLabel = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', year: new Date().getFullYear() === Number(d.slice(0, 4)) ? undefined : 'numeric' })
+// "martes, 16 dic" (and the year when it isn't this one), with the app's own day and month names.
+const WEEKDAYS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado']
+const dayLabel = (d: string) => {
+  const date = new Date(`${d}T12:00:00`)
+  const year = date.getFullYear() === new Date().getFullYear() ? '' : ` ${date.getFullYear()}`
+  const s = `${t(WEEKDAYS[date.getDay()]!)}, ${date.getDate()} ${shortMonth(date.getMonth() + 1)}${year}`
+  return lang.value === 'en' ? s : s.toLowerCase()
+}
 const category = (id?: string) => TXN_CATEGORIES.find(c => c.id === id)
+const categoryLabel = (id?: string) => t(category(id)?.label || 'Sin categoría')
 // Select items can't have '' as a value: '-' is "no category", '*' "any".
-const categoryItems = [{ value: '-', label: 'Sin categoría', icon: 'i-lucide-circle-dashed' }, ...TXN_CATEGORIES.map(c => ({ value: c.id, label: c.label, icon: c.icon }))]
+const categoryItems = [{ value: '-', label: t('Sin categoría'), icon: 'i-lucide-circle-dashed' }, ...TXN_CATEGORIES.map(c => ({ value: c.id, label: t(c.label), icon: c.icon }))]
 const KINDS: Record<TxnKind, string> = { payment: 'Pago o cobro', transfer: 'Transferencia propia', buy: 'Compra de valores', sell: 'Venta de valores', dividend: 'Dividendo', interest: 'Intereses', fee: 'Comisión', tax: 'Impuesto o retención' }
-const kindItems = Object.entries(KINDS).map(([value, label]) => ({ value, label }))
+const kindItems = Object.entries(KINDS).map(([value, label]) => ({ value, label: t(label) }))
 
-const accountItems = computed(() => [{ value: '*', label: 'Todas las cuentas' }, ...accounts.value.map(a => ({ value: a.id, label: shownName(a) }))])
-const dirItems = [{ value: '*', label: 'Todo' }, { value: 'in', label: 'Entradas' }, { value: 'out', label: 'Salidas' }]
+const accountItems = computed(() => [{ value: '*', label: t('Todas las cuentas') }, ...accounts.value.map(a => ({ value: a.id, label: shownName(a) }))])
+const dirItems = [{ value: '*', label: t('Todo') }, { value: 'in', label: t('Entradas') }, { value: 'out', label: t('Salidas') }]
 const filtered = computed(() => Object.entries(filters.value).some(([, v]) => v !== undefined))
 
 // Selecting several to change their category at once.
@@ -81,7 +89,7 @@ async function edit(ids: string[], patch: Record<string, unknown>, done?: string
 async function categorise(id: string) {
   const ids = [...selected.value]
   const value = id === '-' ? '' : id
-  if (await edit(ids, { category: value }, `${ids.length} movimientos en ${category(value)?.label || 'Sin categoría'}`)) selected.value = new Set()
+  if (await edit(ids, { category: value }, t('{n} movimientos en {category}', { n: ids.length, category: categoryLabel(value) }))) selected.value = new Set()
 }
 
 // The open movement, in a sheet: its details and what the user may change.
@@ -107,9 +115,9 @@ const exportUrl = (format: 'csv' | 'json') => `/api/transactions/export?${new UR
 <template>
   <UDashboardPanel id="transactions">
     <template #header>
-      <AppNavbar title="Movimientos" description="Todo lo que entra y sale de tus cuentas." :years="false">
-        <UDropdownMenu v-if="items.length" :items="[[{ label: 'CSV (Excel)', icon: 'i-lucide-sheet', href: exportUrl('csv'), external: true }, { label: 'JSON (copia completa)', icon: 'i-lucide-braces', href: exportUrl('json'), external: true }]]">
-          <UButton icon="i-lucide-download" label="Exportar" color="neutral" variant="ghost" class="hit" :ui="{ label: 'max-sm:sr-only' }" />
+      <AppNavbar :title="t('Movimientos')" :description="t('Todo lo que entra y sale de tus cuentas.')" :years="false">
+        <UDropdownMenu v-if="items.length" :items="[[{ label: t('CSV (Excel)'), icon: 'i-lucide-sheet', href: exportUrl('csv'), external: true }, { label: t('JSON (copia completa)'), icon: 'i-lucide-braces', href: exportUrl('json'), external: true }]]">
+          <UButton icon="i-lucide-download" :label="t('Exportar')" color="neutral" variant="ghost" class="hit" :ui="{ label: 'max-sm:sr-only' }" />
         </UDropdownMenu>
       </AppNavbar>
     </template>
@@ -118,20 +126,20 @@ const exportUrl = (format: 'csv' | 'json') => `/api/transactions/export?${new UR
       <NoData v-if="!accounts.length" />
       <template v-else>
         <div class="flex shrink-0 flex-wrap items-center gap-2">
-          <UInput v-model="search" icon="i-lucide-search" placeholder="Buscar concepto, comercio, nota…" class="min-w-48 flex-1" aria-label="Buscar" />
-          <USelect :model-value="filters.account || '*'" :items="accountItems" class="w-44" aria-label="Cuenta" @update:model-value="setFilter({ account: $event === '*' ? undefined : $event })" />
-          <USelect :model-value="filters.dir || '*'" :items="dirItems" class="w-32" aria-label="Entradas o salidas" @update:model-value="setFilter({ dir: $event === '*' ? undefined : $event as TxnFilters['dir'] })" />
-          <USelect :model-value="filters.category === undefined ? '*' : filters.category || '-'" :items="[{ value: '*', label: 'Todas las categorías' }, ...categoryItems]" class="w-48" aria-label="Categoría" @update:model-value="setFilter({ category: $event === '*' ? undefined : $event === '-' ? '' : $event })" />
-          <UInput type="date" :model-value="filters.from" class="w-38" aria-label="Desde" @update:model-value="setFilter({ from: String($event) || undefined })" />
-          <UInput type="date" :model-value="filters.to" class="w-38" aria-label="Hasta" @update:model-value="setFilter({ to: String($event) || undefined })" />
-          <UCheckbox :model-value="filters.status === 'pending'" label="Pendientes" @update:model-value="setFilter({ status: $event ? 'pending' : undefined })" />
-          <UButton v-if="filtered" label="Quitar filtros" icon="i-lucide-x" color="neutral" variant="ghost" size="sm" @click="search = ''; router.replace({ query: {} })" />
+          <UInput v-model="search" icon="i-lucide-search" :placeholder="t('Buscar concepto, comercio, nota…')" class="min-w-48 flex-1" :aria-label="t('Buscar')" />
+          <USelect :model-value="filters.account || '*'" :items="accountItems" class="w-44" :aria-label="t('Cuenta')" @update:model-value="setFilter({ account: $event === '*' ? undefined : $event })" />
+          <USelect :model-value="filters.dir || '*'" :items="dirItems" class="w-32" :aria-label="t('Entradas o salidas')" @update:model-value="setFilter({ dir: $event === '*' ? undefined : $event as TxnFilters['dir'] })" />
+          <USelect :model-value="filters.category === undefined ? '*' : filters.category || '-'" :items="[{ value: '*', label: t('Todas las categorías') }, ...categoryItems]" class="w-48" :aria-label="t('Categoría')" @update:model-value="setFilter({ category: $event === '*' ? undefined : $event === '-' ? '' : $event })" />
+          <UInput type="date" :model-value="filters.from" class="w-38" :aria-label="t('Desde')" @update:model-value="setFilter({ from: String($event) || undefined })" />
+          <UInput type="date" :model-value="filters.to" class="w-38" :aria-label="t('Hasta')" @update:model-value="setFilter({ to: String($event) || undefined })" />
+          <UCheckbox :model-value="filters.status === 'pending'" :label="t('Pendientes')" @update:model-value="setFilter({ status: $event ? 'pending' : undefined })" />
+          <UButton v-if="filtered" :label="t('Quitar filtros')" icon="i-lucide-x" color="neutral" variant="ghost" size="sm" @click="search = ''; router.replace({ query: {} })" />
         </div>
 
         <dl class="grid shrink-0 grid-cols-3 gap-2 sm:gap-3">
           <div class="surface px-4 py-3">
             <dt class="text-xs text-muted">
-              Entradas
+              {{ t('Entradas') }}
             </dt>
             <dd class="num mt-0.5 text-lg font-semibold text-success">
               {{ approx(eur.in) }}
@@ -139,7 +147,7 @@ const exportUrl = (format: 'csv' | 'json') => `/api/transactions/export?${new UR
           </div>
           <div class="surface px-4 py-3">
             <dt class="text-xs text-muted">
-              Salidas
+              {{ t('Salidas') }}
             </dt>
             <dd class="num mt-0.5 text-lg font-semibold text-highlighted">
               {{ approx(eur.out) }}
@@ -147,7 +155,7 @@ const exportUrl = (format: 'csv' | 'json') => `/api/transactions/export?${new UR
           </div>
           <div class="surface px-4 py-3">
             <dt class="text-xs text-muted">
-              Neto · {{ data.total }} mov.
+              {{ t('Neto · {n} mov.', { n: data.total }) }}
             </dt>
             <dd class="num mt-0.5 text-lg font-semibold" :class="eur.in + eur.out < 0 ? 'text-error' : 'text-highlighted'">
               {{ approx(eur.in + eur.out, true) }}
@@ -164,45 +172,45 @@ const exportUrl = (format: 'csv' | 'json') => `/api/transactions/export?${new UR
         </p>
 
         <div v-if="selected.size" class="sticky top-0 z-10 flex shrink-0 items-center gap-2 rounded-xl bg-primary/10 px-3 py-2 ring ring-primary/20 backdrop-blur">
-          <span class="text-sm font-medium text-highlighted">{{ selected.size }} seleccionados</span>
+          <span class="text-sm font-medium text-highlighted">{{ t('{n} seleccionados', { n: selected.size }) }}</span>
           <UDropdownMenu :items="categoryItems.map(c => ({ label: c.label, icon: c.icon, onSelect: () => categorise(c.value) }))">
-            <UButton label="Categoría" icon="i-lucide-tag" size="sm" />
+            <UButton :label="t('Categoría')" icon="i-lucide-tag" size="sm" />
           </UDropdownMenu>
-          <UButton label="Quitar selección" color="neutral" variant="ghost" size="sm" class="ms-auto" @click="selected = new Set()" />
+          <UButton :label="t('Quitar selección')" color="neutral" variant="ghost" size="sm" class="ms-auto" @click="selected = new Set()" />
         </div>
 
         <p v-if="status === 'success' && !items.length" class="py-10 text-center text-sm text-muted">
-          {{ filtered ? 'Ningún movimiento con estos filtros.' : 'Aún no hay movimientos: importa un extracto en Cuentas.' }}
+          {{ filtered ? t('Ningún movimiento con estos filtros.') : t('Aún no hay movimientos: importa un extracto en Cuentas.') }}
         </p>
         <section v-for="d in days" :key="d.day" class="shrink-0 space-y-1.5">
           <h2 class="eyebrow px-1 first-letter:uppercase">
             {{ dayLabel(d.day) }}
           </h2>
           <ul class="surface divide-y divide-default overflow-hidden">
-            <li v-for="t in d.list" :key="t.id" class="flex items-center gap-2 ps-3">
-              <UCheckbox :model-value="selected.has(t.id)" :aria-label="`Seleccionar ${t.description}`" @update:model-value="toggle(t.id)" />
-              <button type="button" class="pressable flex min-w-0 flex-1 items-center gap-3 py-2.5 pe-4 text-start active:bg-elevated/60" @click="openId = t.id">
+            <li v-for="m in d.list" :key="m.id" class="flex items-center gap-2 ps-3">
+              <UCheckbox :model-value="selected.has(m.id)" :aria-label="t('Seleccionar {name}', { name: m.description })" @update:model-value="toggle(m.id)" />
+              <button type="button" class="pressable flex min-w-0 flex-1 items-center gap-3 py-2.5 pe-4 text-start active:bg-elevated/60" @click="openId = m.id">
                 <span class="grid size-9 shrink-0 place-items-center rounded-xl bg-elevated text-toned">
-                  <UIcon :name="category(t.category)?.icon || (t.amount > 0 ? 'i-lucide-arrow-down-left' : 'i-lucide-arrow-up-right')" class="size-4" />
+                  <UIcon :name="category(m.category)?.icon || (m.amount > 0 ? 'i-lucide-arrow-down-left' : 'i-lucide-arrow-up-right')" class="size-4" />
                 </span>
                 <span class="min-w-0 flex-1">
                   <span class="flex items-center gap-1.5">
-                    <span class="truncate font-medium text-highlighted">{{ t.counterparty || t.description }}</span>
-                    <UBadge v-if="t.status === 'pending'" label="Pendiente" color="warning" variant="subtle" size="sm" />
+                    <span class="truncate font-medium text-highlighted">{{ m.counterparty || m.description }}</span>
+                    <UBadge v-if="m.status === 'pending'" :label="t('Pendiente')" color="warning" variant="subtle" size="sm" />
                   </span>
                   <span class="block truncate text-xs text-muted">
-                    {{ category(t.category)?.label || 'Sin categoría' }} · {{ byId.get(t.account) ? shownName(byId.get(t.account)!) : '' }}<template v-if="t.counterparty && t.description !== t.counterparty"> · {{ t.description }}</template>
+                    {{ categoryLabel(m.category) }} · {{ byId.get(m.account) ? shownName(byId.get(m.account)!) : '' }}<template v-if="m.counterparty && m.description !== m.counterparty"> · {{ m.description }}</template>
                   </span>
                 </span>
-                <span class="num shrink-0 text-right font-semibold" :class="t.amount > 0 ? 'text-success' : 'text-highlighted'">
-                  {{ fmtMoney(t.amount, t.currency, true) }}
-                  <span v-if="t.currency !== 'EUR' && t.eur !== undefined" class="block text-xs font-normal text-muted">≈ {{ fmtMoney(t.eur, 'EUR', true) }}</span>
+                <span class="num shrink-0 text-right font-semibold" :class="m.amount > 0 ? 'text-success' : 'text-highlighted'">
+                  {{ fmtMoney(m.amount, m.currency, true) }}
+                  <span v-if="m.currency !== 'EUR' && m.eur !== undefined" class="block text-xs font-normal text-muted">≈ {{ fmtMoney(m.eur, 'EUR', true) }}</span>
                 </span>
               </button>
             </li>
           </ul>
         </section>
-        <UButton v-if="items.length < data.total" :label="`Ver más (${data.total - items.length})`" color="neutral" variant="outline" :loading="loadingMore" class="self-center" @click="loadMore" />
+        <UButton v-if="items.length < data.total" :label="t('Ver más ({n})', { n: data.total - items.length })" color="neutral" variant="outline" :loading="loadingMore" class="self-center" @click="loadMore" />
       </template>
 
       <AppSheet :open="!!current" side :title="current ? current.counterparty || current.description : ''" width="sm:max-w-lg" @update:open="v => { if (!v) openId = null }">
@@ -213,7 +221,7 @@ const exportUrl = (format: 'csv' | 'json') => `/api/transactions/export?${new UR
                 {{ fmtMoney(current.amount, current.currency, true) }}
               </p>
               <p v-if="current.original" class="num mt-1 text-sm text-muted">
-                {{ fmtMoney(current.original.amount, current.original.currency, true) }} en origen
+                {{ t('{amount} en origen', { amount: fmtMoney(current.original.amount, current.original.currency, true) }) }}
               </p>
               <p v-else-if="current.currency !== 'EUR' && current.eur !== undefined" class="num mt-1 text-sm text-muted">
                 {{ t('≈ {amount} al cambio de ese día', { amount: fmtMoney(current.eur, 'EUR', true) }) }}
@@ -221,35 +229,35 @@ const exportUrl = (format: 'csv' | 'json') => `/api/transactions/export?${new UR
             </div>
             <dl class="grid grid-cols-[7rem_1fr] gap-x-3 gap-y-2 text-sm">
               <dt class="text-muted">
-                Fecha
+                {{ t('Fecha') }}
               </dt>
-              <dd>{{ dayLabel(current.bookingDate) }}<span v-if="current.valueDate && current.valueDate !== current.bookingDate" class="text-muted"> · valor {{ current.valueDate }}</span></dd>
+              <dd>{{ dayLabel(current.bookingDate) }}<span v-if="current.valueDate && current.valueDate !== current.bookingDate" class="text-muted"> · {{ t('valor {date}', { date: current.valueDate }) }}</span></dd>
               <dt class="text-muted">
-                Cuenta
+                {{ t('Cuenta') }}
               </dt>
               <dd>{{ byId.get(current.account) ? shownName(byId.get(current.account)!) : '—' }}</dd>
               <dt class="text-muted">
-                Concepto
+                {{ t('Concepto|movimiento') }}
               </dt>
               <dd class="break-words">
                 {{ current.description }}
               </dd>
               <template v-if="current.isin">
                 <dt class="text-muted">
-                  Valor
+                  {{ t('Valor|bolsa') }}
                 </dt>
                 <dd class="num">
                   {{ current.isin }}<template v-if="current.quantity">
-                    · {{ current.quantity }} títulos
+                    · {{ t('{n} títulos', { n: current.quantity }) }}
                   </template>
                 </dd>
               </template>
               <dt class="text-muted">
-                Estado
+                {{ t('Estado') }}
               </dt>
-              <dd>{{ current.status === 'pending' ? 'Pendiente' : 'Contabilizado' }}</dd>
+              <dd>{{ current.status === 'pending' ? t('Pendiente') : t('Contabilizado') }}</dd>
             </dl>
-            <UFormField label="Categoría">
+            <UFormField :label="t('Categoría')">
               <USelect v-model="draft.category" :items="categoryItems" class="w-full" />
               <UCheckbox
                 v-if="draft.category !== (current.category || '-')"
@@ -259,20 +267,20 @@ const exportUrl = (format: 'csv' | 'json') => `/api/transactions/export?${new UR
                 class="mt-3"
               />
             </UFormField>
-            <UFormField label="Tipo">
+            <UFormField :label="t('Tipo')">
               <USelect v-model="draft.kind" :items="kindItems" class="w-full" />
             </UFormField>
-            <UFormField label="Nota">
+            <UFormField :label="t('Nota')">
               <UTextarea v-model="draft.note" :rows="2" autoresize class="w-full" />
             </UFormField>
-            <UFormField label="Etiquetas" hint="Separadas por comas">
-              <UInput v-model="draft.tags" placeholder="vacaciones, regalo" class="w-full" />
+            <UFormField :label="t('Etiquetas')" :hint="t('Separadas por comas')">
+              <UInput v-model="draft.tags" :placeholder="t('vacaciones, regalo')" class="w-full" />
             </UFormField>
           </div>
         </template>
         <template #footer>
-          <UButton label="Cancelar" color="neutral" variant="ghost" @click="openId = null" />
-          <UButton label="Guardar" icon="i-lucide-check" @click="saveCurrent" />
+          <UButton :label="t('Cancelar')" color="neutral" variant="ghost" @click="openId = null" />
+          <UButton :label="t('Guardar')" icon="i-lucide-check" @click="saveCurrent" />
         </template>
       </AppSheet>
     </template>

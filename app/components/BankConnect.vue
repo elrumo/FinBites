@@ -3,9 +3,10 @@
 // only reads: balances and movements, never payments.
 const open = defineModel<boolean>('open', { default: false })
 const toast = useToast()
+const { t } = useI18n()
 
 const COUNTRIES = { ES: 'España', PT: 'Portugal', FR: 'Francia', DE: 'Alemania', IT: 'Italia', NL: 'Países Bajos', BE: 'Bélgica', IE: 'Irlanda', AT: 'Austria', LU: 'Luxemburgo', FI: 'Finlandia', SE: 'Suecia', DK: 'Dinamarca', NO: 'Noruega', PL: 'Polonia', LT: 'Lituania', LV: 'Letonia', EE: 'Estonia' }
-const countries = Object.entries(COUNTRIES).map(([value, label]) => ({ value, label }))
+const countries = Object.entries(COUNTRIES).map(([value, label]) => ({ value, label: t(label) }))
 const country = ref('ES')
 const q = ref('')
 type Bank = { name: string, country: string, logo?: string, beta: boolean }
@@ -30,20 +31,20 @@ async function go(b: Bank) {
 </script>
 
 <template>
-  <AppSheet v-model:open="open" title="Conectar banco" description="Entrarás en la web de tu banco para dar permiso. Solo lectura: saldos y movimientos, nunca pagos. Puedes quitarlo cuando quieras.">
+  <AppSheet v-model:open="open" :title="t('Conectar banco')" :description="t('Entrarás en la web de tu banco para dar permiso. Solo lectura: saldos y movimientos, nunca pagos. Puedes quitarlo cuando quieras.')">
     <template #body>
       <div class="space-y-3">
         <div class="flex gap-2">
-          <USelect v-model="country" :items="countries" class="w-40" aria-label="País" />
-          <UInput v-model="q" icon="i-lucide-search" placeholder="Buscar banco" class="flex-1" autofocus />
+          <USelect v-model="country" :items="countries" class="w-40" :aria-label="t('País')" />
+          <UInput v-model="q" icon="i-lucide-search" :placeholder="t('Buscar banco')" class="flex-1" autofocus />
         </div>
-        <UAlert v-if="error" color="error" variant="subtle" icon="i-lucide-circle-alert" :title="errorText(error, 'No se pudo cargar la lista de bancos')" />
+        <UAlert v-if="error" color="error" variant="subtle" icon="i-lucide-circle-alert" :title="errorText(error, t('No se pudo cargar la lista de bancos'))" />
         <ul class="max-h-[50dvh] divide-y divide-default overflow-y-auto rounded-xl ring ring-default">
           <li v-if="status === 'pending'" class="p-4 text-center text-sm text-muted">
-            Cargando bancos…
+            {{ t('Cargando bancos…') }}
           </li>
           <li v-else-if="!shown.length" class="p-4 text-center text-sm text-muted">
-            No hay bancos con ese nombre.
+            {{ t('No hay bancos con ese nombre.') }}
           </li>
           <li v-for="b in shown" :key="b.name">
             <button type="button" class="pressable flex w-full items-center gap-3 px-3 py-2.5 text-left hover:bg-elevated/50 disabled:opacity-50" :disabled="!!going" @click="go(b)">
@@ -56,8 +57,12 @@ async function go(b: Bank) {
           </li>
         </ul>
         <p class="text-xs text-muted">
-          A través de Enable Banking, proveedor autorizado de información de cuentas (PSD2). El permiso dura hasta 180 días; después te pediremos renovarlo.
-          Cómo tratamos estos datos: <ULink :to="LEGAL.privacy" target="_blank" class="underline">política de privacidad</ULink>.
+          {{ t('A través de Enable Banking, proveedor autorizado de información de cuentas (PSD2). El permiso dura hasta 180 días; después te pediremos renovarlo.') }}
+          <I18nText k="Cómo tratamos estos datos: {link}.">
+            <template #link>
+              <ULink :to="LEGAL.privacy" target="_blank" class="underline">{{ t('política de privacidad') }}</ULink>
+            </template>
+          </I18nText>
         </p>
       </div>
     </template>

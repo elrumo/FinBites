@@ -1,4 +1,5 @@
 {
+  "Concepto|movimiento": "Concepto",
   "Conectado: {n} modelos": {
     "one": "Conectado: {n} modelo",
     "other": "Conectado: {n} modelos"
@@ -10,6 +11,10 @@
   "Conozco tus {n} nóminas, concepto a concepto, recuerdo lo que me cuentas ({memory}) y consulto cotizaciones y tipos de cambio en tiempo real. Prueba con una de estas:": {
     "one": "Conozco tu nómina, concepto a concepto, recuerdo lo que me cuentas ({memory}) y consulto cotizaciones y tipos de cambio en tiempo real. Prueba con una de estas:",
     "other": "Conozco tus {n} nóminas, concepto a concepto, recuerdo lo que me cuentas ({memory}) y consulto cotizaciones y tipos de cambio en tiempo real. Prueba con una de estas:"
+  },
+  "Importar {n} movimientos": {
+    "one": "Importar {n} movimiento",
+    "other": "Importar {n} movimientos"
   },
   "La IA lee las {n} páginas y extrae cada concepto…": {
     "one": "La IA lee la página y extrae cada concepto…",
@@ -72,6 +77,22 @@
     "one": "{n} modelo disponible: elige en «Modelo».",
     "other": "{n} modelos disponibles: elige en «Modelo»."
   },
+  "{n} movimientos": {
+    "one": "{n} movimiento",
+    "other": "{n} movimientos"
+  },
+  "{n} movimientos en {category}": {
+    "one": "{n} movimiento en {category}",
+    "other": "{n} movimientos en {category}"
+  },
+  "{n} movimientos importados": {
+    "one": "{n} movimiento importado",
+    "other": "{n} movimientos importados"
+  },
+  "{n} movimientos nuevos": {
+    "one": "{n} movimiento nuevo",
+    "other": "{n} movimientos nuevos"
+  },
   "{n} nóminas": {
     "one": "{n} nómina",
     "other": "{n} nóminas"
@@ -104,9 +125,21 @@
     "one": "{n} resultado · {source}",
     "other": "{n} resultados · {source}"
   },
+  "{n} seleccionados": {
+    "one": "{n} seleccionado",
+    "other": "{n} seleccionados"
+  },
+  "{n} títulos": {
+    "one": "{n} título",
+    "other": "{n} títulos"
+  },
   "{n} ya estaban": {
     "one": "{n} ya estaba",
     "other": "{n} ya estaban"
+  },
+  "{n} ya están en la cuenta": {
+    "one": "{n} ya está en la cuenta",
+    "other": "{n} ya están en la cuenta"
   },
   "¿Borrar las {n} nóminas y sus PDF de este navegador? No se puede deshacer.": {
     "one": "¿Borrar {n} nómina y su PDF de este navegador? No se puede deshacer.",

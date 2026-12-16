@@ -29,5 +29,5 @@ export type TxnPage = {
   eur?: { in: number, out: number, converted: string[], missing: string[] }
 }
 
-/** An error from $fetch → the server's message for a toast. */
-export const errorText = (e: any, fallback = 'No se pudo completar') => e?.data?.statusMessage || e?.statusMessage || e?.message || fallback
+/** An error from $fetch → the server's message for a toast; without one, `fallback` (translated) or useAuth's. */
+export const errorText = (e: any, fallback?: string) => e?.data?.statusMessage || e?.statusMessage || e?.message || fallback || errorMessage(e)

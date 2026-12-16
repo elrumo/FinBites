@@ -6,6 +6,7 @@ const props = defineProps<{ account?: Account }>()
 const open = defineModel<boolean>('open', { default: false })
 const emit = defineEmits<{ saved: [Account] }>()
 const toast = useToast()
+const { t } = useI18n()
 
 const manual = computed(() => !props.account || props.account.provider === 'manual')
 const form = reactive({ name: '', type: 'checking' as AccountType, currency: 'EUR', balance: '' })
@@ -18,11 +19,11 @@ watch(open, (o) => {
   })
 }, { immediate: true })
 
-const types = Object.entries(ACCOUNT_TYPES).map(([value, t]) => ({ value, label: t.label, icon: t.icon }))
+const types = Object.entries(ACCOUNT_TYPES).map(([value, x]) => ({ value, label: t(x.label), icon: x.icon }))
 const saving = ref(false)
 async function save() {
   const balance = form.balance.trim() ? typedAmount(form.balance, form.currency) : null
-  if (Number.isNaN(balance)) return toast.add({ title: 'El saldo no es un importe', color: 'error', icon: 'i-lucide-circle-alert' })
+  if (Number.isNaN(balance)) return toast.add({ title: t('El saldo no es un importe'), color: 'error', icon: 'i-lucide-circle-alert' })
   saving.value = true
   try {
     const body = props.account
@@ -42,21 +43,21 @@ async function save() {
 </script>
 
 <template>
-  <AppSheet v-model:open="open" :title="account ? 'Editar cuenta' : 'Nueva cuenta'" :description="account ? undefined : 'Para lo que no tiene conexión: efectivo, una tarjeta, un préstamo. Luego puedes importar sus extractos.'">
+  <AppSheet v-model:open="open" :title="account ? t('Editar cuenta') : t('Nueva cuenta')" :description="account ? undefined : t('Para lo que no tiene conexión: efectivo, una tarjeta, un préstamo. Luego puedes importar sus extractos.')">
     <template #body>
       <form id="account-form" class="space-y-4" @submit.prevent="save">
-        <UFormField :label="manual ? 'Nombre' : 'Nombre para ti'" :hint="!manual ? account?.name : undefined" required>
-          <UInput v-model="form.name" :placeholder="manual ? 'Cuenta nómina, Tarjeta Amex…' : account?.name" class="w-full" autofocus />
+        <UFormField :label="manual ? t('Nombre') : t('Nombre para ti')" :hint="!manual ? account?.name : undefined" required>
+          <UInput v-model="form.name" :placeholder="manual ? t('Cuenta nómina, Tarjeta Amex…') : account?.name" class="w-full" autofocus />
         </UFormField>
-        <UFormField label="Tipo" :description="!manual && account?.type !== form.type && (form.type === 'card' || form.type === 'loan') ? 'Su saldo pasa a ser lo que debes, en negativo' : undefined">
+        <UFormField :label="t('Tipo')" :description="!manual && account?.type !== form.type && (form.type === 'card' || form.type === 'loan') ? t('Su saldo pasa a ser lo que debes, en negativo') : undefined">
           <USelect v-model="form.type" :items="types" class="w-full" />
         </UFormField>
         <template v-if="manual">
           <div class="grid grid-cols-[1fr_7rem] gap-3">
-            <UFormField label="Saldo actual" hint="Opcional" :description="form.type === 'card' || form.type === 'loan' ? 'Lo que debes, en negativo' : undefined">
+            <UFormField :label="t('Saldo actual')" :hint="t('Opcional')" :description="form.type === 'card' || form.type === 'loan' ? t('Lo que debes, en negativo') : undefined">
               <UInput v-model="form.balance" inputmode="decimal" placeholder="0,00" class="w-full" />
             </UFormField>
-            <UFormField label="Divisa">
+            <UFormField :label="t('Divisa')">
               <UInput v-model="form.currency" maxlength="3" class="w-full uppercase" />
             </UFormField>
           </div>
@@ -64,8 +65,8 @@ async function save() {
       </form>
     </template>
     <template #footer>
-      <UButton label="Cancelar" color="neutral" variant="ghost" @click="open = false" />
-      <UButton type="submit" form="account-form" :label="account ? 'Guardar' : 'Crear cuenta'" :loading="saving" :disabled="!form.name.trim()" />
+      <UButton :label="t('Cancelar')" color="neutral" variant="ghost" @click="open = false" />
+      <UButton type="submit" form="account-form" :label="account ? t('Guardar') : t('Crear cuenta')" :loading="saving" :disabled="!form.name.trim()" />
     </template>
   </AppSheet>
 </template>
