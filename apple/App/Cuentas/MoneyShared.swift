@@ -106,16 +106,14 @@ struct LiveJSON<Content: View>: View {
   }
 }
 
-#if DEBUG
 extension AppModel {
-  /// For `#Preview`s: the demo's made-up data.
+  /// For `#Preview`s: the demo's made-up data. Not `#if DEBUG`: `#Preview` bodies compile in Release too.
   static func preview() -> AppModel {
     let m = AppModel()
     m.startDemo()
     return m
   }
 }
-#endif
 
 /// iPhone's way to the money screens (its tab bar keeps the web's five): rows in Resumen, as the web's "Más".
 struct MoneyLinks: View {
