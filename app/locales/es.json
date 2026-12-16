@@ -127,5 +127,29 @@
   "Tienes {n} cargos periódicos: {monthly} al mes, {yearly} al año.": {
     "one": "Tienes {n} cargo periódico: {monthly} al mes, {yearly} al año.",
     "other": "Tienes {n} cargos periódicos: {monthly} al mes, {yearly} al año."
+  },
+  "{n} operaciones nuevas": {
+    "one": "{n} operación nueva",
+    "other": "{n} operaciones nuevas"
+  },
+  "{n} carteras": {
+    "one": "{n} cartera",
+    "other": "{n} carteras"
+  },
+  "{n} operaciones importadas": {
+    "one": "{n} operación importada",
+    "other": "{n} operaciones importadas"
+  },
+  "{n} posiciones en la cartera": {
+    "one": "{n} posición en la cartera",
+    "other": "{n} posiciones en la cartera"
+  },
+  "{n} avisos: revisa lo leído": {
+    "one": "{n} aviso: revisa lo leído",
+    "other": "{n} avisos: revisa lo leído"
+  },
+  "{n} operaciones": {
+    "one": "{n} operación",
+    "other": "{n} operaciones"
   }
 }

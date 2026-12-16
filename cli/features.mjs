@@ -163,6 +163,19 @@ export const FEATURES = [
     disable: () => ({ EMBEDDING_PROVIDER: '', EMBEDDINGS_LOCAL: '0', SEARCH_ADMIN_TOKEN: '', EMBEDDINGS_SERVER_KEY: '' })
   },
   {
+    // Unofficial: pytr in a sidecar reads a user's Trade Republic portfolio (never orders or payouts).
+    id: 'traderepublic', label: 'Trade Republic portfolio (unofficial, pytr sidecar)', fullOnly: true,
+    detect(env) {
+      if (!profilesOf(env).includes('traderepublic') && !env.TR_SIDECAR_URL) return { state: 'off' }
+      return state(missing(env, ['TR_SIDECAR_URL', 'TR_SIDECAR_SECRET']), env.TR_SIDECAR_URL)
+    },
+    async enable({ env }) {
+      console.log('  Trade Republic has no public API: this uses pytr, an unofficial client. Users log in with their phone, PIN and the TR app.')
+      return { TR_SIDECAR_URL: 'http://sb-traderepublic:8080', TR_SIDECAR_SECRET: env.TR_SIDECAR_SECRET || secret(32), ...profiles(env, 'traderepublic', true) }
+    },
+    disable: env => ({ TR_SIDECAR_URL: '', ...profiles(env, 'traderepublic', false) })
+  },
+  {
     id: 'litellm', label: 'LiteLLM connector + SSE endpoint',
     detect: env => env.LITELLM_API_BASE_URL ? state(missing(env, ['LITELLM_DEFAULT_MODEL']), env.LITELLM_API_BASE_URL) : { state: 'off' },
     async enable({ p, env, appOnly, features }) {

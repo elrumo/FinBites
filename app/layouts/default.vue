@@ -82,7 +82,7 @@ const nav: NavigationMenuItem[][] = [
     { label: t('Tu dinero'), type: 'label' },
     { label: t('Resumen'), icon: 'i-lucide-house', to: '/' },
     // Lite has no accounts or movements (yet): its data is payslips in this browser.
-    ...(lite ? [] : [{ label: t('Cuentas'), icon: 'i-lucide-wallet', to: '/cuentas' }, { label: t('Movimientos'), icon: 'i-lucide-arrow-left-right', to: '/movimientos' }, { label: t('Análisis'), icon: 'i-lucide-chart-column', to: '/analisis' }]),
+    ...(lite ? [] : [{ label: t('Cuentas'), icon: 'i-lucide-wallet', to: '/cuentas' }, { label: t('Movimientos'), icon: 'i-lucide-arrow-left-right', to: '/movimientos' }, { label: t('Análisis'), icon: 'i-lucide-chart-column', to: '/analisis' }, { label: t('Inversiones'), icon: 'i-lucide-chart-candlestick', to: '/inversiones' }]),
     { label: t('Nóminas'), icon: 'i-lucide-receipt-text', to: '/nominas' },
     { label: t('Desglose'), icon: 'i-lucide-chart-pie', to: '/desglose' }
   ],

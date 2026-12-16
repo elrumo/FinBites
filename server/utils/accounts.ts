@@ -15,13 +15,13 @@ export const toAccount = (o: any): Account => ({
   id: o.objectId, connection: o.connection || undefined, provider: o.provider || 'manual', name: o.name || '', customName: o.customName || undefined,
   type: o.type || 'checking', currency: o.currency || 'EUR', mask: o.mask || undefined, institution: o.institution || undefined,
   balance: o.balance ?? null, available: o.available ?? null, balanceAt: o.balanceAt || undefined,
-  inNetWorth: o.inNetWorth !== false, hidden: Boolean(o.hidden), archived: Boolean(o.archived), imports: o.imports || [], updatedAt: o.updatedAt
+  inNetWorth: o.inNetWorth !== false, hidden: Boolean(o.hidden), archived: Boolean(o.archived), cashAccount: o.cashAccount || undefined, imports: o.imports || [], updatedAt: o.updatedAt
 })
 
 export const toTxn = (o: any): Txn => ({
   id: o.objectId, account: o.account, externalId: o.externalId, kind: o.kind || 'payment', status: o.status || 'booked',
   amount: o.amount, currency: o.currency || 'EUR', original: o.original || undefined, bookingDate: o.bookingDate, valueDate: o.valueDate || undefined,
-  description: o.description || '', counterparty: o.counterparty || '', isin: o.isin || undefined, quantity: o.quantity ?? undefined,
+  description: o.description || '', counterparty: o.counterparty || '', isin: o.isin || undefined, quantity: o.quantity ?? undefined, price: o.price ?? undefined,
   category: o.category || undefined, categorySource: o.categorySource || undefined, tags: o.tags || [], note: o.note || '', importId: o.importId || undefined, updatedAt: o.updatedAt
 })
 
@@ -86,11 +86,14 @@ export async function dropAccount(userId: string, id: string) {
   await parseRequest(`/classes/Account/${id}`, { method: 'DELETE', master: true })
 }
 
-/** The balance an account had on a day, as its bank or a statement said it: one per account and day, the latest wins. */
-export async function saveSnapshot(userId: string, account: string, date: string, balance: number) {
+/**
+ * The balance an account had on a day, as its bank or a statement said it: one per account and day, the latest wins.
+ * A portfolio's also says what its holdings were worth (`holdingsValue`).
+ */
+export async function saveSnapshot(userId: string, account: string, date: string, balance: number, extra: { holdingsValue?: number } = {}) {
   const [old] = await ownedAll('BalanceSnapshot', userId, { account, date }, 'objectId')
-  if (old) return parseRequest(`/classes/BalanceSnapshot/${old.objectId}`, { method: 'PUT', master: true, body: { balance } })
-  return parseRequest('/classes/BalanceSnapshot', { master: true, body: { account, date, balance, owner: owner(userId), ACL: acl(userId) } })
+  if (old) return parseRequest(`/classes/BalanceSnapshot/${old.objectId}`, { method: 'PUT', master: true, body: { balance, ...extra } })
+  return parseRequest('/classes/BalanceSnapshot', { master: true, body: { account, date, balance, ...extra, owner: owner(userId), ACL: acl(userId) } })
 }
 
 const shift = (date: string, days: number) => new Date(Date.parse(date) + days * 86_400_000).toISOString().slice(0, 10)

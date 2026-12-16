@@ -13,6 +13,9 @@ services:
     ports: ["127.0.0.1:7700:7700"]
   sb-rustfs:
     ports: ["127.0.0.1:9000:9000", "127.0.0.1:9001:9001"]
+  # With `--profile traderepublic`: TR_SIDECAR_URL=http://localhost:8081 for `bun run dev`.
+  sb-traderepublic:
+    ports: ["127.0.0.1:8081:8080"]
 
   sb-parse-dashboard:
     ports: ["127.0.0.1:4040:4040"]

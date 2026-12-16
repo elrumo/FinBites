@@ -4,6 +4,7 @@
 # Optional:   sb-meili                  profile `meili`   (Meilisearch)
 #             sb-rustfs (+ init jobs)   profile `rustfs`  (S3-compatible file storage for Parse)
 #             sb-parse-dashboard        profile `dashboard` (Parse admin UI, behind a login)
+#             sb-traderepublic          profile `traderepublic` (Trade Republic portfolio through pytr; unofficial)
 # Several servers (docs/CLUSTER.md): profile `cluster` adds sb-gateway + sb-mongo-reconciler,
 #             profile `rustfs-sync` adds sb-rustfs-sync on non-primary servers.
 #             `bun startbites cluster` and `bun startbites deploy --role …` manage all of it.
@@ -145,6 +146,26 @@ services:
       timeout: 5s
       retries: 5
       start_period: 20s
+
+  # ---- optional: Trade Republic portfolio, unofficial (profile `traderepublic`) ----
+  # pytr behind a read-only server (traderepublic/server.py): positions and securities events, never orders or
+  # payouts. No port and no domain: only `app` talks to it, with TR_SIDECAR_SECRET (and TR_SIDECAR_URL =
+  # http://sb-traderepublic:8080). Its volume keeps each user's TR session cookies, never a PIN.
+  # `bun startbites add traderepublic` sets all of it.
+  sb-traderepublic:
+    container_name: ${PROJECT_NAME:?set PROJECT_NAME in .env}-traderepublic
+    build: ./traderepublic
+    profiles: ["traderepublic"]
+    restart: unless-stopped
+    # pytr tells TR which device logs in from the hostname and MAC: fixed, so a recreated container is the same one.
+    hostname: finbites-tr
+    mac_address: "02:42:ac:11:7a:01"
+    expose:
+      - "8080"
+    environment:
+      TR_SIDECAR_SECRET: ${TR_SIDECAR_SECRET:-}
+    volumes:
+      - traderepublic-data:/data
 
   # ---- optional: Meilisearch (profile `meili`) ----
   sb-meili:
@@ -321,3 +342,4 @@ volumes:
   meili-data:
   model-cache:
   rustfs-data:
+  traderepublic-data:

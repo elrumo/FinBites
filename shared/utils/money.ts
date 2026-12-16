@@ -38,6 +38,8 @@ export type Account = {
   inNetWorth: boolean
   hidden: boolean
   archived: boolean
+  /** A portfolio's (type brokerage) cash account: where its buys are paid from and its dividends paid into. */
+  cashAccount?: string
   /** The last statements imported into it, newest first. */
   imports?: { at: string, fileName: string, imported: number, skipped: number }[]
   updatedAt?: string
@@ -63,7 +65,10 @@ export type Incoming = {
   description: string
   counterparty: string
   isin?: string
+  /** Units bought or sold (fractional shares have decimals). */
   quantity?: number
+  /** Price per unit, in minor units (may have decimals: 2345.6789 is 23,456789 €). */
+  price?: number
 }
 
 export type Txn = Incoming & {
@@ -162,7 +167,7 @@ export function keyRows<T extends Omit<Incoming, 'externalId'> & { externalId?: 
 }
 
 /** What a provider may change on a movement it sent before; the rest (category, note, tags) is the user's. */
-const PROVIDER_FIELDS = ['kind', 'status', 'amount', 'currency', 'original', 'bookingDate', 'valueDate', 'description', 'counterparty', 'isin', 'quantity'] as const
+const PROVIDER_FIELDS = ['kind', 'status', 'amount', 'currency', 'original', 'bookingDate', 'valueDate', 'description', 'counterparty', 'isin', 'quantity', 'price'] as const
 const daysBetween = (a: string, b: string) => Math.abs(Date.parse(a) - Date.parse(b)) / 86_400_000
 
 /**

@@ -21,7 +21,8 @@ const MORE = computed(() => [
   ...(lite ? [] : [
     { label: t('Cuentas'), hint: t('Tus bancos, tarjetas e inversiones'), icon: 'i-lucide-wallet', to: '/cuentas' },
     { label: t('Movimientos'), hint: t('Todo lo que entra y sale'), icon: 'i-lucide-arrow-left-right', to: '/movimientos' },
-    { label: t('Análisis'), hint: t('A dónde va tu dinero, mes a mes'), icon: 'i-lucide-chart-column', to: '/analisis' }
+    { label: t('Análisis'), hint: t('A dónde va tu dinero, mes a mes'), icon: 'i-lucide-chart-column', to: '/analisis' },
+    { label: t('Inversiones'), hint: t('Tus carteras, lo que valen y lo que han dado'), icon: 'i-lucide-chart-candlestick', to: '/inversiones' }
   ]),
   { label: t('Desglose'), hint: t('Cada concepto del año y tus acciones'), icon: 'i-lucide-chart-pie', to: '/desglose' },
   { label: t('Tableros'), hint: t('Paneles a medida que monta la IA'), icon: 'i-lucide-layout-grid', to: '/tableros' },

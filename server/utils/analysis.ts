@@ -1,5 +1,6 @@
 import { analyse, cleanRules, merchantKey, payeeOf, planCategories } from '../../shared/utils/analysis'
 import { TXN_CATEGORIES } from '../../shared/utils/money'
+import { portfolioLinks } from '../../shared/utils/investments'
 
 // Análisis on the server: the user's movements, payslips, rules and name (to tell transfers to themself) through the
 // pure core (shared/utils/analysis.ts), and the categories it finds written back (categoriseAll).
@@ -21,8 +22,8 @@ export const eurRates = async (currencies: string[]) =>
  */
 export function categoriseAll(userId: string) {
   return withLock(`categorise:${userId}`, 5 * 60_000, async () => {
-    const [ts, payslips, { rules, userName }] = await Promise.all([allTxns(userId, {}), listPayslips(userId), rulesAndName(userId)])
-    const { changes } = planCategories(ts, { rules, payslips, userName, today: today() })
+    const [ts, payslips, { rules, userName }, accounts] = await Promise.all([allTxns(userId, {}), listPayslips(userId), rulesAndName(userId), listAccounts(userId)])
+    const { changes } = planCategories(ts, { rules, payslips, userName, today: today(), portfolios: portfolioLinks(accounts) })
     await parseBatch([...changes].map(([id, category]) => ({ method: 'PUT' as const, path: `/classes/Transaction/${id}`, body: { category, categorySource: 'rule' } })))
     return changes.size
   })
@@ -43,14 +44,14 @@ export async function learnRules(userId: string, ids: string[], category: string
 
 /**
  * The Análisis page's data for a period ('YYYY-MM', 'YYYY' or '12m'). Hidden accounts count only to pair transfers;
- * moves to savings and brokerage accounts are saving.
+ * moves to savings and brokerage accounts are saving; a linked portfolio's events count through its cash account.
  */
 export async function analysisFor(userId: string, period?: string) {
   const [accounts, ts, payslips, { rules, userName }] = await Promise.all([listAccounts(userId), allTxns(userId, {}), listPayslips(userId), rulesAndName(userId)])
   const rates = await eurRates(ts.map(t => t.currency))
   const skip = new Set(accounts.filter(a => a.hidden).map(a => a.id))
   const savings = new Set(accounts.filter(a => a.type === 'savings' || a.type === 'brokerage').map(a => a.id))
-  return { ...analyse(ts, { rules, payslips, userName, rates, period, skip, savings, today: today() }), accounts: accounts.length, ai: llmConfigured() }
+  return { ...analyse(ts, { rules, payslips, userName, rates, period, skip, savings, portfolios: portfolioLinks(accounts), today: today() }), accounts: accounts.length, ai: llmConfigured() }
 }
 
 const CATEGORISE_PROMPT = `Clasificas movimientos bancarios de una persona en España por categoría. Recibes una lista JSON de pagadores o

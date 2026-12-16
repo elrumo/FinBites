@@ -6,7 +6,8 @@ import { ebAspsps, ebBalances, ebCreateSession, ebDeleteSession, ebStartAuth, eb
 // Bank connections through Enable Banking. A `BankConnection` is one consent at one bank: its session id (sealed:
 // with the app's key it reads the accounts) and the accounts the user shared, each an `Account` with
 // `connection` = its id. Connecting: connect() → the bank → /banking/callback → finishConnect(). Then sync() every
-// 6 h (PSD2 lets an app read 4 times a day without the user there) and whenever the user asks.
+// 6 h (PSD2 lets an app read 4 times a day without the user there) and whenever the user asks. A Trade Republic login
+// (tradeRepublic.ts, provider `traderepublic`) is a connection too, synced the same way but read through its sidecar.
 
 const DAY = 86_400_000
 const SYNC_EVERY = 6 * 3_600_000
@@ -181,41 +182,46 @@ export function sync(userId: string, id: string, psu?: Psu) {
     let synced = 0
     let patch: Record<string, unknown>
     try {
-      if (c.status === 'pending' || !c.secret) throw new EbError(401, 'La conexión no está autorizada')
-      if (Date.parse(c.validUntil?.iso) < Date.now()) throw new EbError(401, 'El permiso del banco ha caducado')
-      const app = await requireApp(userId, c.appId)
-      const accounts = await ownedAll('Account', userId, { connection: id, archived: { $ne: true } })
-      for (const a of accounts) {
-        const done = await withLock(`account:${a.objectId}`, 10 * 60_000, async () => {
-          const bal = fromEbBalances(await ebBalances(app, a.externalId, psu))
-          const edit: Record<string, unknown> = { syncedAt: run.at }
-          if (bal.balance != null) {
-            Object.assign(edit, { balance: bal.balance, available: bal.available, balanceAt: bal.balanceAt })
-            await saveSnapshot(userId, a.objectId, day(), bal.balance)
-          }
-          // The first time as far back as the bank goes; then from 10 days before the last read (late bookings).
-          const from = a.syncedAt ? day(Date.parse(a.syncedAt) - 10 * DAY) : undefined
-          const incoming = fromEbTransactions(await ebTransactions(app, a.externalId, { from, psu }))
-          const first = incoming.reduce((d, t) => t.bookingDate < d ? t.bookingDate : d, day())
-          const n = await saveIncoming(userId, a.objectId, incoming, from || first)
-          run.inserted += n.inserted
-          run.updated += n.updated
-          run.removed += n.removed
-          await parseRequest(`/classes/Account/${a.objectId}`, { method: 'PUT', master: true, body: edit })
-          synced++
-        }).catch((e) => {
-          if (e instanceof EbError && e.expired) throw e
-          errors.push(`${a.customName || a.name}: ${message(e)}`)
-          return true
-        })
-        if (done === null) errors.push(`${a.customName || a.name}: se está importando, se leerá en la próxima`)
+      if (c.provider === 'traderepublic') {
+        await syncTradeRepublic(userId, id, run)
+        synced++
+      } else {
+        if (c.status === 'pending' || !c.secret) throw new EbError(401, 'La conexión no está autorizada')
+        if (Date.parse(c.validUntil?.iso) < Date.now()) throw new EbError(401, 'El permiso del banco ha caducado')
+        const app = await requireApp(userId, c.appId)
+        const accounts = await ownedAll('Account', userId, { connection: id, archived: { $ne: true } })
+        for (const a of accounts) {
+          const done = await withLock(`account:${a.objectId}`, 10 * 60_000, async () => {
+            const bal = fromEbBalances(await ebBalances(app, a.externalId, psu))
+            const edit: Record<string, unknown> = { syncedAt: run.at }
+            if (bal.balance != null) {
+              Object.assign(edit, { balance: bal.balance, available: bal.available, balanceAt: bal.balanceAt })
+              await saveSnapshot(userId, a.objectId, day(), bal.balance)
+            }
+            // The first time as far back as the bank goes; then from 10 days before the last read (late bookings).
+            const from = a.syncedAt ? day(Date.parse(a.syncedAt) - 10 * DAY) : undefined
+            const incoming = fromEbTransactions(await ebTransactions(app, a.externalId, { from, psu }))
+            const first = incoming.reduce((d, t) => t.bookingDate < d ? t.bookingDate : d, day())
+            const n = await saveIncoming(userId, a.objectId, incoming, from || first)
+            run.inserted += n.inserted
+            run.updated += n.updated
+            run.removed += n.removed
+            await parseRequest(`/classes/Account/${a.objectId}`, { method: 'PUT', master: true, body: edit })
+            synced++
+          }).catch((e) => {
+            if (e instanceof EbError && e.expired) throw e
+            errors.push(`${a.customName || a.name}: ${message(e)}`)
+            return true
+          })
+          if (done === null) errors.push(`${a.customName || a.name}: se está importando, se leerá en la próxima`)
+        }
+        if (errors.length) throw new Error(errors.join(' · '))
       }
-      if (errors.length) throw new Error(errors.join(' · '))
       patch = { status: 'active', failures: 0, lastError: null, lastSyncAt: date(Date.now()), nextSyncAt: date(Date.now() + SYNC_EVERY) }
     } catch (e) {
       run.ok = false
       run.error = message(e)
-      if (e instanceof EbError && e.expired) patch = { status: 'expired', lastError: run.error, nextSyncAt: null }
+      if ((e as EbError | TrError)?.expired === true) patch = { status: 'expired', lastError: run.error, nextSyncAt: null }
       else {
         const failures = (c.failures || 0) + 1
         patch = {
@@ -232,6 +238,7 @@ export function sync(userId: string, id: string, psu?: Psu) {
 
 /** End the consent at the bank (best effort: a session already gone is fine). */
 async function revoke(userId: string, c: any) {
+  if (c.provider === 'traderepublic') return trLogout(userId).then(() => true, () => false)
   if (!c.secret) return true
   const app = await bankingApp(userId, c.appId)
   return app ? ebDeleteSession(app, unseal(c.secret)).then(() => true, e => e instanceof EbError && e.status === 404) : false

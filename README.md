@@ -118,6 +118,33 @@ accounts as manual ones, or deletes them. `BANK_SYNC=off` stops the background r
 - **Payslips against deposits**: each payslip's net matched to the deposit that paid it (a month's extra pay may come
   in the same one), differences, the usual pay day, and deposits that look like pay with no payslip uploaded.
 
+## Investments
+
+**Inversiones** shows each portfolio (an account of type *Inversión*): what it holds and what that's worth, what it cost,
+dividends, interest, fees and taxes, the value over time (a snapshot a day) and, only where every buy and sell is known
+(the units they add up to are the units held), the money-weighted return. Prices come from the provider when it gives
+them, otherwise from Yahoo Finance by ISIN; other currencies are converted at today's rate (Yahoo). A portfolio is linked to
+the account its cash lives in (Trade Republic's cash account, N26's main account, both read through Enable Banking), so
+Análisis counts a buy or a dividend once: from the cash account, as saving or income.
+
+- **Trade Republic** (unofficial). TR has no public API, so this uses [pytr](https://github.com/pytr-org/pytr) in a
+  small sidecar (`traderepublic/`, compose profile `traderepublic`, no published port; `bun startbites add
+  traderepublic`). It answers five read-only calls (login, portfolio, securities events, logout): pytr's order, savings
+  plan, price alarm and payout calls are not reachable. You log in with your phone and PIN and approve it in TR's app;
+  the PIN is not stored, the session cookies are (one file per user in the sidecar's volume) and last about a day,
+  after which Inversiones asks you to log in again. Only positions and securities events (trades, saveback, dividends,
+  taxes) are read: TR's cash comes through the bank connection. TR may change its private API at any time, and pytr
+  is pinned to a tested commit (`traderepublic/Dockerfile`).
+- **N26** gives no CSV or API for its stocks and ETFs, only PDFs: a confirmation per order (*Invertir › Cartera ›
+  Historial*; the copies in *Mensajes* are images and can't be read), a quarterly statement of the securities account
+  (the only list of positions) and dividend notices. *Importar PDF de N26* reads them with the server's AI like
+  payslips: account, customer and statement numbers are taken out first, the documents are treated as data, and every
+  ISIN, unit × price, fee and total is checked before the preview. The positions are the latest statement's plus every
+  trade after it. Needs LiteLLM (`LITELLM_BROKER_MODEL` picks the model).
+
+The pure parts (`shared/utils/investments.ts`, `tradeRepublic.ts`, `brokerStatements.ts`) are tested on made-up data
+in `tests/fixtures/investments/`.
+
 ## The native app (iPhone, iPad, Mac)
 
 [`apple/`](apple/) holds the plan for a native SwiftUI app that does everything the web app does. It keeps the data either on the device, synced with iCloud, or on your own FinBites server, which it reaches through the native API in `server/api/native/` (bearer tokens; documented in [`apple/docs/SERVER_API.md`](apple/docs/SERVER_API.md)). AI runs on Apple Intelligence, the server's LiteLLM or your own endpoint. Start with [`apple/AGENTS.md`](apple/AGENTS.md). The Swift code is checked against the TypeScript through generated fixtures: after changing `shared/utils` or a prompt, run `bun apple/fixtures/generate.ts` (a test fails until you do).
@@ -204,7 +231,7 @@ Run locally with `bun run <name>` (they read `.env`), or in a deployment with `d
 - Sign-up, login (per IP and per account), password change, tickets, LLM and search are rate limited (Redis when present, else per process).
 - Machine endpoints (`/api/embeddings`, `/api/admin/search/*`) answer 404 until their token env var is set, and compare tokens in constant time.
 - `/api/llm/chat` needs a signed-in user unless `LLM_PUBLIC=true`; browsers cannot choose the model beyond `LITELLM_ALLOWED_MODELS` or inject `system` messages.
-- Bank connections are read-only (Enable Banking's account information API; there is no payment code). Every query on accounts, movements and connections filters by owner; the bank session id and Enable Banking keys are stored sealed, and IBANs are kept as their last four digits.
+- Bank connections are read-only (Enable Banking's account information API; there is no payment code). The Trade Republic sidecar only exposes reads, is reachable only on the compose network with `TR_SIDECAR_SECRET`, and never keeps a PIN. Every query on accounts, movements and connections filters by owner; the bank session id and Enable Banking keys are stored sealed, and IBANs are kept as their last four digits.
 - Not included: email verification and password reset (both need a Parse mail adapter and a public Parse URL, which this setup avoids on purpose).
 
 ## Tests
