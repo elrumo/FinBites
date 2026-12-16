@@ -60,3 +60,17 @@ test('shares: the ESPP discount buys more shares with the same money; RSU stay a
   expect(holding([espp!]).gain).toBeCloseTo(250 - 170)
   expect(lots(ps, q)[0]!.shares).toBeCloseTo(170 / 80)
 })
+
+test('questions: the ESPP discount is asked once a payslip buys shares, until a memory answers it (0 too)', () => {
+  const slip = (items: unknown[]) => ({ id: '1', year: 2026, month: 1, items }) as unknown as Payslip
+  const rsu = slip([['Salario Base', 3000, 0], ['RSU Vesting', 400, 0, 'shares']]) // received, not bought: no question
+  const espp = slip([['Deducción ESPP Fijo', 0, 90]]) // untagged, named the old way: still shares
+  expect(memories.pendingQuestions([rsu], [])).toEqual([])
+  expect(memories.pendingQuestions([rsu, espp], []).map(q => q.key)).toEqual(['esppDiscount'])
+  const [q] = memories.QUESTIONS
+  expect(q!.effect(15)).toMatch(/^100 € de la nómina compran 117,65\s€ en acciones\.$/)
+  for (const v of [0, 15]) {
+    const ms = mergeMemory([], { key: q!.key, value: v, text: q!.said(v) })
+    expect(memories.pendingQuestions([espp], ms)).toEqual([])
+  }
+})

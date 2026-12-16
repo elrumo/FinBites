@@ -3,6 +3,7 @@
 // dashboards, the renta wizard) and the ones with a key (MEMORY_KEYS) feed the app's own figures too: the ESPP
 // discount values the shares (shares.ts lots). Stored on the Parse user (field `memories`, server/utils/memories.ts)
 // or, in lite, in this browser (app/composables/useMemories.ts).
+import { eur, tagOf, type Payslip } from './payroll'
 
 /** Memories the app's figures use, by key, with what their `value` is. */
 export const MEMORY_KEYS = { esppDiscount: 'Descuento del plan ESPP (%)' } as const
@@ -53,3 +54,24 @@ export function mergeMemory(ms: Memory[], c: MemoryChange): Memory[] {
 
 /** The value of the memory with `key`, if there is one. */
 export const memoryValue = (ms: Memory[], key: MemoryKey) => ms.find(m => m.key === key)?.value
+
+/**
+ * What the app asks once the payslips show it needs a figure no memory has yet (MemoryQuestions.vue, on Resumen and
+ * after an upload). It looks at every payslip, so data stored before the question existed asks it too; the answer is
+ * the memory, so it applies to all of them at once (0, «no», is an answer too). `said`: the memory's text for an answer;
+ * `effect`: what that answer does to the figures, shown while it's typed.
+ */
+export const QUESTIONS: {
+  key: MemoryKey, title: string, text: string, none: string, said: (v: number) => string, effect: (v: number) => string, needed: (ps: Payslip[]) => boolean
+}[] = [{
+  key: 'esppDiscount',
+  title: '¿Con qué descuento compra tu plan ESPP?',
+  text: 'Tus nóminas descuentan dinero para comprar acciones ESPP. Muchos planes las compran más baratas que en bolsa: con un 15 %, 100 € de la nómina compran 117,65 € en acciones. Dinos el tuyo y Tus acciones contará las que de verdad tienes.',
+  none: 'No tiene descuento',
+  said: v => v ? `Su plan ESPP compra las acciones con un ${v.toLocaleString('es-ES')} % de descuento` : 'Su plan ESPP compra las acciones sin descuento',
+  effect: v => `100 € de la nómina compran ${eur(100 / (1 - v / 100))} en acciones.`,
+  needed: ps => ps.some(p => p.items.some(x => x[2] > 0 && tagOf(x) === 'shares'))
+}]
+
+/** The questions to ask now: needed by the payslips and not answered by a memory. */
+export const pendingQuestions = (ps: Payslip[], ms: Memory[]) => QUESTIONS.filter(q => memoryValue(ms, q.key) === undefined && q.needed(ps))

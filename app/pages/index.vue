@@ -27,6 +27,10 @@ const breakdown = computed(() => {
   return CATEGORIES.map(c => ({ ...c, value: a.value!.cats[c.key], pct: a.value!.cats[c.key] / total * 100 })).filter(c => c.value > 0.5)
 })
 const kept = computed(() => a.value?.gross ? a.value.net / a.value.gross * 100 : 0)
+// The year's shares (Tus acciones): what the payslips put into ESPP and RSU, and what they're worth today.
+const { quote, lots } = useShares()
+const stock = computed(() => holding(lots.value.filter(l => l.year === a.value?.year)))
+const invested = computed(() => stock.value.espp + stock.value.rsu)
 
 // The top cards (useCards): formulas worked out on the year being looked at. In edit mode each can be changed
 // (by hand or by the AI, CardEditor), moved or removed, and new ones added.
@@ -86,6 +90,7 @@ const pick = (y: number) => { year.value = y }
     <template #body>
       <NoData v-if="!data.length" />
       <template v-else-if="a">
+        <MemoryQuestions />
         <!-- The year in one figure: what reached the account, and where the rest of the gross went. -->
         <section class="surface rise relative shrink-0 overflow-hidden p-5 sm:p-7" aria-labelledby="hero-title">
           <div aria-hidden="true" class="pointer-events-none absolute -top-32 -left-20 size-80 rounded-full bg-primary/8 blur-3xl" />
@@ -104,6 +109,28 @@ const pick = (y: number) => { year.value = y }
                 netos, de <span class="num font-medium text-default">{{ eur(a.gross) }}</span> brutos.
                 Te quedas el <span class="num font-semibold text-success">{{ pct(kept) }}</span>.
               </p>
+              <dl v-if="invested >= 0.5" class="mt-5 flex flex-wrap gap-x-10 gap-y-3">
+                <div>
+                  <dt class="text-sm text-muted">
+                    Invertido en acciones
+                  </dt>
+                  <dd class="num mt-0.5 text-2xl font-semibold text-highlighted">
+                    {{ eur(invested) }}
+                  </dd>
+                </div>
+                <div>
+                  <dt class="text-sm text-muted">
+                    Valen hoy
+                  </dt>
+                  <dd v-if="quote && stock.shares" class="mt-0.5 flex items-baseline gap-2">
+                    <span class="num text-2xl font-semibold text-highlighted">{{ eur(stock.value) }}</span>
+                    <span class="num text-sm font-medium" :class="stock.gain >= 0 ? 'text-success' : 'text-error'">{{ stock.pct >= 0 ? '+' : '' }}{{ pct(stock.pct) }}</span>
+                  </dd>
+                  <dd v-else class="mt-1.5 text-sm text-muted">
+                    Escribe el ticker de tu empresa en Tus acciones.
+                  </dd>
+                </div>
+              </dl>
 
               <div class="mt-6 flex h-3.5 gap-0.5" role="img" :aria-label="`A dónde va tu bruto: ${breakdown.map(c => `${c.label} ${pct(c.pct)}`).join(', ')}`">
                 <UTooltip v-for="c in breakdown" :key="c.key" :text="`${c.label}: ${eur(c.value)} · ${pct(c.pct)}`" :ui="{ text: 'private' }">

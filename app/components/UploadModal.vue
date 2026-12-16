@@ -399,6 +399,7 @@ const description = computed(() => view.value === 'json'
             </div>
           </li>
         </ul>
+        <MemoryQuestions v-if="!busy" />
       </div>
     </template>
 
