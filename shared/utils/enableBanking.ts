@@ -71,16 +71,25 @@ export function fromEbTransactions(ts: EbTransaction[]): Incoming[] {
 
 const BOOKED = ['CLBD', 'ITBD', 'XPCD', 'OTHR', 'INFO', 'VALU', 'PRCD', 'OPBD']
 const AVAILABLE = ['ITAV', 'CLAV', 'FWAV', 'OPAV', 'XPCD']
-/** The balances the bank gives → the account's balance (booked) and what's available, and when the bank said them. */
+/**
+ * The balances the bank gives → the account's balance (booked) and what's available, and when the bank said them;
+ * `balances`: one per currency, for an account that holds several (PayPal gives one balance for each).
+ */
 export function fromEbBalances(bs: EbBalance[], now = new Date().toISOString()) {
-  const pick = (order: string[]) => order.map(t => bs.find(b => b.balance_type === t)).find(Boolean)
+  const cur = (b: EbBalance) => b.balance_amount.currency.toUpperCase()
+  const pick = (order: string[], list = bs) => order.map(t => list.find(b => b.balance_type === t)).find(Boolean)
   const booked = pick(BOOKED) ?? bs[0]
   const available = pick(AVAILABLE)
-  const minor = (b?: EbBalance) => b ? toMinor(b.balance_amount.amount, b.balance_amount.currency.toUpperCase()) : null
+  const minor = (b?: EbBalance) => b ? toMinor(b.balance_amount.amount, cur(b)) : null
+  const currencies = [...new Set(bs.map(cur))]
   return {
     balance: minor(booked),
     available: minor(available),
-    currency: (booked ?? available)?.balance_amount.currency.toUpperCase(),
+    currency: (booked ?? available) && cur((booked ?? available)!),
+    balances: currencies.map((currency) => {
+      const mine = bs.filter(b => cur(b) === currency)
+      return { currency, amount: minor(pick(BOOKED, mine) ?? pick(AVAILABLE, mine) ?? mine[0])! }
+    }),
     balanceAt: booked?.last_change_date_time || (booked?.reference_date ? `${booked.reference_date.slice(0, 10)}T00:00:00.000Z` : now)
   }
 }

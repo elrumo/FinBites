@@ -1159,5 +1159,8 @@
     "other": "{n} more transactions with the same category"
   },
   "{payee} ha subido de {from} a {to}.": "{payee} has gone up from {from} to {to}.",
-  "Últimos 12 meses": "Last 12 months"
+  "Últimos 12 meses": "Last 12 months",
+  "En euros: lo que está en {list}, al cambio del día de cada movimiento.": "In euros: amounts in {list} at each movement’s own day’s rate.",
+  "Lo que está en {list} no suma aquí: no hay cambio a euros.": "Amounts in {list} aren’t included: there’s no rate to euros.",
+  "≈ {amount} al cambio de ese día": "≈ {amount} at that day’s rate"
 }

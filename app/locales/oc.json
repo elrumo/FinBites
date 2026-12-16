@@ -1159,5 +1159,8 @@
     "other": "{n} moviments mès damb era madeisha categoria"
   },
   "{payee} ha subido de {from} a {to}.": "{payee} a pujat de {from} a {to}.",
-  "Últimos 12 meses": "Darrèrs 12 mesi"
+  "Últimos 12 meses": "Darrèrs 12 mesi",
+  "En euros: lo que está en {list}, al cambio del día de cada movimiento.": "En èuros: çò qu’ei en {list}, au cambi deth dia de cada moviment.",
+  "Lo que está en {list} no suma aquí: no hay cambio a euros.": "Çò qu’ei en {list} non se sume aquí: non i a cambi en èuros.",
+  "≈ {amount} al cambio de ese día": "≈ {amount} au cambi d’aqueth dia"
 }

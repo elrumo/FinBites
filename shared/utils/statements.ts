@@ -4,7 +4,8 @@
 //   Norma 43 / N43 / Cuaderno 43"). It carries the account, the opening and closing balance and every movement.
 // - CSV: any bank's, with the columns found by their names (Spanish or English) or chosen by the user, and presets
 //   for the formats we know (N26, DEGIRO's Account.csv).
-import { toMinor, keyRows, type Incoming, type TxnKind } from './money'
+// - PDF: read by the server's AI page by page (server/utils/imports.ts); what it reads is checked here like the rest.
+import { fmtMoney, toMinor, keyRows, type Incoming, type TxnKind } from './money'
 
 export type Parsed = {
   rows: Incoming[]
@@ -230,6 +231,63 @@ export function readCsv(rows: string[][], m: CsvMapping, currency = 'EUR'): Pars
 }
 
 /** Any statement's text → its movements: Norma 43 when it is one, else CSV with the mapping given or guessed. */
+// ---------------------------------------------------------------------------------------------------- PDF (read by AI)
+
+/** Account and card numbers out of a statement's text before it goes to the AI (the movements don't need them). */
+export const redactStatement = (text: string) => text
+  .replace(/\b[A-Z]{2}\d{2}(?: ?[A-Z0-9*]{4}){2,7}(?: ?[A-Z0-9*]{1,3})?\b/g, '[IBAN]')
+  .replace(/\b(?:\d{4}[ -]?){3}\d{4}\b/g, '[TARJETA]')
+  .replace(/\b\d{10,}\b/g, '[NÚMERO]')
+
+/** Some pages of a PDF statement as the model read them: `rows` of `{ date, valueDate?, description, counterparty?, amount, currency? }`. */
+export type AiStatementPart = { currency?: unknown, opening?: unknown, closing?: unknown, rows?: unknown }
+
+/**
+ * A PDF statement's parts, as the model read them → movements, checked like any other statement's: a row whose
+ * date or amount doesn't parse is left out and said. When the statement gives its closing balance (one currency),
+ * that is the account's balance; with the opening one too, the movements must take one to the other, else
+ * something was missed or read twice, and it's said.
+ */
+export function fromAiStatement(parts: AiStatementPart[], currency = 'EUR'): Parsed & { format: 'pdf' } {
+  const problems: string[] = []
+  const out: Omit<Incoming, 'externalId'>[] = []
+  const cur = (v: unknown) => typeof v === 'string' && /^[A-Za-z]{3}$/.test(v.trim()) ? v.trim().toUpperCase() : undefined
+  const day = (v: unknown) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v)) ? v : ''
+  const money = (v: unknown, c: string) => typeof v === 'number' || (typeof v === 'string' && v.trim()) ? toMinor(v as string | number, c) : NaN
+  const main = parts.map(p => cur(p.currency)).find(Boolean) || currency
+  let n = 0
+  for (const p of parts) {
+    for (const r of (Array.isArray(p.rows) ? p.rows : []) as any[]) {
+      n++
+      const c = cur(r?.currency) || main
+      const date = day(r?.date), amount = money(r?.amount, c)
+      const description = String(r?.description ?? '').replace(/\s+/g, ' ').trim()
+      if (!date || !Number.isFinite(amount) || !description) {
+        problems.push(`Movimiento ${n}: ${!date ? 'la fecha' : !Number.isFinite(amount) ? 'el importe' : 'el concepto'} no se entiende`)
+        continue
+      }
+      out.push({
+        kind: 'payment', status: 'booked', amount, currency: c, bookingDate: date, valueDate: day(r?.valueDate) || undefined,
+        description: description.slice(0, 300), counterparty: String(r?.counterparty ?? '').replace(/\s+/g, ' ').trim().slice(0, 120)
+      })
+    }
+  }
+  const dates = out.map(r => r.bookingDate).sort()
+  const opening = money(parts.map(p => p.opening).find(v => v != null && v !== ''), main)
+  const closing = money(parts.map(p => p.closing).findLast(v => v != null && v !== ''), main)
+  let account: Parsed['account']
+  if (out.every(r => r.currency === main) && Number.isFinite(closing)) {
+    const sum = out.reduce((s, r) => s + r.amount, 0)
+    if (Number.isFinite(opening) && opening + sum !== closing) {
+      problems.push(`Los movimientos suman ${fmtMoney(sum, main, true)}, pero el saldo pasa de ${fmtMoney(opening, main)} a ${fmtMoney(closing, main)}: puede faltar o sobrar alguno`)
+    } else {
+      account = { bank: '', mask: '', name: '', currency: main, from: dates[0] || '', to: dates.at(-1) || '', opening: Number.isFinite(opening) ? opening : closing - sum, closing }
+    }
+  }
+  if (!out.length && !problems.length) problems.push('No encuentro movimientos en el PDF')
+  return { format: 'pdf', rows: keyRows(out), problems, account }
+}
+
 export function parseStatement(text: string, options: { mapping?: CsvMapping, account?: string, currency?: string } = {}): Parsed & { format: 'n43' | 'csv', mapping?: CsvMapping, header?: string[], accounts?: string[] } {
   if (isNorma43(text)) return { format: 'n43', ...parseNorma43(text, options.account) }
   const rows = parseCsv(text)

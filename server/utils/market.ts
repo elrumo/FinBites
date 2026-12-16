@@ -1,4 +1,6 @@
 import { createError } from 'h3'
+import { foreign, type DayRates } from '../../shared/utils/money'
+import { cache } from './cache'
 import type { Tool } from './litellm'
 
 // Market data from Yahoo Finance's public endpoints (no key): live and past prices of shares, funds, indices and
@@ -73,6 +75,21 @@ export async function quote(symbol: string, o: { interval?: Interval, from?: str
   const c = await chart(symbol)
   const currency = String(c.meta.currency || 'EUR').toUpperCase()
   return toQuote(c, currency === 'EUR' ? undefined : await chart(`${currency}EUR=X`))
+}
+
+/**
+ * Euros for 1 unit of each currency, every trading day from `from`'s year to today (Yahoo's daily closes): what a
+ * movement in pounds or dollars was worth on its day. A currency Yahoo can't give is left out (shown as unconverted).
+ * Past days don't change, so a year's series is kept 6 h.
+ */
+export async function eurHistory(currencies: string[], from: string): Promise<DayRates> {
+  const year = /^\d{4}/.test(from) ? from.slice(0, 4) : String(new Date().getFullYear())
+  const series = async (c: string) => cache.wrap(`fx:${c}:${year}`, 6 * 3600, async () => {
+    const body = await yahoo(`/v8/finance/chart/${c}EUR=X?interval=1d&period1=${Date.parse(`${year}-01-01`) / 1000}&period2=${Math.floor(Date.now() / 1000)}`)
+    return closes(body.chart.result[0])
+  }).catch(() => [] as [string, number][])
+  const wanted = [...new Set(currencies)].filter(foreign)
+  return Object.fromEntries((await Promise.all(wanted.map(async c => [c, await series(c)] as const))).filter(([, s]) => s.length))
 }
 
 /** Symbols whose name matches, e.g. "Apple" → AAPL. */

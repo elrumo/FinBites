@@ -2,16 +2,16 @@
 import { ACCOUNT_TYPES, fmtMoney, type Account, type AccountType, type Incoming } from '../../shared/utils/money'
 import type { CsvMapping } from '../../shared/utils/statements'
 
-// Cuentas › Importar extracto: a bank's CSV or Norma 43 file → a preview (the columns found, the first movements, how
-// many are already there) → the movements stored in an account, existing or new. The server reads the file both
-// times, so what is stored is what was previewed.
+// Cuentas › Importar extracto: a bank's CSV, Norma 43 or PDF statement → a preview (the columns found, the first
+// movements, how many are already there) → the movements stored in an account, existing or new. The server reads the
+// file both times (a PDF, with its AI, once: it keeps the reading), so what is stored is what was previewed.
 const props = defineProps<{ accounts: Account[], account?: string }>()
 const open = defineModel<boolean>('open', { default: false })
 const emit = defineEmits<{ done: [] }>()
 const toast = useToast()
 
 type Preview = {
-  format: 'n43' | 'csv', fileName: string, header?: string[], mapping?: CsvMapping, accounts?: string[]
+  format: 'n43' | 'csv' | 'pdf', fileName: string, header?: string[], mapping?: CsvMapping, accounts?: string[]
   statement?: { mask: string, name: string, currency: string, from: string, to: string, opening: number, closing: number }
   count: number, from: string, to: string, problems: string[], duplicates: number, rows: Incoming[]
 }
@@ -55,7 +55,7 @@ async function read() {
   try {
     preview.value = await $fetch<Preview>('/api/imports/preview', { method: 'POST', body: form() })
     mapping.value ??= preview.value.mapping
-    if (preview.value.statement && !fresh.name) fresh.name = preview.value.statement.name ? `${preview.value.statement.name} ·${preview.value.statement.mask}` : `Cuenta ·${preview.value.statement.mask}`
+    if (preview.value.statement?.mask && !fresh.name) fresh.name = preview.value.statement.name ? `${preview.value.statement.name} ·${preview.value.statement.mask}` : `Cuenta ·${preview.value.statement.mask}`
   } catch (e) {
     preview.value = null
     toast.add({ title: errorText(e, 'No se pudo leer el fichero'), color: 'error', icon: 'i-lucide-circle-alert' })
@@ -97,20 +97,24 @@ async function commit() {
   }
 }
 const pickFile = (e: Event) => { file.value = (e.target as HTMLInputElement).files?.[0] ?? null }
+const isPdf = computed(() => !!file.value && (file.value.type === 'application/pdf' || /\.pdf$/i.test(file.value.name)))
 </script>
 
 <template>
-  <AppSheet v-model:open="open" title="Importar extracto" description="El CSV o el fichero Norma 43 (cuaderno 43) que descargas de la web de tu banco. Lo que ya estaba no se duplica." width="sm:max-w-2xl">
+  <AppSheet v-model:open="open" title="Importar extracto" description="El CSV, el Norma 43 (cuaderno 43) o el PDF que descargas de la web de tu banco. Lo que ya estaba no se duplica." width="sm:max-w-2xl">
     <template #body>
       <div class="space-y-5">
         <label class="flex cursor-pointer items-center gap-3 rounded-xl border border-dashed border-accented p-4 hover:bg-elevated/50">
-          <UIcon name="i-lucide-file-spreadsheet" class="size-6 shrink-0 text-primary" />
+          <UIcon :name="isPdf ? 'i-lucide-file-text' : 'i-lucide-file-spreadsheet'" class="size-6 shrink-0 text-primary" />
           <span class="min-w-0 flex-1">
             <span class="block truncate font-medium text-highlighted">{{ file ? file.name : 'Elige un fichero' }}</span>
-            <span class="block text-xs text-muted">CSV, TXT, N43 · hasta 5 MB</span>
+            <span class="block text-xs text-muted">CSV, N43 o PDF · hasta 10 MB</span>
           </span>
-          <input type="file" accept=".csv,.txt,.n43,.q43,.aeb,.dat,text/csv,text/plain" class="sr-only" @change="pickFile">
+          <input type="file" accept=".csv,.txt,.n43,.q43,.aeb,.dat,.pdf,text/csv,text/plain,application/pdf" class="sr-only" @change="pickFile">
         </label>
+        <p v-if="isPdf" class="-mt-2 text-xs text-muted">
+          La IA del servidor lee el PDF, sin números de cuenta ni de tarjeta. Revisa los movimientos antes de importarlos.
+        </p>
 
         <div class="grid gap-3 sm:grid-cols-2">
           <UFormField label="A la cuenta">
@@ -166,7 +170,7 @@ const pickFile = (e: Event) => { file.value = (e.target as HTMLInputElement).fil
         </details>
 
         <div v-if="busy && !preview" class="flex items-center gap-2 text-sm text-muted">
-          <UIcon name="i-lucide-loader-circle" class="size-4 animate-spin" /> Leyendo…
+          <UIcon name="i-lucide-loader-circle" class="size-4 animate-spin" /> {{ isPdf ? 'Leyendo el PDF: puede tardar un minuto…' : 'Leyendo…' }}
         </div>
         <template v-if="preview">
           <p class="text-sm text-toned">

@@ -1,5 +1,5 @@
 import { analyse, cleanRules, merchantKey, payeeOf, planCategories } from '../../shared/utils/analysis'
-import { TXN_CATEGORIES } from '../../shared/utils/money'
+import { foreign, TXN_CATEGORIES } from '../../shared/utils/money'
 
 // Análisis on the server: the user's movements, payslips, rules and name (to tell transfers to themself) through the
 // pure core (shared/utils/analysis.ts), and the categories it finds written back (categoriseAll).
@@ -12,7 +12,7 @@ async function rulesAndName(userId: string) {
 
 /** Euros for one unit of each currency, today (Yahoo); 0: unknown. */
 export const eurRates = async (currencies: string[]) =>
-  Object.fromEntries(await Promise.all([...new Set(currencies)].filter(c => c !== 'EUR').map(async c => [c, await quote(`${c}EUR=X`).then(q => q.price, () => 0)] as const)))
+  Object.fromEntries(await Promise.all([...new Set(currencies)].filter(foreign).map(async c => [c, await quote(`${c}EUR=X`).then(q => q.price, () => 0)] as const)))
 
 /**
  * File every movement nobody filed by hand (rules, own transfers, payslips' deposits, known payees): after a bank
@@ -47,7 +47,8 @@ export async function learnRules(userId: string, ids: string[], category: string
  */
 export async function analysisFor(userId: string, period?: string) {
   const [accounts, ts, payslips, { rules, userName }] = await Promise.all([listAccounts(userId), allTxns(userId, {}), listPayslips(userId), rulesAndName(userId)])
-  const rates = await eurRates(ts.map(t => t.currency))
+  const other = ts.filter(t => foreign(t.currency))
+  const rates = await eurHistory(other.map(t => t.currency), other.reduce((d, t) => t.bookingDate < d ? t.bookingDate : d, today()))
   const skip = new Set(accounts.filter(a => a.hidden).map(a => a.id))
   const savings = new Set(accounts.filter(a => a.type === 'savings' || a.type === 'brokerage').map(a => a.id))
   return { ...analyse(ts, { rules, payslips, userName, rates, period, skip, savings, today: today() }), accounts: accounts.length, ai: llmConfigured() }
