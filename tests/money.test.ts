@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { fmtMoney, inOut, typedAmount, mergeTransactions, netWorth, toMinor, keyRows, type Account, type Incoming, type Txn } from '../shared/utils/money'
+import { fmtMoney, inEuros, inOut, inOutEuros, typedAmount, mergeTransactions, netWorth, rateOn, toMinor, keyRows, type Account, type Incoming, type Txn } from '../shared/utils/money'
 
 test('toMinor: decimals as written, never through a float', () => {
   expect(toMinor('1234.56')).toBe(123456)
@@ -84,4 +84,20 @@ test('inOut and netWorth: per currency, liabilities negative, no rate no guess',
   const acc = (x: Partial<Account>): Account => ({ id: '', provider: 'manual', name: '', type: 'checking', currency: 'EUR', balance: 0, inNetWorth: true, hidden: false, archived: false, ...x })
   const nw = netWorth([acc({ balance: 100000 }), acc({ type: 'card', balance: -25050 }), acc({ currency: 'USD', balance: 10000 }), acc({ currency: 'GBP', balance: 500 }), acc({ balance: 999, inNetWorth: false }), acc({ balance: 999, archived: true })], { USD: 0.9 })
   expect(nw).toEqual({ total: 83950, assets: 109000, debts: -25050, missing: ['GBP'] })
+  // A multi-currency account (PayPal): each currency at its rate; one with none is left out, the rest still count.
+  const pp = acc({ currency: 'XXX', balance: null, balances: [{ currency: 'GBP', amount: 10000 }, { currency: 'USD', amount: 1000 }, { currency: 'CHF', amount: 500 }] })
+  expect(netWorth([pp], { GBP: 1.2, USD: 0.9 })).toEqual({ total: 12900, assets: 12900, debts: 0, missing: ['CHF'] })
+})
+
+test('inEuros: each movement at its own day\'s rate, or the euros the bank says it cost', () => {
+  const rates = { GBP: [['2026-12-04', 1.15], ['2026-12-07', 1.2]] as [string, number][] }
+  expect(rateOn(rates, 'GBP', '2026-12-06')).toBe(1.15) // the weekend takes Friday's
+  expect(rateOn(rates, 'GBP', '2026-12-10')).toBe(1.2)
+  expect(rateOn(rates, 'GBP', '2026-12-01')).toBeUndefined() // before the series: no guess
+  const m = (x: Partial<Txn>) => ({ amount: -3960, currency: 'GBP', bookingDate: '2026-12-10', ...x })
+  expect(inEuros(m({}), rates)).toBe(-4752)
+  expect(inEuros(m({ original: { amount: -4600, currency: 'EUR' } }), rates)).toBe(-4600)
+  expect(inEuros(m({ currency: 'USD' }), rates)).toBeUndefined()
+  expect(inOutEuros([m({}), m({ amount: 2000, bookingDate: '2026-12-05' }), m({ currency: 'EUR', amount: 650 }), m({ currency: 'USD' })], rates))
+    .toEqual({ in: 2300 + 650, out: -4752, converted: ['GBP'], missing: ['USD'] })
 })

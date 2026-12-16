@@ -9,7 +9,7 @@
 // - recurring charges and subscriptions (recurringCharges);
 // - each month's in, out, saved and where it went, and what stands out (analyse).
 // Amounts are integer cents in euros: other currencies at today's rate, and without one they're left out and named.
-import { fmtMoney, fromMinor, type Txn } from './money'
+import { fmtMoney, inEuros, type DayRates, type Txn } from './money'
 import { mirrors } from './investments'
 import { sum, type Payslip } from './payroll'
 
@@ -338,7 +338,8 @@ export function periodRange(id: string, today: string): { id: string, from: stri
  * a buy or a sell inside one moves money that's saved already. Linked portfolios (`portfolios`) never count: their
  * cash account's movements do.
  */
-export type AnalysisOptions = PlanOptions & { rates?: Record<string, number>, period?: string, skip?: Set<string>, savings?: Set<string> }
+/** `rates`: each currency's euros day by day (movements count at their own day's rate). */
+export type AnalysisOptions = PlanOptions & { rates?: DayRates, period?: string, skip?: Set<string>, savings?: Set<string> }
 const fmtPct = (x: number) => `${Math.round(Math.abs(x))} %`
 
 /**
@@ -355,11 +356,11 @@ export function analyse(ts: Txn[], o: AnalysisOptions) {
   const rows: TxnRow[] = []
   for (const t of ts) {
     if (o.skip?.has(t.account) || o.portfolios?.has(t.account)) continue
-    const rate = t.currency === 'EUR' ? 1 : o.rates?.[t.currency]
-    if (!rate) { missing.add(t.currency); continue }
+    const eur = inEuros(t, o.rates || {})
+    if (eur === undefined) { missing.add(t.currency); continue }
     const cat = changes.get(t.id) ?? (t.category || undefined)
     const bucket = cat === 'transferencias' && saved(t) ? 'saving' : trade(t) ? 'transfer' : bucketOf(t, cat)
-    rows.push({ t, cat, key: merchantKey(t), eur: rate === 1 ? t.amount : Math.round(fromMinor(t.amount, t.currency) * rate * 100), bucket })
+    rows.push({ t, cat, key: merchantKey(t), eur, bucket })
   }
   const recurring = recurringCharges(rows, o.today)
   const fixed = new Set(recurring.map(r => r.key))

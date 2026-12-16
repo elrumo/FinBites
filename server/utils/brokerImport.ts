@@ -109,7 +109,7 @@ export async function commitBrokerImport(userId: string, body: { token?: unknown
     })
     if (base && base !== old) {
       const value = reading.totalValue ?? reading.positions.reduce((n, p) => n + (p.value ?? worth(p.quantity, p.price ?? 0)), 0)
-      await saveSnapshot(userId, account.id, base.asOf, value, { holdingsValue: value })
+      await saveSnapshot(userId, account.id, base.asOf, value, undefined, { holdingsValue: value })
     }
     await revalue(userId, account, { yahoo: true })
     return { account: account.id, inserted: counts.inserted, updated: counts.updated, holdings: positions.length }

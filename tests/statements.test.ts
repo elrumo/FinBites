@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { guessMapping, parseCsv, parseNorma43, parseStatement, readDate, statementText } from '../shared/utils/statements'
+import { guessMapping, parseCsv, parseNorma43, parseStatement, readDate, statementText, fromAiStatement, redactStatement } from '../shared/utils/statements'
 
 // A Norma 43 statement built field by field (made-up account and amounts), so the test shows the layout.
 const pad = (s: string | number, n: number, c = '0') => String(s).padStart(n, c)
@@ -105,4 +105,32 @@ test('readDate and statementText', () => {
   expect(statementText(new Uint8Array([0x43, 0x41, 0xd1, 0x41]))).toBe('CAÑA') // Windows-1252
   expect(statementText(new TextEncoder().encode('CAÑA'))).toBe('CAÑA')
   expect(guessMapping([['nothing', 'here']])).toBeUndefined()
+})
+
+test('PDF statements: the AI\'s reading checked, balances must add up, numbers out of the text', () => {
+  const parts = [
+    { currency: 'EUR', opening: '1000.00', rows: [
+      { date: '2026-11-03', description: 'COMPRA  MERCADONA', counterparty: 'Mercadona', amount: '-12.30' },
+      { date: '2026-11-28', valueDate: '2026-11-28', description: 'NOMINA ACME', amount: '1,500.00' },
+      { date: '28/11/2026', description: 'mal', amount: '-1' }
+    ] },
+    { rows: [{ date: '2026-11-30', description: 'Pago Amazon', amount: -45.5 }, { date: '2026-11-30', description: 'Pago Amazon', amount: '-45.50' }], closing: '2396.70' }
+  ]
+  const p = fromAiStatement(parts)
+  expect(p.format).toBe('pdf')
+  expect(p.rows.map(r => [r.bookingDate, r.amount, r.description])).toEqual([
+    ['2026-11-03', -1230, 'COMPRA MERCADONA'], ['2026-11-28', 150000, 'NOMINA ACME'], ['2026-11-30', -4550, 'Pago Amazon'], ['2026-11-30', -4550, 'Pago Amazon']
+  ])
+  expect(new Set(p.rows.map(r => r.externalId)).size).toBe(4) // the same payment twice in a day: both kept
+  expect(p.problems).toEqual(['Movimiento 3: la fecha no se entiende'])
+  expect(p.account).toMatchObject({ currency: 'EUR', opening: 100000, closing: 239670, from: '2026-11-03', to: '2026-11-30' })
+  // A movement missed: the balances say so, and the closing one isn't taken as the account's.
+  const short = fromAiStatement([{ ...parts[0], rows: parts[0]!.rows.slice(0, 1) }, parts[1]!])
+  expect(short.problems.at(-1)).toStartWith('Los movimientos suman')
+  expect(short.account).toBeUndefined()
+  // PayPal: several currencies, no single balance to check.
+  const pp = fromAiStatement([{ currency: 'EUR', rows: [{ date: '2026-12-10', description: 'SQSP', amount: '-39.60', currency: 'gbp' }] }])
+  expect(pp.rows[0]).toMatchObject({ amount: -3960, currency: 'GBP' })
+  expect(fromAiStatement([{ rows: [] }]).problems).toEqual(['No encuentro movimientos en el PDF'])
+  expect(redactStatement('IBAN DE89 3704 0044 0532 0130 00 · tarjeta 4111 1111 1111 1111 · ref 12345678901 · 1.234,56')).toBe('IBAN [IBAN] · tarjeta [TARJETA] · ref [NÚMERO] · 1.234,56')
 })

@@ -256,7 +256,7 @@ export function pageRanges(answer: string, pages: number): [number, number][] {
 }
 
 /** `fn` over `xs`, `n` at a time, the results in order. */
-async function inTurns<T, R>(xs: T[], n: number, fn: (x: T) => Promise<R>): Promise<R[]> {
+export async function inTurns<T, R>(xs: T[], n: number, fn: (x: T) => Promise<R>): Promise<R[]> {
   const out: R[] = []
   let next = 0
   await Promise.all(Array.from({ length: Math.min(n, xs.length) }, async () => {

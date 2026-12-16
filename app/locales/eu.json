@@ -1252,5 +1252,8 @@
   "{n} operaciones": {
     "one": "{n} eragiketa",
     "other": "{n} eragiketa"
-  }
+  },
+  "En euros: lo que está en {list}, al cambio del día de cada movimiento.": "Eurotan: {list} txanponean dagoena, mugimendu bakoitzaren eguneko kanbioan.",
+  "Lo que está en {list} no suma aquí: no hay cambio a euros.": "{list} txanponean dagoena ez da hemen batzen: ez dago euroetarako kanbiorik.",
+  "≈ {amount} al cambio de ese día": "≈ {amount} egun hartako kanbioan"
 }

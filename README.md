@@ -89,8 +89,11 @@ Anything marked off costs nothing: no service runs, no code path is hit. The app
 ## Bank accounts
 
 **Cuentas** and **Movimientos** gather every account in one place: manual ones, bank statements imported as CSV
-(N26, DEGIRO and any bank's export, with a column mapping) or Norma 43 (the AEB format Spanish banks export), and
-banks connected through [Enable Banking](https://enablebanking.com) (PSD2 account information: read-only, never payments).
+(N26, DEGIRO and any bank's export, with a column mapping), Norma 43 (the AEB format Spanish banks export) or PDF
+(read by the server's AI like payslips, with account and card numbers taken out first, and checked against the
+statement's balances), and banks connected through [Enable Banking](https://enablebanking.com) (PSD2 account
+information: read-only, never payments). Accounts in several currencies (PayPal) keep a balance per currency, and
+movements in other currencies count in euros at their own day's rate.
 
 Connecting banks is optional. To switch it on, create an application in Enable Banking's control panel:
 

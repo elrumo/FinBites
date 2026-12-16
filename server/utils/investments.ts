@@ -83,7 +83,7 @@ export async function revalue(userId: string, account: Account, o: { yahoo?: boo
   const rates = await eurRates(holdings.map(h => h.currency))
   let value = 0
   for (const h of holdings) value += h.currency === account.currency ? h.value : account.currency === 'EUR' && rates[h.currency] ? Math.round(fromMinor(h.value, h.currency) * rates[h.currency]! * 100) : 0
-  await saveSnapshot(userId, account.id, today(), value, { holdingsValue: value })
+  await saveSnapshot(userId, account.id, today(), value, undefined, { holdingsValue: value })
   await editAccount(userId, account.id, { balance: value, balanceAt: new Date().toISOString() })
   return value
 }

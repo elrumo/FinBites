@@ -30,8 +30,10 @@ export type Account = {
   /** The end of its IBAN or card number (never the whole of it). */
   mask?: string
   institution?: { name: string, logo?: string }
-  /** Minor units; null when nothing has said it yet. */
+  /** Minor units; null when nothing has said it yet, or when the account holds several currencies (`balances`). */
   balance: number | null
+  /** A multi-currency account (PayPal, Wise; its bank says XXX): what it holds in each currency, minor units. */
+  balances?: { currency: string, amount: number }[]
   available?: number | null
   /** When the bank or the statement said the balance (not when we last looked). */
   balanceAt?: string
@@ -80,6 +82,8 @@ export type Txn = Incoming & {
   note: string
   importId?: string
   updatedAt?: string
+  /** Not stored: in euros at its day's rate (inEuros), for a movement in another currency. */
+  eur?: number
 }
 
 /** The categories everyone starts with. */
@@ -215,24 +219,86 @@ export function inOut(ts: Pick<Txn, 'amount' | 'currency'>[]) {
   return out
 }
 
+/** What an account holds, currency by currency: its one balance, or each of a multi-currency account's. */
+export const balancesOf = (a: Pick<Account, 'balance' | 'balances' | 'currency'>) =>
+  a.balances?.length ? a.balances : a.balance == null ? [] : [{ currency: a.currency, amount: a.balance }]
+
+/** Minor units of `currency` → euro cents at `rate` (euros for 1 unit). */
+const toEur = (amount: number, currency: string, rate: number) => Math.round(fromMinor(amount, currency) * rate * 100)
+
+/** An account's balances in euros at today's `rates`; `missing` lists the currencies with no rate (left out). */
+export function accountInEuros(a: Pick<Account, 'balance' | 'balances' | 'currency'>, rates: Record<string, number> = {}) {
+  let eur = 0
+  const missing: string[] = []
+  for (const b of balancesOf(a)) {
+    const rate = b.currency === 'EUR' ? 1 : rates[b.currency]
+    if (rate) eur += toEur(b.amount, b.currency, rate)
+    else missing.push(b.currency)
+  }
+  return { eur, missing }
+}
+
 /**
  * What the accounts that count add up to, in euros (minor units). `rates`: euros for 1 unit of each other currency;
- * an account in a currency without one is left out and listed in `missing` (never guessed).
+ * a balance in a currency without one is left out and listed in `missing` (never guessed).
  */
 export function netWorth(accounts: Account[], rates: Record<string, number> = {}) {
   let total = 0, assets = 0, debts = 0
   const missing = new Set<string>()
   for (const a of accounts) {
-    if (!a.inNetWorth || a.archived || a.balance == null) continue
-    const rate = a.currency === 'EUR' ? 1 : rates[a.currency]
-    if (!rate) { missing.add(a.currency); continue }
-    const eur = Math.round(fromMinor(a.balance, a.currency) * rate * 100)
+    if (!a.inNetWorth || a.archived) continue
+    const { eur, missing: none } = accountInEuros(a, rates)
+    none.forEach(c => missing.add(c))
     total += eur
     if (eur >= 0) assets += eur
     else debts += eur
   }
   return { total, assets, debts, missing: [...missing] }
 }
+
+/** Euros for 1 unit of each currency, day by day: [YYYY-MM-DD, rate] oldest first (market.ts eurHistory). */
+export type DayRates = Record<string, [string, number][]>
+
+/** The rate on a day: that day's close, else the last before it (weekends, holidays); none before the series starts. */
+export function rateOn(rates: DayRates, currency: string, day: string) {
+  if (currency === 'EUR') return 1
+  const days = rates[currency]
+  if (!days?.length) return undefined
+  let lo = 0, hi = days.length - 1, hit: number | undefined
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1
+    if (days[mid]![0] <= day) { hit = days[mid]![1]; lo = mid + 1 }
+    else hi = mid - 1
+  }
+  return hit
+}
+
+/**
+ * A movement in euros, as it was on its day: the euros it cost when the bank says them (a payment converted from
+ * euros), else its amount at that day's rate. Undefined when there's no rate for its currency (never guessed).
+ */
+export function inEuros(t: Pick<Txn, 'amount' | 'currency' | 'original' | 'bookingDate'>, rates: DayRates) {
+  if (t.currency === 'EUR') return t.amount
+  if (t.original?.currency === 'EUR') return t.original.amount
+  const rate = rateOn(rates, t.currency, t.bookingDate)
+  return rate ? toEur(t.amount, t.currency, rate) : undefined
+}
+
+/** Money in and out of some movements in euros, each at its day's rate; `converted` and `missing` say which currencies were and weren't. */
+export function inOutEuros(ts: Pick<Txn, 'amount' | 'currency' | 'original' | 'bookingDate'>[], rates: DayRates) {
+  const out = { in: 0, out: 0, converted: new Set<string>(), missing: new Set<string>() }
+  for (const t of ts) {
+    const eur = inEuros(t, rates)
+    if (eur === undefined) { out.missing.add(t.currency); continue }
+    if (t.currency !== 'EUR') out.converted.add(t.currency)
+    if (eur > 0) out.in += eur
+    else out.out += eur
+  }
+  return { in: out.in, out: out.out, converted: [...out.converted], missing: [...out.missing] }
+}
+
+/** A real currency to ask a rate for: not euros, not XXX ("no currency": what a bank says for a multi-currency account). */
+export const foreign = (c: string) => c !== 'EUR' && c !== 'XXX' && CURRENCY.test(c)
 
 /** An account the user typed in or a client sent → the fields we store, checked. Throws a 400 with what's wrong. */
 export function cleanAccount(x: any, partial = false) {
