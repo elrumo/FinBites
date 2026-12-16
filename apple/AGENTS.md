@@ -149,9 +149,9 @@ Work in this order. Each milestone ends with its acceptance criteria met, its te
 
 ### M0: Project and CI
 
-- [ ] `project.yml`, `Config/*.xcconfig`, the five package skeletons, the app showing "financeBites" on iOS and macOS.
-- [ ] `apple/.gitignore`.
-- [ ] `.github/workflows/apple.yml` with these jobs:
+- [x] `project.yml`, `Config/*.xcconfig`, the five package skeletons, the app showing "financeBites" on iOS and macOS.
+- [x] `apple/.gitignore`.
+- [x] `.github/workflows/apple.yml` with these jobs:
   - `fixtures` (ubuntu): `bun install`, then `bun test tests/apple-fixtures.test.ts tests/native.test.ts`;
   - `core-linux` (ubuntu, `swift:6.2` container): `swift test --package-path apple/Packages/FinanceCore`;
   - `apple` (macos-26 runner): `xcodegen`, then `xcodebuild test` for each package and for the app on an iOS
@@ -159,7 +159,7 @@ Work in this order. Each milestone ends with its acceptance criteria met, its te
   - `contract` (macos or ubuntu): start `fake-parse.ts` and the built Nuxt server, then run `smoke.ts` and the Swift
     `ContractTests` (M3) against them. The commands are under "Running the server locally".
 
-**Done when** CI is green on an empty app.
+**Done when** CI is green on an empty app. (Green on 45c0db1: all four jobs.)
 
 ### M1: FinanceCore at parity
 
@@ -220,7 +220,7 @@ Work in this order. Each milestone ends with its acceptance criteria met, its te
       and the onboarding and Ajustes AI choice.
 - [x] The pipeline: split, read, `clean` + `check`, retry, the sha256 duplicate check, `sameSlip` matching, storing
       locally or uploading with `readings`.
-- [ ] The upload sheet and queue (DESIGN.md), the bottom accessory, `BGContinuedProcessingTask`, "Releer",
+- [x] The upload sheet and queue (DESIGN.md), the bottom accessory, `BGContinuedProcessingTask`, "Releer",
       "Reemplazar PDF", "Añadir PDF", and the iOS scanner.
       Status: done. `BGContinuedProcessingTask` is wired (one identifier per run under `upload.*`) but untested: the
       simulator answers "not available on this platform", so it needs a real iPhone.
