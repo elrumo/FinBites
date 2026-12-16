@@ -18,6 +18,9 @@ export type Where = {
   data: boolean
 }
 
+/** The image on Docker Hub that this server runs. */
+export const imageRepo = (lite: boolean) => lite ? 'elrumo/financebites-lite' : 'elrumo/financebites'
+
 export function updateCommand(w: Where) {
   if (!w.lite) return `docker compose -f ${w.port === '3000' ? 'oci://docker.io/elrumo/financebites-compose' : 'financebites.yml'} up -d --pull always`
   const image = 'elrumo/financebites-lite:latest'

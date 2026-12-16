@@ -26,13 +26,15 @@ export default defineEventHandler(async (event) => {
   if (!sha) return null
   // The full app: only its admin runs the server.
   if (!lite && !(await setupAccess(event).catch(() => null))?.admin) return null
-  const version = await newerTag(lite ? 'elrumo/financebites-lite' : 'elrumo/financebites', sha)
+  const version = await newerTag(imageRepo(lite), sha)
   if (!version) return null
 
   const port = String(getQuery(event).port || '')
   const dir = resolve('.data') // /app/.data in the image (server/utils/chatgpt.ts)
   return {
     version,
+    /** Started by scripts/start.mjs, so the alert's button can download the code and restart (server/api/update.post.ts). */
+    self: Boolean(process.env.IMAGE_SHA),
     command: updateCommand({
       lite,
       port: /^\d{1,5}$/.test(port) ? port : '3000',

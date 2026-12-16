@@ -88,7 +88,7 @@ services:
         condition: service_healthy
     ports:
       - "3000:3000"
-    command: ["sh", "-c", "export PARSE_MASTER_KEY=\"$$(cat /secrets/parse-master-key)\"; exec bun .output/server/index.mjs"]
+    command: ["sh", "-c", "export PARSE_MASTER_KEY=\"$$(cat /secrets/parse-master-key)\"; exec bun scripts/start.js"]
     environment:
       PARSE_URL: http://parse:1337/parse
       PARSE_ID: financebites

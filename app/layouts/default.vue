@@ -22,13 +22,31 @@ function skipSetup() {
 
 // A newer image on Docker Hub (server/api/version.get.ts): said on every page load, with the command that
 // updates to it. The command publishes the same port, so this browser's data is still here afterwards.
-type Update = { version: string, command: string }
+type Update = { version: string, command: string, self?: boolean }
 const update = ref<Update | null>(null)
 onMounted(async () => {
   const port = location.port || (location.protocol === 'https:' ? '443' : '80')
   update.value = await $fetch<Update | null>('/api/version', { query: { port } }).catch(() => null)
 })
 const toast = useToast()
+// The button: the server downloads the new code and restarts on it (server/api/update.post.ts); the page
+// waits until it answers with that version, then loads it.
+const updating = ref(false)
+async function installUpdate() {
+  updating.value = true
+  try {
+    const { version } = await $fetch<{ version: string }>('/api/update', { method: 'POST', headers: { 'X-Requested-With': 'financebites' } })
+    for (let i = 0; i < 120; i++) {
+      await new Promise(r => setTimeout(r, 1000))
+      const info = await $fetch<{ version: string | null }>('/api/native/info').catch(() => null)
+      if (info?.version === version) return location.reload()
+    }
+    throw new Error('El servidor no ha vuelto con la versión nueva: recarga la página en un momento')
+  } catch (e: any) {
+    updating.value = false
+    toast.add({ title: 'No se pudo actualizar', description: e?.data?.statusMessage || e?.message, color: 'error', icon: 'i-lucide-circle-alert' })
+  }
+}
 const copyUpdate = () => navigator.clipboard.writeText(update.value!.command).then(
   () => toast.add({ title: 'Comando copiado', color: 'success', icon: 'i-lucide-check' }),
   () => toast.add({ title: 'No se pudo copiar: selecciónalo y cópialo', color: 'error', icon: 'i-lucide-circle-alert' })
@@ -183,7 +201,12 @@ const menu = computed<DropdownMenuItem[][]>(() => {
       @update:open="update = null"
     >
       <template #description>
-        <p>Para actualizar, ejecuta esto en una terminal del ordenador donde corre Docker:</p>
+        <template v-if="update.self">
+          <p>Instálala desde aquí: la app se reinicia sola en unos segundos.</p>
+          <UButton label="Actualizar ahora" icon="i-lucide-refresh-cw" size="sm" :loading="updating" class="my-2" @click="installUpdate" />
+          <p>O, para renovar también la imagen de Docker, ejecuta esto en una terminal del ordenador donde corre:</p>
+        </template>
+        <p v-else>Para actualizar, ejecuta esto en una terminal del ordenador donde corre Docker:</p>
         <div class="flex items-start gap-1 my-2">
           <pre class="flex-1 rounded-md bg-elevated p-2 text-xs whitespace-pre-wrap wrap-anywhere select-all"><code>{{ update.command }}</code></pre>
           <UButton icon="i-lucide-copy" size="sm" color="neutral" variant="ghost" aria-label="Copiar el comando" @click="copyUpdate" />

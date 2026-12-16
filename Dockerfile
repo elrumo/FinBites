@@ -21,10 +21,11 @@ WORKDIR /app
 COPY --from=build /app/.output ./.output
 COPY --from=build /app/.scripts ./scripts
 ARG GIT_SHA=
-ENV NODE_ENV=production GIT_SHA=$GIT_SHA NITRO_PORT=3000
+# IMAGE_RUNTIME: bump it when this stage changes so that code from another image can't run on it (Bun's
+# major, a system package, scripts/start.mjs): the alert's button (self-update) then refuses, and the
+# command, which replaces the whole image, is the way to that version.
+ENV NODE_ENV=production GIT_SHA=$GIT_SHA NITRO_PORT=3000 IMAGE_RUNTIME=1
 EXPOSE 3000
 HEALTHCHECK --interval=15s --timeout=5s --start-period=20s CMD ["bun", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
-# The browser-facing settings are read at run time from NUXT_PUBLIC_*; map them from the plain
-# names in .env so `docker run --env-file .env` works without compose (compose sets them too).
-CMD exec env \
-    bun .output/server/index.mjs
+# The server, from the image or from a newer release the app downloaded itself (scripts/start.mjs).
+CMD ["bun", "scripts/start.js"]
