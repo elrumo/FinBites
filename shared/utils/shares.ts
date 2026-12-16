@@ -9,11 +9,13 @@ import { byPeriod, sum, tagOf, type Payslip } from './payroll'
 export type PricePoint = { date: string, close: number, eur: number }
 /** A symbol's live price and closes, in its currency and in euros. `rate` = euros for 1 unit of its currency now. */
 export type Quote = { symbol: string, name: string, exchange: string, currency: string, price: number, eur: number, rate: number, time: string, points: PricePoint[] }
-export type Lot = { year: number, month: number, kind: 'espp' | 'rsu', cost: number, price?: PricePoint, shares: number, value: number }
+export type Lot = { year: number, month: number, kind: 'espp' | 'rsu', cost: number, market: number, price?: PricePoint, shares: number, value: number }
 
 /**
  * One lot per payslip with ESPP deductions or RSU in kind. Without a price (no quote, or before it listed), shares and
  * value are NaN. `esppDiscount` (%): ESPP shares cost that much less than the close, so the same money buys more.
+ * `market`: what the lot was worth at the market price when it came: the cost, and for ESPP the cost / (1 − discount)
+ * (100 € at 15 % = 117,65 €). It needs no price, so it's there without a ticker too.
  */
 export function lots(ps: Payslip[], q?: Quote | null, esppDiscount = 0): Lot[] {
   return [...ps].sort(byPeriod).flatMap((p) => {
@@ -21,8 +23,9 @@ export function lots(ps: Payslip[], q?: Quote | null, esppDiscount = 0): Lot[] {
     const price = q?.points.findLast(x => x.date.slice(0, 7) <= month)
     const lot = (kind: Lot['kind'], cost: number): Lot[] => {
       if (cost < 0.005) return []
-      const shares = price ? cost / (price.eur * (kind === 'espp' ? 1 - esppDiscount / 100 : 1)) : NaN
-      return [{ year: p.year, month: p.month, kind, cost, price, shares, value: shares * (q?.eur ?? NaN) }]
+      const paid = kind === 'espp' ? 1 - esppDiscount / 100 : 1 // of the market price
+      const shares = price ? cost / (price.eur * paid) : NaN
+      return [{ year: p.year, month: p.month, kind, cost, market: cost / paid, price, shares, value: shares * (q?.eur ?? NaN) }]
     }
     const shares = p.items.filter(x => tagOf(x) === 'shares')
     return [...lot('espp', sum(shares, x => x[2])), ...lot('rsu', sum(shares, x => x[1]))]
@@ -31,18 +34,24 @@ export function lots(ps: Payslip[], q?: Quote | null, esppDiscount = 0): Lot[] {
 
 export type Holding = ReturnType<typeof holding>
 
-/** Lots added up: ESPP put in, RSU received, shares, the average price paid in the share's currency, value today and the gain. */
+/**
+ * Lots added up: ESPP put in (`espp`) and what it bought at the market price (`esppMarket`, the discount's worth on
+ * top), RSU received, shares, the average price paid in the share's currency, value today and the gain.
+ */
 export function holding(ls: Lot[]) {
   const priced = ls.filter(l => l.price)
   const shares = sum(priced, l => l.shares)
   const value = sum(priced, l => l.value)
   const cost = sum(priced, l => l.cost)
   return {
-    espp: sum(ls, l => l.kind === 'espp' ? l.cost : 0), rsu: sum(ls, l => l.kind === 'rsu' ? l.cost : 0),
+    espp: sum(ls, l => l.kind === 'espp' ? l.cost : 0), esppMarket: sum(ls, l => l.kind === 'espp' ? l.market : 0), rsu: sum(ls, l => l.kind === 'rsu' ? l.cost : 0),
     shares, value, gain: value - cost, pct: cost ? (value - cost) / cost * 100 : 0,
     avg: shares ? sum(priced, l => l.cost / l.price!.eur * l.price!.close) / shares : 0
   }
 }
+
+/** A holding's figures at today's price, NaN without a quote (instead of 0: nothing priced), for the AI's cards and widgets. */
+export const quoted = <H extends Holding>(h: H, q?: Quote | null): H => q ? h : { ...h, shares: NaN, value: NaN, gain: NaN, pct: NaN, avg: NaN }
 
 /** One holding per year with lots, newest first. */
 export const holdingsByYear = (ls: Lot[]) =>

@@ -192,6 +192,7 @@
       "month": 6,
       "kind": "espp",
       "cost": 250,
+      "market": 250,
       "price": {
         "date": "2024-06-01",
         "close": 155.5,
@@ -205,6 +206,7 @@
       "month": 6,
       "kind": "rsu",
       "cost": 4200,
+      "market": 4200,
       "price": {
         "date": "2024-06-01",
         "close": 155.5,
@@ -218,6 +220,7 @@
       "month": 1,
       "kind": "espp",
       "cost": 115,
+      "market": 115,
       "price": {
         "date": "2025-01-01",
         "close": 170,
@@ -231,6 +234,7 @@
       "month": 2,
       "kind": "espp",
       "cost": 115,
+      "market": 115,
       "price": {
         "date": "2025-02-01",
         "close": 175.5,
@@ -244,6 +248,7 @@
       "month": 3,
       "kind": "espp",
       "cost": 115,
+      "market": 115,
       "price": {
         "date": "2025-03-01",
         "close": 181,
@@ -257,6 +262,7 @@
       "month": 4,
       "kind": "espp",
       "cost": 115,
+      "market": 115,
       "price": {
         "date": "2025-04-01",
         "close": 186.5,
@@ -270,6 +276,7 @@
       "month": 5,
       "kind": "espp",
       "cost": 115,
+      "market": 115,
       "price": {
         "date": "2025-05-01",
         "close": 180,
@@ -283,6 +290,7 @@
       "month": 6,
       "kind": "espp",
       "cost": 115,
+      "market": 115,
       "price": {
         "date": "2025-06-01",
         "close": 185.5,
@@ -296,6 +304,7 @@
       "month": 7,
       "kind": "espp",
       "cost": 115,
+      "market": 115,
       "price": {
         "date": "2025-07-01",
         "close": 191,
@@ -309,6 +318,7 @@
       "month": 8,
       "kind": "espp",
       "cost": 115,
+      "market": 115,
       "price": {
         "date": "2025-08-01",
         "close": 196.5,
@@ -322,6 +332,7 @@
       "month": 9,
       "kind": "espp",
       "cost": 115,
+      "market": 115,
       "price": {
         "date": "2025-09-01",
         "close": 190,
@@ -335,6 +346,7 @@
       "month": 10,
       "kind": "espp",
       "cost": 115,
+      "market": 115,
       "price": {
         "date": "2025-10-01",
         "close": 195.5,
@@ -348,6 +360,7 @@
       "month": 11,
       "kind": "espp",
       "cost": 115,
+      "market": 115,
       "price": {
         "date": "2025-11-01",
         "close": 201,
@@ -361,6 +374,7 @@
       "month": 12,
       "kind": "espp",
       "cost": 115,
+      "market": 115,
       "price": {
         "date": "2025-12-01",
         "close": 206.5,
@@ -374,6 +388,7 @@
       "month": 1,
       "kind": "espp",
       "cost": 119.6,
+      "market": 119.6,
       "price": {
         "date": "2026-01-01",
         "close": 200,
@@ -387,6 +402,7 @@
       "month": 2,
       "kind": "espp",
       "cost": 119.6,
+      "market": 119.6,
       "price": {
         "date": "2026-02-01",
         "close": 205.5,
@@ -400,6 +416,7 @@
       "month": 3,
       "kind": "espp",
       "cost": 119.6,
+      "market": 119.6,
       "price": {
         "date": "2026-03-01",
         "close": 211,
@@ -413,6 +430,7 @@
       "month": 4,
       "kind": "espp",
       "cost": 119.6,
+      "market": 119.6,
       "price": {
         "date": "2026-04-01",
         "close": 216.5,
@@ -426,6 +444,7 @@
       "month": 5,
       "kind": "espp",
       "cost": 119.6,
+      "market": 119.6,
       "price": {
         "date": "2026-05-01",
         "close": 210,
@@ -439,6 +458,7 @@
       "month": 6,
       "kind": "espp",
       "cost": 119.6,
+      "market": 119.6,
       "price": {
         "date": "2026-06-01",
         "close": 215.5,
@@ -452,6 +472,7 @@
       "month": 7,
       "kind": "espp",
       "cost": 119.6,
+      "market": 119.6,
       "price": {
         "date": "2026-07-01",
         "close": 221,
@@ -465,6 +486,7 @@
       "month": 8,
       "kind": "espp",
       "cost": 119.6,
+      "market": 119.6,
       "price": {
         "date": "2026-08-01",
         "close": 226.5,
@@ -478,6 +500,7 @@
       "month": 9,
       "kind": "espp",
       "cost": 119.6,
+      "market": 119.6,
       "price": {
         "date": "2026-09-01",
         "close": 220,
@@ -491,6 +514,7 @@
       "month": 10,
       "kind": "espp",
       "cost": 119.6,
+      "market": 119.6,
       "price": {
         "date": "2026-10-01",
         "close": 225.5,
@@ -504,6 +528,7 @@
       "month": 11,
       "kind": "espp",
       "cost": 119.6,
+      "market": 119.6,
       "price": {
         "date": "2026-11-01",
         "close": 231,
@@ -519,6 +544,7 @@
       "month": 6,
       "kind": "espp",
       "cost": 250,
+      "market": 250,
       "shares": "NaN",
       "value": "NaN"
     },
@@ -527,6 +553,7 @@
       "month": 6,
       "kind": "rsu",
       "cost": 4200,
+      "market": 4200,
       "shares": "NaN",
       "value": "NaN"
     },
@@ -535,6 +562,7 @@
       "month": 1,
       "kind": "espp",
       "cost": 115,
+      "market": 115,
       "shares": "NaN",
       "value": "NaN"
     },
@@ -543,6 +571,7 @@
       "month": 2,
       "kind": "espp",
       "cost": 115,
+      "market": 115,
       "shares": "NaN",
       "value": "NaN"
     },
@@ -551,6 +580,7 @@
       "month": 3,
       "kind": "espp",
       "cost": 115,
+      "market": 115,
       "shares": "NaN",
       "value": "NaN"
     },
@@ -559,6 +589,7 @@
       "month": 4,
       "kind": "espp",
       "cost": 115,
+      "market": 115,
       "shares": "NaN",
       "value": "NaN"
     },
@@ -567,6 +598,7 @@
       "month": 5,
       "kind": "espp",
       "cost": 115,
+      "market": 115,
       "shares": "NaN",
       "value": "NaN"
     },
@@ -575,6 +607,7 @@
       "month": 6,
       "kind": "espp",
       "cost": 115,
+      "market": 115,
       "shares": "NaN",
       "value": "NaN"
     },
@@ -583,6 +616,7 @@
       "month": 7,
       "kind": "espp",
       "cost": 115,
+      "market": 115,
       "shares": "NaN",
       "value": "NaN"
     },
@@ -591,6 +625,7 @@
       "month": 8,
       "kind": "espp",
       "cost": 115,
+      "market": 115,
       "shares": "NaN",
       "value": "NaN"
     },
@@ -599,6 +634,7 @@
       "month": 9,
       "kind": "espp",
       "cost": 115,
+      "market": 115,
       "shares": "NaN",
       "value": "NaN"
     },
@@ -607,6 +643,7 @@
       "month": 10,
       "kind": "espp",
       "cost": 115,
+      "market": 115,
       "shares": "NaN",
       "value": "NaN"
     },
@@ -615,6 +652,7 @@
       "month": 11,
       "kind": "espp",
       "cost": 115,
+      "market": 115,
       "shares": "NaN",
       "value": "NaN"
     },
@@ -623,6 +661,7 @@
       "month": 12,
       "kind": "espp",
       "cost": 115,
+      "market": 115,
       "shares": "NaN",
       "value": "NaN"
     },
@@ -631,6 +670,7 @@
       "month": 1,
       "kind": "espp",
       "cost": 119.6,
+      "market": 119.6,
       "shares": "NaN",
       "value": "NaN"
     },
@@ -639,6 +679,7 @@
       "month": 2,
       "kind": "espp",
       "cost": 119.6,
+      "market": 119.6,
       "shares": "NaN",
       "value": "NaN"
     },
@@ -647,6 +688,7 @@
       "month": 3,
       "kind": "espp",
       "cost": 119.6,
+      "market": 119.6,
       "shares": "NaN",
       "value": "NaN"
     },
@@ -655,6 +697,7 @@
       "month": 4,
       "kind": "espp",
       "cost": 119.6,
+      "market": 119.6,
       "shares": "NaN",
       "value": "NaN"
     },
@@ -663,6 +706,7 @@
       "month": 5,
       "kind": "espp",
       "cost": 119.6,
+      "market": 119.6,
       "shares": "NaN",
       "value": "NaN"
     },
@@ -671,6 +715,7 @@
       "month": 6,
       "kind": "espp",
       "cost": 119.6,
+      "market": 119.6,
       "shares": "NaN",
       "value": "NaN"
     },
@@ -679,6 +724,7 @@
       "month": 7,
       "kind": "espp",
       "cost": 119.6,
+      "market": 119.6,
       "shares": "NaN",
       "value": "NaN"
     },
@@ -687,6 +733,7 @@
       "month": 8,
       "kind": "espp",
       "cost": 119.6,
+      "market": 119.6,
       "shares": "NaN",
       "value": "NaN"
     },
@@ -695,6 +742,7 @@
       "month": 9,
       "kind": "espp",
       "cost": 119.6,
+      "market": 119.6,
       "shares": "NaN",
       "value": "NaN"
     },
@@ -703,6 +751,7 @@
       "month": 10,
       "kind": "espp",
       "cost": 119.6,
+      "market": 119.6,
       "shares": "NaN",
       "value": "NaN"
     },
@@ -711,6 +760,7 @@
       "month": 11,
       "kind": "espp",
       "cost": 119.6,
+      "market": 119.6,
       "shares": "NaN",
       "value": "NaN"
     }
@@ -721,6 +771,7 @@
       "month": 6,
       "kind": "espp",
       "cost": 250,
+      "market": 294.11764705882354,
       "price": {
         "date": "2024-06-01",
         "close": 155.5,
@@ -734,6 +785,7 @@
       "month": 6,
       "kind": "rsu",
       "cost": 4200,
+      "market": 4200,
       "price": {
         "date": "2024-06-01",
         "close": 155.5,
@@ -747,6 +799,7 @@
       "month": 1,
       "kind": "espp",
       "cost": 115,
+      "market": 135.29411764705884,
       "price": {
         "date": "2025-01-01",
         "close": 170,
@@ -760,6 +813,7 @@
       "month": 2,
       "kind": "espp",
       "cost": 115,
+      "market": 135.29411764705884,
       "price": {
         "date": "2025-02-01",
         "close": 175.5,
@@ -773,6 +827,7 @@
       "month": 3,
       "kind": "espp",
       "cost": 115,
+      "market": 135.29411764705884,
       "price": {
         "date": "2025-03-01",
         "close": 181,
@@ -786,6 +841,7 @@
       "month": 4,
       "kind": "espp",
       "cost": 115,
+      "market": 135.29411764705884,
       "price": {
         "date": "2025-04-01",
         "close": 186.5,
@@ -799,6 +855,7 @@
       "month": 5,
       "kind": "espp",
       "cost": 115,
+      "market": 135.29411764705884,
       "price": {
         "date": "2025-05-01",
         "close": 180,
@@ -812,6 +869,7 @@
       "month": 6,
       "kind": "espp",
       "cost": 115,
+      "market": 135.29411764705884,
       "price": {
         "date": "2025-06-01",
         "close": 185.5,
@@ -825,6 +883,7 @@
       "month": 7,
       "kind": "espp",
       "cost": 115,
+      "market": 135.29411764705884,
       "price": {
         "date": "2025-07-01",
         "close": 191,
@@ -838,6 +897,7 @@
       "month": 8,
       "kind": "espp",
       "cost": 115,
+      "market": 135.29411764705884,
       "price": {
         "date": "2025-08-01",
         "close": 196.5,
@@ -851,6 +911,7 @@
       "month": 9,
       "kind": "espp",
       "cost": 115,
+      "market": 135.29411764705884,
       "price": {
         "date": "2025-09-01",
         "close": 190,
@@ -864,6 +925,7 @@
       "month": 10,
       "kind": "espp",
       "cost": 115,
+      "market": 135.29411764705884,
       "price": {
         "date": "2025-10-01",
         "close": 195.5,
@@ -877,6 +939,7 @@
       "month": 11,
       "kind": "espp",
       "cost": 115,
+      "market": 135.29411764705884,
       "price": {
         "date": "2025-11-01",
         "close": 201,
@@ -890,6 +953,7 @@
       "month": 12,
       "kind": "espp",
       "cost": 115,
+      "market": 135.29411764705884,
       "price": {
         "date": "2025-12-01",
         "close": 206.5,
@@ -903,6 +967,7 @@
       "month": 1,
       "kind": "espp",
       "cost": 119.6,
+      "market": 140.70588235294116,
       "price": {
         "date": "2026-01-01",
         "close": 200,
@@ -916,6 +981,7 @@
       "month": 2,
       "kind": "espp",
       "cost": 119.6,
+      "market": 140.70588235294116,
       "price": {
         "date": "2026-02-01",
         "close": 205.5,
@@ -929,6 +995,7 @@
       "month": 3,
       "kind": "espp",
       "cost": 119.6,
+      "market": 140.70588235294116,
       "price": {
         "date": "2026-03-01",
         "close": 211,
@@ -942,6 +1009,7 @@
       "month": 4,
       "kind": "espp",
       "cost": 119.6,
+      "market": 140.70588235294116,
       "price": {
         "date": "2026-04-01",
         "close": 216.5,
@@ -955,6 +1023,7 @@
       "month": 5,
       "kind": "espp",
       "cost": 119.6,
+      "market": 140.70588235294116,
       "price": {
         "date": "2026-05-01",
         "close": 210,
@@ -968,6 +1037,7 @@
       "month": 6,
       "kind": "espp",
       "cost": 119.6,
+      "market": 140.70588235294116,
       "price": {
         "date": "2026-06-01",
         "close": 215.5,
@@ -981,6 +1051,7 @@
       "month": 7,
       "kind": "espp",
       "cost": 119.6,
+      "market": 140.70588235294116,
       "price": {
         "date": "2026-07-01",
         "close": 221,
@@ -994,6 +1065,7 @@
       "month": 8,
       "kind": "espp",
       "cost": 119.6,
+      "market": 140.70588235294116,
       "price": {
         "date": "2026-08-01",
         "close": 226.5,
@@ -1007,6 +1079,7 @@
       "month": 9,
       "kind": "espp",
       "cost": 119.6,
+      "market": 140.70588235294116,
       "price": {
         "date": "2026-09-01",
         "close": 220,
@@ -1020,6 +1093,7 @@
       "month": 10,
       "kind": "espp",
       "cost": 119.6,
+      "market": 140.70588235294116,
       "price": {
         "date": "2026-10-01",
         "close": 225.5,
@@ -1033,6 +1107,7 @@
       "month": 11,
       "kind": "espp",
       "cost": 119.6,
+      "market": 140.70588235294116,
       "price": {
         "date": "2026-11-01",
         "close": 231,
@@ -1044,6 +1119,7 @@
   ],
   "holdingWithDiscount": {
     "espp": 2945.599999999999,
+    "esppMarket": 3465.41176470588,
     "rsu": 4200,
     "shares": 47.543072919821846,
     "value": 10168.512436091494,
@@ -1053,6 +1129,7 @@
   },
   "holding": {
     "espp": 2945.599999999999,
+    "esppMarket": 2945.599999999999,
     "rsu": 4200,
     "shares": 44.67629297694083,
     "value": 9555.3655419081,
@@ -1062,6 +1139,7 @@
   },
   "holdingWithoutQuote": {
     "espp": 2945.599999999999,
+    "esppMarket": 2945.599999999999,
     "rsu": 4200,
     "shares": 0,
     "value": 0,
@@ -1073,6 +1151,7 @@
     {
       "year": 2026,
       "espp": 1315.6,
+      "esppMarket": 1315.6,
       "rsu": 0,
       "shares": 6.597762682868666,
       "value": 1411.1294826119502,
@@ -1083,6 +1162,7 @@
     {
       "year": 2025,
       "espp": 1380,
+      "esppMarket": 1380,
       "rsu": 0,
       "shares": 7.954989931912725,
       "value": 1701.4132466374933,
@@ -1093,6 +1173,7 @@
     {
       "year": 2024,
       "espp": 250,
+      "esppMarket": 250,
       "rsu": 4200,
       "shares": 30.123540362159417,
       "value": 6442.822812658656,

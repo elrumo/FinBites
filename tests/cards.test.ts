@@ -47,3 +47,18 @@ test('a broken card shows its error; untrusted cards are cleaned', () => {
   expect(rest).toEqual([])
   expect(c).toMatchObject({ label: 'X', icon: 'i-lucide-sparkles', hint: '', tone: '' })
 })
+
+test('cards read the year’s shares in s: the ESPP at the discount, today’s figures only with a quote', () => {
+  const ps = demoPayslips()
+  const paid = data.a!.cats.espp
+  expect(data.s).toMatchObject({ discount: 0, espp: paid, esppMarket: paid }) // the default: no discount
+  expect(Number.isNaN(data.s.value)).toBe(true)
+  expect(fill('{eur(s.value)}', data)).toBe('—')
+  const d15 = cardData(ps, [], 2026, 15)
+  expect(d15.s.espp).toBeCloseTo(paid)
+  expect(d15.s.esppMarket).toBeCloseTo(paid / 0.85)
+  const q = { symbol: 'X', name: '', exchange: '', currency: 'EUR', price: 10, eur: 10, rate: 1, time: '', points: [{ date: '2020-01-01', close: 10, eur: 10 }] }
+  const { s } = cardData(ps, [], 2026, 15, q)
+  expect(s.shares).toBeCloseTo(paid / 8.5)
+  expect(s.value).toBeCloseTo(paid / 0.85)
+})

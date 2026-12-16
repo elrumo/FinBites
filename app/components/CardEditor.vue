@@ -48,7 +48,7 @@ function save() {
   open.value = false
 }
 
-const FIELDS = 'a = el año que ves, p = el anterior (puede no haber). gross, net, withheld, ss, salary, count, rate (retenido / bruto, %), printed (retención media en nómina, %), last.rate (retención de la última nómina), estimate.refund, estimate.marginal, estimate.effective, estimate.base, cats.espp… · c = cambio sobre los mismos meses del año anterior (c.gross en %, c.rate en puntos).'
+const FIELDS = 'a = el año que ves, p = el anterior (puede no haber). gross, net, withheld, ss, salary, count, rate (retenido / bruto, %), printed (retención media en nómina, %), last.rate (retención de la última nómina), estimate.refund, estimate.marginal, estimate.effective, estimate.base, cats.espp… · c = cambio sobre los mismos meses del año anterior (c.gross en %, c.rate en puntos) · s = acciones del año: s.espp (pagado), s.esppMarket (a precio de mercado, con tu descuento), s.rsu, s.value (hoy), s.gain, s.pct.'
 const FUNCTIONS = 'eur(x), pct(x), num(x, decimales), signed(x), change(ahora, antes), abs, min, max, round(x, decimales) · + - * / · cond ? \'sí\' : \'no\''
 </script>
 

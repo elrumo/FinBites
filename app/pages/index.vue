@@ -28,7 +28,7 @@ const breakdown = computed(() => {
 })
 const kept = computed(() => a.value?.gross ? a.value.net / a.value.gross * 100 : 0)
 // The year's shares (Tus acciones): what the payslips put into ESPP and RSU, and what they're worth today.
-const { quote, lots } = useShares()
+const { quote, lots, discount } = useShares()
 const stock = computed(() => holding(lots.value.filter(l => l.year === a.value?.year)))
 const invested = computed(() => stock.value.espp + stock.value.rsu)
 
@@ -36,7 +36,7 @@ const invested = computed(() => stock.value.espp + stock.value.rsu)
 // (by hand or by the AI, CardEditor), moved or removed, and new ones added.
 const { cards, save } = useCards()
 const { profiles } = useRenta()
-const cardInput = computed(() => cardData(data.value, profiles.value, a.value?.year ?? 0))
+const cardInput = computed(() => cardData(data.value, profiles.value, a.value?.year ?? 0, discount.value, quote.value))
 const shown = computed(() => cards.value.map(card => ({ card, ...showCard(card, cardInput.value) })))
 const editing = ref(false)
 const editor = reactive<{ open: boolean, card?: Card }>({ open: false })
@@ -144,7 +144,15 @@ const pick = (y: number) => { year.value = y }
 
             <ul class="self-center" aria-label="A dónde va tu bruto">
               <li v-for="c in breakdown" :key="c.key" class="row-line">
-                <span class="flex min-w-0 items-center gap-2.5"><i class="dot" :style="{ background: c.color }" /><span class="truncate">{{ c.label }}</span></span>
+                <span class="flex min-w-0 items-center gap-2.5"><i class="dot" :style="{ background: c.color }" />
+                  <span class="min-w-0">
+                    <span class="block truncate">{{ c.label }}</span>
+                    <!-- What the payslips paid bought more at the plan's discount (Memoria): the shares' market price then. -->
+                    <span v-if="c.key === 'espp' && stock.esppMarket - stock.espp >= 0.5" class="block truncate text-xs text-muted">
+                      A precio de mercado <span class="num">{{ eur(stock.esppMarket) }}</span>
+                    </span>
+                  </span>
+                </span>
                 <span class="num"><span class="mr-2 text-xs text-muted">{{ pct(c.pct) }}</span><span class="font-medium text-highlighted">{{ eur(c.value) }}</span></span>
               </li>
             </ul>

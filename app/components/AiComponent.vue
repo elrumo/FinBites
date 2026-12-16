@@ -1,10 +1,12 @@
 <script setup lang="ts">
 // A Vue component the AI wrote (a ```vue fence; the format is in server/utils/askPrompt.ts, DRAW), run in a sandboxed iframe:
 // an opaque origin (no cookies, storage or access to this page) under a CSP with no network, so the payslips it gets
-// can't leave. It gets `data` = { payslips, years } and asks this page for quotes (`quote(symbol)`) by postMessage.
+// can't leave. It gets `data` = { payslips, years, shares } and asks this page for quotes (`quote(symbol)`) by postMessage.
+// `shares` are Tus acciones' lots, with the ESPP discount from the memories, so the AI's figures match the app's.
 // Vue's browser build, template compiler included, goes inline; it loads with the first such component.
 const props = defineProps<{ code: string, streaming?: boolean }>()
 const { data } = usePayslips()
+const { lots, discount, quote } = useShares()
 const colorMode = useColorMode()
 const frame = ref<HTMLIFrameElement>()
 const height = ref(160)
@@ -78,8 +80,11 @@ const doc = computed(() => vue.value && vars.value && !props.streaming
 <script>(${runner.toString()})(${json(props.code)})<\/script></body></html>`
   : '')
 
-const send = () => frame.value?.contentWindow?.postMessage({ type: 'data', data: JSON.parse(JSON.stringify({ payslips: data.value, years: yearSummaries(data.value) })) }, '*')
-watch(data, send)
+const send = () => frame.value?.contentWindow?.postMessage({ type: 'data', data: JSON.parse(JSON.stringify({
+  payslips: data.value, years: yearSummaries(data.value),
+  shares: { discount: discount.value ?? 0, lots: lots.value, years: holdingsByYear(lots.value).map(y => quoted(y, quote.value)) }
+})) }, '*')
+watch([data, lots], send)
 
 function onMessage(e: MessageEvent) {
   const win = frame.value?.contentWindow

@@ -31,9 +31,10 @@ export function useCards() {
 
   const { data: payslips } = usePayslips()
   const { profiles } = useRenta()
+  const { memories } = useMemories()
   /** The AI's card for `prompt` (a change to `card`, if given), worked out on `year`'s data. Not saved. */
   const ask = (body: { prompt: string, card?: Card, year: number, model?: string }) => lite
-    ? $fetch<Card>('/api/lite/card', { method: 'POST', headers: aiHeaders(), body: { ...body, payslips: payslips.value, renta: profiles.value } })
+    ? $fetch<Card>('/api/lite/card', { method: 'POST', headers: aiHeaders(), body: { ...body, payslips: payslips.value, renta: profiles.value, memories: memories.value } })
     : $fetch<Card>('/api/cards/ai', { method: 'POST', body })
 
   return { cards, save, ask }

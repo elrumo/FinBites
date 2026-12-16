@@ -59,6 +59,9 @@ test('shares: the ESPP discount buys more shares with the same money; RSU stay a
   expect(holding([espp!]).avg).toBeCloseTo(85) // the price paid, in dollars
   expect(holding([espp!]).gain).toBeCloseTo(250 - 170)
   expect(lots(ps, q)[0]!.shares).toBeCloseTo(170 / 80)
+  expect([espp!.market, rsu!.market]).toEqual([200, 400]) // 170 € paid at 15 % off = 200 € at the market price
+  expect(lots(ps, null, 15)[0]!.market).toBe(200) // no price needed
+  expect(holding([espp!, rsu!])).toMatchObject({ espp: 170, esppMarket: 200, rsu: 400 })
 })
 
 test('questions: the ESPP discount is asked once a payslip buys shares, until a memory answers it (0 too)', () => {

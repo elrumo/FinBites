@@ -132,6 +132,16 @@
           },
           "rate": 13.219103844291217,
           "printed": 18.5
+        },
+        "s": {
+          "discount": 0,
+          "espp": 250,
+          "esppMarket": 250,
+          "rsu": 4200,
+          "shares": "NaN",
+          "value": "NaN",
+          "gain": "NaN",
+          "pct": "NaN"
         }
       }
     },
@@ -397,6 +407,16 @@
           "bonus": -50,
           "rate": 6.180924261308688,
           "printed": 0.8999999999999986
+        },
+        "s": {
+          "discount": 0,
+          "espp": 1380,
+          "esppMarket": 1380,
+          "rsu": 0,
+          "shares": "NaN",
+          "value": "NaN",
+          "gain": "NaN",
+          "pct": "NaN"
         }
       }
     },
@@ -730,6 +750,16 @@
           "bonus": 92.88888888888889,
           "rate": 0.20001427037997388,
           "printed": 0.19999999999999218
+        },
+        "s": {
+          "discount": 0,
+          "espp": 1315.6,
+          "esppMarket": 1315.6,
+          "rsu": 0,
+          "shares": "NaN",
+          "value": "NaN",
+          "gain": "NaN",
+          "pct": "NaN"
         }
       }
     }

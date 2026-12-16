@@ -29,6 +29,7 @@ DATOS (JSON del año que se ve):
 - a: resumen de ese año. gross bruto; net líquido; withheld IRPF retenido; ss Seguridad Social del trabajador; salary bruto salarial dinerario; earned atribuido al año; count nóminas; cats reparto del bruto (net, tax IRPF, ss, espp, cps anticipos, kind especie, benefit otros); rate = IRPF retenido / bruto en %; printed = % de retención IRPF de las nóminas, ponderado por su bruto (el tipo que se le ha aplicado en el año); last = la última nómina del año (last.rate = % de retención de esa nómina, el que se le aplica ahora); estimate = estimación de la renta (base liquidable, tax cuota, refund > 0 a devolver y < 0 a pagar, marginal = tramo marginal en %, effective = tipo efectivo en %); taxIn = lo que entra en el cálculo.
 - p: el mismo resumen del año anterior; puede no existir: usa p ? … : '…'.
 - c: cambio de ese año sobre los mismos meses del anterior (gross, net, tax, ss, espp, rsu, bonus en %; rate y printed en puntos); puede no existir.
+- s: sus acciones de la empresa de ese año (Resumen › Tus acciones), con el descuento de su plan ESPP (discount, en %). espp = euros de la nómina para comprar acciones ESPP (lo pagado, igual que a.cats.espp); esppMarket = lo que valían a precio de mercado al comprarlas (espp / (1 − discount / 100)); rsu = acciones recibidas (bruto); shares, value (valor hoy), gain y pct (ganancia en euros y en %) al precio de hoy, null sin ticker (eur() y pct() muestran «—»). El valor de las ESPP es esppMarket o value, no espp.
 "El año pasado", "el ejercicio pasado" o "el último ejercicio" es p, salvo que el resumen del año que se ve sea lo que pide. Pon el año en el título con {a.year} o {p.year} cuando ayude.
 
 tone: "{cond ? 'success' : 'error'}" colorea la cifra de verde o de rojo; "" sin color.
@@ -46,10 +47,12 @@ export const CARD_RETRY = (error: string) => `Esa tarjeta falla: ${error}. Corr�
 
 /**
  * One card from `body.prompt` (with `body.card`, a change to that card) on `body.year`'s data. The card is tried on
- * that data, and the model gets one more go with the error when a formula fails.
+ * that data, and the model gets one more go with the error when a formula fails. `memories`: for the ESPP discount
+ * in `s`; the share's price isn't looked up here, so `s.value` and the like are NaN (null to the model) until the page
+ * works the card out with it.
  */
-export async function cardAi(ps: Payslip[], profiles: TaxProfile[], body: { prompt?: unknown, card?: unknown, year?: unknown, model?: string }, ai?: UserAi): Promise<Card> {
-  const data = cardData(ps, profiles, Math.trunc(Number(body?.year)))
+export async function cardAi(ps: Payslip[], profiles: TaxProfile[], body: { prompt?: unknown, card?: unknown, year?: unknown, model?: string }, ai?: UserAi, memories: Memory[] = []): Promise<Card> {
+  const data = cardData(ps, profiles, Math.trunc(Number(body?.year)), memoryValue(memories, 'esppDiscount'))
   if (!data.a) throw createError({ statusCode: 400, statusMessage: `No hay nóminas de ${data.year}` })
   const prompt = String(body?.prompt ?? '').trim().slice(0, 1000)
   if (!prompt) throw createError({ statusCode: 400, statusMessage: 'Describe la tarjeta' })

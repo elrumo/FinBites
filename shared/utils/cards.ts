@@ -4,6 +4,7 @@
 // && || !, cond ? a : b, parentheses and the functions in FNS, over the data's own fields only.
 import { annual, byYear, eur, pct, taxcalc, type Payslip } from './payroll'
 import { withProfile, type TaxProfile } from './renta'
+import { holding, lots, quoted, type Quote } from './shares'
 import { perYear } from './trends'
 
 export type Card = { id: string, label: string, icon: string, value: string, hint: string, tone: string }
@@ -20,9 +21,11 @@ export const DEFAULT_CARDS: Card[] = [
 /**
  * What formulas read: `a` = the year's summary (annual() with the renta estimate, plus `rate` = IRPF retenido / bruto
  * and `printed` = the payslips' IRPF %, weighted by gross), `p` = the year before's (if any), `c` = perYear's change
- * on the same months of the year before (if any).
+ * on the same months of the year before (if any), `s` = the year's shares (shares.ts holding, with the ESPP `discount`
+ * of the memories): espp paid, esppMarket (what it bought at the market price), rsu, and with the quote `q` shares,
+ * value today, gain and pct (NaN without it, which eur() shows as '—').
  */
-export function cardData(ps: Payslip[], profiles: Pick<TaxProfile, 'year' | 'items'>[], year: number) {
+export function cardData(ps: Payslip[], profiles: Pick<TaxProfile, 'year' | 'items'>[], year: number, discount = 0, q?: Quote | null) {
   const years = byYear(ps)
   const rows = perYear(ps)
   const summary = (y: number) => {
@@ -32,7 +35,9 @@ export function cardData(ps: Payslip[], profiles: Pick<TaxProfile, 'year' | 'ite
     const row = rows.find(r => r.x === String(y))
     return { ...a, estimate: taxcalc(withProfile(a.taxIn, profiles.find(p => p.year === y))), rate: row?.rate ?? NaN, printed: row?.printed ?? NaN }
   }
-  return { year, a: summary(year), p: summary(year - 1), c: perYear(ps, 'yoy').find(r => r.x === String(year)) }
+  const h = quoted(holding(lots(years.get(year) ?? [], q, discount)), q)
+  const s = { discount, espp: h.espp, esppMarket: h.esppMarket, rsu: h.rsu, shares: h.shares, value: h.value, gain: h.gain, pct: h.pct }
+  return { year, a: summary(year), p: summary(year - 1), c: perYear(ps, 'yoy').find(r => r.x === String(year)), s }
 }
 
 const finite = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)

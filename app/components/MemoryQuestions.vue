@@ -8,7 +8,9 @@ const { memories, change } = useMemories()
 const toast = useToast()
 const later = useState<string[]>('questions-later', () => [])
 const shown = computed(() => pendingQuestions(data.value, memories.value).filter(q => !later.value.includes(q.key)))
-const values = reactive<Record<string, number | undefined>>({})
+const values = reactive<Record<string, number | ''>>({})
+// A native number field: its value changes as it's typed (UInputNumber's only on blur), so Guardar and the example keep up.
+const valid = (v: unknown): v is number => typeof v === 'number' && v >= 0 && v <= 90
 const saving = ref<string>()
 
 async function answer(q: (typeof QUESTIONS)[number], value: number) {
@@ -40,22 +42,29 @@ async function answer(q: (typeof QUESTIONS)[number], value: number) {
         <p class="mt-1 max-w-prose text-sm text-muted">
           {{ q.text }}
         </p>
-        <form class="mt-3 flex flex-wrap items-center gap-2" @submit.prevent="values[q.key] !== undefined && answer(q, values[q.key]!)">
-          <UInputNumber
-            v-model="values[q.key]"
-            :min="0"
-            :max="90"
-            :step="0.5"
+        <form class="mt-3 flex flex-wrap items-center gap-2" @submit.prevent="valid(values[q.key]) && answer(q, values[q.key] as number)">
+          <UInput
+            v-model.number="values[q.key]"
+            type="number"
+            inputmode="decimal"
+            min="0"
+            max="90"
+            step="0.5"
             placeholder="15"
             :aria-label="MEMORY_KEYS[q.key]"
-            class="private w-32"
-          />
-          <UButton type="submit" label="Guardar" size="sm" :loading="saving === q.key" :disabled="values[q.key] === undefined" />
+            class="private w-28"
+            :ui="{ trailing: 'pointer-events-none' }"
+          >
+            <template #trailing>
+              <span class="text-xs text-muted">%</span>
+            </template>
+          </UInput>
+          <UButton type="submit" label="Guardar" size="sm" :loading="saving === q.key" :disabled="!valid(values[q.key])" />
           <UButton :label="q.none" color="neutral" variant="outline" size="sm" :disabled="saving === q.key" @click="answer(q, 0)" />
           <UButton label="Ahora no" color="neutral" variant="ghost" size="sm" @click="later.push(q.key)" />
         </form>
-        <p v-if="values[q.key]" class="mt-2 text-xs text-muted" aria-live="polite">
-          {{ q.effect(values[q.key]!) }}
+        <p v-if="valid(values[q.key]) && values[q.key]" class="mt-2 text-xs text-muted" aria-live="polite">
+          {{ q.effect(values[q.key] as number) }}
         </p>
       </div>
     </div>
