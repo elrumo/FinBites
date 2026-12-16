@@ -222,7 +222,8 @@ Work in this order. Each milestone ends with its acceptance criteria met, its te
       locally or uploading with `readings`.
 - [ ] The upload sheet and queue (DESIGN.md), the bottom accessory, `BGContinuedProcessingTask`, "Releer",
       "Reemplazar PDF", "Añadir PDF", and the iOS scanner.
-      Status: done except `BGContinuedProcessingTask`; the queue runs while the app is open.
+      Status: done. `BGContinuedProcessingTask` is wired (one identifier per run under `upload.*`) but untested: the
+      simulator answers "not available on this platform", so it needs a real iPhone.
 
 **Done when:**
 
@@ -250,7 +251,7 @@ items change the estimate exactly as on the web.
       Status: ` ```chart ` is done; ` ```vue ` shows as a code block.
 - [ ] Conversations: storage, history (sheet on iPhone, sidebar on iPad and Mac), regenerate, stop, attachments,
       steps.
-      Status: done, with the history as a sheet everywhere (no sidebar on iPad and Mac yet).
+      Status: done: a sheet on iPhone, a sidebar on iPad and Mac.
 
 **Done when:**
 
@@ -274,8 +275,8 @@ items change the estimate exactly as on the web.
       back; a payslip conflict shows both versions; chats merge; a board conflict keeps this device's board whole.
       PDF uploads are not queued: offline they fail with the connection error.
 - [ ] The Mac: menus and shortcuts, `Table`s, payslip windows, drag & drop, Services, the Settings scene.
-      Status: menus, shortcuts, drag & drop and the Settings scene are done; `Table`s, payslip windows and
-      Services are not.
+      Status: menus, shortcuts, drag & drop, payslip windows ("Abrir en una ventana nueva", iPad too) and the
+      Settings scene are done; `Table`s and Services are not.
 - [ ] Private Cloud Compute on OS 27 (`FB_PCC` builds): availability, quota UI, fallback.
       Status: availability behind `FB_PCC` only.
 

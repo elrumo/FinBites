@@ -4,6 +4,10 @@ import FinanceData
 import FinanceServer
 import Foundation
 import Observation
+#if os(iOS)
+import BackgroundTasks
+import OSLog
+#endif
 
 /// One PDF in the upload queue (UploadModal.vue's job).
 @MainActor @Observable
@@ -58,6 +62,10 @@ final class Uploads {
   var finishedBanner: String?
   @ObservationIgnored private var worker: Task<Void, Never>?
   @ObservationIgnored weak var model: AppModel?
+  #if os(iOS)
+  /// Keeps the queue reading when the app leaves the screen, with the system's progress (BGContinuedProcessingTask).
+  @ObservationIgnored private var background: BGContinuedProcessingTask?
+  #endif
 
   var busy: Bool { jobs.contains { $0.state == .waiting || $0.state == .working } }
   var finished: Int { jobs.count - jobs.filter { $0.state == .waiting || $0.state == .working }.count }
@@ -81,9 +89,17 @@ final class Uploads {
 
   private func start() {
     guard worker == nil else { return }
+    keepAlive()
     worker = Task {
-      while let job = jobs.first(where: { $0.state == .waiting }) { await read(job) }
+      while let job = jobs.first(where: { $0.state == .waiting }) {
+        await read(job)
+        reportProgress()
+      }
       worker = nil
+      #if os(iOS)
+      background?.setTaskCompleted(success: true)
+      background = nil
+      #endif
       if !showSheet, !jobs.isEmpty {
         finishedBanner = "\(slips.count) \(slips.count == 1 ? "nómina leída" : "nóminas leídas") de \(jobs.count) PDF"
       }
@@ -107,13 +123,13 @@ final class Uploads {
       job.model = engine.displayName
       if engine.id == .server, let server = model.server {
         job.payslips = try await server.upload(pdf: job.data, fileName: job.fileName) { step in
-          Task { @MainActor in job.progress = ReadingProgress(step) }
+          Task { @MainActor in job.progress = ReadingProgress(step); self.reportProgress() }
         }
       } else {
         job.progress = ReadingProgress(["stage": "text"])
         let example = stableSorted(model.store.payslips, by: byPeriod).last { $0.status == .ok }
         let result = try await PayslipReader(router: router).read(pdf: job.data, example: example) { p in
-          Task { @MainActor in job.progress = p }
+          Task { @MainActor in job.progress = p; self.reportProgress() }
         }
         if !result.model.isEmpty { job.model = result.model }
         guard !result.readings.isEmpty else {
@@ -134,6 +150,50 @@ final class Uploads {
   }
 
   struct ReadFailure: Error { var problems: [String]; var answer: String }
+
+  /// Asks iOS to let the queue finish in the background. Each run registers its own identifier (one registration per
+  /// identifier is allowed), under the `upload.*` wildcard in Info.plist.
+  private func keepAlive() {
+    #if os(iOS)
+    let id = "\(Bundle.main.bundleIdentifier ?? "finbites").upload.\(UUID().uuidString)"
+    let ok = BGTaskScheduler.shared.register(forTaskWithIdentifier: id, using: .main) { [weak self] task in
+      MainActor.assumeIsolated {
+        guard let self, let task = task as? BGContinuedProcessingTask, self.worker != nil else { return task.setTaskCompleted(success: false) }
+        self.background = task
+        // Stopped from the system's progress: what's left waits for the app.
+        task.expirationHandler = { [weak self] in
+          Task { @MainActor in
+            self?.worker?.cancel()
+            self?.background?.setTaskCompleted(success: false)
+            self?.background = nil
+          }
+        }
+        self.reportProgress()
+      }
+    }
+    guard ok else { return }
+    let request = BGContinuedProcessingTaskRequest(identifier: id, title: "Leyendo nóminas", subtitle: subtitle)
+    request.strategy = .fail
+    do { try BGTaskScheduler.shared.submit(request) } catch {
+      // Not allowed now (another app's task, a simulator): the queue goes on while the app is open.
+      Logger(subsystem: "finbites", category: "uploads").notice("Sin lectura en segundo plano: \(error.localizedDescription, privacy: .public)")
+    }
+    #endif
+  }
+
+  private var subtitle: String { "\(finished) de \(jobs.count) PDF" }
+
+  /// Four steps a PDF, as the sheet shows them.
+  private func reportProgress() {
+    #if os(iOS)
+    guard let background else { return }
+    background.progress.totalUnitCount = Int64(jobs.count * 4)
+    background.progress.completedUnitCount = Int64(jobs.reduce(0) { n, j in
+      n + (j.state == .working ? j.stageIndex : j.state == .waiting ? 0 : 4)
+    })
+    background.updateTitle("Leyendo nóminas", subtitle: subtitle)
+    #endif
+  }
 
   /// The message and what to try (UploadModal.vue's hints).
   static func failure(_ error: Error) -> UploadJob.Failure {

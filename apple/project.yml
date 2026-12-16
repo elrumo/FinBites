@@ -68,6 +68,7 @@ targets:
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
         FBAppGroup: group.$(FB_BUNDLE_ID)
+        BGTaskSchedulerPermittedIdentifiers: [$(PRODUCT_BUNDLE_IDENTIFIER).upload.*]
   # Widgets (M9): they read the snapshot the app writes into the App Group.
   FinBitesWidgets:
     type: app-extension

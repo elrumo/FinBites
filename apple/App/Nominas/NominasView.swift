@@ -34,6 +34,8 @@ struct NominasView: View {
 private struct PayslipList: View {
   @Binding var selection: String?
   @Environment(AppModel.self) private var model
+  @Environment(\.openWindow) private var openWindow
+  @Environment(\.supportsMultipleWindows) private var multipleWindows
   @State private var search = ""
 
   var body: some View {
@@ -63,6 +65,9 @@ private struct PayslipList: View {
       Section("Nóminas") {
         ForEach(list) { p in
           PayslipRow(p: p).tag(p.id)
+            .contextMenu {
+              if multipleWindows { Button("Abrir en una ventana nueva", systemImage: "macwindow.badge.plus") { openWindow(value: p.id) } }
+            }
         }
       }
     }
@@ -135,4 +140,21 @@ struct ExportFile: FileDocument {
   func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper { FileWrapper(regularFileWithContents: data) }
   static func csv(_ ps: [Payslip]) -> ExportFile { ExportFile(data: exportCSV(ps), type: .commaSeparatedText, name: "nominas.csv") }
   static func json(_ ps: [Payslip]) -> ExportFile { ExportFile(data: exportJSON(ps), type: .json, name: "nominas.json") }
+}
+
+/// A payslip in its own window (iPad and Mac), to compare two side by side.
+struct PayslipWindow: View {
+  let id: String
+  @Environment(AppModel.self) private var model
+
+  var body: some View {
+    NavigationStack {
+      if let p = model.store.payslips.first(where: { $0.id == id }) {
+        PayslipDetail(p: p)
+      } else {
+        ContentUnavailableView("Esta nómina ya no está", systemImage: "doc.text", description: Text("Se borró o cambió de cuenta."))
+      }
+    }
+    .macSheet(width: 420, height: 520)
+  }
 }

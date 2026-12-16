@@ -14,6 +14,21 @@ struct AsistenteView: View {
   var session: ChatSession { model.chatSession }
 
   var body: some View {
+    // iPad and Mac: the conversations as a sidebar; iPhone: a sheet.
+    if compact {
+      conversation.sheet(isPresented: $showHistory) { ChatHistory() }
+    } else {
+      NavigationSplitView {
+        ChatList(inSheet: false)
+          .navigationTitle("Conversaciones")
+          .navigationSplitViewColumnWidth(min: 220, ideal: 260, max: 340)
+      } detail: {
+        conversation
+      }
+    }
+  }
+
+  var conversation: some View {
     NavigationStack {
       Group {
         if model.store.payslips.isEmpty {
@@ -27,9 +42,11 @@ struct AsistenteView: View {
       .navigationBarTitleDisplayMode(.inline)
       #endif
       .toolbar {
-        ToolbarItem {
-          Button("Conversaciones", systemImage: "clock.arrow.circlepath") { showHistory = true }
-            .help("Conversaciones")
+        if compact {
+          ToolbarItem {
+            Button("Conversaciones", systemImage: "clock.arrow.circlepath") { showHistory = true }
+              .help("Conversaciones")
+          }
         }
         ToolbarItem {
           Button("Nueva conversación", systemImage: "square.and.pencil") { session.new() }
@@ -37,7 +54,6 @@ struct AsistenteView: View {
             .help("Nueva conversación")
         }
       }
-      .sheet(isPresented: $showHistory) { ChatHistory() }
       .onChange(of: model.newChatRequest) { session.new() }
     }
   }
@@ -249,44 +265,59 @@ private struct EngineLine: View {
 private struct ChatHistory: View {
   @Environment(AppModel.self) private var model
   @Environment(\.dismiss) private var dismiss
-  @State private var deleting: ChatSummary?
 
   var body: some View {
     NavigationStack {
-      List {
-        ForEach(model.store.chats) { c in
-          Button {
-            Task { await model.chatSession.open(c.id) }
-            dismiss()
-          } label: {
-            VStack(alignment: .leading, spacing: 2) {
-              Text(c.title).lineLimit(2).privateAmount()
-              Text(c.updatedAt.formatted(.relative(presentation: .named).locale(Locale(identifier: "es_ES")))).font(.caption).foregroundStyle(.secondary)
-            }
+      ChatList(inSheet: true)
+        .navigationTitle("Conversaciones")
+        .toolbar {
+          ToolbarItem(placement: .cancellationAction) { Button("Cerrar") { dismiss() } }
+          ToolbarItem(placement: .primaryAction) {
+            Button("Nueva conversación", systemImage: "square.and.pencil") { model.chatSession.new(); dismiss() }
           }
-          .tint(.primary)
-          .swipeActions { Button("Eliminar", systemImage: "trash", role: .destructive) { deleting = c } }
-          .contextMenu { Button("Eliminar", systemImage: "trash", role: .destructive) { deleting = c } }
         }
-      }
-      .overlay { if model.store.chats.isEmpty { ContentUnavailableView("Sin conversaciones", systemImage: "bubble.left", description: Text("Las que empieces aparecerán aquí.")) } }
-      .navigationTitle("Conversaciones")
-      .toolbar {
-        ToolbarItem(placement: .cancellationAction) { Button("Cerrar") { dismiss() } }
-        ToolbarItem(placement: .primaryAction) {
-          Button("Nueva conversación", systemImage: "square.and.pencil") { model.chatSession.new(); dismiss() }
-        }
-      }
-      .confirmationDialog("¿Eliminar «\(deleting?.title ?? "")»? No se puede deshacer.", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }), titleVisibility: .visible) {
-        Button("Eliminar", role: .destructive) {
-          guard let c = deleting else { return }
-          Task {
-            await model.run { try await model.store.delete(chat: c.id) }
-            if model.chatSession.chat.id == c.id { model.chatSession.new() }
+    }
+    .macSheet(width: 380, height: 440)
+  }
+}
+
+/// The saved conversations, newest first. In the sheet, opening one closes it.
+private struct ChatList: View {
+  let inSheet: Bool
+  @Environment(AppModel.self) private var model
+  @Environment(\.dismiss) private var dismiss
+  @State private var deleting: ChatSummary?
+
+  var body: some View {
+    List {
+      ForEach(model.store.chats) { c in
+        Button {
+          Task { await model.chatSession.open(c.id) }
+          if inSheet { dismiss() }
+        } label: {
+          VStack(alignment: .leading, spacing: 2) {
+            Text(c.title).lineLimit(2).privateAmount()
+            Text(c.updatedAt.formatted(.relative(presentation: .named).locale(Locale(identifier: "es_ES")))).font(.caption).foregroundStyle(.secondary)
           }
+          .frame(maxWidth: .infinity, alignment: .leading)
+          .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .listRowBackground(!inSheet && model.chatSession.chat.id == c.id ? Color.accentColor.opacity(0.15) : nil)
+        .accessibilityAddTraits(model.chatSession.chat.id == c.id ? .isSelected : [])
+        .swipeActions { Button("Eliminar", systemImage: "trash", role: .destructive) { deleting = c } }
+        .contextMenu { Button("Eliminar", systemImage: "trash", role: .destructive) { deleting = c } }
+      }
+    }
+    .overlay { if model.store.chats.isEmpty { ContentUnavailableView("Sin conversaciones", systemImage: "bubble.left", description: Text("Las que empieces aparecerán aquí.")) } }
+    .confirmationDialog("¿Eliminar «\(deleting?.title ?? "")»? No se puede deshacer.", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }), titleVisibility: .visible) {
+      Button("Eliminar", role: .destructive) {
+        guard let c = deleting else { return }
+        Task {
+          await model.run { try await model.store.delete(chat: c.id) }
+          if model.chatSession.chat.id == c.id { model.chatSession.new() }
         }
       }
     }
-    .frame(minWidth: 380, minHeight: 440)
   }
 }

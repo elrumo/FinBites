@@ -22,6 +22,14 @@ struct FinBitesApp: App {
     #if os(macOS)
     .commands { AppCommands(model: model) }
     #endif
+    WindowGroup("Nómina", for: String.self) { $id in
+      if let id {
+        PayslipWindow(id: id)
+          .environment(model)
+          .environment(\.hideAmounts, model.hideAmounts)
+          .preferredColorScheme(model.theme.scheme)
+      }
+    }
     #if os(macOS)
     Settings {
       AjustesView()
