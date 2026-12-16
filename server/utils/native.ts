@@ -63,12 +63,24 @@ async function ownedObjects(className: string, userId: string, o: { after?: stri
   return results
 }
 
+/** How far back a sync lists the movements there are: removals (pending ones replaced) happen in the last days. */
+const TXN_WINDOW_DAYS = 90
+const day = (t: number) => new Date(t).toISOString().slice(0, 10)
+const toSnapshot = (o: any) => ({
+  id: o.objectId as string, account: o.account as string, date: o.date as string, balance: (o.balance ?? null) as number | null,
+  ...(o.balances?.length && { balances: o.balances as { currency: string, amount: number }[] }),
+  ...(o.holdingsValue != null && { holdingsValue: o.holdingsValue as number })
+})
+
 /**
  * What changed for the user since `since` (the `serverTime` of the app's last sync; none = everything):
  * - payslips and dashboards: the ones created or changed since (`changed`) and the ids of all there are now (`ids`):
  *   anything the app has that isn't in `ids` was deleted;
  * - chats: every conversation's id, title and updatedAt (their messages: GET chats/:id when updatedAt moved);
- * - renta, cards, memories and the user: always whole (small).
+ * - renta, cards, memories and the user: always whole (small);
+ * - money: accounts and holdings whole; movements and balance snapshots changed since, plus the ids of the movements
+ *   booked from `transactions.window` on (a movement is only ever removed there, or with its account): a cached one
+ *   from that day on that isn't listed was removed; those of an account no longer listed went with it.
  */
 export async function syncSince(user: SessionUser, since?: string) {
   const serverTime = new Date().toISOString()
@@ -79,8 +91,11 @@ export async function syncSince(user: SessionUser, since?: string) {
     after = new Date(t - OVERLAP_MS).toISOString()
   }
   const id = user.objectId
+  const changedSince = after ? { updatedAt: { $gt: { __type: 'Date', iso: after } } } : {}
+  // Back from the last sync, so an app that was away for long still hears of what went while it was.
+  const txnFrom = after ? day(Math.min(Date.parse(after), Date.now()) - TXN_WINDOW_DAYS * 86_400_000) : undefined
   // ponytail: 1000 payslips and 100 dashboards, the limits the web's lists have; page with parseEach past them.
-  const [payslips, payslipIds, dashboards, dashboardIds, chats, renta, cards, memories] = await Promise.all([
+  const [payslips, payslipIds, dashboards, dashboardIds, chats, renta, cards, memories, accounts, holdings, txns, txnIds, snapshots] = await Promise.all([
     ownedObjects('Payslip', id, { after, limit: 1000, order: 'year,month,createdAt' }),
     after ? ownedObjects('Payslip', id, { keys: 'objectId', limit: 1000, order: 'year,month,createdAt' }) : undefined,
     ownedObjects('Dashboard', id, { after, limit: 100, order: '-updatedAt' }),
@@ -88,7 +103,12 @@ export async function syncSince(user: SessionUser, since?: string) {
     listChats(id),
     listProfiles(id),
     readCards(id),
-    readMemories(id)
+    readMemories(id),
+    listAccounts(id),
+    listHoldings(id),
+    ownedAll('Transaction', id, changedSince, undefined, 'bookingDate'),
+    txnFrom ? ownedAll('Transaction', id, { bookingDate: { $gte: txnFrom } }, 'objectId') : undefined,
+    ownedAll('BalanceSnapshot', id, changedSince, 'account,date,balance,balances,holdingsValue', 'date')
   ])
   return {
     serverTime,
@@ -100,7 +120,11 @@ export async function syncSince(user: SessionUser, since?: string) {
     renta,
     /** null: the default cards (shared/utils/cards.ts DEFAULT_CARDS). */
     cards,
-    memories
+    memories,
+    accounts,
+    holdings,
+    transactions: { changed: txns.map(toTxn), ...(txnFrom && { window: txnFrom, ids: txnIds!.map(o => o.objectId as string) }) },
+    snapshots: snapshots.map(toSnapshot)
   }
 }
 

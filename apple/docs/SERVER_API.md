@@ -121,7 +121,11 @@ changed since then.
   "chats": [ { "id": "…", "title": "…", "updatedAt": "…" } ],
   "renta": [ "<TaxProfile>" ],
   "cards": null,
-  "memories": [ "<Memory>" ]
+  "memories": [ "<Memory>" ],
+  "accounts": [ "<Account>" ],
+  "holdings": [ "<Holding>" ],
+  "transactions": { "changed": [ "<Txn>" ], "window": "2026-09-16", "ids": [ "…" ] },
+  "snapshots": [ { "id": "…", "account": "…", "date": "2026-12-01", "balance": 120000, "balances": [ "<Money>" ], "holdingsValue": 0 } ]
 }
 ```
 
@@ -136,11 +140,42 @@ How to apply it, in one SwiftData transaction:
 4. `renta`: every profile, whole. Replace by `year`.
 5. `cards`: the whole list, or `null` for the defaults (`DEFAULT_CARDS`, see PARITY.md).
 6. `memories`: the whole list. Replace it.
-7. Store `serverTime` as the next `since`.
+7. `accounts`: the whole list. Replace it; drop local movements of an account no longer listed. `holdings` (the whole
+   list) and `snapshots` aren't kept by the app yet: Inversiones asks `/api/investments`.
+8. `transactions.changed`: upsert by `id`. A movement can be deleted (a bank re-reads a period, an account goes), so
+   `ids` lists every movement booked on or after `window` (90 days before `since`): delete local movements from
+   `window` on that aren't listed. A full sync has no `window` or `ids`: replace everything.
+9. `snapshots`: the balances changed since `since`, oldest first.
+10. Store `serverTime` as the next `since`.
 
 `changed` can repeat objects the app already has, because the server overlaps the window by 2 minutes for clock skew.
 Upserts are idempotent, so that's harmless. Sync on launch, on `scenePhase == .active`, after every write the app
 makes, and on pull-to-refresh. There is no push: use a 15-minute `BGAppRefreshTask` on iOS if wanted.
+
+## Money: accounts, movements, imports, analysis, investments
+
+The app calls the web's own routes for these with its bearer token (`requireUser` takes `Authorization: Bearer r:…`
+like the cookie), so their shapes are the web's: `shared/utils/money.ts`, `analysis.ts`, `investments.ts`. Amounts are
+integer minor units with a currency; `+` is money in, `−` is money out, and liabilities are negative.
+
+| Method and path | Body | Answer |
+|---|---|---|
+| `GET /api/accounts` | | `{ accounts, rates, netWorth, connections, banking }` |
+| `POST /api/accounts` | `cleanAccount` fields | `Account` (manual) |
+| `PUT /api/accounts/:id` | `cleanAccount` fields (partial) | `Account` |
+| `DELETE /api/accounts/:id` | | 200; 409 for a connected account |
+| `GET /api/transactions?page&account&from&to&q&status&kind&category` | | `{ items, total, sums, eur }` |
+| `PUT /api/transactions` | `{ ids, category?, note?, tags?, kind?, similar? }` | `{ updated, similar? }`; the edit is the user's (`categorySource: "user"`) |
+| `POST /api/imports/preview` | multipart: `file`, `account` (id or `new` + `name`, `type`, `currency`), `mapping?`, `pick?` | `{ format, header, mapping, accounts, statement, count, from, to, problems, duplicates, rows }` |
+| `POST /api/imports/commit` | the same | `{ inserted, updated, removed, skipped, account }` |
+| `GET /api/analysis?period=YYYY-MM\|YYYY\|12m` | | the web's `analyse` output |
+| `GET /api/investments` | | `{ portfolios, totals, allocation, history, missing, connections, cashAccounts, can }` |
+| `GET /api/banking/institutions?country=ES` · `POST /api/banking/connect` · `POST /api/banking/connections/:id/reauth` | | `{ url }` to open in the browser |
+
+Everything is read-only at the banks: no payments, trades or transfers. Bank sessions, keys and Trade Republic
+sessions stay on the server. Descriptions come from banks and files: show them as text, never as markup or prompts.
+On the device (no server), FinanceCore's `parseStatement` (CSV, Norma 43) and `mergeTransactions` do the import, and
+PDFs, banks and Trade Republic need a server.
 
 ## Payslips
 

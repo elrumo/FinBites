@@ -108,6 +108,42 @@ public enum SchemaV1: VersionedSchema {
   }
 }
 
+/// V1 plus accounts and movements (Cuentas, Movimientos). New models only, so the migration is lightweight and the
+/// CloudKit schema grows by two record types (deploy them to production before shipping a build that has them).
+public enum SchemaV2: VersionedSchema {
+  public static var versionIdentifier: Schema.Version { Schema.Version(2, 0, 0) }
+  public static var models: [any PersistentModel.Type] { SchemaV1.models + [AccountRecord.self, TransactionRecord.self] }
+
+  /// One account (MoneyBook, shared/utils/money.ts › Account).
+  @Model public final class AccountRecord {
+    public var id: String = UUID().uuidString
+    /// The whole `Account` as JSON.
+    public var json: Data = Data()
+    public init() {}
+  }
+
+  /// One movement. `account`, `externalId` and `bookingDate` are columns too, to fetch and fold duplicates by them.
+  @Model public final class TransactionRecord {
+    public var id: String = UUID().uuidString
+    public var account: String = ""
+    /// The bank's id or `keyOf()`: two devices importing one file make the same ones (Deduplicator).
+    public var externalId: String = ""
+    /// YYYY-MM-DD
+    public var bookingDate: String = ""
+    /// The whole `Txn` as JSON.
+    public var json: Data = Data()
+    public init() {}
+  }
+}
+
+public enum FinanceMigrations: SchemaMigrationPlan {
+  public static var schemas: [any VersionedSchema.Type] { [SchemaV1.self, SchemaV2.self] }
+  public static var stages: [MigrationStage] { [.lightweight(fromVersion: SchemaV1.self, toVersion: SchemaV2.self)] }
+}
+
+/// The current schema, for every container.
+let currentSchema = Schema(versionedSchema: SchemaV2.self)
+
 public typealias PayslipRecord = SchemaV1.PayslipRecord
 public typealias StoredPDF = SchemaV1.StoredPDF
 public typealias TaxProfileRecord = SchemaV1.TaxProfileRecord
@@ -115,6 +151,8 @@ public typealias ChatRecord = SchemaV1.ChatRecord
 public typealias ChatTurnRecord = SchemaV1.ChatTurnRecord
 public typealias DashboardRecord = SchemaV1.DashboardRecord
 public typealias WidgetRecord = SchemaV1.WidgetRecord
+public typealias AccountRecord = SchemaV2.AccountRecord
+public typealias TransactionRecord = SchemaV2.TransactionRecord
 
 // MARK: - Mapping to and from FinanceCore's values
 
@@ -148,6 +186,24 @@ extension Payslip {
               taxbaseacc: r.taxbaseacc, taxacc: r.taxacc, pensionMonthly: r.pensionMonthly,
               status: PayslipStatus(rawValue: r.status) ?? .review, note: r.note, fileName: r.pdf?.fileName,
               hasPdf: r.pdf == nil ? nil : true, createdAt: isoString(r.createdAt), updatedAt: isoString(r.updatedAt))
+  }
+}
+
+extension AccountRecord {
+  public var account: Account? { try? JSONDecoder().decode(Account.self, from: json) }
+  public func apply(_ a: Account) {
+    id = a.id
+    json = (try? JSONEncoder().encode(a)) ?? Data()
+  }
+}
+
+extension TransactionRecord {
+  public var txn: Txn? { try? JSONDecoder().decode(Txn.self, from: json) }
+  public func apply(_ t: Txn) {
+    var t = t
+    t.eur = nil
+    id = t.id; account = t.account; externalId = t.externalId; bookingDate = t.bookingDate
+    json = (try? JSONEncoder().encode(t)) ?? Data()
   }
 }
 

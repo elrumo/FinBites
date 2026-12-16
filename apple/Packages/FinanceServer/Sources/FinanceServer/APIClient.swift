@@ -103,7 +103,7 @@ public actor APIClient {
 
   // MARK: Calls
 
-  /// `path` is under `/api/native/v1`, e.g. "sync?since=…". Answers the JSON body; throws `APIError` otherwise.
+  /// `path` is under `/api/native/v1`, e.g. "sync?since=…", or absolute ("/api/accounts"). Answers the JSON body; throws `APIError` otherwise.
   @discardableResult
   public func send(_ method: String, _ path: String, json: JSONValue? = nil) async throws -> JSONValue {
     var req = request(method, path)
@@ -208,7 +208,8 @@ public actor APIClient {
   // MARK: Plumbing
 
   private func request(_ method: String, _ path: String) -> URLRequest {
-    let url = URL(string: base.absoluteString + "/api/native/v1/" + path)!
+    // "/api/…": one of the web's own routes (they take the same bearer token).
+    let url = URL(string: base.absoluteString + (path.hasPrefix("/") ? path : "/api/native/v1/" + path))!
     var req = URLRequest(url: url, timeoutInterval: 60)
     req.httpMethod = method
     req.setValue("application/json", forHTTPHeaderField: "Accept")

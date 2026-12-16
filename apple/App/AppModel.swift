@@ -7,7 +7,7 @@ import Observation
 import SwiftUI
 
 enum AppTab: String, Hashable {
-  case resumen, nominas, renta, asistente, tableros, desglose, buscar
+  case resumen, nominas, renta, asistente, tableros, desglose, buscar, cuentas, movimientos, analisis, inversiones
 }
 
 enum Theme: String, CaseIterable, Identifiable {

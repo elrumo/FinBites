@@ -1,0 +1,326 @@
+import FinanceCore
+import FinanceData
+import FinanceUI
+import SwiftUI
+import UniformTypeIdentifiers
+
+/// Inversiones (inversiones.vue): every portfolio, what it holds and has paid, as the server works it out
+/// (`GET /api/investments`). Trade Republic logs in through the server, and a broker's PDFs (N26) are read by the
+/// server's AI; both need a server, and the app never keeps the session or the PIN. Read-only: no orders, ever.
+struct InversionesView: View {
+  var embedded = false
+  @Environment(AppModel.self) private var model
+
+  var body: some View {
+    if embedded { content } else { NavigationStack { content } }
+  }
+
+  var content: some View {
+    Group {
+      if model.store is ServerStore {
+        LiveJSON(path: "/api/investments") { j, reload in Loaded(j: j, reload: reload) }
+      } else {
+        NeedsServerView(what: String(localized: "Las inversiones las lee tu servidor"))
+      }
+    }
+    .navigationTitle("Inversiones")
+    .navigationSubtitle(String(localized: "Tus carteras, lo que valen y lo que han dado"))
+  }
+}
+
+private struct Loaded: View {
+  let j: JSONValue
+  let reload: () async -> Void
+  @Environment(AppModel.self) private var model
+  @State private var trLogin = false
+  @State private var pdfImport = false
+
+  var portfolios: [JSONValue] { j["portfolios"]?.array ?? [] }
+  var trs: [JSONValue] { j["connections"]?.array ?? [] }
+  var missing: [String] { (j["missing"]?.array ?? []).compactMap(\.string) }
+
+  var body: some View {
+    List {
+      if portfolios.isEmpty {
+        ContentUnavailableView {
+          Label("Aún no hay carteras", systemImage: "chart.xyaxis.line")
+        } description: {
+          Text("Conecta Trade Republic o importa los extractos en PDF de tu bróker (N26) para ver lo que valen y lo que han dado.")
+        }
+      } else {
+        Section { TotalsView(t: j["totals"]) }
+      }
+      ForEach(Array(portfolios.enumerated()), id: \.offset) { _, p in PortfolioSection(p: p) }
+      if !trs.isEmpty {
+        Section("Trade Republic") {
+          ForEach(Array(trs.enumerated()), id: \.offset) { _, c in TRRow(c: c) }
+        }
+      }
+      if !missing.isEmpty {
+        Text("Sin cambio a euros para \(missing.joined(separator: ", ")).").font(.footnote).foregroundStyle(.secondary)
+      }
+    }
+    .refreshable { await reload() }
+    .toolbar {
+      ToolbarItem(placement: .primaryAction) {
+        Menu {
+          if j["can"]?["traderepublic"]?.bool == true {
+            Button("Conectar Trade Republic", systemImage: "link") { trLogin = true }
+          }
+          if j["can"]?["pdf"]?.bool == true {
+            Button("Importar PDF del bróker", systemImage: "doc") { pdfImport = true }
+          }
+          Button("Actualizar precios", systemImage: "arrow.clockwise") {
+            Task { _ = try? await (model.store as? ServerStore)?.web("POST", "/api/investments/prices"); await reload() }
+          }
+        } label: { Label("Añadir", systemImage: "plus") }
+      }
+    }
+    .sheet(isPresented: $trLogin, onDismiss: { Task { await reload() } }) { TradeRepublicLogin() }
+    .sheet(isPresented: $pdfImport, onDismiss: { Task { await reload() } }) {
+      BrokerImport(portfolios: portfolios.map { ($0["id"]?.string ?? "", $0["name"]?.string ?? "") })
+    }
+  }
+}
+
+private struct TRRow: View {
+  let c: JSONValue
+  var body: some View {
+    let active = c["status"]?.string == "active"
+    LabeledContent(c["institution"]?["name"]?.string ?? "Trade Republic") {
+      Text(active ? String(localized: "Conectado") : String(localized: "Vuelve a entrar")).foregroundStyle(active ? .green : .orange)
+    }
+  }
+}
+
+private func euros(_ v: JSONValue?) -> Int { Int((v?.number ?? 0).rounded()) }
+
+private struct TotalsView: View {
+  let t: JSONValue?
+  @ScaledMetric(relativeTo: .largeTitle) private var size = 38.0
+  var body: some View {
+    VStack(alignment: .leading, spacing: 10) {
+      Text("Valor de tus carteras").font(.subheadline).foregroundStyle(.secondary)
+      MoneyText(minor: euros(t?["value"])).font(.system(size: size, weight: .bold))
+      HStack(spacing: 24) {
+        if t?["costKnown"]?.bool == true {
+          VStack(alignment: .leading) {
+            Text("Ganancia").font(.footnote).foregroundStyle(.secondary)
+            MoneyText(minor: euros(t?["gain"]), signed: true).font(.headline).moneyTone(euros(t?["gain"]))
+          }
+        }
+        VStack(alignment: .leading) {
+          Text("Dividendos e intereses (12 meses)").font(.footnote).foregroundStyle(.secondary)
+          MoneyText(minor: euros(t?["income12m"])).font(.headline)
+        }
+        if euros(t?["cash"]) != 0 {
+          VStack(alignment: .leading) {
+            Text("Efectivo").font(.footnote).foregroundStyle(.secondary)
+            MoneyText(minor: euros(t?["cash"])).font(.headline)
+          }
+        }
+      }
+    }
+    .padding(.vertical, 4)
+  }
+}
+
+private struct PortfolioSection: View {
+  let p: JSONValue
+  var body: some View {
+    Section {
+      FlexStack {
+        VStack(alignment: .leading) {
+          Text(p["name"]?.string ?? "").font(.headline)
+          if let i = p["institution"]?["name"]?.string { Text(i).font(.footnote).foregroundStyle(.secondary) }
+        }
+        Spacer()
+        VStack(alignment: .trailing) {
+          MoneyText(minor: euros(p["value"])).font(.headline)
+          if p["costKnown"]?.bool == true {
+            MoneyText(minor: euros(p["gain"]), signed: true).font(.footnote).moneyTone(euros(p["gain"]))
+          }
+        }
+      }
+      ForEach(Array((p["holdings"]?.array ?? []).enumerated()), id: \.offset) { _, h in
+        FlexStack {
+          VStack(alignment: .leading, spacing: 2) {
+            Text(verbatim: h["name"]?.string ?? h["isin"]?.string ?? "").lineLimit(1)
+            Text("\(esNumber(h["quantity"]?.number ?? 0, min: 0, max: 6)) títulos · \(h["isin"]?.string ?? "")").font(.caption).foregroundStyle(.secondary)
+          }
+          Spacer()
+          MoneyText(minor: euros(h["eur"]))
+        }
+      }
+      if let c = p["cashAccount"], !c.isNull {
+        LabeledContent(String(localized: "Efectivo en \(c["name"]?.string ?? "")")) { MoneyText(minor: euros(c["balance"])) }
+      }
+    }
+  }
+}
+
+/// Trade Republic through the server (pytr): phone and PIN go to the server for this login only, then the approval
+/// in Trade Republic's app or a code. Nothing is kept on the device.
+private struct TradeRepublicLogin: View {
+  @Environment(AppModel.self) private var model
+  @Environment(\.dismiss) private var dismiss
+  @State private var phone = ""
+  @State private var pin = ""
+  @State private var code = ""
+  @State private var waiting: Bool?
+  @State private var error: String?
+  @State private var busy = false
+
+  var body: some View {
+    NavigationStack {
+      Form {
+        if let authenticator = waiting {
+          Section {
+            if authenticator {
+              TextField("Código", text: $code)
+                #if os(iOS)
+                .keyboardType(.numberPad)
+                #endif
+            } else {
+              Label("Aprueba el acceso en la app de Trade Republic.", systemImage: "iphone")
+            }
+          }
+        } else {
+          Section {
+            TextField("Teléfono", text: $phone, prompt: Text(verbatim: "+34…"))
+              #if os(iOS)
+              .keyboardType(.phonePad)
+              #endif
+            SecureField("PIN", text: $pin)
+          } footer: {
+            Text("Solo lectura: tu servidor ve tu cartera y tus movimientos, nunca da órdenes. El PIN no se guarda.")
+          }
+        }
+        if let error { Section { Text(error).foregroundStyle(.red) } }
+      }
+      .formStyle(.grouped)
+      .navigationTitle("Trade Republic")
+      .toolbar {
+        ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { dismiss() } }
+        ToolbarItem(placement: .confirmationAction) {
+          Button(waiting == nil ? "Entrar" : "Hecho") { next() }.disabled(busy)
+        }
+      }
+      .overlay { if busy { ProgressView() } }
+    }
+    .frame(minWidth: 380, minHeight: 320)
+  }
+
+  func next() {
+    guard let server = model.store as? ServerStore else { return }
+    busy = true
+    Task {
+      do {
+        if waiting == nil {
+          let j = try await server.web("POST", "/api/investments/traderepublic/login", json: ["phone": .string(phone), "pin": .string(pin)])
+          pin = ""
+          waiting = j["authenticator"]?.bool ?? false
+          // Approval in the app: the server waits for it.
+          if waiting == false { try await finish(server, code: nil) }
+        } else {
+          try await finish(server, code: code)
+        }
+      } catch {
+        self.error = error.localizedDescription
+      }
+      busy = false
+    }
+  }
+
+  func finish(_ server: ServerStore, code: String?) async throws {
+    try await server.web("POST", "/api/investments/traderepublic/code", json: ["code": code.map(JSONValue.string) ?? .null])
+    model.toast = Toast(text: String(localized: "Trade Republic conectado: tu cartera llega en un momento"))
+    await model.store.refresh()
+    dismiss()
+  }
+}
+
+/// A broker's PDFs (N26's statements and trade confirmations), read by the server's AI and shown first; then saved
+/// into a portfolio by the preview's sealed token, without reading them again.
+private struct BrokerImport: View {
+  let portfolios: [(id: String, name: String)]
+  @Environment(AppModel.self) private var model
+  @Environment(\.dismiss) private var dismiss
+  @State private var picking = true
+  @State private var preview: JSONValue?
+  @State private var target = "new"
+  @State private var name = "N26"
+  @State private var error: String?
+  @State private var busy = false
+
+  var body: some View {
+    NavigationStack {
+      Form {
+        if let p = preview {
+          Section("Lo que hay en los PDF") {
+            LabeledContent("Posiciones", value: String(p["positions"]?.array?.count ?? 0))
+            LabeledContent("Movimientos", value: String(p["transactions"]?.array?.count ?? 0))
+            if let d = p["duplicates"]?.number, d > 0 { Text("\(Int(d)) ya estaban: no se repiten.").foregroundStyle(.secondary) }
+            ForEach((p["problems"]?.array ?? []).compactMap(\.string).prefix(6), id: \.self) { Text(verbatim: $0).font(.footnote) }
+          }
+          Section {
+            Picker("Cartera", selection: $target) {
+              Text("Una cartera nueva").tag("new")
+              ForEach(portfolios, id: \.id) { Text($0.name).tag($0.id) }
+            }
+            if target == "new" { TextField("Nombre", text: $name) }
+          }
+        } else if !busy {
+          Button("Elegir los PDF") { picking = true }
+        }
+        if let error { Section { Text(error).foregroundStyle(.red) } }
+      }
+      .formStyle(.grouped)
+      .navigationTitle("Importar PDF del bróker")
+      .toolbar {
+        ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { dismiss() } }
+        ToolbarItem(placement: .confirmationAction) { Button("Importar") { commit() }.disabled(busy || preview == nil) }
+      }
+      .overlay { if busy { ProgressView("Leyendo los PDF…") } }
+      .fileImporter(isPresented: $picking, allowedContentTypes: [.pdf], allowsMultipleSelection: true) { result in
+        guard case .success(let urls) = result else { return }
+        let files = urls.compactMap { url -> (String, String, String, Data)? in
+          let ok = url.startAccessingSecurityScopedResource()
+          defer { if ok { url.stopAccessingSecurityScopedResource() } }
+          return (try? Data(contentsOf: url)).map { ("file", url.lastPathComponent, "application/pdf", $0) }
+        }
+        read(files)
+      }
+    }
+    .frame(minWidth: 400, minHeight: 420)
+  }
+
+  func read(_ files: [(String, String, String, Data)]) {
+    guard let server = model.store as? ServerStore, !files.isEmpty else { return }
+    busy = true
+    Task {
+      do { preview = try await server.web(upload: "/api/investments/import/preview", files: files); error = nil } catch { self.error = error.localizedDescription }
+      busy = false
+    }
+  }
+
+  func commit() {
+    guard let server = model.store as? ServerStore, let token = preview?["token"] else { return }
+    busy = true
+    Task {
+      do {
+        let j = try await server.web("POST", "/api/investments/import/commit", json: ["token": token, "account": .string(target), "name": .string(name)])
+        model.toast = Toast(text: String(localized: "\(Int(j["inserted"]?.number ?? 0)) movimientos nuevos"))
+        await model.store.refresh()
+        dismiss()
+      } catch {
+        self.error = error.localizedDescription
+      }
+      busy = false
+    }
+  }
+}
+
+#Preview("Inversiones") {
+  InversionesView().environment(AppModel.preview())
+}

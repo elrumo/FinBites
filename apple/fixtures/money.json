@@ -1,0 +1,1799 @@
+{
+  "accountTypes": {
+    "checking": {
+      "label": "Cuenta corriente",
+      "icon": "i-lucide-landmark"
+    },
+    "savings": {
+      "label": "Ahorro",
+      "icon": "i-lucide-piggy-bank"
+    },
+    "card": {
+      "label": "Tarjeta de crédito",
+      "icon": "i-lucide-credit-card"
+    },
+    "brokerage": {
+      "label": "Inversión",
+      "icon": "i-lucide-chart-line"
+    },
+    "wallet": {
+      "label": "Monedero",
+      "icon": "i-lucide-wallet"
+    },
+    "loan": {
+      "label": "Préstamo",
+      "icon": "i-lucide-hand-coins"
+    },
+    "cash": {
+      "label": "Efectivo",
+      "icon": "i-lucide-banknote"
+    }
+  },
+  "categories": [
+    {
+      "id": "vivienda",
+      "label": "Vivienda",
+      "icon": "i-lucide-house"
+    },
+    {
+      "id": "supermercado",
+      "label": "Supermercado",
+      "icon": "i-lucide-shopping-basket"
+    },
+    {
+      "id": "transporte",
+      "label": "Transporte",
+      "icon": "i-lucide-car"
+    },
+    {
+      "id": "restaurantes",
+      "label": "Restaurantes",
+      "icon": "i-lucide-utensils"
+    },
+    {
+      "id": "compras",
+      "label": "Compras",
+      "icon": "i-lucide-shopping-bag"
+    },
+    {
+      "id": "ocio",
+      "label": "Ocio",
+      "icon": "i-lucide-ticket"
+    },
+    {
+      "id": "suscripciones",
+      "label": "Suscripciones",
+      "icon": "i-lucide-repeat"
+    },
+    {
+      "id": "salud",
+      "label": "Salud",
+      "icon": "i-lucide-heart-pulse"
+    },
+    {
+      "id": "viajes",
+      "label": "Viajes",
+      "icon": "i-lucide-plane"
+    },
+    {
+      "id": "ingresos",
+      "label": "Ingresos",
+      "icon": "i-lucide-arrow-down-left"
+    },
+    {
+      "id": "transferencias",
+      "label": "Transferencias",
+      "icon": "i-lucide-arrow-left-right"
+    },
+    {
+      "id": "ahorro",
+      "label": "Ahorro",
+      "icon": "i-lucide-piggy-bank"
+    },
+    {
+      "id": "inversion",
+      "label": "Inversión",
+      "icon": "i-lucide-chart-line"
+    },
+    {
+      "id": "impuestos",
+      "label": "Impuestos",
+      "icon": "i-lucide-landmark"
+    },
+    {
+      "id": "otros",
+      "label": "Otros",
+      "icon": "i-lucide-circle-dashed"
+    }
+  ],
+  "exponent": [
+    [
+      "EUR",
+      2
+    ],
+    [
+      "eur",
+      2
+    ],
+    [
+      "JPY",
+      0
+    ],
+    [
+      "jpy",
+      0
+    ],
+    [
+      "KWD",
+      3
+    ],
+    [
+      "CLF",
+      4
+    ],
+    [
+      "XXX",
+      2
+    ],
+    [
+      "USDT",
+      2
+    ],
+    [
+      "",
+      2
+    ],
+    [
+      "BTC",
+      2
+    ],
+    [
+      "E1R",
+      2
+    ]
+  ],
+  "toMinor": [
+    [
+      "12.30",
+      "EUR",
+      ".",
+      1230
+    ],
+    [
+      "-1234.56",
+      "EUR",
+      ".",
+      -123456
+    ],
+    [
+      "1.234,56",
+      "EUR",
+      ",",
+      123456
+    ],
+    [
+      "1,234.56",
+      "EUR",
+      ".",
+      123456
+    ],
+    [
+      "1234,5",
+      "EUR",
+      ",",
+      123450
+    ],
+    [
+      "(12.00)",
+      "EUR",
+      ".",
+      -1200
+    ],
+    [
+      "12.00-",
+      "EUR",
+      ".",
+      -1200
+    ],
+    [
+      "+3",
+      "EUR",
+      ".",
+      300
+    ],
+    [
+      "0.005",
+      "EUR",
+      ".",
+      1
+    ],
+    [
+      "-0.005",
+      "EUR",
+      ".",
+      -1
+    ],
+    [
+      "0.004",
+      "EUR",
+      ".",
+      0
+    ],
+    [
+      "12.345",
+      "JPY",
+      ".",
+      12
+    ],
+    [
+      "1.2345",
+      "KWD",
+      ".",
+      1235
+    ],
+    [
+      "  1 234,50 € ",
+      "EUR",
+      ",",
+      123450
+    ],
+    [
+      "$12.5",
+      "USD",
+      ".",
+      1250
+    ],
+    [
+      "£-3.10",
+      "GBP",
+      ".",
+      -310
+    ],
+    [
+      "abc",
+      "EUR",
+      ".",
+      "NaN"
+    ],
+    [
+      "",
+      "EUR",
+      ".",
+      "NaN"
+    ],
+    [
+      ".",
+      "EUR",
+      ".",
+      "NaN"
+    ],
+    [
+      ".5",
+      "EUR",
+      ".",
+      50
+    ],
+    [
+      "5.",
+      "EUR",
+      ".",
+      500
+    ],
+    [
+      "1.2.3",
+      "EUR",
+      ".",
+      "NaN"
+    ],
+    [
+      "-0",
+      "EUR",
+      ".",
+      0
+    ],
+    [
+      "12,5",
+      "EUR",
+      ".",
+      12500
+    ],
+    [
+      "1 234,56",
+      "EUR",
+      ",",
+      123456
+    ],
+    [
+      "99999999999.99",
+      "EUR",
+      ".",
+      9999999999999
+    ],
+    [
+      "(+12)",
+      "EUR",
+      ".",
+      1200
+    ],
+    [
+      "1.234.567,891",
+      "EUR",
+      ",",
+      123456789
+    ]
+  ],
+  "toMinorNumbers": [
+    [
+      12.3,
+      1230
+    ],
+    [
+      -0.1,
+      -10
+    ],
+    [
+      0.30000000000000004,
+      30
+    ],
+    [
+      1e+21,
+      "NaN"
+    ],
+    [
+      2.675,
+      268
+    ],
+    [
+      1234.5678,
+      123457
+    ],
+    [
+      -1.005,
+      -101
+    ],
+    [
+      0,
+      0
+    ],
+    [
+      19.999,
+      2000
+    ]
+  ],
+  "typedAmount": [
+    [
+      "12,50",
+      1250
+    ],
+    [
+      "1.234,5",
+      123450
+    ],
+    [
+      "12.50",
+      1250
+    ],
+    [
+      "12.5",
+      1250
+    ],
+    [
+      "1.234",
+      123400
+    ],
+    [
+      "1,234.56",
+      123
+    ],
+    [
+      " 7.05 ",
+      705
+    ],
+    [
+      "x",
+      "NaN"
+    ],
+    [
+      "3.1.25",
+      "NaN"
+    ]
+  ],
+  "fmtMoney": [
+    [
+      0,
+      "EUR",
+      false,
+      "0,00 €"
+    ],
+    [
+      0,
+      "EUR",
+      true,
+      "0,00 €"
+    ],
+    [
+      1234,
+      "EUR",
+      false,
+      "12,34 €"
+    ],
+    [
+      -123456,
+      "EUR",
+      false,
+      "-1234,56 €"
+    ],
+    [
+      123456,
+      "EUR",
+      true,
+      "+1234,56 €"
+    ],
+    [
+      -123456,
+      "EUR",
+      true,
+      "-1234,56 €"
+    ],
+    [
+      1234567890,
+      "EUR",
+      false,
+      "12.345.678,90 €"
+    ],
+    [
+      123456,
+      "USD",
+      false,
+      "1234,56 US$"
+    ],
+    [
+      123456,
+      "GBP",
+      false,
+      "1234,56 GBP"
+    ],
+    [
+      1234,
+      "JPY",
+      false,
+      "1234 JPY"
+    ],
+    [
+      1234,
+      "KWD",
+      false,
+      "1,234 KWD"
+    ],
+    [
+      1234,
+      "XXX",
+      false,
+      "12,34 ¤"
+    ],
+    [
+      1234,
+      "eur",
+      false,
+      "12,34 €"
+    ],
+    [
+      1234,
+      "jpy",
+      false,
+      "1234,00 €"
+    ],
+    [
+      1234,
+      "USDT",
+      false,
+      "12,34 €"
+    ],
+    [
+      5,
+      "EUR",
+      false,
+      "0,05 €"
+    ],
+    [
+      -5,
+      "CHF",
+      true,
+      "-0,05 CHF"
+    ]
+  ],
+  "keyOf": [
+    [
+      {
+        "bookingDate": "2026-11-03",
+        "amount": -1230,
+        "description": "COMPRA MERCADONA, S.A. Nº 123",
+        "counterparty": "Mercadona"
+      },
+      1,
+      "2026-11-03|-1230|compra mercadona s a no 123|mercadona|1"
+    ],
+    [
+      {
+        "bookingDate": "2026-11-03",
+        "amount": 0,
+        "description": "Café  Bar ÑANDÚ",
+        "counterparty": "  "
+      },
+      2,
+      "2026-11-03|0|cafe bar n andu||2"
+    ],
+    [
+      {
+        "bookingDate": "2026-11-03",
+        "amount": 99,
+        "description": "ＦＵＬＬ　ＷＩＤＴＨ ½",
+        "counterparty": "İstanbul ΣΟΦΟΣ"
+      },
+      3,
+      "2026-11-03|99|full width 1 2|i stanbul σοφος|3"
+    ],
+    [
+      {
+        "bookingDate": "2026-11-03",
+        "amount": -1,
+        "description": "☕ coffee 😀 x☕ coffee 😀 x☕ coffee 😀 x☕ coffee 😀 x☕ coffee 😀 x☕ coffee 😀 x☕ coffee 😀 x☕ coffee 😀 x☕ coffee 😀 x☕ coffee 😀 x",
+        "counterparty": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      4,
+      "2026-11-03|-1|coffee x coffee x coffee x coffee x coffee x coffee x coffee x coffee x coffee x|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|4"
+    ]
+  ],
+  "keyRows": {
+    "rows": [
+      {
+        "externalId": "",
+        "kind": "payment",
+        "status": "booked",
+        "amount": -150,
+        "currency": "EUR",
+        "bookingDate": "2026-11-03",
+        "description": "CAFÉ Bar Pepe",
+        "counterparty": ""
+      },
+      {
+        "externalId": "",
+        "kind": "payment",
+        "status": "booked",
+        "amount": -150,
+        "currency": "EUR",
+        "bookingDate": "2026-11-03",
+        "description": "café  bar pepe!",
+        "counterparty": ""
+      },
+      {
+        "externalId": "ya-tiene",
+        "kind": "payment",
+        "status": "booked",
+        "amount": -150,
+        "currency": "EUR",
+        "bookingDate": "2026-11-03",
+        "description": "Otro",
+        "counterparty": ""
+      },
+      {
+        "externalId": "",
+        "kind": "payment",
+        "status": "booked",
+        "amount": -150,
+        "currency": "EUR",
+        "bookingDate": "2026-11-03",
+        "description": "CAFÉ Bar Pepe",
+        "counterparty": ""
+      }
+    ],
+    "output": [
+      {
+        "externalId": "2026-11-03|-150|cafe bar pepe||1",
+        "kind": "payment",
+        "status": "booked",
+        "amount": -150,
+        "currency": "EUR",
+        "bookingDate": "2026-11-03",
+        "description": "CAFÉ Bar Pepe",
+        "counterparty": ""
+      },
+      {
+        "externalId": "2026-11-03|-150|cafe bar pepe||2",
+        "kind": "payment",
+        "status": "booked",
+        "amount": -150,
+        "currency": "EUR",
+        "bookingDate": "2026-11-03",
+        "description": "café  bar pepe!",
+        "counterparty": ""
+      },
+      {
+        "externalId": "ya-tiene",
+        "kind": "payment",
+        "status": "booked",
+        "amount": -150,
+        "currency": "EUR",
+        "bookingDate": "2026-11-03",
+        "description": "Otro",
+        "counterparty": ""
+      },
+      {
+        "externalId": "2026-11-03|-150|cafe bar pepe||3",
+        "kind": "payment",
+        "status": "booked",
+        "amount": -150,
+        "currency": "EUR",
+        "bookingDate": "2026-11-03",
+        "description": "CAFÉ Bar Pepe",
+        "counterparty": ""
+      }
+    ]
+  },
+  "merge": [
+    {
+      "stored": [
+        {
+          "id": "s1",
+          "account": "a1",
+          "externalId": "e1",
+          "kind": "payment",
+          "status": "booked",
+          "amount": -1230,
+          "currency": "EUR",
+          "bookingDate": "2026-11-03",
+          "description": "MERCADONA",
+          "counterparty": "",
+          "tags": [],
+          "note": ""
+        },
+        {
+          "id": "s2",
+          "account": "a1",
+          "externalId": "p1",
+          "kind": "payment",
+          "status": "pending",
+          "amount": -4500,
+          "currency": "EUR",
+          "bookingDate": "2026-11-10",
+          "description": "Compra",
+          "counterparty": "",
+          "tags": [
+            "amigos"
+          ],
+          "note": "Cine",
+          "category": "ocio",
+          "categorySource": "user"
+        },
+        {
+          "id": "s3",
+          "account": "a1",
+          "externalId": "p2",
+          "kind": "payment",
+          "status": "pending",
+          "amount": -800,
+          "currency": "EUR",
+          "bookingDate": "2026-11-11",
+          "description": "Compra",
+          "counterparty": "",
+          "tags": [],
+          "note": ""
+        },
+        {
+          "id": "s4",
+          "account": "a1",
+          "externalId": "p3",
+          "kind": "payment",
+          "status": "pending",
+          "amount": -100,
+          "currency": "EUR",
+          "bookingDate": "2026-10-20",
+          "description": "Compra",
+          "counterparty": "",
+          "tags": [],
+          "note": ""
+        },
+        {
+          "id": "s5",
+          "account": "a1",
+          "externalId": "e5",
+          "kind": "buy",
+          "status": "booked",
+          "amount": -2000,
+          "currency": "EUR",
+          "bookingDate": "2026-11-03",
+          "description": "Compra",
+          "counterparty": "",
+          "tags": [],
+          "note": "",
+          "original": {
+            "amount": -2200,
+            "currency": "USD"
+          },
+          "quantity": 1.5,
+          "price": 1333.33
+        }
+      ],
+      "incoming": [
+        {
+          "externalId": "e1",
+          "kind": "payment",
+          "status": "booked",
+          "amount": -1230,
+          "currency": "EUR",
+          "bookingDate": "2026-11-03",
+          "description": "MERCADONA VALENCIA",
+          "counterparty": "Mercadona"
+        },
+        {
+          "externalId": "e9",
+          "kind": "payment",
+          "status": "booked",
+          "amount": -4500,
+          "currency": "EUR",
+          "bookingDate": "2026-11-12",
+          "description": "CINES",
+          "counterparty": "",
+          "note": "Cine",
+          "tags": [
+            "amigos"
+          ],
+          "category": "ocio",
+          "categorySource": "user"
+        },
+        {
+          "externalId": "e9b",
+          "kind": "payment",
+          "status": "booked",
+          "amount": -4500,
+          "currency": "EUR",
+          "bookingDate": "2026-11-13",
+          "description": "CINES 2",
+          "counterparty": ""
+        },
+        {
+          "externalId": "e7",
+          "kind": "payment",
+          "status": "booked",
+          "amount": -1,
+          "currency": "EUR",
+          "bookingDate": "2026-11-14",
+          "description": "primera copia",
+          "counterparty": ""
+        },
+        {
+          "externalId": "e7",
+          "kind": "payment",
+          "status": "booked",
+          "amount": -2,
+          "currency": "EUR",
+          "bookingDate": "2026-11-14",
+          "description": "última copia",
+          "counterparty": ""
+        },
+        {
+          "externalId": "e5",
+          "kind": "buy",
+          "status": "booked",
+          "amount": -2000,
+          "currency": "EUR",
+          "bookingDate": "2026-11-03",
+          "description": "Compra",
+          "counterparty": "",
+          "original": {
+            "amount": -2200,
+            "currency": "USD"
+          },
+          "quantity": 1.5,
+          "price": 1333.33
+        },
+        {
+          "externalId": "e6",
+          "kind": "payment",
+          "status": "pending",
+          "amount": -800,
+          "currency": "EUR",
+          "bookingDate": "2026-11-11",
+          "description": "Pendiente",
+          "counterparty": "",
+          "valueDate": "2026-11-12",
+          "isin": "IE00BK5BQT80"
+        }
+      ],
+      "from": "2026-11-01",
+      "output": {
+        "insert": [
+          {
+            "externalId": "e9",
+            "kind": "payment",
+            "status": "booked",
+            "amount": -4500,
+            "currency": "EUR",
+            "bookingDate": "2026-11-12",
+            "description": "CINES",
+            "counterparty": "",
+            "note": "Cine",
+            "tags": [
+              "amigos"
+            ],
+            "category": "ocio",
+            "categorySource": "user"
+          },
+          {
+            "externalId": "e9b",
+            "kind": "payment",
+            "status": "booked",
+            "amount": -4500,
+            "currency": "EUR",
+            "bookingDate": "2026-11-13",
+            "description": "CINES 2",
+            "counterparty": ""
+          },
+          {
+            "externalId": "e7",
+            "kind": "payment",
+            "status": "booked",
+            "amount": -2,
+            "currency": "EUR",
+            "bookingDate": "2026-11-14",
+            "description": "última copia",
+            "counterparty": ""
+          },
+          {
+            "externalId": "e6",
+            "kind": "payment",
+            "status": "pending",
+            "amount": -800,
+            "currency": "EUR",
+            "bookingDate": "2026-11-11",
+            "description": "Pendiente",
+            "counterparty": "",
+            "valueDate": "2026-11-12",
+            "isin": "IE00BK5BQT80"
+          }
+        ],
+        "update": [
+          {
+            "id": "s1",
+            "patch": {
+              "description": "MERCADONA VALENCIA",
+              "counterparty": "Mercadona"
+            }
+          }
+        ],
+        "remove": [
+          "s2",
+          "s3"
+        ]
+      }
+    },
+    {
+      "stored": [
+        {
+          "id": "s1",
+          "account": "a1",
+          "externalId": "e1",
+          "kind": "payment",
+          "status": "booked",
+          "amount": -1230,
+          "currency": "EUR",
+          "bookingDate": "2026-11-03",
+          "description": "MERCADONA",
+          "counterparty": "",
+          "tags": [],
+          "note": ""
+        },
+        {
+          "id": "s2",
+          "account": "a1",
+          "externalId": "p1",
+          "kind": "payment",
+          "status": "pending",
+          "amount": -4500,
+          "currency": "EUR",
+          "bookingDate": "2026-11-10",
+          "description": "Compra",
+          "counterparty": "",
+          "tags": [
+            "amigos"
+          ],
+          "note": "Cine",
+          "category": "ocio",
+          "categorySource": "user"
+        },
+        {
+          "id": "s3",
+          "account": "a1",
+          "externalId": "p2",
+          "kind": "payment",
+          "status": "pending",
+          "amount": -800,
+          "currency": "EUR",
+          "bookingDate": "2026-11-11",
+          "description": "Compra",
+          "counterparty": "",
+          "tags": [],
+          "note": ""
+        },
+        {
+          "id": "s4",
+          "account": "a1",
+          "externalId": "p3",
+          "kind": "payment",
+          "status": "pending",
+          "amount": -100,
+          "currency": "EUR",
+          "bookingDate": "2026-10-20",
+          "description": "Compra",
+          "counterparty": "",
+          "tags": [],
+          "note": ""
+        },
+        {
+          "id": "s5",
+          "account": "a1",
+          "externalId": "e5",
+          "kind": "buy",
+          "status": "booked",
+          "amount": -2000,
+          "currency": "EUR",
+          "bookingDate": "2026-11-03",
+          "description": "Compra",
+          "counterparty": "",
+          "tags": [],
+          "note": "",
+          "original": {
+            "amount": -2200,
+            "currency": "USD"
+          },
+          "quantity": 1.5,
+          "price": 1333.33
+        }
+      ],
+      "incoming": [],
+      "from": "2026-11-01",
+      "output": {
+        "insert": [],
+        "update": [],
+        "remove": []
+      }
+    },
+    {
+      "stored": [
+        {
+          "id": "s1",
+          "account": "a1",
+          "externalId": "e1",
+          "kind": "payment",
+          "status": "booked",
+          "amount": -1230,
+          "currency": "EUR",
+          "bookingDate": "2026-11-03",
+          "description": "MERCADONA",
+          "counterparty": "",
+          "tags": [],
+          "note": ""
+        },
+        {
+          "id": "s2",
+          "account": "a1",
+          "externalId": "p1",
+          "kind": "payment",
+          "status": "pending",
+          "amount": -4500,
+          "currency": "EUR",
+          "bookingDate": "2026-11-10",
+          "description": "Compra",
+          "counterparty": "",
+          "tags": [
+            "amigos"
+          ],
+          "note": "Cine",
+          "category": "ocio",
+          "categorySource": "user"
+        },
+        {
+          "id": "s3",
+          "account": "a1",
+          "externalId": "p2",
+          "kind": "payment",
+          "status": "pending",
+          "amount": -800,
+          "currency": "EUR",
+          "bookingDate": "2026-11-11",
+          "description": "Compra",
+          "counterparty": "",
+          "tags": [],
+          "note": ""
+        },
+        {
+          "id": "s4",
+          "account": "a1",
+          "externalId": "p3",
+          "kind": "payment",
+          "status": "pending",
+          "amount": -100,
+          "currency": "EUR",
+          "bookingDate": "2026-10-20",
+          "description": "Compra",
+          "counterparty": "",
+          "tags": [],
+          "note": ""
+        },
+        {
+          "id": "s5",
+          "account": "a1",
+          "externalId": "e5",
+          "kind": "buy",
+          "status": "booked",
+          "amount": -2000,
+          "currency": "EUR",
+          "bookingDate": "2026-11-03",
+          "description": "Compra",
+          "counterparty": "",
+          "tags": [],
+          "note": "",
+          "original": {
+            "amount": -2200,
+            "currency": "USD"
+          },
+          "quantity": 1.5,
+          "price": 1333.33
+        }
+      ],
+      "incoming": [
+        {
+          "externalId": "e1",
+          "kind": "payment",
+          "status": "booked",
+          "amount": -1230,
+          "currency": "EUR",
+          "bookingDate": "2026-11-03",
+          "description": "MERCADONA VALENCIA",
+          "counterparty": "Mercadona"
+        }
+      ],
+      "from": "2026-11-11",
+      "output": {
+        "insert": [],
+        "update": [
+          {
+            "id": "s1",
+            "patch": {
+              "description": "MERCADONA VALENCIA",
+              "counterparty": "Mercadona"
+            }
+          }
+        ],
+        "remove": [
+          "s3"
+        ]
+      }
+    }
+  ],
+  "inOut": {
+    "ts": [
+      {
+        "id": "t1",
+        "account": "a1",
+        "externalId": "t1",
+        "kind": "payment",
+        "status": "booked",
+        "amount": 2500,
+        "currency": "EUR",
+        "bookingDate": "2026-11-03",
+        "description": "Compra",
+        "counterparty": "",
+        "tags": [],
+        "note": ""
+      },
+      {
+        "id": "t2",
+        "account": "a1",
+        "externalId": "t2",
+        "kind": "payment",
+        "status": "booked",
+        "amount": -1000,
+        "currency": "USD",
+        "bookingDate": "2026-11-03",
+        "description": "Compra",
+        "counterparty": "",
+        "tags": [],
+        "note": "",
+        "original": {
+          "amount": -950,
+          "currency": "EUR"
+        }
+      },
+      {
+        "id": "t3",
+        "account": "a1",
+        "externalId": "t3",
+        "kind": "payment",
+        "status": "booked",
+        "amount": -1234,
+        "currency": "USD",
+        "bookingDate": "2026-11-04",
+        "description": "Compra",
+        "counterparty": "",
+        "tags": [],
+        "note": ""
+      },
+      {
+        "id": "t4",
+        "account": "a1",
+        "externalId": "t4",
+        "kind": "payment",
+        "status": "booked",
+        "amount": 10000,
+        "currency": "USD",
+        "bookingDate": "2026-11-01",
+        "description": "Compra",
+        "counterparty": "",
+        "tags": [],
+        "note": ""
+      },
+      {
+        "id": "t5",
+        "account": "a1",
+        "externalId": "t5",
+        "kind": "payment",
+        "status": "booked",
+        "amount": -500,
+        "currency": "GBP",
+        "bookingDate": "2026-11-03",
+        "description": "Compra",
+        "counterparty": "",
+        "tags": [],
+        "note": ""
+      },
+      {
+        "id": "t6",
+        "account": "a1",
+        "externalId": "t6",
+        "kind": "payment",
+        "status": "booked",
+        "amount": 333,
+        "currency": "USD",
+        "bookingDate": "2026-12-24",
+        "description": "Compra",
+        "counterparty": "",
+        "tags": [],
+        "note": ""
+      }
+    ],
+    "output": {
+      "EUR": {
+        "in": 2500,
+        "out": 0
+      },
+      "USD": {
+        "in": 10333,
+        "out": -2234
+      },
+      "GBP": {
+        "in": 0,
+        "out": -500
+      }
+    }
+  },
+  "accounts": [
+    {
+      "id": "cuenta",
+      "provider": "manual",
+      "name": "cuenta",
+      "type": "checking",
+      "currency": "EUR",
+      "balance": 152030,
+      "inNetWorth": true,
+      "hidden": false,
+      "archived": false
+    },
+    {
+      "id": "tarjeta",
+      "provider": "manual",
+      "name": "tarjeta",
+      "type": "card",
+      "currency": "EUR",
+      "balance": -32050,
+      "inNetWorth": true,
+      "hidden": false,
+      "archived": false
+    },
+    {
+      "id": "paypal",
+      "provider": "manual",
+      "name": "paypal",
+      "type": "wallet",
+      "currency": "XXX",
+      "balance": null,
+      "inNetWorth": true,
+      "hidden": false,
+      "archived": false,
+      "balances": [
+        {
+          "currency": "USD",
+          "amount": 10000
+        },
+        {
+          "currency": "EUR",
+          "amount": 2000
+        }
+      ]
+    },
+    {
+      "id": "hipoteca",
+      "provider": "manual",
+      "name": "hipoteca",
+      "type": "loan",
+      "currency": "EUR",
+      "balance": -15000000,
+      "inNetWorth": false,
+      "hidden": false,
+      "archived": false
+    },
+    {
+      "id": "vieja",
+      "provider": "manual",
+      "name": "vieja",
+      "type": "checking",
+      "currency": "EUR",
+      "balance": 99999,
+      "inNetWorth": true,
+      "hidden": false,
+      "archived": true
+    },
+    {
+      "id": "libras",
+      "provider": "manual",
+      "name": "libras",
+      "type": "savings",
+      "currency": "GBP",
+      "balance": 50000,
+      "inNetWorth": true,
+      "hidden": false,
+      "archived": false
+    },
+    {
+      "id": "nueva",
+      "provider": "manual",
+      "name": "nueva",
+      "type": "checking",
+      "currency": "EUR",
+      "balance": null,
+      "inNetWorth": true,
+      "hidden": false,
+      "archived": false
+    }
+  ],
+  "rates": {
+    "USD": 0.92,
+    "GBP": 0
+  },
+  "dayRates": {
+    "USD": [
+      [
+        "2026-11-02",
+        0.9
+      ],
+      [
+        "2026-11-05",
+        0.95
+      ]
+    ]
+  },
+  "balancesOf": [
+    [
+      {
+        "currency": "EUR",
+        "amount": 152030
+      }
+    ],
+    [
+      {
+        "currency": "EUR",
+        "amount": -32050
+      }
+    ],
+    [
+      {
+        "currency": "USD",
+        "amount": 10000
+      },
+      {
+        "currency": "EUR",
+        "amount": 2000
+      }
+    ],
+    [
+      {
+        "currency": "EUR",
+        "amount": -15000000
+      }
+    ],
+    [
+      {
+        "currency": "EUR",
+        "amount": 99999
+      }
+    ],
+    [
+      {
+        "currency": "GBP",
+        "amount": 50000
+      }
+    ],
+    []
+  ],
+  "accountInEuros": [
+    {
+      "eur": 152030,
+      "missing": []
+    },
+    {
+      "eur": -32050,
+      "missing": []
+    },
+    {
+      "eur": 11200,
+      "missing": []
+    },
+    {
+      "eur": -15000000,
+      "missing": []
+    },
+    {
+      "eur": 99999,
+      "missing": []
+    },
+    {
+      "eur": 0,
+      "missing": [
+        "GBP"
+      ]
+    },
+    {
+      "eur": 0,
+      "missing": []
+    }
+  ],
+  "netWorth": {
+    "total": 131180,
+    "assets": 163230,
+    "debts": -32050,
+    "missing": [
+      "GBP"
+    ]
+  },
+  "netWorthNoRates": {
+    "total": 121980,
+    "assets": 154030,
+    "debts": -32050,
+    "missing": [
+      "USD",
+      "GBP"
+    ]
+  },
+  "rateOn": [
+    [
+      "USD",
+      "2026-11-01",
+      null
+    ],
+    [
+      "GBP",
+      "2026-11-01",
+      null
+    ],
+    [
+      "EUR",
+      "2026-11-01",
+      1
+    ],
+    [
+      "USD",
+      "2026-11-02",
+      0.9
+    ],
+    [
+      "GBP",
+      "2026-11-02",
+      null
+    ],
+    [
+      "EUR",
+      "2026-11-02",
+      1
+    ],
+    [
+      "USD",
+      "2026-11-04",
+      0.9
+    ],
+    [
+      "GBP",
+      "2026-11-04",
+      null
+    ],
+    [
+      "EUR",
+      "2026-11-04",
+      1
+    ],
+    [
+      "USD",
+      "2026-11-05",
+      0.95
+    ],
+    [
+      "GBP",
+      "2026-11-05",
+      null
+    ],
+    [
+      "EUR",
+      "2026-11-05",
+      1
+    ],
+    [
+      "USD",
+      "2026-12-01",
+      0.95
+    ],
+    [
+      "GBP",
+      "2026-12-01",
+      null
+    ],
+    [
+      "EUR",
+      "2026-12-01",
+      1
+    ]
+  ],
+  "inEuros": [
+    2500,
+    -950,
+    -1111,
+    null,
+    null,
+    316
+  ],
+  "inOutEuros": {
+    "in": 2816,
+    "out": -2061,
+    "converted": [
+      "USD"
+    ],
+    "missing": [
+      "USD",
+      "GBP"
+    ]
+  },
+  "foreign": [
+    [
+      "EUR",
+      false
+    ],
+    [
+      "USD",
+      true
+    ],
+    [
+      "XXX",
+      false
+    ],
+    [
+      "usd",
+      false
+    ],
+    [
+      "US",
+      false
+    ],
+    [
+      "GBP",
+      true
+    ]
+  ],
+  "cleanAccount": [
+    [
+      {
+        "name": "  Efectivo  ",
+        "type": "cash",
+        "currency": "eur",
+        "balance": 5000
+      },
+      false,
+      {
+        "value": {
+          "name": "Efectivo",
+          "type": "cash",
+          "currency": "EUR",
+          "balance": 5000
+        }
+      }
+    ],
+    [
+      {
+        "name": "Sin tipo"
+      },
+      false,
+      {
+        "error": "Tipo de cuenta no válido"
+      }
+    ],
+    [
+      {
+        "name": "",
+        "type": "cash"
+      },
+      false,
+      {
+        "error": "Ponle un nombre a la cuenta"
+      }
+    ],
+    [
+      {
+        "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "type": "card",
+        "currency": "usd",
+        "balance": null,
+        "hidden": 1,
+        "archived": "",
+        "inNetWorth": "sí",
+        "customName": null
+      },
+      false,
+      {
+        "value": {
+          "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "customName": "",
+          "type": "card",
+          "currency": "USD",
+          "balance": null,
+          "inNetWorth": true,
+          "hidden": true,
+          "archived": false
+        }
+      }
+    ],
+    [
+      {
+        "name": "Mala",
+        "type": "cash",
+        "currency": "EURO"
+      },
+      false,
+      {
+        "error": "Divisa no válida (EUR, USD…)"
+      }
+    ],
+    [
+      {
+        "name": "Mala",
+        "type": "cash",
+        "balance": 12.5
+      },
+      false,
+      {
+        "error": "Saldo no válido"
+      }
+    ],
+    [
+      {
+        "name": "Mala",
+        "type": "cash",
+        "balance": "100"
+      },
+      false,
+      {
+        "error": "Saldo no válido"
+      }
+    ],
+    [
+      {
+        "customName": "  Mi cuenta ",
+        "balance": ""
+      },
+      true,
+      {
+        "value": {
+          "customName": "Mi cuenta",
+          "balance": null
+        }
+      }
+    ],
+    [
+      {
+        "inNetWorth": false
+      },
+      true,
+      {
+        "value": {
+          "inNetWorth": false
+        }
+      }
+    ],
+    [
+      {},
+      true,
+      {
+        "value": {}
+      }
+    ],
+    [
+      null,
+      false,
+      {
+        "error": "Ponle un nombre a la cuenta"
+      }
+    ],
+    [
+      {
+        "type": "crypto"
+      },
+      true,
+      {
+        "error": "Tipo de cuenta no válido"
+      }
+    ],
+    [
+      {
+        "currency": 7
+      },
+      true,
+      {
+        "error": "Divisa no válida (EUR, USD…)"
+      }
+    ]
+  ],
+  "cleanTxnEdit": [
+    [
+      {
+        "category": "  Ocio ",
+        "note": "Con Luis",
+        "tags": [
+          " viaje ",
+          "viaje",
+          "",
+          7,
+          null,
+          "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        ]
+      },
+      {
+        "value": {
+          "category": "ocio",
+          "categorySource": "user",
+          "note": "Con Luis",
+          "tags": [
+            "viaje",
+            "7",
+            "null",
+            "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          ]
+        }
+      }
+    ],
+    [
+      {
+        "category": null
+      },
+      {
+        "value": {
+          "category": "",
+          "categorySource": "user"
+        }
+      }
+    ],
+    [
+      {
+        "note": null,
+        "kind": "transfer"
+      },
+      {
+        "value": {
+          "note": "",
+          "kind": "transfer"
+        }
+      }
+    ],
+    [
+      {
+        "kind": "gift"
+      },
+      {
+        "error": "Tipo de movimiento no válido"
+      }
+    ],
+    [
+      {
+        "tags": "viaje"
+      },
+      {
+        "error": "tags debe ser una lista"
+      }
+    ],
+    [
+      {},
+      {
+        "error": "Nada que cambiar"
+      }
+    ],
+    [
+      null,
+      {
+        "error": "Nada que cambiar"
+      }
+    ],
+    [
+      {
+        "tags": [
+          "t0",
+          "t1",
+          "t2",
+          "t3",
+          "t4",
+          "t5",
+          "t6",
+          "t7",
+          "t8",
+          "t9",
+          "t10",
+          "t11",
+          "t12",
+          "t13",
+          "t14",
+          "t15",
+          "t16",
+          "t17",
+          "t18",
+          "t19",
+          "t20",
+          "t21",
+          "t22",
+          "t23",
+          "t24"
+        ]
+      },
+      {
+        "value": {
+          "tags": [
+            "t0",
+            "t1",
+            "t2",
+            "t3",
+            "t4",
+            "t5",
+            "t6",
+            "t7",
+            "t8",
+            "t9",
+            "t10",
+            "t11",
+            "t12",
+            "t13",
+            "t14",
+            "t15",
+            "t16",
+            "t17",
+            "t18",
+            "t19"
+          ]
+        }
+      }
+    ],
+    [
+      {
+        "category": "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX"
+      },
+      {
+        "value": {
+          "category": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "categorySource": "user"
+        }
+      }
+    ]
+  ]
+}

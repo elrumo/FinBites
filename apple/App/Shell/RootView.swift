@@ -36,6 +36,15 @@ struct RootView: View {
           Tab("Desglose", systemImage: "list.bullet.rectangle", value: AppTab.desglose) { DesgloseView() }
         }
       }
+      // iPhone reaches these from Resumen, as Desglose.
+      if !compact {
+        TabSection("Bancos e inversiones") {
+          Tab("Cuentas", systemImage: "wallet.bifold", value: AppTab.cuentas) { CuentasView() }
+          Tab("Movimientos", systemImage: "arrow.left.arrow.right", value: AppTab.movimientos) { MovimientosView() }
+          Tab("Análisis", systemImage: "chart.bar", value: AppTab.analisis) { AnalisisView() }
+          Tab("Inversiones", systemImage: "chart.xyaxis.line", value: AppTab.inversiones) { InversionesView() }
+        }
+      }
       TabSection("Impuestos") {
         Tab("Renta", systemImage: "building.columns", value: AppTab.renta) { RentaView() }
       }
@@ -209,6 +218,8 @@ struct AccountButton: View {
 
 /// Every data screen before the first payslip (NoData.vue).
 struct NoDataView: View {
+  /// Under the steps (Resumen on iPhone: the way to Cuentas and the rest).
+  var footer: AnyView?
   @Environment(AppModel.self) private var model
   static let steps: [(String, LocalizedStringResource, LocalizedStringResource)] = [
     ("doc.badge.arrow.up", "Sube tus nóminas", "Los PDF que te da tu empresa, todos a la vez. O una copia JSON."),
@@ -244,6 +255,7 @@ struct NoDataView: View {
         }
         .padding()
         .frame(maxWidth: 520)
+        if let footer { footer.padding(.horizontal).frame(maxWidth: 520) }
       }
       .frame(maxWidth: .infinity)
     }

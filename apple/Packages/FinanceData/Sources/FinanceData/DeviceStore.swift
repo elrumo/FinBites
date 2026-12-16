@@ -27,6 +27,8 @@ public final class DeviceStore: FinanceStore {
   public private(set) var memories: [Memory] = []
   public private(set) var chats: [ChatSummary] = []
   public private(set) var dashboards: [Dashboard] = []
+  public private(set) var accounts: [Account] = []
+  public private(set) var transactions: [Txn] = []
   public private(set) var status: SyncStatus = .idle
   public private(set) var lastSync: Date?
 
@@ -53,7 +55,7 @@ public final class DeviceStore: FinanceStore {
 
   /// `url` nil and no sync: in memory.
   init(url: URL?, sync: Bool, kvs: NSUbiquitousKeyValueStore?) {
-    let schema = Schema(versionedSchema: SchemaV1.self)
+    let schema = currentSchema
     let inMemory = url == nil && !sync
     let configuration = inMemory
       ? ModelConfiguration(UUID().uuidString, schema: schema, isStoredInMemoryOnly: true, cloudKitDatabase: .none)
@@ -65,7 +67,7 @@ public final class DeviceStore: FinanceStore {
     }
     var container: ModelContainer
     do {
-      container = try ModelContainer(for: schema, configurations: configuration)
+      container = try ModelContainer(for: schema, migrationPlan: FinanceMigrations.self, configurations: configuration)
     } catch {
       // Never wipe a store that won't open: run on an empty one and say so.
       container = try! ModelContainer(for: schema, configurations: ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none))
@@ -111,6 +113,9 @@ public final class DeviceStore: FinanceStore {
     chats = cs.map { ChatSummary(id: $0.id, title: $0.title, updatedAt: $0.updatedAt) }
     let ds = (try? context.fetch(FetchDescriptor<DashboardRecord>(sortBy: [SortDescriptor(\.updatedAt, order: .reverse)]))) ?? []
     dashboards = ds.map(Dashboard.init)
+    // Ids from `newId()` start with the time, so by id is the order they were made in.
+    accounts = ((try? context.fetch(FetchDescriptor<AccountRecord>(sortBy: [SortDescriptor(\.id)]))) ?? []).compactMap(\.account)
+    transactions = ((try? context.fetch(FetchDescriptor<TransactionRecord>())) ?? []).compactMap(\.txn).sorted(by: newestFirst)
   }
 
   private func readKVS() {
@@ -226,11 +231,54 @@ public final class DeviceStore: FinanceStore {
     for r in try context.fetch(FetchDescriptor<TaxProfileRecord>()) { context.delete(r) }
     for r in try context.fetch(FetchDescriptor<ChatRecord>()) { context.delete(r) }
     for r in try context.fetch(FetchDescriptor<DashboardRecord>()) { context.delete(r) }
+    for r in try context.fetch(FetchDescriptor<AccountRecord>()) { context.delete(r) }
+    for r in try context.fetch(FetchDescriptor<TransactionRecord>()) { context.delete(r) }
     try context.save()
     try await save(cards: nil)
     kvs?.removeObject(forKey: "memories")
     memoryMemories = []
     reload()
+  }
+
+  // MARK: Accounts and movements
+
+  public func save(account body: JSONValue, id: String?) async throws -> Account { try change { try $0.save(account: body, id: id) } }
+  public func delete(account id: String) async throws { try change { $0.delete(account: id) } }
+  public func edit(transactions ids: [String], _ body: JSONValue) async throws -> Int { try change { try $0.edit(ids, body) } }
+  public func previewImport(_ r: ImportRequest) async throws -> ImportPreview { try MoneyBook(accounts: accounts, txns: transactions).preview(r) }
+  public func commitImport(_ r: ImportRequest) async throws -> ImportResult { try change { try $0.commit(r) } }
+
+  /// `op` on the stored accounts and movements; then only what it changed is written, record by record.
+  private func change<T>(_ op: (inout MoneyBook) throws -> T) throws -> T {
+    let before = MoneyBook(accounts: accounts, txns: transactions)
+    var after = before
+    let out = try op(&after)
+    let accountsBefore = Dictionary(before.accounts.map { ($0.id, $0) }) { a, _ in a }
+    let accountsAfter = Dictionary(after.accounts.map { ($0.id, $0) }) { a, _ in a }
+    if accountsBefore != accountsAfter {
+      var records = Dictionary(try context.fetch(FetchDescriptor<AccountRecord>()).map { ($0.id, $0) }) { a, _ in a }
+      for (id, r) in records where accountsAfter[id] == nil { context.delete(r); records[id] = nil }
+      for a in after.accounts where accountsBefore[a.id] != a {
+        let r = records[a.id] ?? { let r = AccountRecord(); context.insert(r); return r }()
+        r.apply(a)
+      }
+    }
+    let txnsBefore = Dictionary(before.txns.map { ($0.id, $0) }) { a, _ in a }
+    let txnsAfter = Dictionary(after.txns.map { ($0.id, $0) }) { a, _ in a }
+    let changed = after.txns.filter { txnsBefore[$0.id] != $0 }
+    let gone = Set(txnsBefore.keys.filter { txnsAfter[$0] == nil })
+    if !changed.isEmpty || !gone.isEmpty {
+      let touched = Array(gone.union(changed.map(\.id)))
+      var records = Dictionary(try context.fetch(FetchDescriptor<TransactionRecord>(predicate: #Predicate { touched.contains($0.id) })).map { ($0.id, $0) }) { a, _ in a }
+      for id in gone { if let r = records.removeValue(forKey: id) { context.delete(r) } }
+      for t in changed {
+        let r = records[t.id] ?? { let r = TransactionRecord(); context.insert(r); return r }()
+        r.apply(t)
+      }
+    }
+    try context.save()
+    reload()
+    return out
   }
 
   // MARK: Conversations and dashboards
@@ -439,7 +487,7 @@ extension DeviceStore {
   /// Run before deploying the schema (DATA_AND_SYNC.md): a signed debug build launched with `-FBInitCloudKitSchema YES`.
   public static func initializeCloudKitSchema() throws {
     guard let id = Bundle.main.bundleIdentifier,
-      let model = NSManagedObjectModel.makeManagedObjectModel(for: SchemaV1.models) else { return }
+      let model = NSManagedObjectModel.makeManagedObjectModel(for: SchemaV2.models) else { return }
     let description = NSPersistentStoreDescription(url: URL.temporaryDirectory.appending(path: "schema-\(UUID().uuidString).store"))
     description.cloudKitContainerOptions = NSPersistentCloudKitContainerOptions(containerIdentifier: "iCloud.\(id)")
     description.shouldAddStoreAsynchronously = false

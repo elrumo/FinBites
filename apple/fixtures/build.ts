@@ -15,6 +15,7 @@ import * as dashboards from '../../shared/utils/dashboards'
 import * as memories from '../../shared/utils/memories'
 import { demoPayslips } from '../../shared/utils/demo'
 import { LANGUAGES, languageRule, type Lang } from '../../shared/utils/i18n'
+import { moneyFixtures, statementFixtures } from './money'
 
 const { annual, byPeriod, byYear, category, cats, check, checked, clean, eur, pct, periodLabel, periodsLabel, readingFor, round, sameSlip, tagOf, taxcalc } = payroll
 type Payslip = payroll.Payslip
@@ -337,7 +338,7 @@ export async function fixtures(): Promise<Record<string, unknown>> {
     pageRanges: [['{"payslips":[[1,3],[4,6],[7,7]]}', 7], ['[[2,3],[1,2],[3,9],[5,4],[4,5]]', 6], ['sin json', 3], ['{"payslips":[[1.5,2]]}', 3]].map(([answer, pages]) => ({ answer, pages, output: P.pageRanges(answer as string, pages as number) }))
   }
 
-  return { payroll: payrollFx, tax: taxFx, renta: rentaFx, cards: cardsFx, trends: trendsFx, shares: sharesFx, dashboards: dashboardsFx, prompts: promptsFx, extraction: extractionFx }
+  return { payroll: payrollFx, tax: taxFx, renta: rentaFx, cards: cardsFx, trends: trendsFx, shares: sharesFx, dashboards: dashboardsFx, prompts: promptsFx, extraction: extractionFx, money: moneyFixtures(tryIt), statements: statementFixtures() }
 }
 
 /**
