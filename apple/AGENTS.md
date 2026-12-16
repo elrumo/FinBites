@@ -306,6 +306,10 @@ items change the estimate exactly as on the web.
       parameter). Payslips go to Spotlight as `PayslipEntity` (period and kind, never amounts) with an
       "Abrir nómina" intent; untested, since the simulator refuses donations from unsigned builds.
 - [x] A Share extension for PDFs, which hands off to the app's queue.
+      Status: checked in the simulator with three PDFs from Files: "Listo: abre FinBites…", then the app's upload
+      sheet has all three. It needs the App Group, so a build signed without it (no Xcode account) says so instead.
+      Not a document type ("Abrir en FinBites"): iOS hands that only one file of several, and with the extension
+      installed the share sheet uses the extension anyway.
 - [ ] An accessibility audit (VoiceOver walk-through of each screen, AX5, Audio Graphs) and a Spanish copy review.
       Status: AX5 checked in the simulator on Resumen, Nóminas, a payslip and Renta. Rows with an amount stack at
       accessibility sizes (`FlexStack`), figures never split across lines, and the large figures scale with

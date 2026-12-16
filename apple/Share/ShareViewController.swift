@@ -21,14 +21,19 @@ final class ShareViewController: UIViewController {
     ])
     Task {
       let n = await save()
-      label.text = n == 0 ? "No hay ningún PDF que guardar." : "Listo: abre FinBites para leer \(n == 1 ? "la nómina" : "las \(n) nóminas")."
-      try? await Task.sleep(for: .seconds(1.2))
+      label.text = switch n {
+      case nil: "Esta instalación de FinBites no puede recibir PDFs: le falta su App Group."
+      case 0: "No hay ningún PDF que guardar."
+      case let n?: "Listo: abre FinBites para leer \(n == 1 ? "la nómina" : "las \(n) nóminas")."
+      }
+      try? await Task.sleep(for: .seconds(n == nil ? 3 : 1.2))
       extensionContext?.completeRequest(returningItems: nil)
     }
   }
 
-  private func save() async -> Int {
-    guard let inbox = Snapshot.inbox else { return 0 }
+  /// nil: no App Group (a build signed without it), so nowhere the app could read them from.
+  private func save() async -> Int? {
+    guard let inbox = Snapshot.inbox else { return nil }
     try? FileManager.default.createDirectory(at: inbox, withIntermediateDirectories: true)
     let providers = (extensionContext?.inputItems as? [NSExtensionItem] ?? []).flatMap { $0.attachments ?? [] }
     var n = 0
