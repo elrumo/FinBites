@@ -253,9 +253,10 @@ items change the estimate exactly as on the web.
       Status: done (`AIComponentView`). Checked on the iPhone simulator and the Mac with `-FBSampleVue YES` (a debug
       board): `data`, `quote()` and the theme work, and `fetch` is blocked. `vue.global.prod.js` is a copy of the
       web's `node_modules/vue/dist/` (3.5.47); copy it again when the web updates Vue.
-- [ ] Conversations: storage, history (sheet on iPhone, sidebar on iPad and Mac), regenerate, stop, attachments,
+- [x] Conversations: storage, history (sheet on iPhone, sidebar on iPad and Mac), regenerate, stop, attachments,
       steps.
-      Status: done: a sheet on iPhone, a sidebar on iPad and Mac.
+      Status: done: a sheet on iPhone, a sidebar on iPad and Mac. Continuing on another device needs a server or
+      iCloud, and hasn't been tried.
 
 **Done when:**
 
@@ -363,9 +364,12 @@ bun test tests
       only.
 - [ ] PCC entitlement approved and the release built with `PCC.xcconfig`, **or** built without `FB_PCC`. Never ship
       PCC code without the entitlement: it crashes on the first prompt.
-- [ ] `PrivacyInfo.xcprivacy` complete. App Privacy answers: no data collected by the developer. In server mode data
+- [x] `PrivacyInfo.xcprivacy` complete. App Privacy answers: no data collected by the developer. In server mode data
       goes to the user's own server; in AI mode to the provider the user picked. Say so in the description.
+      Status: the app's only required-reason API is `UserDefaults` (CA92.1); the widgets and the Share extension use
+      none (checked December 2026). The App Privacy answers and the description are for App Store Connect.
 - [ ] Account deletion reachable in Ajustes › Cuenta (guideline 5.1.1(v)). Test it against a server.
+      Status: "Eliminar cuenta" is in Ajustes › Cuenta; not yet tried against a server.
 - [ ] App Review notes:
   - how to try the app without a server: onboarding › "Ver una demo";
   - a demo server URL and account if server mode is to be reviewed;
