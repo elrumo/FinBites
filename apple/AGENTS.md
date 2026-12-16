@@ -163,13 +163,13 @@ Work in this order. Each milestone ends with its acceptance criteria met, its te
 
 ### M1: FinanceCore at parity
 
-- [ ] Port `payroll`, `rentaLaw` (from `laws.json`), `renta`, `cards` (formula language), `trends`, `shares` and
+- [x] Port `payroll`, `rentaLaw` (from `laws.json`), `renta`, `cards` (formula language), `trends`, `shares` and
       `market` (`toQuote`, `closes`), `dashboards` and `demo`, with `JS.swift`, `JSONValue.swift` and `Format.swift`.
-- [ ] `FinanceCoreTests` loads every fixture and asserts each value. Numbers are compared exactly: the same operations
+- [x] `FinanceCoreTests` loads every fixture and asserts each value. Numbers are compared exactly: the same operations
       in the same order give the same doubles. Text is compared exactly.
-- [ ] Prompt builders in FinanceAI (`PayslipPrompts`, `CardPrompts`, `RentaPrompts`, `AskPrompts`) equal
+- [x] Prompt builders in FinanceAI (`PayslipPrompts`, `CardPrompts`, `RentaPrompts`, `AskPrompts`) equal
       `prompts.json`.
-- [ ] `layoutPages` (PDFKit) and `redactIds` pass the structural and exact checks in `extraction.json`, on Apple
+- [x] `layoutPages` (PDFKit) and `redactIds` pass the structural and exact checks in `extraction.json`, on Apple
       platforms.
 
 **Done when** every fixture passes on macOS and Linux (except PDFKit, Apple only).

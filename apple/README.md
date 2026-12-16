@@ -14,7 +14,8 @@ A native SwiftUI app that does everything the financeBites web app does, with tw
 | Parity fixtures and generated resources | Done (`fixtures/`, `bun test tests/apple-fixtures.test.ts`) |
 | Guide for building the app (`AGENTS.md`, `docs/`) | Done |
 | M0: project and CI | Done: `project.yml`, `Config/`, the five packages, the app on iOS and macOS, `.github/workflows/apple.yml` |
-| M1–M9 | Not started: see `AGENTS.md` |
+| M1: FinanceCore at parity | Done: every fixture passes on macOS and Linux; FinanceAI's prompts equal `prompts.json`, and the PDFKit layout passes the structural check |
+| M2–M9 | Not started: see `AGENTS.md` |
 
 ## What's here
 
