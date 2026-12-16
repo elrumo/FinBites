@@ -5,7 +5,8 @@ import { createError, getCookie, type H3Event } from 'h3'
 // ticker (the `ticker` cookie, set in Resumen › Tus acciones) its ESPP and RSU lots go in too, valued today, and
 // the model can look up live and past prices and exchange rates itself (marketTools). The renta profiles go in too
 // (rentaPrompt): the assistant asks what the return needs and keeps it with guardar_renta, which `renta.save` stores
-// (an account's, in Parse) and a `renta` event tells the page (lite: the browser stores it).
+// (an account's, in Parse) and a `renta` event tells the page (lite: the browser stores it). The memories go in too
+// (memoryPrompt): it keeps what it learns with guardar_memoria, and a `memories` event sends the page the new list.
 const MAX_MESSAGES = 20
 const MAX_CHARS = 8000
 
@@ -40,13 +41,14 @@ export const ASK_MODES: Record<string, string> = {
 
 /**
  * The assistant's instructions (system prompt): every payslip and yearly summary (with the renta estimate), the
- * company's shares when there's a ticker, the renta profiles and, for a dashboard, the shape of its answer.
+ * company's shares when there's a ticker, the memories, the renta profiles and, for a dashboard, the shape of its answer.
  * ponytail: whole history in the prompt (~1k tokens per payslip); switch to tools/retrieval past a few hundred payslips.
  */
-export function askSystem(o: { who: string, payslips: Payslip[], company?: Quote, profiles: TaxProfile[], mode?: unknown, today?: Date }) {
-  const { who, payslips, company, today = new Date() } = o
+export function askSystem(o: { who: string, payslips: Payslip[], company?: Quote, profiles: TaxProfile[], memories?: Memory[], mode?: unknown, today?: Date }) {
+  const { who, payslips, company, memories = [], today = new Date() } = o
   const summaries = askSummaries(payslips, o.profiles)
-  const owned = lots(payslips, company)
+  const discount = memoryValue(memories, 'esppDiscount')
+  const owned = lots(payslips, company, discount)
   const mode = typeof o.mode === 'string' && Object.hasOwn(ASK_MODES, o.mode) ? `\n\n${ASK_MODES[o.mode]}` : ''
   return `Eres el asistente financiero de ${who} en financeBites. Respondes en el idioma de la pregunta, con precisión y brevedad, usando markdown (tablas cuando ayuden). Importes en euros con formato español.
 Usa solo estos datos y los de tus herramientas; si algo no está en ellos, dilo. Calcula con cuidado y muestra la operación cuando hagas cuentas. No eres asesor fiscal: las estimaciones de IRPF son orientativas.
@@ -65,9 +67,11 @@ ${JSON.stringify(payslips.map(({ id, hasPdf, createdAt, fileName, ...p }) => ({ 
 
 DATOS DE MERCADO: con las herramientas buscar_valor y cotizacion consultas precios en tiempo real e históricos de acciones, índices y tipos de cambio (USDEUR=X, EURUSD=X). Úsalas siempre que pregunten por cotizaciones, el valor de unas acciones o el cambio entre monedas, y di la fecha y hora del dato; nunca inventes un precio.
 ${company ? `ACCIONES DE LA EMPRESA (${company.symbol}, ${company.name}): hoy ${company.price} ${company.currency} = ${company.eur.toFixed(2)} € (1 ${company.currency} = ${company.rate.toFixed(4)} €, ${company.time}).
-Lotes de las nóminas: espp = comprado con deducciones de la nómina, rsu = recibido en especie (bruto). cost = euros de la nómina; price = cierre del mes de la nómina (close en ${company.currency}, eur en euros al cambio de ese día); shares = cost / price.eur; value = shares × precio de hoy en euros. Aproximación: sin el descuento del plan ESPP ni la fecha exacta de compra.
+Lotes de las nóminas: espp = comprado con deducciones de la nómina, rsu = recibido en especie (bruto). cost = euros de la nómina; price = cierre del mes de la nómina (close en ${company.currency}, eur en euros al cambio de ese día); ${discount ? `shares = cost / (price.eur × (100 − ${discount}) / 100) en las espp, con el descuento del plan ESPP de su memoria (${discount} %), y cost / price.eur en las rsu` : 'shares = cost / price.eur'}; value = shares × precio de hoy en euros. Aproximación: sin ${discount ? '' : 'el descuento del plan ESPP (pregúntaselo si habla de sus acciones ESPP y guárdalo con guardar_memoria, clave esppDiscount) ni '}la fecha exacta de compra.
 ${JSON.stringify(owned)}
 Total: ${JSON.stringify(holding(owned))}` : 'El ticker de la empresa no está configurado: para valorar sus acciones ESPP o RSU, pídele que lo escriba en Resumen › Tus acciones, o búscalo con buscar_valor si te dice la empresa.'}
+
+${memoryPrompt(memories)}
 
 ${rentaPrompt(o.profiles, today)}${mode}`
 }
@@ -82,8 +86,10 @@ export function askSummaries(ps: Payslip[], profiles: TaxProfile[]) {
 }
 
 type Renta = { profiles: TaxProfile[], save?: (p: TaxProfile) => Promise<unknown> }
+/** The memories, and how one change is stored (an account's: changeMemories); without `apply`, the list here only (lite). */
+type Memories = { list: Memory[], apply?: (c: MemoryChange) => Promise<Memory[]> }
 
-export function askStream(event: H3Event, who: string, ps: Payslip[], body: { messages?: unknown, model?: string, mode?: string, ticker?: unknown }, ai?: UserAi, renta: Renta = { profiles: [] }) {
+export function askStream(event: H3Event, who: string, ps: Payslip[], body: { messages?: unknown, model?: string, mode?: string, ticker?: unknown }, ai?: UserAi, renta: Renta = { profiles: [] }, memories: Memories = { list: [] }) {
   const turns = (Array.isArray(body?.messages) ? body.messages.slice(-MAX_MESSAGES) : [])
     .filter((m: any) => (m?.role === 'user' || m?.role === 'assistant') && typeof m.content === 'string')
     .map((m: any) => ({ role: m.role, content: withFiles(m.content.slice(0, MAX_CHARS), m.files) }) as ChatMessage) // attachments: server/utils/chats.ts
@@ -94,14 +100,20 @@ export function askStream(event: H3Event, who: string, ps: Payslip[], body: { me
 
   return sseStream(event, async (send, signal) => {
     const company = ticker ? await quote(ticker).catch(() => undefined) : undefined
-    const system = askSystem({ who, payslips: ps, company, profiles: renta.profiles, mode: body?.mode })
+    const system = askSystem({ who, payslips: ps, company, profiles: renta.profiles, memories: memories.list, mode: body?.mode })
+    let kept = memories.list
+    const remember = memoryTool(async (c) => {
+      kept = memories.apply ? await memories.apply(c) : mergeMemory(kept, c)
+      send('memories', kept)
+      return kept
+    })
 
     // Each tool call and the model's reasoning go to the page too, so the chat shows what it looked up and where from.
     // Long lists (a price history) go as their length: the page shows the call, not the data.
     const brief = (v: unknown) => JSON.parse(JSON.stringify(v ?? null, (_, x) => Array.isArray(x) && x.length > 20 ? `${x.length} elementos` : x))
     const onTool = (call: ToolEvent) => send('tool', { ...call, result: call.result === undefined ? undefined : brief(call.result) })
     const onReasoning = (delta: string) => send('reasoning', { delta })
-    for await (const delta of llmStream([{ role: 'system', content: system }, ...turns], { model: body.model, signal, ai, tools: [...marketTools, normativaTool, rentaTool(renta.profiles, async (p) => { await renta.save?.(p); send('renta', p) })], onTool, onReasoning })) send('token', { delta })
+    for await (const delta of llmStream([{ role: 'system', content: system }, ...turns], { model: body.model, signal, ai, tools: [...marketTools, normativaTool, rentaTool(renta.profiles, async (p) => { await renta.save?.(p); send('renta', p) }), remember], onTool, onReasoning })) send('token', { delta })
     send('done', { model: ai ? body.model : resolveModel(body.model) })
   })
 }

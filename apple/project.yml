@@ -1,0 +1,53 @@
+# XcodeGen spec (version in README.md). `xcodegen` here writes FinBites.xcodeproj, which isn't committed.
+name: FinBites
+options:
+  developmentLanguage: es
+  createIntermediateGroups: true
+  deploymentTarget:
+    iOS: "26.4"
+    macOS: "26.4"
+configFiles:
+  Debug: Config/Base.xcconfig
+  Release: Config/Base.xcconfig
+packages:
+  FinanceCore:
+    path: Packages/FinanceCore
+  FinanceAI:
+    path: Packages/FinanceAI
+  FinanceServer:
+    path: Packages/FinanceServer
+  FinanceData:
+    path: Packages/FinanceData
+  FinanceUI:
+    path: Packages/FinanceUI
+targets:
+  FinBites:
+    type: application
+    supportedDestinations: [iOS, macOS]
+    sources: [App]
+    dependencies:
+      - package: FinanceCore
+      - package: FinanceAI
+      - package: FinanceServer
+      - package: FinanceData
+      - package: FinanceUI
+    settings:
+      base:
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        ENABLE_HARDENED_RUNTIME: YES
+        TARGETED_DEVICE_FAMILY: "1,2"
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: FinBites
+        CFBundleDevelopmentRegion: es
+        ITSAppUsesNonExemptEncryption: false
+        LSApplicationCategoryType: public.app-category.finance
+        UILaunchScreen: {}
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: true
+        NSCameraUsageDescription: Para escanear tus nóminas en papel.
+        NSFaceIDUsageDescription: Para bloquear FinBites con Face ID.
+        NSLocalNetworkUsageDescription: Para conectarte a tu servidor de financeBites en tu red.
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true

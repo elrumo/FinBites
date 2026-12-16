@@ -199,6 +199,8 @@ const pick = (y: number) => { year.value = y }
 
         <SharesCard />
 
+        <MemoriesCard />
+
         <TrendChart />
 
         <UCard :ui="{ body: 'p-0 sm:p-0' }">

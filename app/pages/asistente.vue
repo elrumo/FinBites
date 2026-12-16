@@ -22,10 +22,14 @@ const input = ref('')
 const files = ref<File[]>([])
 const reading = ref(false)
 const prompt = useTemplateRef('prompt')
-// Lite: the payslips, renta profiles and the user's AI go along with each question; the server keeps none of them.
-// What the assistant saves for the renta (guardar_renta) comes back as `renta` events (lite: stored here).
+// Lite: the payslips, renta profiles, memories and the user's AI go along with each question; the server keeps none of
+// them. What the assistant saves (guardar_renta, guardar_memoria) comes back as `renta` and `memories` events (lite: stored here).
 const renta = useRenta()
-const { text, streaming, error, steps, send, stop } = useLlmStream(lite ? '/api/lite/ask' : '/api/ask', lite ? aiHeaders : undefined, { renta: p => renta.keep(cleanProfile(p)) })
+const memory = useMemories()
+const { text, streaming, error, steps, send, stop } = useLlmStream(lite ? '/api/lite/ask' : '/api/ask', lite ? aiHeaders : undefined, {
+  renta: p => renta.keep(cleanProfile(p)),
+  memories: ms => memory.keep(cleanMemories(ms))
+})
 const status = computed(() => error.value ? 'error' : streaming.value || reading.value ? (text.value || steps.value.length ? 'streaming' : 'submitted') : 'ready')
 // Shown above each answer (AssistantSteps): the data it was given, its reasoning and its tool calls, with their sources.
 // The context is the same for every question: all the payslips, and the company's price when the ticker is set.
@@ -94,7 +98,7 @@ async function ask(q = input.value, attached?: Attachment[]) {
   input.value = ''
   liveContext.value = context()
   live.value = true
-  const answer = await send({ messages: c.messages.map(({ role, content, files }) => ({ role, content, files })), model: model.value, payslips: lite ? data.value : undefined, renta: lite ? renta.profiles.value : undefined })
+  const answer = await send({ messages: c.messages.map(({ role, content, files }) => ({ role, content, files })), model: model.value, payslips: lite ? data.value : undefined, renta: lite ? renta.profiles.value : undefined, memories: lite ? memory.memories.value : undefined })
   live.value = false // in the same tick as the push below
   if (!answer) return
   c.messages.push({ role: 'assistant', content: answer, steps: [liveContext.value, ...finished(steps.value)] })
@@ -155,7 +159,7 @@ async function removeChat(id: string) {
             ¿Qué quieres saber de tu dinero?
           </h2>
           <p class="mt-2 max-w-md text-sm text-muted">
-            Conozco tus {{ data.length }} nóminas, concepto a concepto, y consulto cotizaciones y tipos de cambio en tiempo real. Prueba con una de estas:
+            Conozco tus {{ data.length }} nóminas, concepto a concepto, recuerdo lo que me cuentas (<ULink to="/#memoria" class="underline">tu memoria</ULink>) y consulto cotizaciones y tipos de cambio en tiempo real. Prueba con una de estas:
           </p>
           <ul class="mt-6 grid w-full gap-2 text-left sm:grid-cols-2">
             <li v-for="(s, i) in SUGGESTIONS" :key="s.text" class="rise" :class="{ 'sm:col-span-2': i === 0 }" :style="{ '--i': i }">

@@ -41,6 +41,7 @@ public enum AIEvent: Sendable {          // the same events as the server's ask 
   case token(String), reasoning(String)
   case tool(ToolEvent)                   // sent when it starts, then again with `result`
   case renta(TaxProfile)                 // guardar_renta saved a profile
+  case memories([Memory])                // guardar_memoria changed the memories
   case done(model: String)
 }
 ```
@@ -271,12 +272,13 @@ has the table). The server has the payslips; the app sends only the conversation
 Port `llmStream`'s tool loop as `ToolRunner`:
 
 - System prompt: `askSystem` (exact port, fixture `ask.*`) with the user's payslips, the company quote if there's a
-  ticker, the renta profiles and the mode.
-- Tools: `buscar_valor`, `cotizacion`, `normativa_renta`, `guardar_renta`. Their schemas are in `prompts.json ›
-  tools`. Their code:
+  ticker, the memories, the renta profiles and the mode.
+- Tools: `buscar_valor`, `cotizacion`, `normativa_renta`, `guardar_renta`, `guardar_memoria`. Their schemas are in
+  `prompts.json › tools`. Their code:
   - `MarketClient`: Yahoo, below.
   - `normativa_renta`: `lawFor` + `lawText` from FinanceCore.
   - `guardar_renta`: `mergeProfile`, then save, then emit `.renta`.
+  - `guardar_memoria`: `mergeMemory`, then save, then emit `.memories` (fixture `prompts.memory`).
 - Up to 6 tool rounds. Each round streams text, and collects tool calls. Then:
   - emit `.tool` without a result;
   - run the tools, those of one round concurrently;

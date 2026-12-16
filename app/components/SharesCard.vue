@@ -2,7 +2,7 @@
 import type { TableColumn } from '@nuxt/ui'
 
 // Resumen › Tus acciones: what the ESPP and RSU in the payslips cost, and what they are worth at today's price and exchange rate.
-const { ticker, quote: q, error, status, lots } = useShares()
+const { ticker, quote: q, error, status, discount, lots } = useShares()
 const draft = ref(ticker.value)
 const save = () => { draft.value = ticker.value = draft.value.trim().toUpperCase() }
 
@@ -39,6 +39,12 @@ const columns = computed<TableColumn<Row>[]>(() => [
           </h2>
           <p class="card-hint max-w-prose">
             ESPP comprado con la nómina y RSU recibidas (en bruto), al cierre del mes de cada nómina y en euros al cambio de ese día.
+            <template v-if="discount">
+              ESPP con tu descuento del <span class="num">{{ pct(discount) }}</span> (<ULink to="/#memoria" class="underline">Memoria</ULink>).
+            </template>
+            <template v-else>
+              ¿Tu plan ESPP tiene descuento? Díselo al Asistente o añádelo en <ULink to="/#memoria" class="underline">Memoria</ULink>.
+            </template>
           </p>
           <p v-if="q" class="mt-1 text-xs text-muted">
             {{ q.name }} · <span class="num">{{ money2(q.price, q.currency) }}</span>

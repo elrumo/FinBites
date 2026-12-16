@@ -60,6 +60,7 @@ export const clearLocal = () => locked(async () => {
   }
   for (const p of readLocal()) if (p.hasPdf) await pdfs('readwrite', s => s.delete(p.id))
   localStorage.removeItem('fb:demo:renta') // what the renta wizard was told during the demo (useRenta)
+  localStorage.removeItem('fb:demo:memories') // and the assistant (useMemories)
   localStorage.removeItem(DEMO)
 })
 

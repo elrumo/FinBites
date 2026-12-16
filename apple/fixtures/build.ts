@@ -12,6 +12,7 @@ import * as cards from '../../shared/utils/cards'
 import * as trends from '../../shared/utils/trends'
 import * as shares from '../../shared/utils/shares'
 import * as dashboards from '../../shared/utils/dashboards'
+import * as memories from '../../shared/utils/memories'
 import { demoPayslips } from '../../shared/utils/demo'
 
 const { annual, byPeriod, byYear, category, cats, check, checked, clean, eur, pct, periodLabel, periodsLabel, readingFor, round, sameSlip, tagOf, taxcalc } = payroll
@@ -20,13 +21,13 @@ type Item = payroll.Item
 
 /** The server's modules read shared/utils through Nitro's auto-imports: here they're globals, like there. */
 async function serverModules() {
-  Object.assign(globalThis, payroll, renta, rentaLaw, cards, trends, shares, dashboards, { createError: (o: any) => Object.assign(new Error(o.statusMessage), o) })
-  const [payslips, cardsAi, rentaAi, ask, market] = await Promise.all([
+  Object.assign(globalThis, payroll, renta, rentaLaw, cards, trends, shares, dashboards, memories, { createError: (o: any) => Object.assign(new Error(o.statusMessage), o) })
+  const [payslips, cardsAi, rentaAi, ask, market, memoryAi] = await Promise.all([
     import('../../server/utils/payslips'), import('../../server/utils/cards'), import('../../server/utils/renta'),
-    import('../../server/utils/ask'), import('../../server/utils/market')
+    import('../../server/utils/ask'), import('../../server/utils/market'), import('../../server/utils/memories')
   ])
-  Object.assign(globalThis, payslips, cardsAi, rentaAi, market)
-  return { payslips, cardsAi, rentaAi, ask, market }
+  Object.assign(globalThis, payslips, cardsAi, rentaAi, market, memoryAi)
+  return { payslips, cardsAi, rentaAi, ask, market, memoryAi }
 }
 
 /** The day the prompts are rendered on (they say what day it is). */
@@ -72,6 +73,14 @@ export function inputProfiles(): renta.TaxProfile[] {
 }
 
 /** A made-up share in dollars, monthly from January 2024, with a dollar that moves. */
+/** What the user told the assistant: a note and the ESPP discount, which the shares use. */
+export function inputMemories(): memories.Memory[] {
+  return memories.cleanMemories([
+    { id: 'm1', text: 'Quiere ahorrar 10.000 € en 2027 para la entrada de un piso', updatedAt: '2026-11-02T09:00:00.000Z' },
+    { id: 'm2', text: 'Su plan ESPP compra las acciones con un 15 % de descuento', key: 'esppDiscount', value: 15, updatedAt: '2026-12-01T18:30:00.000Z' }
+  ])
+}
+
 export function inputQuote(): shares.Quote {
   const points: shares.PricePoint[] = []
   for (let i = 0; i < 35; i++) {
@@ -118,8 +127,9 @@ export const encode = (v: unknown) => JSON.stringify(v, (_, x) => typeof x === '
 
 /** Every fixture file: name → content. */
 export async function fixtures(): Promise<Record<string, unknown>> {
-  const { payslips: P, cardsAi, rentaAi, ask, market } = await serverModules()
+  const { payslips: P, cardsAi, rentaAi, ask, market, memoryAi } = await serverModules()
   const ps = inputPayslips()
+  const ms = inputMemories()
   const profiles = inputProfiles()
   const quote = inputQuote()
   const years = byYear(ps)
@@ -241,6 +251,7 @@ export async function fixtures(): Promise<Record<string, unknown>> {
   const sharesFx = {
     quote,
     lots, lotsWithoutQuote: shares.lots(ps, null),
+    lotsWithDiscount: shares.lots(ps, quote, 15), holdingWithDiscount: shares.holding(shares.lots(ps, quote, 15)),
     holding: shares.holding(lots), holdingWithoutQuote: shares.holding(shares.lots(ps, null)),
     holdingsByYear: shares.holdingsByYear(lots),
     toQuote: (() => {
@@ -280,6 +291,7 @@ export async function fixtures(): Promise<Record<string, unknown>> {
         { year: 2025, profile: renta.emptyProfile(2025), output: rentaAi.rentaWizardContext(ps, profiles, renta.emptyProfile(2025), 2025) }
       ],
       assistant: rentaAi.rentaPrompt(profiles, TODAY),
+      contextWithMemories: rentaAi.rentaWizardContext(ps, profiles, profiles[1]!, 2026, ms),
       rentaYear: ['2026-01-15', '2026-06-30', '2026-07-01', '2026-12-15'].map(d => [d, rentaAi.rentaYear(new Date(`${d}T12:00:00Z`))])
     },
     ask: {
@@ -288,10 +300,12 @@ export async function fixtures(): Promise<Record<string, unknown>> {
       summaries: ask.askSummaries(demo, profiles),
       system: ask.askSystem({ who: 'Ana', payslips: demo, profiles, today: TODAY }),
       systemWithCompany: ask.askSystem({ who: 'Ana', payslips: demo, profiles, company: quote, today: TODAY }),
+      systemWithMemories: ask.askSystem({ who: 'Ana', payslips: demo, profiles, company: quote, memories: ms, today: TODAY }),
       systemDashboard: ask.askSystem({ who: 'Ana', payslips: demo, profiles: [], mode: 'dashboard', today: TODAY })
     },
     /** The assistant's tools, as the model sees them (name, description, JSON-schema parameters). */
-    tools: [...market.marketTools, rentaAi.normativaTool, rentaAi.rentaTool([], async () => {})].map(({ name, description, parameters }) => ({ name, description, parameters })),
+    tools: [...market.marketTools, rentaAi.normativaTool, rentaAi.rentaTool([], async () => {}), memoryAi.memoryTool(async () => [])].map(({ name, description, parameters }) => ({ name, description, parameters })),
+    memory: { memories: ms, prompt: memoryAi.memoryPrompt(ms), empty: memoryAi.memoryPrompt([]), context: memoryAi.memoryContext(ms) },
     normativa: await Promise.all([2025, 2026, 2030].map(async y => ({ args: { ejercicio: y }, output: await run(rentaAi.normativaTool, { ejercicio: y }) }))),
     guardarRenta: await (async () => {
       const saved: unknown[] = []
@@ -329,7 +343,7 @@ export async function fixtures(): Promise<Record<string, unknown>> {
  * functions and checked against prompts.json. Paths are relative to apple/.
  */
 export async function resources(): Promise<Record<string, unknown>> {
-  const { payslips: P, cardsAi, rentaAi, ask, market } = await serverModules()
+  const { payslips: P, cardsAi, rentaAi, ask, market, memoryAi } = await serverModules()
   return {
     'Packages/FinanceCore/Sources/FinanceCore/Resources/laws.json': rentaLaw.LAWS.map(l => ({ ...l, text: rentaLaw.lawText(l) })),
     'Packages/FinanceAI/Sources/FinanceAI/Resources/prompts.json': {
@@ -340,7 +354,7 @@ export async function resources(): Promise<Record<string, unknown>> {
       rentaMaxFacts: rentaAi.RENTA_MAX_FACTS,
       askDraw: ask.ASK_DRAW_PROMPT,
       askModes: ask.ASK_MODES,
-      tools: [...market.marketTools, rentaAi.normativaTool, rentaAi.rentaTool([], async () => {})].map(({ name, description, parameters }) => ({ name, description, parameters }))
+      tools: [...market.marketTools, rentaAi.normativaTool, rentaAi.rentaTool([], async () => {}), memoryAi.memoryTool(async () => [])].map(({ name, description, parameters }) => ({ name, description, parameters }))
     }
   }
 }

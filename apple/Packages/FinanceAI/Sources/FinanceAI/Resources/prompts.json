@@ -132,6 +132,38 @@
           "ejercicio"
         ]
       }
+    },
+    {
+      "name": "guardar_memoria",
+      "description": "Guarda en la memoria de la persona un dato duradero que te cuenta, para tenerlo en cuenta en otras conversaciones y en el resto de la app. Con el id de uno guardado, lo corrige o (borrar: true) lo quita.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "texto": {
+            "type": "string",
+            "description": "El dato, en una frase, p. ej. \"Su plan ESPP compra las acciones con un 15 % de descuento\""
+          },
+          "id": {
+            "type": "string",
+            "description": "El id de un dato guardado, para corregirlo o quitarlo"
+          },
+          "clave": {
+            "type": "string",
+            "enum": [
+              "esppDiscount"
+            ],
+            "description": "Solo si el dato es uno que la app usa en sus cifras: esppDiscount = Descuento del plan ESPP (%)"
+          },
+          "valor": {
+            "type": "number",
+            "description": "El número de la clave, p. ej. 15 para un 15 %"
+          },
+          "borrar": {
+            "type": "boolean",
+            "description": "true para quitar el dato con ese id"
+          }
+        }
+      }
     }
   ]
 }

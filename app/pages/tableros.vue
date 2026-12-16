@@ -58,8 +58,9 @@ const kind = ref<Kind>('dashboard')
 watch(() => board.value?.id, () => { kind.value = board.value?.widgets.length ? 'widget' : 'dashboard' }, { immediate: true })
 const input = ref('')
 
-// Lite: the payslips and the user's AI go along with each request; the server keeps neither.
-const { text, streaming, error, tool, send, stop } = useLlmStream(lite ? '/api/lite/ask' : '/api/ask', lite ? aiHeaders : undefined)
+// Lite: the payslips, memories and the user's AI go along with each request; the server keeps none of them.
+const memory = useMemories()
+const { text, streaming, error, tool, send, stop } = useLlmStream(lite ? '/api/lite/ask' : '/api/ask', lite ? aiHeaders : undefined, { memories: ms => memory.keep(cleanMemories(ms)) })
 const status = computed(() => error.value ? 'error' : streaming.value ? (text.value ? 'streaming' : 'submitted') : 'ready')
 // What is being made: from the prompt, into a dashboard (`into`; none = a new one), or a widget again (`redo`).
 // Its widgets take their ids from `id` while they stream and when they're saved, so each keeps its card (see make()).
@@ -89,7 +90,7 @@ async function make(k: Kind, q: string, redo?: Widget) {
   making.value = { kind: k, q, redo, into: k === 'dashboard' && d?.widgets.length ? undefined : d?.id, id: newId() }
   if (!redo) input.value = ''
   cancelled = false
-  const answer = await send({ messages: [{ role: 'user', content }], model: model.value, payslips: lite ? data.value : undefined, mode: k === 'dashboard' ? 'dashboard' : 'widget' })
+  const answer = await send({ messages: [{ role: 'user', content }], model: model.value, payslips: lite ? data.value : undefined, memories: lite ? memory.memories.value : undefined, mode: k === 'dashboard' ? 'dashboard' : 'widget' })
   const { into, id } = making.value!
   let target: Dashboard | undefined
   // The streamed cards stay up until their widgets are on the dashboard (a new one: saved and open), then give way
