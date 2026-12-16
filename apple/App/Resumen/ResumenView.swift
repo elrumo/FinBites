@@ -15,6 +15,7 @@ struct ResumenView: View {
         } else if let a = model.current {
           ScrollView {
             VStack(spacing: 20) {
+              MemoryQuestions()
               Hero(a: a)
               CardsRow(year: a.year)
               MonthlyCard(year: a.year)
@@ -46,6 +47,7 @@ private struct Hero: View {
   let a: Annual
   @ScaledMetric(relativeTo: .largeTitle) private var hero = 44.0
   @Environment(\.horizontalSizeClass) private var size
+  @Environment(AppModel.self) private var model
 
   var breakdown: [(cat: Cat, value: Double)] {
     Cat.allCases.map { ($0, a.cats[$0]) }.filter { $0.1 > 0.5 }
@@ -53,6 +55,8 @@ private struct Hero: View {
 
   var body: some View {
     let total = sum(Cat.allCases) { a.cats[$0] }
+    // The year's shares (Tus acciones): what the payslips put into ESPP and RSU, and what they're worth today.
+    let stock = holding(model.lots.filter { $0.year == a.year })
     let layout = size == .compact ? AnyLayout(VStackLayout(alignment: .leading, spacing: 24)) : AnyLayout(HStackLayout(alignment: .center, spacing: 40))
     layout {
       VStack(alignment: .leading, spacing: 6) {
@@ -63,13 +67,23 @@ private struct Hero: View {
         (Text("netos, de ") + Text(eur(a.gross)).monospacedDigit().foregroundStyle(.primary) + Text(" brutos. Te quedas el ")
           + Text(pct(a.gross != 0 ? a.net / a.gross * 100 : 0)).monospacedDigit().bold().foregroundStyle(.green) + Text("."))
           .font(.subheadline).foregroundStyle(.secondary).privateAmount()
+        if stock.espp + stock.rsu >= 0.5 {
+          ViewThatFits(in: .horizontal) {
+            HStack(alignment: .top, spacing: 40) { shares(stock) }
+            VStack(alignment: .leading, spacing: 12) { shares(stock) }
+          }
+          .padding(.top, 12)
+        }
         SplitBar(breakdown).padding(.top, 16)
         Text("Tu bruto, repartido: lo verde llega a tu cuenta.").font(.caption).foregroundStyle(.secondary)
       }
       .frame(maxWidth: .infinity, alignment: .leading)
       VStack(spacing: 10) {
         ForEach(breakdown, id: \.cat) { c in
-          LegendRow(color: c.cat.color, label: c.cat.label, share: c.value / total * 100, value: c.value)
+          // What the payslips paid bought more at the plan's discount (the memory): the shares' market price then.
+          LegendRow(color: c.cat.color, label: c.cat.label,
+                    detail: c.cat == .espp && stock.esppMarket - stock.espp >= 0.5 ? "A precio de mercado \(eur(stock.esppMarket))" : nil,
+                    share: c.value / total * 100, value: c.value)
         }
       }
       .frame(maxWidth: 340)
@@ -78,6 +92,26 @@ private struct Hero: View {
     }
     .padding(8)
     .cardStyle()
+  }
+
+  /// Invertido en acciones and Valen hoy (index.vue).
+  @ViewBuilder func shares(_ stock: Holding) -> some View {
+    VStack(alignment: .leading, spacing: 2) {
+      Text("Invertido en acciones").font(.subheadline).foregroundStyle(.secondary)
+      AmountText(stock.espp + stock.rsu).font(.title2.weight(.semibold))
+    }
+    VStack(alignment: .leading, spacing: 2) {
+      Text("Valen hoy").font(.subheadline).foregroundStyle(.secondary)
+      if model.quote != nil && stock.shares != 0 {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+          AmountText(stock.value).font(.title2.weight(.semibold))
+          Text("\(stock.pct >= 0 ? "+" : "")\(pct(stock.pct))").font(.subheadline.weight(.medium)).monospacedDigit()
+            .foregroundStyle(stock.gain >= 0 ? .green : .red).privateAmount()
+        }
+      } else {
+        Text("Escribe el ticker de tu empresa en Tus acciones.").font(.subheadline).foregroundStyle(.secondary)
+      }
+    }
   }
 }
 
@@ -96,7 +130,7 @@ private struct CardsRow: View {
   var cards: [Card] { model.store.cards ?? DEFAULT_CARDS }
 
   var body: some View {
-    let data = cardData(model.store.payslips, model.store.profiles, year)
+    let data = cardData(model.store.payslips, model.store.profiles, year, model.discount ?? 0, model.quote)
     let shown = cards.map { ($0, showCard($0, data)) }
     VStack(alignment: .leading, spacing: 12) {
       Group {
@@ -211,11 +245,12 @@ private struct SharesCard: View {
   @State private var draft = ""
 
   var body: some View {
-    let ls = lots(model.store.payslips, model.quote)
+    let ls = model.lots
     if !ls.isEmpty {
       let all = holding(ls)
       VStack(alignment: .leading, spacing: 12) {
-        SectionHeader(title: "Tus acciones", hint: "ESPP comprado con la nómina y RSU recibidas (en bruto), al cierre del mes de cada nómina y en euros al cambio de ese día.")
+        SectionHeader(title: "Tus acciones", hint: "ESPP comprado con la nómina y RSU recibidas (en bruto), al cierre del mes de cada nómina y en euros al cambio de ese día."
+                      + (model.discount.map { $0 != 0 ? " ESPP con tu descuento del \(pct($0))." : "" } ?? ""))
         if let q = model.quote {
           Text(quoteLine(q)).font(.caption).foregroundStyle(.secondary).privateAmount()
         } else if let e = model.quoteError {

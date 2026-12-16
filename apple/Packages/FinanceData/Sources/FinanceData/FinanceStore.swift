@@ -41,6 +41,10 @@ public protocol FinanceStore: AnyObject, Observable {
   func pdf(for id: String) async throws -> URL?
   func save(profile: TaxProfile) async throws
   func save(cards: [Card]?) async throws
+  /// What the user told the assistant or the app (shared/utils/memories.ts), oldest first. esppDiscount values the shares.
+  var memories: [Memory] { get }
+  /// One change (`mergeMemory`) saved → every memory.
+  func change(memory: MemoryChange) async throws -> [Memory]
   func refresh() async
   func eraseAll() async throws
   /// Whether this exact file (SHA-256) is stored already. Server mode can't tell before uploading: the server's 409 says.

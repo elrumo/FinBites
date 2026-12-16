@@ -12,6 +12,7 @@ public final class DeviceStore: FinanceStore {
   public private(set) var payslips: [Payslip] = []
   public private(set) var profiles: [TaxProfile] = []
   public private(set) var cards: [Card]?
+  public private(set) var memories: [Memory] = []
   public private(set) var chats: [ChatSummary] = []
   public private(set) var dashboards: [Dashboard] = []
   public private(set) var status: SyncStatus = .idle
@@ -19,9 +20,10 @@ public final class DeviceStore: FinanceStore {
 
   public let container: ModelContainer
   var context: ModelContext { container.mainContext }
-  /// The cards live in iCloud's key-value store; nil keeps them in memory (tests, previews).
+  /// The cards and memories live in iCloud's key-value store; nil keeps them in memory (tests, previews).
   @ObservationIgnored private let kvs: NSUbiquitousKeyValueStore?
   @ObservationIgnored private var memoryCards: [Card]?
+  @ObservationIgnored private var memoryMemories: [Memory] = []
   @ObservationIgnored private var debounce: Task<Void, Never>?
   @ObservationIgnored nonisolated(unsafe) private var observers: [any NSObjectProtocol] = []
 
@@ -64,7 +66,7 @@ public final class DeviceStore: FinanceStore {
       kvs.synchronize()
       observers.append(NotificationCenter.default.addObserver(
         forName: NSUbiquitousKeyValueStore.didChangeExternallyNotification, object: kvs, queue: .main) { [weak self] _ in
-          MainActor.assumeIsolated { self?.cards = self?.readCards() }
+          MainActor.assumeIsolated { self?.readKVS() }
         })
     }
     if !inMemory {
@@ -86,11 +88,16 @@ public final class DeviceStore: FinanceStore {
     var years = Set<Int>()
     let stored = (try? context.fetch(FetchDescriptor<TaxProfileRecord>(sortBy: [SortDescriptor(\.year)]))) ?? []
     profiles = stored.compactMap(TaxProfile.init).filter { years.insert($0.year).inserted }
-    cards = readCards()
+    readKVS()
     let cs = (try? context.fetch(FetchDescriptor<ChatRecord>(sortBy: [SortDescriptor(\.updatedAt, order: .reverse)]))) ?? []
     chats = cs.map { ChatSummary(id: $0.id, title: $0.title, updatedAt: $0.updatedAt) }
     let ds = (try? context.fetch(FetchDescriptor<DashboardRecord>(sortBy: [SortDescriptor(\.updatedAt, order: .reverse)]))) ?? []
     dashboards = ds.map(Dashboard.init)
+  }
+
+  private func readKVS() {
+    cards = readCards()
+    memories = kvs.map { cleanMemories($0.string(forKey: "memories").flatMap { try? JSONValue.parse($0) }) } ?? memoryMemories
   }
 
   private func readCards() -> [Card]? {
@@ -174,6 +181,13 @@ public final class DeviceStore: FinanceStore {
     self.cards = readCards()
   }
 
+  public func change(memory c: MemoryChange) async throws -> [Memory] {
+    let next = mergeMemory(memories, c)
+    if let kvs { kvs.set(JSONValue.array(next.map(\.json)).stringify(), forKey: "memories") } else { memoryMemories = next }
+    readKVS()
+    return memories
+  }
+
   public func refresh() async {
     _ = try? deduplicate(context)
     reload()
@@ -188,6 +202,8 @@ public final class DeviceStore: FinanceStore {
     for r in try context.fetch(FetchDescriptor<DashboardRecord>()) { context.delete(r) }
     try context.save()
     try await save(cards: nil)
+    kvs?.removeObject(forKey: "memories")
+    memoryMemories = []
     reload()
   }
 

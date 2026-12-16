@@ -201,8 +201,10 @@ payslip of that month.
 ### shares.ts and market.ts (fixture `shares.json`)
 
 `lots` makes one ESPP lot (from deductions tagged `shares`) and one RSU lot (from earnings tagged `shares`) per
-payslip, priced at the last close of the payslip's month. Without a price, `shares` and `value` are `NaN`.
-`holding` and `holdingsByYear` follow. `toQuote` and `closes` turn Yahoo's chart JSON into a `Quote`: bars are dated
+payslip, priced at the last close of the payslip's month. Without a price, `shares` and `value` are `NaN`. `market`
+is what a lot was worth at the market price (ESPP: cost / (1 − discount / 100)), needing no price; `holding` adds it up
+as `esppMarket`. `holding` and `holdingsByYear` follow; `quoted` makes today's figures NaN without a quote (cards' `s`,
+AI components' `data.shares`). `toQuote` and `closes` turn Yahoo's chart JSON into a `Quote`: bars are dated
 in the **exchange's time zone** (`exchangeTimezoneName`), and minor currencies (`GBp`, `ZAc`) divide by 100. The app
 uses this in on-device mode, where it calls Yahoo itself (AI.md).
 

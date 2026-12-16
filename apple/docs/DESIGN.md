@@ -244,12 +244,20 @@ Each section lists what the web has (`app/pages/…`) and how it's built nativel
 A `ScrollView` with a `LazyVStack` of sections. On iPad and Mac it's laid out in columns with
 `ViewThatFits` / `Grid`.
 
+First, the questions the payslips need answered (`MemoryQuestions.vue`, FinanceCore `pendingQuestions`): today the
+ESPP plan's discount, once a payslip buys shares and no memory has it. A number field (0–90 %, the example "100 € de
+la nómina compran …" as it's typed), Guardar, "No tiene descuento" (0) and "Ahora no" (until the app opens again). The
+answer is the `esppDiscount` memory. The upload sheet shows the same questions once its payslips are read.
+
 1. **Hero.**
    - "2026 · 11 nóminas" (caption), "Has cobrado" (subheadline), the year's net in `.largeTitle.bold()`.
    - "netos, de {bruto} brutos. Te quedas el {x %}." with the percentage in green.
+   - When the year has ESPP or RSU: "Invertido en acciones" (ESPP + RSU) and "Valen hoy" (the year's lots at today's
+     price, with the gain %), or "Escribe el ticker de tu empresa en Tus acciones." without a quote.
    - The gross split as one horizontal stacked bar (a `Chart` with one `BarMark` per category, `.chartXAxis(.hidden)`,
      rounded ends, categories under 0,50 € left out).
-   - The legend below as a two-column grid: colour dot, name, %, €.
+   - The legend below as a two-column grid: colour dot, name, %, €. Under "Acciones ESPP", with a discount:
+     "A precio de mercado {esppMarket}".
    - Caption "Tu bruto, repartido: lo verde llega a tu cuenta."
 2. **Tus cifras (cards).**
    - iPhone: a horizontal `ScrollView` with `.scrollTargetBehavior(.viewAligned)` and `.containerRelativeFrame` (about
@@ -281,7 +289,7 @@ A `ScrollView` with a `LazyVStack` of sections. On iPad and Mac it's laid out in
    - Heights: 240 pt on iPhone, 300 pt on iPad and Mac.
 4. **Tus acciones** (`SharesCard.vue`), only if there's ESPP or RSU:
    - a ticker field ("Ticker, p. ej. IBM") with "Ver";
-   - the quote line;
+   - the quote line, and "ESPP con tu descuento del {x %}." in the hint when there is one;
    - four tiles: ESPP aportado, RSU recibidas, Valen hoy, Ganancia;
    - a per-year table (a `Grid` on iPhone, `Table` on Mac).
 5. **Evolución** (`TrendChart.vue`):

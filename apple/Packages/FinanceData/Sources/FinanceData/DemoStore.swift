@@ -9,6 +9,7 @@ public final class DemoStore: FinanceStore {
   public private(set) var payslips = stableSorted(demoPayslips(), by: byPeriod)
   public private(set) var profiles: [TaxProfile] = []
   public private(set) var cards: [Card]?
+  public private(set) var memories: [Memory] = []
   public private(set) var chats: [ChatSummary] = []
   public private(set) var dashboards: [Dashboard] = []
   private var turns: [String: Chat] = [:]
@@ -38,6 +39,7 @@ public final class DemoStore: FinanceStore {
   }
 
   public func save(cards: [Card]?) async throws { self.cards = cards }
+  public func change(memory c: MemoryChange) async throws -> [Memory] { memories = mergeMemory(memories, c); return memories }
   public func refresh() async {}
   public func replacePDF(of id: String, pdf: Data, fileName: String, readings: [Reading]) async throws -> Payslip {
     guard let i = payslips.firstIndex(where: { $0.id == id }), let r = readingFor(readings, payslips[i]) else {
@@ -80,6 +82,7 @@ public final class DemoStore: FinanceStore {
     payslips = []
     profiles = []
     cards = nil
+    memories = []
     chats = []
     turns = [:]
     dashboards = []

@@ -119,6 +119,23 @@ import Testing
                fx["holdingsByYear"])
   }
 
+  /// tests/memories.test.ts «questions»: asked once a payslip buys shares, until a memory answers it (0 too).
+  @Test func questions() {
+    var rsu = payslips[0], espp = payslips[0]
+    rsu.items = [PayslipItem("Salario Base", 3000, 0), PayslipItem("RSU Vesting", 400, 0, .shares)]
+    espp.items = [PayslipItem("Deducción ESPP Fijo", 0, 90)] // untagged, named the old way: still shares
+    #expect(pendingQuestions([rsu], []).isEmpty)
+    #expect(pendingQuestions([rsu, espp], []).map(\.key) == [.esppDiscount])
+    let q = QUESTIONS[0]
+    #expect(q.effect(15) == "100 € de la nómina compran 117,65\u{00A0}€ en acciones.")
+    #expect(q.said(15) == "Su plan ESPP compra las acciones con un 15 % de descuento")
+    for v in [0.0, 15] {
+      #expect(pendingQuestions([espp], mergeMemory([], MemoryChange(text: q.said(v), key: q.key.rawValue, value: v))).isEmpty)
+    }
+    #expect(lots([espp], nil, 15)[0].market == 90 / (1 - 15.0 / 100))
+    #expect(quoted(holding(lots([espp], nil)), nil).value.isNaN)
+  }
+
   @Test func quotes() {
     let c = fx["toQuote"]!
     expectSame(toQuote(c["chart"]!, fx: c["fx"]).json, c["output"])

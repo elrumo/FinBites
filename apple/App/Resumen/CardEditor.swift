@@ -18,7 +18,7 @@ struct CardEditor: View {
   static let fields = "a = el año que ves, p = el anterior (puede no haber). gross, net, withheld, ss, salary, count, rate (retenido / bruto, %), printed (retención media en nómina, %), last.rate (retención de la última nómina), estimate.refund, estimate.marginal, estimate.effective, estimate.base, cats.espp… · c = cambio sobre los mismos meses del año anterior (c.gross en %, c.rate en puntos)."
   static let functions = "eur(x), pct(x), num(x, decimales), signed(x), change(ahora, antes), abs, min, max, round(x, decimales) · + - * / · cond ? 'sí' : 'no'"
 
-  var data: CardData { cardData(model.store.payslips, model.store.profiles, year) }
+  var data: CardData { cardData(model.store.payslips, model.store.profiles, year, model.discount ?? 0, model.quote) }
   var preview: ShownCard { showCard(draft, data) }
   var ready: Bool { !draft.label.trimmed.isEmpty && !draft.value.trimmed.isEmpty && preview.error == nil }
 

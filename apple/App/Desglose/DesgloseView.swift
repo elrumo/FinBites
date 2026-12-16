@@ -40,7 +40,7 @@ private struct Stats: View {
 
   /// The year's ESPP or RSU at today's price, when there's a quote.
   func today(_ kind: Lot.Kind, _ fallback: String) -> String {
-    let t = holding(lots(model.store.payslips, model.quote).filter { $0.year == a.year && $0.kind == kind })
+    let t = holding(model.lots.filter { $0.year == a.year && $0.kind == kind })
     return model.quote != nil && t.shares != 0 ? "Hoy valen \(eur(t.value)) (\(t.pct >= 0 ? "+" : "")\(pct(t.pct)))" : fallback
   }
 

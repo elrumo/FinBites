@@ -45,6 +45,12 @@ final class AppModel {
   /// The ticker's quote, when there's a ticker and Yahoo answered.
   private(set) var quote: Quote?
   private(set) var quoteError: String?
+  /// The ESPP plan's discount (%) from the memories (useShares), which every ESPP lot is bought at.
+  var discount: Double? { memoryValue(store.memories, .esppDiscount) }
+  /// Tus acciones' lots: every payslip's ESPP and RSU, at the discount and the quote (useShares).
+  var lots: [Lot] { FinanceCore.lots(store.payslips, quote, discount ?? 0) }
+  /// MemoryQuestions put off with «Ahora no», until the app opens again.
+  var questionsLater: Set<MemoryKey> = []
   private(set) var quoteLoading = false
 
   /// Where the data lives (Ajustes › Datos), chosen in onboarding.
