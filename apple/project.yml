@@ -71,6 +71,8 @@ targets:
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
         FBAppGroup: group.$(FB_BUNDLE_ID)
+        # Crash and hang reports (App/Shell/CrashReports.swift); empty sends nothing.
+        FBBugsinkDSN: $(FB_BUGSINK_DSN)
         # Mac: Finder › Servicios › "Leer nóminas con FinBites" on PDFs.
         NSServices:
           - NSMenuItem: { default: Leer nóminas con FinBites }

@@ -15,6 +15,7 @@ struct FinBitesApp: App {
     let model = AppModel()
     _model = State(initialValue: model)
     AppDependencyManager.shared.add(dependency: model)
+    CrashReports.start()
     #if os(macOS)
     AppDelegate.model = model
     #endif

@@ -37,6 +37,8 @@ This file is the plan and the rules. The details are in `docs/`. Read them in th
    - IBAN, DNI and NAF are redacted before any text goes to an AI.
    - Tokens and keys live in the Keychain only.
    - No analytics, no third-party SDKs, and no payslip data in logs.
+   - Crash and hang reports go to Bugsink (HelpBites' FinBites project) from MetricKit, with no SDK, and only when the
+     person shares analytics with developers: `App/Shell/CrashReports.swift`, DSN in `FB_BUGSINK_DSN` (Local.xcconfig).
 5. **No third-party Swift packages**, except Apple's own `swift-markdown` (for the Markdown renderer) if you want
    it. Bundle the Vue runtime (`vue.global.prod.js`, MIT) for AI components; never load it from a CDN.
 6. **Swift 6 language mode with strict concurrency.**

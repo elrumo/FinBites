@@ -1,8 +1,10 @@
 // Shared settings for every configuration. Your own team and bundle id go in Local.xcconfig (git-ignored):
 //   FB_BUNDLE_ID = com.yourname.finbites
 //   FB_TEAM_ID = ABCDE12345
+//   FB_BUGSINK_DSN = https:/$()/<key>@bugs.example.com/<project>   (crash reports; `$()` keeps `//` from starting a comment)
 FB_BUNDLE_ID = com.example.finbites
 FB_TEAM_ID =
+FB_BUGSINK_DSN =
 
 PRODUCT_BUNDLE_IDENTIFIER = $(FB_BUNDLE_ID)
 DEVELOPMENT_TEAM = $(FB_TEAM_ID)
