@@ -16,6 +16,14 @@ func bullets(_ xs: [String]) -> String { xs.map { "- \($0)" }.joined(separator: 
 public enum PayslipPrompts {
   /// The reader's instructions, with an earlier payslip that added up (`example(_:)`) when there is one.
   public static func system(example: String = "") -> String { systemText(example: example) }
+  /// The on-device model's instructions: `system` without the JSON format paragraph, which guided generation's schema
+  /// replaces (AI.md, "Reading").
+  public static func compactSystem(example: String = "") -> String {
+    let full = system(example: example)
+    guard let a = full.range(of: "\n\nResponde SOLO con un objeto JSON"),
+          let b = full.range(of: "\n\nReglas:", range: a.upperBound..<full.endIndex) else { return full }
+    return full.replacingCharacters(in: a.lowerBound..<b.lowerBound, with: "")
+  }
   /// An earlier payslip as the prompt shows it, its lines with their tags.
   public static func example(_ p: Payslip) -> String {
     let base: JSONValue = ["year": JSONValue(p.year), "month": JSONValue(p.month), "kind": p.kind.map(JSONValue.string),

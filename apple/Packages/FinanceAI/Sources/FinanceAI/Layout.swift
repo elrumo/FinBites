@@ -2,6 +2,7 @@
 import FinanceCore
 import Foundation
 import PDFKit
+import Vision
 #if canImport(AppKit)
 import AppKit
 private typealias Font = NSFont
@@ -56,7 +57,11 @@ private func layout(_ page: PDFPage, _ n: Int) -> String {
     cur = Piece(x: x, end: g.maxX - box.minX, y: y, size: fs, lastX: x, lastY: y, s: s)
   }
   flush()
+  return assemble(n, pieces)
+}
 
+/// The server's row and column rules, on words from PDFKit or lines from Vision (x and y in points from the top left).
+private func assemble(_ n: Int, _ pieces: [Piece]) -> String {
   var rows: [(y: Double, cells: [Piece])] = []
   var side: [String] = []
   for p in pieces {
@@ -80,5 +85,44 @@ private func layout(_ page: PDFPage, _ n: Int) -> String {
     return line
   }
   return "--- Página \(n) ---\n" + lines.joined(separator: "\n") + (side.isEmpty ? "" : "\n" + side.joined(separator: " "))
+}
+
+/// A page's size as shown, its rotation applied.
+private func shown(_ page: PDFPage) -> CGSize { page.bounds(for: .cropBox).applying(page.transform(for: .cropBox)).size }
+
+/// A page's image as shown (draw applies its rotation), at 300 dpi, white behind it, for OCR.
+func render(_ page: PDFPage) -> CGImage? {
+  let box = shown(page), scale = 300.0 / 72
+  guard let ctx = CGContext(data: nil, width: Int(box.width * scale), height: Int(box.height * scale), bitsPerComponent: 8,
+                            bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)
+  else { return nil }
+  ctx.setFillColor(CGColor(gray: 1, alpha: 1))
+  ctx.fill(CGRect(x: 0, y: 0, width: ctx.width, height: ctx.height))
+  ctx.scaleBy(x: scale, y: scale)
+  page.draw(with: .cropBox, to: ctx)
+  return ctx.makeImage()
+}
+
+/// A scanned PDF's pages as layoutPages lays them out: Vision's RecognizeDocumentsRequest on each page at 300 dpi, its
+/// lines put in rows and columns by the same rules. Redact the result before it leaves the app.
+/// ponytail: Vision's lines, which it already splits at column gaps; split them at word gaps if a scan merges columns.
+public func ocrPages(_ doc: PDFDocument) async throws -> [String] {
+  var request = RecognizeDocumentsRequest()
+  request.textRecognitionOptions.recognitionLanguages = [Locale.Language(identifier: "es-ES")]
+  request.textRecognitionOptions.automaticallyDetectLanguage = false
+  let pages = (0..<doc.pageCount).compactMap { doc.page(at: $0) }.map { (shown($0), render($0)) }
+  var out: [String] = []
+  for (n, (size, image)) in pages.enumerated() {
+    try Task.checkCancellation()
+    var lines: [RecognizedTextObservation] = []
+    if let image { lines = try await request.perform(on: image, orientation: nil).flatMap { $0.document.text.lines } }
+    let pieces = lines.map { l -> Piece in
+      let b = l.boundingBox, h = b.height * size.height
+      return Piece(x: b.origin.x * size.width, end: (b.origin.x + b.width) * size.width, y: (1 - b.origin.y) * size.height,
+                   size: h, lastX: b.origin.x * size.width, lastY: (1 - b.origin.y) * size.height, s: l.transcript)
+    }
+    out.append(assemble(n + 1, pieces))
+  }
+  return out
 }
 #endif

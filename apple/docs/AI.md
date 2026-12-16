@@ -202,8 +202,10 @@ struct PayslipReading {
 ```
 
 - On device, the system prompt is `PayslipPrompts.compactSystem(example:)`: the server's rules without the JSON
-  format paragraph, which the schema replaces (about 30 % shorter). Measure it with `tokenCount` in a test, and keep it
-  under 900 tokens.
+  format paragraph, which the schema replaces. Measured with `tokenCount`: 1,218 tokens for the full prompt, 1,070
+  for the compact one (about 12 % shorter, not the 30 % first hoped). The 900-token target can't be met without
+  changing the rules, so `ReaderTests` records it as a known issue and checks instead that prompt + schema + the
+  1,500-token answer still leave room for a page in 4K.
 - Convert the result to `JSONValue` and run it through the same `clean`. The schema can't promise the totals add up;
   `check` does.
 
@@ -214,7 +216,10 @@ about 900, and the answer up to 1,500. That's over 4K and close to 8K, so:
    cell with its column (`@37 1.708,40`), so the model still sees which column an amount is in. Keep the full layout
    for remote engines. Compare the two on the fixture and on real payslips, and keep the compact one only if it reads
    as well.
-2. Leave out the example when it doesn't fit.
+   **Tried and dropped:** it was no shorter (314 tokens against 310), and the model read `@118 2.853,17` as
+   1,182,853.17. The device gets the normal layout.
+2. Leave out the example when it doesn't fit. With an earlier payslip as example the instructions reach about 1,500
+   tokens and the model can loop to the context limit, so a context overflow retries once without the example.
 3. Still too big (always on 4K devices): read in **chunks**.
    - Pass 1, `PayslipHeader`: the first 15 and last 15 rows → period, kind, totals, rate, bases, accumulated values.
    - Pass 2, `[ReadingLine]` for each block of about 25 body rows, with the column header rows repeated on top.
@@ -238,7 +243,9 @@ Each of those calls fits in 4K. They are slower (3 to 6 calls a page) but stay p
 
 Drive the same `ReadingProgress` (`Progress` in `payroll.ts`): `stage` (`upload`/`text`/`ai`/`check`), `pages`,
 `split`, `parts`, `read`, `retry`. The upload UI's four steps (Enviar, Leer, Extraer, Comprobar) and their texts are
-in DESIGN.md. With `ServerAI` the same values arrive as SSE `step` events.
+in DESIGN.md. With `ServerAI` the same values arrive as SSE `step` events. In Swift, `split` is 1 or 0 (the web
+sends true or false), `retry` is the number of problems with their texts in `problems`, and the server's `save`
+stage maps to `.check`.
 
 ### Duplicates
 

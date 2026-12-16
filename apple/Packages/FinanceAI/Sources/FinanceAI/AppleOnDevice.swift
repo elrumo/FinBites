@@ -1,0 +1,258 @@
+#if canImport(FoundationModels)
+import FinanceCore
+import Foundation
+import FoundationModels
+
+/// Apple Intelligence on the device (`SystemLanguageModel.default`): nothing leaves it. Payslips are read with guided
+/// generation and the compact prompt, in chunks when a page doesn't fit (AI.md, "Reading").
+public struct AppleOnDevice: AIEngine {
+  public init() {}
+
+  public var id: EngineID { .appleOnDevice }
+  public var displayName: String { "Apple Intelligence" }
+
+  /// Apple's advice for other languages: say which one first, in every instructions string.
+  static let spanish = "Responde siempre en español de España.\n"
+  static let noSpanish = "Apple Intelligence no está disponible en español en este dispositivo"
+
+  public func availability() async -> EngineAvailability {
+    let m = SystemLanguageModel.default
+    switch m.availability {
+    case .available: return m.supportsLocale(Locale(identifier: "es_ES")) ? .ready : .unavailable(Self.noSpanish)
+    case .unavailable(.modelNotReady): return .downloading
+    case .unavailable(.appleIntelligenceNotEnabled): return .unavailable("Activa Apple Intelligence en Ajustes")
+    case .unavailable: return .hidden
+    }
+  }
+
+  public var contextTokens: Int { get async { SystemLanguageModel.default.contextSize } }
+
+  public func tokenCount(_ text: String) async -> Int {
+    (try? await SystemLanguageModel.default.tokenCount(for: text)) ?? estimateTokens(text)
+  }
+
+  /// ponytail: earlier turns go in the prompt as text; a Transcript when the Asistente (M6) needs real history.
+  public func complete(_ request: AIRequest) async throws -> AIAnswer {
+    let session = LanguageModelSession(model: .default, instructions: Self.spanish + request.system)
+    let earlier = request.messages.dropLast().map { "\($0.role == "assistant" ? "Tú" : "Usuario"): \($0.content)" }
+    let prompt = (earlier + [request.messages.last?.content ?? ""]).joined(separator: "\n\n")
+    let options = GenerationOptions(samplingMode: request.temperatureZero ? .greedy : nil, maximumResponseTokens: request.maxTokens)
+    let r = try await Self.run { try await session.respond(to: prompt, options: options) }
+    return AIAnswer(text: r.content, model: displayName)
+  }
+
+  // MARK: Payslips
+
+  /// One part's payslips, as the server's JSON answer (for `readAnswer`): the compact prompt and guided generation,
+  /// with the example if it fits, else without; else in chunks. `problems`: a retry, in a new session (the first
+  /// answer doesn't fit). The layout goes as it is: AI.md's `|`-joined `@column` layout was no shorter on the sample
+  /// (314 tokens vs 310), and the model read `@118 2.853,17` as 1182853.17.
+  func readPayslips(_ layout: String, example: String, problems: [String]) async throws -> String {
+    let model = SystemLanguageModel(useCase: .general, guardrails: .permissiveContentTransformations)
+    let budget = model.contextSize - AIRouter.reserve(.payslip)
+    let schema = (try? await model.tokenCount(for: PayslipAnswer.generationSchema)) ?? 600
+    let retry = problems.isEmpty ? "" : "\n\n" + PayslipPrompts.retry(problems)
+    let prompt = layout + retry
+    for ex in example.isEmpty ? [""] : [example, ""] {
+      let instructions = Self.spanish + PayslipPrompts.compactSystem(example: ex)
+      let size = await count(model, instructions) + count(model, prompt) + schema
+      guard size <= budget else { continue }
+      // The answer's length can't be counted first: one that runs over (the sample with a 4K model and another
+      // company's example looped to 4,098 tokens) moves on, without the example, then to chunks.
+      do {
+        let session = LanguageModelSession(model: model, instructions: instructions)
+        let r = try await Self.run { try await session.respond(to: prompt, generating: PayslipAnswer.self, options: GenerationOptions(samplingMode: .greedy)) }
+        return JSONValue.object(JSONObject([("payslips", .array(r.content.payslips.map(\.json)))])).stringify()
+      } catch AIError.tooBig { continue }
+    }
+    return try await readChunked(layout, model: model, problems: problems)
+  }
+
+  /// A payslip too big for the context, one call at a time: the first and last 15 rows give the period and totals,
+  /// then each block of 25 rows (the column titles on top) its lines. ponytail: one payslip per part.
+  func readChunked(_ text: String, model: SystemLanguageModel, problems: [String]) async throws -> String {
+    let rows = text.split(separator: "\n").map(String.init)
+    let instructions = Self.spanish + PayslipPrompts.compactSystem()
+    let note = problems.isEmpty ? "" : "La lectura anterior tenía estos errores:\n\(problems.joined(separator: "\n"))\n\n"
+    let ends = rows.count <= 30 ? rows : rows.prefix(15) + ["[…]"] + rows.suffix(15)
+    let header = try await Self.run {
+      try await LanguageModelSession(model: model, instructions: instructions).respond(
+        to: note + "El principio y el final de la nómina. Saca solo el periodo, el tipo, los totales, el porcentaje de IRPF, las bases, los acumulados y lo que cotiza la empresa:\n" + ends.joined(separator: "\n"),
+        generating: PayslipHeader.self, options: GenerationOptions(samplingMode: .greedy))
+    }.content
+    let titles = rows.first { $0.range(of: "DEVENGO|DEDUCC|CONCEPTO|IMPORTE", options: [.regularExpression, .caseInsensitive]) != nil }
+    var items: [ReadingLine] = []
+    for start in stride(from: 0, to: rows.count, by: 25) {
+      let block = Array(rows[start..<min(start + 25, rows.count)])
+      let lines = (titles.map { block.contains($0) ? [] : [$0] } ?? []) + block
+      items += try await Self.run {
+        try await LanguageModelSession(model: model, instructions: instructions).respond(
+          to: note + "Un trozo de la nómina, con los títulos de las columnas encima. Saca solo los conceptos (items) de este trozo, ninguno si no tiene:\n" + lines.joined(separator: "\n"),
+          generating: LinesAnswer.self, options: GenerationOptions(samplingMode: .greedy))
+      }.content.items
+    }
+    return JSONValue.object(JSONObject([("payslips", [header.json(items)])])).stringify()
+  }
+
+  private func count(_ model: SystemLanguageModel, _ text: String) async -> Int {
+    (try? await model.tokenCount(for: text)) ?? estimateTokens(text)
+  }
+
+  // MARK: Errors
+
+  /// A call, once more after 2 s when the model is busy, or at once when it failed to answer (AI.md's error table).
+  static func run<T>(_ call: () async throws -> T) async throws -> T {
+    do { return try await call() } catch {
+      let e = map(error)
+      switch e as? AIError {
+      case .busy: try await Task.sleep(for: .seconds(2))
+      case .failed: break
+      default: throw e
+      }
+      do { return try await call() } catch { throw map(error) }
+    }
+  }
+
+  /// Foundation Models' errors on 26 and 27 → AIError.
+  static func map(_ error: Error) -> Error {
+    if error is CancellationError || error is AIError { return error }
+    let tooBig = AIError.tooBig(suggestion: "Es demasiado largo para Apple Intelligence en este dispositivo. Activa Private Cloud Compute o elige tu propia IA en Ajustes.")
+    let failed = AIError.failed("Apple Intelligence no ha podido responder: inténtalo de nuevo")
+    if let e = error as? LanguageModelSession.GenerationError {
+      switch e {
+      case .exceededContextWindowSize: return tooBig
+      case .guardrailViolation, .refusal: return AIError.refused
+      case .rateLimited, .concurrentRequests: return AIError.busy
+      case .unsupportedLanguageOrLocale: return AIError.unavailable(noSpanish)
+      case .assetsUnavailable: return AIError.unavailable("El modelo se está descargando")
+      default: return failed
+      }
+    }
+    if #available(iOS 27, macOS 27, *) {
+      if let e = error as? LanguageModelError {
+        switch e {
+        case .contextSizeExceeded: return tooBig
+        case .guardrailViolation, .refusal: return AIError.refused
+        case .rateLimited: return AIError.busy
+        case .unsupportedLanguageOrLocale: return AIError.unavailable(noSpanish)
+        default: return failed
+        }
+      }
+      if error is LanguageModelSession.Error { return AIError.busy }
+      if error is SystemLanguageModel.Error { return AIError.unavailable("El modelo se está descargando") }
+    }
+    return failed
+  }
+}
+
+// MARK: Guided generation (AI.md, "Reading")
+
+@Generable(description: "Una nómina española")
+struct PayslipReading {
+  @Guide(description: "Año del periodo liquidado") var year: Int
+  @Guide(description: "Mes del periodo liquidado, 1 a 12", .range(1...12)) var month: Int
+  @Guide(description: "Ordinaria, Paga extra, Atrasos…") var kind: String
+  @Guide(description: "Cada concepto que suma a los totales", .maximumCount(200)) var items: [ReadingLine]
+  @Guide(.maximumCount(50)) var employer: [EmployerReading]
+  var gross: Double
+  var ded: Double
+  var net: Double
+  var rate: Double
+  var ssbase: Double
+  var ssacc: Double
+  var taxbaseacc: Double
+  var taxacc: Double
+  var pensionMonthly: Double
+
+  var json: JSONValue {
+    .object(JSONObject([("year", JSONValue(year)), ("month", JSONValue(month)), ("kind", .string(kind)),
+                        ("items", .array(items.map(\.json))), ("employer", .array(employer.map(\.json))),
+                        ("gross", .number(gross)), ("ded", .number(ded)), ("net", .number(net)), ("rate", .number(rate)),
+                        ("ssbase", .number(ssbase)), ("ssacc", .number(ssacc)), ("taxbaseacc", .number(taxbaseacc)),
+                        ("taxacc", .number(taxacc)), ("pensionMonthly", .number(pensionMonthly))]))
+  }
+}
+
+@Generable struct ReadingLine {
+  var concept: String
+  var earning: Double
+  var deduction: Double
+  var tag: ReadingTag
+  var json: JSONValue { [.string(concept), .number(earning), .number(deduction), .string("\(tag)")] }
+}
+
+@Generable enum ReadingTag { case fixed, variable, prior, arrears, kind, shares, allowance, tax, other, ss, advance }
+
+@Generable struct EmployerReading {
+  var concept: String
+  var amount: Double
+  var json: JSONValue { [.string(concept), .number(amount)] }
+}
+
+@Generable struct PayslipAnswer {
+  @Guide(.maximumCount(12)) var payslips: [PayslipReading]
+}
+
+/// Chunked reading, pass 1: everything but the lines.
+@Generable(description: "La cabecera y los totales de una nómina española")
+struct PayslipHeader {
+  @Guide(description: "Año del periodo liquidado") var year: Int
+  @Guide(description: "Mes del periodo liquidado, 1 a 12", .range(1...12)) var month: Int
+  @Guide(description: "Ordinaria, Paga extra, Atrasos…") var kind: String
+  @Guide(.maximumCount(50)) var employer: [EmployerReading]
+  var gross: Double
+  var ded: Double
+  var net: Double
+  var rate: Double
+  var ssbase: Double
+  var ssacc: Double
+  var taxbaseacc: Double
+  var taxacc: Double
+  var pensionMonthly: Double
+
+  func json(_ items: [ReadingLine]) -> JSONValue {
+    PayslipReading(year: year, month: month, kind: kind, items: items, employer: employer, gross: gross, ded: ded, net: net,
+                   rate: rate, ssbase: ssbase, ssacc: ssacc, taxbaseacc: taxbaseacc, taxacc: taxacc,
+                   pensionMonthly: pensionMonthly).json
+  }
+}
+
+/// Chunked reading, pass 2: a block's lines.
+@Generable struct LinesAnswer {
+  @Guide(.maximumCount(60)) var items: [ReadingLine]
+}
+#endif
+
+/// Private Cloud Compute (OS 27, the managed entitlement). Without the entitlement the first prompt crashes the app, so
+/// only `FB_PCC` builds offer it (AI.md, "Private Cloud Compute"); the rest of PCC comes in M8.
+public struct ApplePrivateCloud: AIEngine {
+  public init() {}
+  public var id: EngineID { .applePrivateCloud }
+  public var displayName: String { "Private Cloud Compute" }
+
+  public func availability() async -> EngineAvailability {
+    #if FB_PCC
+    if #available(iOS 27, macOS 27, *) {
+      switch PrivateCloudComputeLanguageModel().availability {
+      case .available: return .ready
+      case .unavailable(.systemNotReady): return .unavailable("Private Cloud Compute no está listo todavía")
+      case .unavailable: return .hidden
+      }
+    }
+    #endif
+    return .hidden
+  }
+  public var contextTokens: Int { get async { 32_000 } }
+  public func tokenCount(_ text: String) async -> Int { estimateTokens(text) }
+
+  public func complete(_ request: AIRequest) async throws -> AIAnswer {
+    #if FB_PCC
+    if #available(iOS 27, macOS 27, *) {
+      let session = LanguageModelSession(model: PrivateCloudComputeLanguageModel(), instructions: AppleOnDevice.spanish + request.system)
+      let prompt = request.messages.map(\.content).joined(separator: "\n\n")
+      do { return AIAnswer(text: try await session.respond(to: prompt).content, model: displayName) } catch { throw AppleOnDevice.map(error) }
+    }
+    #endif
+    throw AIError.unavailable("Private Cloud Compute no está disponible")
+  }
+}
