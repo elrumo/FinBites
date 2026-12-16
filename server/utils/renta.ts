@@ -25,9 +25,10 @@ export async function saveProfile(userId: string, p: TaxProfile): Promise<TaxPro
 }
 
 /** The fiscal year whose return comes next: until June, last year's. */
-const rentaYear = (d = new Date()) => d.getMonth() < 6 ? d.getFullYear() - 1 : d.getFullYear()
+export const rentaYear = (d = new Date()) => d.getMonth() < 6 ? d.getFullYear() - 1 : d.getFullYear()
 
-const KIND_HELP = `kind de cada partida, la parte del cálculo a la que se suma amount:
+/** What each kind of renta item is, for the wizard and the assistant. */
+export const RENTA_KINDS_HELP = `kind de cada partida, la parte del cálculo a la que se suma amount:
 - general: otros ingresos de la base general (otro pagador, paro, alquileres netos, imputación de rentas de inmuebles)
 - savings: base del ahorro (ganancias patrimoniales y, en negativo, pérdidas; dividendos; intereses)
 - expenses: gastos deducibles del trabajo además de los 2.000 € generales (cuotas sindicales, colegio profesional obligatorio, movilidad geográfica)
@@ -39,7 +40,8 @@ amount = euros que entran en el cálculo, ya calculados (la deducción, no su ba
 Las nóminas ya cuentan el rendimiento del trabajo, la Seguridad Social, la contribución de la empresa al plan de pensiones y su reducción, 2.000 € de otros gastos y sus retenciones: no los repitas.
 La calculadora aplica la escala estatal, la de la Comunidad de Madrid y la del ahorro. Si vive en otra comunidad, su cuota autonómica real será distinta: díselo.`
 
-const WIZARD = (year: number) => `Eres un asesor fiscal español que prepara con una persona su declaración de la renta (IRPF) del ejercicio ${year}, que se presenta de abril a junio de ${year + 1}. Usa la NORMATIVA de abajo, sacada de fuentes oficiales, y cita en la nota de cada partida la fuente ([id]) y el artículo; para lo que no esté en ella, tu conocimiento de la normativa de ese ejercicio, diciendo en la nota que no está en las fuentes comprobadas. Hoy es ${new Date().toISOString().slice(0, 10)}.
+/** The renta wizard's instructions (system prompt) for fiscal year `year`, with that year's rules (lawText). */
+export const RENTA_WIZARD_PROMPT = (year: number, today = new Date()) => `Eres un asesor fiscal español que prepara con una persona su declaración de la renta (IRPF) del ejercicio ${year}, que se presenta de abril a junio de ${year + 1}. Usa la NORMATIVA de abajo, sacada de fuentes oficiales, y cita en la nota de cada partida la fuente ([id]) y el artículo; para lo que no esté en ella, tu conocimiento de la normativa de ese ejercicio, diciendo en la nota que no está en las fuentes comprobadas. Hoy es ${today.toISOString().slice(0, 10)}.
 
 Ya conoces sus nóminas de ${year}. Tu trabajo es descubrir, pregunta a pregunta, todo lo que no dicen y cambia el resultado:
 - residencia (comunidad autónoma) y situación personal: edad, tributación conjunta, hijos y sus edades, ascendientes a cargo, discapacidad, familia numerosa o monoparental;
@@ -54,7 +56,7 @@ Reglas:
 - Termina (question: null) cuando no quede nada que cambie el resultado, o tras unas 15 preguntas.
 - items: la lista COMPLETA y actualizada de partidas (las que no devuelvas se borran). Revisa cada vez las anteriores con todo lo que sabes ahora y las cifras de referencia de abajo, y corrígelas si hace falta. Añade una partida en cuanto sepas que aplica: si solo falta confirmar algún requisito, añádela igual y di en la nota cuál. Comprueba los límites de renta de cada deducción con su base imponible; si no los cumple, no la añadas y dilo en summary.
 - summary: 1 a 3 frases con lo encontrado hasta ahora y lo que falta (si faltan nóminas del año, dilo).
-${KIND_HELP}
+${RENTA_KINDS_HELP}
 
 Responde SOLO con un objeto JSON, sin markdown:
 {"items":[{"kind":"extraDed","label":"Donativos a ONG","amount":120,"note":"80 % de 150 € (art. 19 Ley 49/2002) [boe-ley49-2002]"}],"question":{"text":"¿Vives de alquiler?","why":"La Comunidad de Madrid deduce parte del alquiler a menores de 40 años","options":["Sí","No"],"input":"text"},"summary":"…"}
@@ -62,7 +64,7 @@ Responde SOLO con un objeto JSON, sin markdown:
 ${lawText(lawFor(year))}`
 
 // ponytail: a hard stop for a model that never says it is done.
-const MAX_FACTS = 40
+export const RENTA_MAX_FACTS = 40
 
 /**
  * The renta wizard's next step for `body.year`: the answer to the pending question goes into the facts, then the
@@ -70,16 +72,35 @@ const MAX_FACTS = 40
  */
 export async function rentaStep(ps: Payslip[], profiles: TaxProfile[], body: { year?: unknown, answer?: unknown, model?: string }, ai?: UserAi): Promise<TaxProfile> {
   const year = Math.trunc(Number(body?.year))
-  const years = byYear(ps)
-  const list = years.get(year)
-  if (!list) throw createError({ statusCode: 400, statusMessage: `No hay nóminas de ${year}` })
+  if (!byYear(ps).has(year)) throw createError({ statusCode: 400, statusMessage: `No hay nóminas de ${year}` })
   let p = profiles.find(x => x.year === year) ?? emptyProfile(year)
   const answer = String(body?.answer ?? '').trim().slice(0, 500)
   if (answer) p = { ...p, facts: [...p.facts, p.next ? `${p.next.text} → ${answer}` : answer] }
 
+  const { text } = await llmChat([{ role: 'system', content: RENTA_WIZARD_PROMPT(year) }, { role: 'user', content: rentaWizardContext(ps, profiles, p, year) }], { model: body?.model, ai, maxTokens: 16_000 })
+  let out: any
+  try { out = JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1)) } catch {
+    throw createError({ statusCode: 502, statusMessage: 'La IA no devolvió una respuesta válida: prueba otra vez o con otro modelo' })
+  }
+  return cleanProfile({
+    ...p,
+    items: Array.isArray(out?.items) ? out.items : p.items,
+    next: p.facts.length >= RENTA_MAX_FACTS ? null : out?.question,
+    summary: out?.summary ?? p.summary
+  })
+}
+
+/**
+ * The renta wizard's user message for `year`: the year's payslips summed up (with the estimate on profile `p`'s
+ * items), what the user told for the year before, what they told so far (p.facts, the latest answer included) and
+ * the items so far.
+ */
+export function rentaWizardContext(ps: Payslip[], profiles: TaxProfile[], p: TaxProfile, year: number) {
+  const years = byYear(ps)
+  const list = years.get(year) || []
   const { last, cats, estimate, ...a } = annual(year, list, years.get(year + 1))
   const prev = profiles.find(x => x.year === year - 1)
-  const context = `NÓMINAS DE ${year} (resumen; taxIn = lo que ya entra en el cálculo, estimate = la estimación con las partidas actuales; months = meses con nómina):
+  return `NÓMINAS DE ${year} (resumen; taxIn = lo que ya entra en el cálculo, estimate = la estimación con las partidas actuales; months = meses con nómina):
 ${JSON.stringify({ ...a, estimate: taxcalc(withProfile(a.taxIn, p), lawFor(year)), months: list.map(x => x.month), concepts: [...new Set(list.flatMap(x => x.items.map(i => i[0])))] })}
 ${prev?.facts.length ? `\nLO QUE CONTÓ PARA ${year - 1} (confírmalo en vez de preguntarlo de nuevo; puede haber cambiado):\n${prev.facts.map(f => `- ${f}`).join('\n')}\n` : ''}
 LO QUE YA SABES DE ${year}:
@@ -89,27 +110,15 @@ PARTIDAS ACTUALES:
 ${JSON.stringify(p.items)}
 
 Devuelve el JSON del siguiente paso.`
-
-  const { text } = await llmChat([{ role: 'system', content: WIZARD(year) }, { role: 'user', content: context }], { model: body?.model, ai, maxTokens: 16_000 })
-  let out: any
-  try { out = JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1)) } catch {
-    throw createError({ statusCode: 502, statusMessage: 'La IA no devolvió una respuesta válida: prueba otra vez o con otro modelo' })
-  }
-  return cleanProfile({
-    ...p,
-    items: Array.isArray(out?.items) ? out.items : p.items,
-    next: p.facts.length >= MAX_FACTS ? null : out?.question,
-    summary: out?.summary ?? p.summary
-  })
 }
 
 /** The assistant's view of the profiles (ask.ts's system prompt). */
-export const rentaPrompt = (profiles: TaxProfile[]) => `RENTA (IRPF): la declaración del ejercicio N se presenta de abril a junio de N+1; la próxima es la del ejercicio ${rentaYear()}.
+export const rentaPrompt = (profiles: TaxProfile[], today = new Date()) => `RENTA (IRPF): la declaración del ejercicio N se presenta de abril a junio de N+1; la próxima es la del ejercicio ${rentaYear(today)}.
 Perfil fiscal guardado de cada ejercicio (facts = lo que te ha contado; items = partidas que se suman a la estimación, la de los resúmenes anuales y la de la página Renta; next = la pregunta pendiente del asistente de la renta):
 ${JSON.stringify(profiles)}
 Cuando hable de su renta, deducciones, inversiones, ventas de acciones, dividendos, criptomonedas, alquileres, hijos o cualquier cosa que cambie su IRPF, pregúntale lo que falte para afinar la estimación (pocas preguntas cada vez, solo las que cambian el resultado) y guarda con guardar_renta cada dato nuevo y cada partida que ya puedas cuantificar. En Renta › Asistente de la renta puede repasarlo pregunta a pregunta.
 Para cualquier regla o cifra del IRPF (escalas, mínimos, reducciones, deducciones, obligación de declarar…) llama antes a normativa_renta con el ejercicio y básate en ella; lo que no esté ahí, dilo como conocimiento general no comprobado. Cuando la uses, termina la respuesta con una línea «Fuentes:» con el título y el enlace de cada fuente oficial que hayas usado y la fecha en que se comprobaron.
-${KIND_HELP}`
+${RENTA_KINDS_HELP}`
 
 /** The assistant's tool to keep what it learns. `save` stores a changed profile (and tells the page). */
 export function rentaTool(profiles: TaxProfile[], save: (p: TaxProfile) => Promise<unknown>): Tool {

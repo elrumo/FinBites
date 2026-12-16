@@ -1,0 +1,345 @@
+# Building financeBites for iPhone, iPad and Mac
+
+You are building the native financeBites app: SwiftUI, one multiplatform target for iOS, iPadOS and macOS. It lives in
+this folder, `apple/`, inside the web app's repository. That's on purpose: the Swift code is checked against the same
+TypeScript the web and the server run.
+
+The app does everything the web app does (`app/`, `shared/`, `server/`). It offers two places for the data:
+
+- **On the device, synced with iCloud.** SwiftData + CloudKit, no account. AI runs on Apple Intelligence (on device,
+  or Private Cloud Compute) or the user's own AI endpoint.
+- **On the user's own financeBites server**, the one they already use on the web. It uses the native API in
+  `server/api/native/` and, optionally, the server's AI.
+
+This file is the plan and the rules. The details are in `docs/`. Read them in this order before writing code:
+
+| Doc | What it covers |
+|---|---|
+| `docs/PARITY.md` | FinanceCore, the Swift port of `shared/utils`: types, JavaScript semantics to copy, fixtures |
+| `docs/SERVER_API.md` | Every `/api/native` endpoint, its shapes and errors, sync, uploads, streaming, conflicts |
+| `docs/DATA_AND_SYNC.md` | The SwiftData schema, iCloud sync and dedupe, the server cache and outbox, moving between modes |
+| `docs/AI.md` | The four AI engines, routing, reading payslips on device, the Asistente's tools, PCC, privacy |
+| `docs/DESIGN.md` | Navigation, onboarding, every screen, Mac and iPad specifics, accessibility, icons |
+
+## Ground rules
+
+1. **Parity is tested, not reviewed.**
+   - Figures and texts must equal the web's: FinanceCore passes every fixture in `apple/fixtures/`.
+   - Prompts sent to remote AI must equal the server's: they're checked against `fixtures/prompts.json`.
+   - Never edit `fixtures/*.json`, `Packages/FinanceCore/Sources/FinanceCore/Resources/laws.json` or
+     `Packages/FinanceAI/Sources/FinanceAI/Resources/prompts.json` by hand. Change the TypeScript, then run
+     `bun apple/fixtures/generate.ts`. The fixtures diff tells you what to change in Swift.
+2. **Never use serif fonts.** Use the system font through text styles only. No bundled fonts.
+3. **Spanish first.** `es` is the development language and every string lives in the String Catalog, using the web's
+   wording. English can come later.
+4. **Privacy:**
+   - Nothing leaves the device unless the user's choice of data location and AI says so (AI.md, "Privacy").
+   - IBAN, DNI and NAF are redacted before any text goes to an AI.
+   - Tokens and keys live in the Keychain only.
+   - No analytics, no third-party SDKs, and no payslip data in logs.
+5. **No third-party Swift packages**, except Apple's own `swift-markdown` (for the Markdown renderer) if you want
+   it. Bundle the Vue runtime (`vue.global.prod.js`, MIT) for AI components; never load it from a CDN.
+6. **Swift 6 language mode with strict concurrency.**
+   - FinanceCore types are `Sendable` values.
+   - Stores and view models are `@MainActor @Observable`.
+   - Engines and API clients are actors or `Sendable` structs.
+7. **Minimum OS: iOS 26.4 and macOS 26.4.**
+   - 26 brings Foundation Models, Liquid Glass and `RecognizeDocumentsRequest`.
+   - 26.4 adds `tokenCount(for:)`, which the AI router needs, and `tabViewBottomAccessory(isEnabled:)`.
+   - OS 27 features (Private Cloud Compute, `Attachment`, `HistoryObserver`) go behind `if #available(iOS 27, macOS
+     27, *)`.
+8. **Server changes.** If the app needs something new from the server:
+   - add it under `server/api/native/v1/` (or `v2` for a breaking change) with a test in `tests/`;
+   - update `docs/SERVER_API.md`;
+   - make `apple/contract/smoke.ts` cover it.
+
+   Never change the web app's own routes (`/api/*` outside `native`) for the app.
+9. **Don't port** the web's Docker update banner, ChatGPT-plan sign-in, IBM Bob, or the server setup page
+   (`/setup`). Admins configure the server on the web; the app links to it.
+
+## Repository layout
+
+```
+apple/
+  AGENTS.md                this file
+  README.md
+  project.yml              XcodeGen spec → financeBites.xcodeproj (generated, not committed)
+  Config/
+    Base.xcconfig          FB_BUNDLE_ID, FB_TEAM_ID placeholders, Swift settings
+    Local.xcconfig         your team and bundle id (git-ignored)
+    PCC.xcconfig           adds FB_PCC (only with the PCC entitlement; AI.md)
+  App/                     the multiplatform app target
+    financeBitesApp.swift  scenes: WindowGroup, Settings (macOS), WindowGroup(for: Payslip.ID) (macOS)
+    AppModel.swift         the current FinanceStore, AIRouter, selected year/tab, onboarding state
+    Onboarding/ Resumen/ Nominas/ Upload/ Desglose/ Renta/ Asistente/ Tableros/ Buscar/ Ajustes/
+    Resources/             Assets.xcassets (AccentColor, chart1…chart10, AppIcon), Localizable.xcstrings,
+                           vue/ (vue.global.prod.js + host.html for AI components), PrivacyInfo.xcprivacy
+    financeBites.entitlements, Info.plist
+  Extensions/              M9: Widgets/, Share/
+  Packages/
+    FinanceCore/           pure Swift: the domain (PARITY.md). Resources/laws.json is generated
+    FinanceAI/             engines, router, prompts, tools, PDF reading (AI.md). Resources/prompts.json is generated
+    FinanceServer/         API client, SSE reader, Keychain (SERVER_API.md)
+    FinanceData/           SwiftData models, DeviceStore, ServerStore, DemoStore, outbox, dedupe (DATA_AND_SYNC.md)
+    FinanceUI/             design system: AmountText, StatCard, charts, Markdown renderer, Lucide → SF Symbols
+  fixtures/                GENERATED by generate.ts from build.ts: inputs + TypeScript outputs
+  contract/                fake-parse.ts (in-memory Parse) and smoke.ts (the API's contract, end to end)
+  docs/
+```
+
+**Dependencies between packages:**
+
+- `FinanceCore` depends on nothing.
+- `FinanceAI` and `FinanceServer` depend on `FinanceCore`.
+- `FinanceData` depends on `FinanceCore` and `FinanceServer`.
+- `FinanceUI` depends on `FinanceCore`.
+- The app target depends on all five.
+
+Keep SwiftUI out of every package but `FinanceUI`, and SwiftData out of every package but `FinanceData`.
+
+A package manifest to start from:
+
+```swift
+// swift-tools-version: 6.2
+import PackageDescription
+
+let package = Package(
+  name: "FinanceCore",
+  defaultLocalization: "es",
+  platforms: [.iOS("26.4"), .macOS("26.4")],
+  products: [.library(name: "FinanceCore", targets: ["FinanceCore"])],
+  targets: [
+    .target(name: "FinanceCore", resources: [.process("Resources")]),
+    .testTarget(name: "FinanceCoreTests", dependencies: ["FinanceCore"],
+                resources: [.copy("Fixtures")])   // a symlink to ../../../../fixtures, or a build-phase copy
+  ]
+)
+```
+
+FinanceCore uses Foundation only. Keep it building on Linux (`swift test` in a `swift:6.2` container). Its tests then
+run on cheap CI too, and nothing in it can depend on Apple-only APIs by accident. That's why the euro formatter is
+hand-written (PARITY.md).
+
+**XcodeGen.** A YAML spec is easier for an agent to edit and review than a `.pbxproj`. Pin the XcodeGen version in
+`README.md`. The app target is `type: application`, `supportedDestinations: [iOS, macOS]`, with the five local
+packages under `packages:`. Add `*.xcodeproj` and `Config/Local.xcconfig` to `apple/.gitignore`.
+
+## Capabilities and Info.plist
+
+| What | Why |
+|---|---|
+| iCloud › CloudKit, container `iCloud.$(FB_BUNDLE_ID)` | Device mode sync |
+| iCloud › Key-value storage | Cards, ticker, AI preferences |
+| Background Modes › Remote notifications | CloudKit pushes changes |
+| Keychain Sharing, group `$(AppIdentifierPrefix)$(FB_BUNDLE_ID)` | The token and the AI key, shared with extensions |
+| App Groups `group.$(FB_BUNDLE_ID)` | Widgets and Share extension read the store (M9) |
+| `com.apple.developer.private-cloud-compute` | **Managed**: request it first; only in `PCC.xcconfig` builds (AI.md) |
+| `BGTaskSchedulerPermittedIdentifiers` | `<id>.refresh` (server sync), `<id>.reading` (`BGContinuedProcessingTask`) |
+| `NSCameraUsageDescription` | "Para escanear tus nóminas en papel." |
+| `NSFaceIDUsageDescription` | "Para bloquear financeBites con Face ID." |
+| `NSLocalNetworkUsageDescription` | "Para conectarte a tu servidor de financeBites en tu red." |
+| `NSAppTransportSecurity › NSAllowsLocalNetworking` | Plain http only to local servers |
+| `CFBundleDevelopmentRegion = es`, `ITSAppUsesNonExemptEncryption = NO` | |
+| `PrivacyInfo.xcprivacy` | Tracking false; no collected data types; required-reason APIs: UserDefaults `CA92.1`, file timestamps `C617.1` if used |
+
+## Milestones
+
+Work in this order. Each milestone ends with its acceptance criteria met, its tests green in CI, and a short note in
+`apple/README.md` under "Status". Open one pull request per milestone, or smaller.
+
+### M0: Project and CI
+
+- [ ] `project.yml`, `Config/*.xcconfig`, the five package skeletons, the app showing "financeBites" on iOS and macOS.
+- [ ] `apple/.gitignore`.
+- [ ] `.github/workflows/apple.yml` with these jobs:
+  - `fixtures` (ubuntu): `bun install`, then `bun test tests/apple-fixtures.test.ts tests/native.test.ts`;
+  - `core-linux` (ubuntu, `swift:6.2` container): `swift test --package-path apple/Packages/FinanceCore`;
+  - `apple` (macos-26 runner): `xcodegen`, then `xcodebuild test` for each package and for the app on an iOS
+    simulator and on macOS;
+  - `contract` (macos or ubuntu): start `fake-parse.ts` and the built Nuxt server, then run `smoke.ts` and the Swift
+    `ContractTests` (M3) against them. The commands are under "Running the server locally".
+
+**Done when** CI is green on an empty app.
+
+### M1: FinanceCore at parity
+
+- [ ] Port `payroll`, `rentaLaw` (from `laws.json`), `renta`, `cards` (formula language), `trends`, `shares` and
+      `market` (`toQuote`, `closes`), `dashboards` and `demo`, with `JS.swift`, `JSONValue.swift` and `Format.swift`.
+- [ ] `FinanceCoreTests` loads every fixture and asserts each value. Numbers are compared exactly: the same operations
+      in the same order give the same doubles. Text is compared exactly.
+- [ ] Prompt builders in FinanceAI (`PayslipPrompts`, `CardPrompts`, `RentaPrompts`, `AskPrompts`) equal
+      `prompts.json`.
+- [ ] `layoutPages` (PDFKit) and `redactIds` pass the structural and exact checks in `extraction.json`, on Apple
+      platforms.
+
+**Done when** every fixture passes on macOS and Linux (except PDFKit, Apple only).
+
+### M2: Data and read-only screens
+
+- [ ] FinanceData: the SwiftData models (versioned schema), `DeviceStore` with CloudKit, `DemoStore`, JSON import and
+      export (both of the web's shapes), CSV export, the `Deduplicator`.
+- [ ] FinanceUI:
+  - `AmountText` with privacy blur;
+  - `StatCard`;
+  - the chart views: gross bar, Mes a mes, Evolución, donut, Tipo de retención;
+  - the colours;
+  - the Lucide → SF Symbols map.
+- [ ] Screens with real data and no AI: Resumen (cards read-only), Nóminas + detail (PDF in Quick Look), Desglose,
+      Renta (hero, Tus datos, Tramos, Normativa; no wizard), Buscar. Also the year selection, "Ocultar cifras", the
+      empty states, and Ajustes › Datos and General.
+- [ ] The navigation shell from DESIGN.md on iPhone, iPad and Mac.
+
+**Done when:**
+
+- importing `nominas.json` exported from the web shows the same totals on every screen as the web, for every year;
+- the same import made on two devices signed into the same iCloud account ends up as one copy on both.
+
+### M3: Server mode and onboarding
+
+- [ ] FinanceServer:
+  - `APIClient` with bearer auth, decoding the error shape, and the 401 → sign-in flow;
+  - `SSEReader` over `URLSession.bytes`;
+  - `Keychain`.
+- [ ] `ServerStore`: the cache, `sync`, payslip delete and PDF download; the outbox and conflicts come in M8.
+- [ ] Onboarding complete (DESIGN.md), both paths. Sign up, sign in, password change, sign out, and **account
+      deletion**.
+- [ ] `ContractTests` (in FinanceServer, enabled when `FB_SERVER_URL` is set) runs the same flow as `smoke.ts`
+      through `APIClient`.
+
+**Done when:**
+
+- signing in to a server that has data shows it, matching the web;
+- deleting a payslip on the web and refreshing the app removes it;
+- contract tests are green.
+
+### M4: Reading payslips
+
+- [ ] PDF text: `layoutPages` port, scanned detection, Vision OCR rebuilt into rows, `redactIds`.
+- [ ] Engines: `CustomEndpoint` (OpenAI-compatible + Anthropic, `complete` only for now), `ServerAI` (upload without
+      readings, SSE progress), `AppleOnDevice` (guided generation, compact prompt, chunked reading). Plus `AIRouter`
+      and the onboarding and Ajustes AI choice.
+- [ ] The pipeline: split, read, `clean` + `check`, retry, the sha256 duplicate check, `sameSlip` matching, storing
+      locally or uploading with `readings`.
+- [ ] The upload sheet and queue (DESIGN.md), the bottom accessory, `BGContinuedProcessingTask`, "Releer",
+      "Reemplazar PDF", "Añadir PDF", and the iOS scanner.
+
+**Done when:**
+
+- `sample-payslip.pdf` reads correctly on each engine;
+- a scanned PDF never sends unredacted text;
+- uploading the same PDF twice says "Este PDF ya está subido";
+- on a device with 8K context, at least 90 % of a 20-payslip eval set add up.
+
+### M5: Renta wizard and cards
+
+- [ ] The renta wizard on every engine. On device, the per-topic `normativa` tool.
+- [ ] Cards: edit mode, reorder, remove, reset, the card editor with live preview, formula help and the AI.
+
+**Done when** a card made in the app shows the same text on the web for the same year (server mode), and the wizard's
+items change the estimate exactly as on the web.
+
+### M6: The Asistente
+
+- [ ] `ToolRunner` (OpenAI and Anthropic streaming with tools), `MarketClient` (Yahoo), the four tools, `ServerAI`
+      streaming, the on-device compact prompt and retrieval tools.
+- [ ] The Markdown renderer with ` ```chart ` → Swift Charts and ` ```vue ` → the sandboxed web view.
+- [ ] Conversations: storage, history (sheet on iPhone, sidebar on iPad and Mac), regenerate, stop, attachments,
+      steps.
+
+**Done when:**
+
+- the web's five suggestions give sensible answers on each engine;
+- a renta fact the assistant saves appears in Renta;
+- a conversation started on the iPhone continues on the Mac.
+
+### M7: Tableros
+
+- [ ] Boards and widgets: create from a prompt (a board or one widget), "Rehacer con los datos de hoy", wide or
+      narrow, reorder, delete with undo, rename, delete a board.
+
+**Done when** the web's four suggestions build boards on each engine, and boards sync in both modes.
+
+### M8: Settings, moving data, the Mac
+
+- [ ] Ajustes complete: Inteligencia, Cuenta, Privacidad (Face ID lock, app-switcher blur).
+- [ ] Moving between modes, both ways, with progress.
+- [ ] The outbox and the conflict UI. Offline use in server mode.
+- [ ] The Mac: menus and shortcuts, `Table`s, payslip windows, drag & drop, Services, the Settings scene.
+- [ ] Private Cloud Compute on OS 27 (`FB_PCC` builds): availability, quota UI, fallback.
+
+**Done when:**
+
+- moving device → server → device keeps everything;
+- an edit made offline syncs when back online;
+- a conflicting edit shows the comparison;
+- every Mac menu item works.
+
+### M9: Extras and release
+
+- [ ] Widgets ("Líquido del mes", "Renta estimada", "Este año") reading the shared store through the App Group, with
+      `.privacySensitive()`.
+- [ ] App Intents and Shortcuts ("Subir nómina", "¿Cuánto he cobrado en {año}?", "Abrir la última nómina"),
+      Spotlight entities.
+- [ ] A Share extension for PDFs, which hands off to the app's queue.
+- [ ] An accessibility audit (VoiceOver walk-through of each screen, AX5, Audio Graphs) and a Spanish copy review.
+- [ ] The release checklist below.
+
+## Running the server locally
+
+The Swift contract tests and server mode need a running server. Without MongoDB or Docker, use the in-memory Parse
+stand-in:
+
+```bash
+bun install
+bun apple/contract/fake-parse.ts &
+bun run build
+PORT=3100 PARSE_URL=http://localhost:4999/parse PARSE_ID=app PARSE_MASTER_KEY=mk bun .output/server/index.mjs &
+BASE=http://localhost:3100 bun apple/contract/smoke.ts                    # 50 checks; all must say ok
+FB_SERVER_URL=http://localhost:3100 swift test --package-path apple/Packages/FinanceServer --filter ContractTests
+```
+
+Login is rate-limited per IP (10 every 5 minutes): restart the server between runs. For a server with AI, also set
+`LITELLM_API_BASE_URL`, `LITELLM_API_KEY` and `LITELLM_DEFAULT_MODEL`; `/api/native/info` then says `ai.server: true`.
+For the iOS simulator, `http://localhost:3100` works with `NSAllowsLocalNetworking`. For a device, use the Mac's
+`.local` name.
+
+When `shared/utils/*.ts` or a prompt in `server/utils/*.ts` changes:
+
+```bash
+bun apple/fixtures/generate.ts
+```
+
+```bash
+bun test tests
+```
+
+## Definition of done, for every pull request
+
+- Tests are green: FinanceCore fixtures, the package tests and the app's unit tests. `bun test tests` too if TS
+  changed.
+- New views have `#Preview`s with `DemoStore`, in light and dark, at a large accessibility text size, and with
+  "Ocultar cifras" on.
+- Screenshots from the iOS simulator and the Mac (light and dark) are attached to the PR for UI changes.
+- Strings are in the catalog. No serif fonts, no hard-coded colours outside the asset catalog, and no `print` of
+  user data.
+- Docs in `apple/docs/` are updated when behaviour or an API changes.
+
+## Release checklist
+
+- [ ] CloudKit schema deployed to **production** in the CloudKit Console. After that, schema changes are additive
+      only.
+- [ ] PCC entitlement approved and the release built with `PCC.xcconfig`, **or** built without `FB_PCC`. Never ship
+      PCC code without the entitlement: it crashes on the first prompt.
+- [ ] `PrivacyInfo.xcprivacy` complete. App Privacy answers: no data collected by the developer. In server mode data
+      goes to the user's own server; in AI mode to the provider the user picked. Say so in the description.
+- [ ] Account deletion reachable in Ajustes › Cuenta (guideline 5.1.1(v)). Test it against a server.
+- [ ] App Review notes:
+  - how to try the app without a server: onboarding › "Ver una demo";
+  - a demo server URL and account if server mode is to be reviewed;
+  - that AI features need Apple Intelligence or a user-supplied key.
+- [ ] Screenshots from `DemoStore` only (iPhone 6.9", iPad 13", Mac), in Spanish.
+- [ ] Category Finance. Age rating questionnaire. Support and privacy policy URLs.
+- [ ] `NATIVE_MIN_BUILD` in `server/utils/native.ts` raised only when an old build would misbehave against the new
+      server, and released **after** the app update is live.
+- [ ] TestFlight on a device without Apple Intelligence (the router must hide it), one with 4K and one with 8K
+      context, and a Mac.

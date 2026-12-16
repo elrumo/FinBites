@@ -1,0 +1,1441 @@
+{
+  "defaults": [
+    {
+      "id": "gross",
+      "label": "Bruto",
+      "icon": "i-lucide-banknote",
+      "value": "{eur(a.gross)}",
+      "hint": "{p ? signed(change(a.gross, p.gross)) + ' % vs año anterior' : a.count + ' nóminas'}",
+      "tone": ""
+    },
+    {
+      "id": "net",
+      "label": "Líquido",
+      "icon": "i-lucide-wallet",
+      "value": "{eur(a.net)}",
+      "hint": "{p ? signed(change(a.net, p.net)) + ' % vs año anterior' : pct(a.net / a.gross * 100) + ' del bruto'}",
+      "tone": ""
+    },
+    {
+      "id": "withheld",
+      "label": "IRPF retenido",
+      "icon": "i-lucide-receipt",
+      "value": "{eur(a.withheld)}",
+      "hint": "Tipo medio {pct(a.withheld / a.estimate.base * 100 || 0)}",
+      "tone": ""
+    },
+    {
+      "id": "rate",
+      "label": "Retenido / bruto",
+      "icon": "i-lucide-percent",
+      "value": "{pct(a.rate)}",
+      "hint": "{c ? signed(c.rate) + ' p.p. vs año anterior · ' : ''}en nómina {pct(a.printed)}",
+      "tone": ""
+    },
+    {
+      "id": "renta",
+      "label": "Renta: {a.estimate.refund >= 0 ? 'a devolver' : 'a pagar'}",
+      "icon": "i-lucide-landmark",
+      "value": "{eur(abs(a.estimate.refund))}",
+      "hint": "Estimación · tramo marginal {pct(a.estimate.marginal)}",
+      "tone": "{a.estimate.refund >= 0 ? 'success' : 'error'}"
+    }
+  ],
+  "data": [
+    {
+      "year": 2024,
+      "output": {
+        "year": 2024,
+        "a": {
+          "year": 2024,
+          "count": 4,
+          "last": {
+            "id": "e-2024-07",
+            "createdAt": "2024-07-28T12:00:00.000Z",
+            "year": 2024,
+            "month": 7,
+            "kind": "Ordinaria",
+            "items": [
+              [
+                "Salario base",
+                2500,
+                0,
+                "fixed"
+              ],
+              [
+                "Retención IRPF",
+                0,
+                462.5,
+                "tax"
+              ]
+            ],
+            "employer": [],
+            "gross": 2500,
+            "ded": 462.5,
+            "net": 2000,
+            "rate": 0,
+            "ssbase": 0,
+            "ssacc": 0,
+            "taxbaseacc": 0,
+            "taxacc": 0,
+            "pensionMonthly": 0,
+            "status": "review",
+            "note": "Bruto − deducciones (2037,50 €) no cuadra con el líquido (2000,00 €)"
+          },
+          "taxIn": {
+            "income": 17345.2,
+            "ss": 546.65,
+            "contrib": 0,
+            "reduction": 0,
+            "expenses": 2000,
+            "general": 0,
+            "savings": 0,
+            "family": 0,
+            "extraDed": 0,
+            "withheld": 3069.88
+          },
+          "cats": {
+            "net": 13013.869999999999,
+            "tax": 2292.88,
+            "ss": 546.65,
+            "espp": 250,
+            "cps": 400,
+            "kind": 12.3,
+            "benefit": 15
+          },
+          "salary": 12270.5,
+          "earned": 10470.5,
+          "fixed": 10150,
+          "prior": 1800,
+          "nextPrior": 0,
+          "variable": 0,
+          "arrears": 320.5,
+          "gross": 17345.2,
+          "ded": 4293.83,
+          "net": 13013.869999999999,
+          "espp": 250,
+          "rsu": 4200,
+          "cps": 400,
+          "employerSS": 1399.6,
+          "pension": 0,
+          "ss": 546.65,
+          "withheld": 3069.88,
+          "estimate": {
+            "base": 14798.55,
+            "savings": 0,
+            "state": 937.326,
+            "madrid": 783.1607600000001,
+            "tax": 1720.4867600000002,
+            "refund": 1349.3932399999999,
+            "marginal": 22.7,
+            "effective": 9.919094389225839
+          },
+          "rate": 13.219103844291217,
+          "printed": 18.5
+        }
+      }
+    },
+    {
+      "year": 2025,
+      "output": {
+        "year": 2025,
+        "a": {
+          "year": 2025,
+          "count": 12,
+          "last": {
+            "id": "demo-2025-12",
+            "createdAt": "2025-12-28T00:00:00.000Z",
+            "year": 2025,
+            "month": 12,
+            "kind": "Ordinaria",
+            "items": [
+              [
+                "Salario Base",
+                2300,
+                0
+              ],
+              [
+                "Complemento Personal",
+                500,
+                0
+              ],
+              [
+                "Paga Extra Prorrateada",
+                466.67,
+                0
+              ],
+              [
+                "Incentivos",
+                900,
+                0
+              ],
+              [
+                "Seguro Médico (Especie)",
+                62.5,
+                0
+              ],
+              [
+                "Cotización Contingencias Comunes",
+                0,
+                198.77
+              ],
+              [
+                "Cotización Desempleo",
+                0,
+                65.55
+              ],
+              [
+                "Cotización Formación Profesional",
+                0,
+                4.23
+              ],
+              [
+                "Cotización MEI",
+                0,
+                5.5
+              ],
+              [
+                "Retención I.R.P.F.",
+                0,
+                820.46
+              ],
+              [
+                "Compra Acciones ESPP",
+                0,
+                115
+              ],
+              [
+                "Total Especies",
+                0,
+                62.5
+              ]
+            ],
+            "gross": 4229.17,
+            "ded": 1272.01,
+            "net": 2957.16,
+            "rate": 19.4,
+            "ssbase": 4229.17,
+            "ssacc": 2822.04,
+            "taxbaseacc": 43550.04,
+            "taxacc": 8448.72,
+            "pensionMonthly": 0,
+            "employer": [
+              [
+                "Cot.Cont.Comun.Emp.(Informativo)",
+                998.08
+              ],
+              [
+                "Cot.Desempleo Emp.(Informativo)",
+                232.6
+              ],
+              [
+                "Cot.F.P. Emp.(Informativo)",
+                25.38
+              ],
+              [
+                "Cot.FOGASA Emp.(Informativo)",
+                8.46
+              ],
+              [
+                "Cot.AT y EP Emp.(Informativo)",
+                63.44
+              ],
+              [
+                "Cot.MEI Emp.(Informativo)",
+                28.34
+              ]
+            ],
+            "status": "ok",
+            "note": ""
+          },
+          "taxIn": {
+            "income": 43550.04,
+            "ss": 2822.04,
+            "contrib": 0,
+            "reduction": 0,
+            "expenses": 2000,
+            "general": 0,
+            "savings": 0,
+            "family": 0,
+            "extraDed": 0,
+            "withheld": 8448.72
+          },
+          "cats": {
+            "net": 30149.280000000002,
+            "tax": 8448.72,
+            "ss": 2822.0400000000004,
+            "espp": 1380,
+            "cps": 0,
+            "kind": 750,
+            "benefit": 0
+          },
+          "salary": 42800.03999999999,
+          "earned": 45200.03999999999,
+          "fixed": 39200.03999999999,
+          "prior": 0,
+          "nextPrior": 2400,
+          "variable": 3600,
+          "arrears": 0,
+          "gross": 43550.039999999986,
+          "ded": 13400.76,
+          "net": 30149.280000000002,
+          "espp": 1380,
+          "rsu": 0,
+          "cps": 0,
+          "employerSS": 13966.559999999998,
+          "pension": 0,
+          "ss": 2822.04,
+          "withheld": 8448.72,
+          "estimate": {
+            "base": 38728,
+            "savings": 1250.4,
+            "state": 4606.968000000001,
+            "madrid": 4028.4974,
+            "tax": 7635.465400000001,
+            "refund": 852.2045999999991,
+            "marginal": 35.9,
+            "effective": 17.043282164193034
+          },
+          "rate": 19.400028105599905,
+          "printed": 19.40000000000001
+        },
+        "p": {
+          "year": 2024,
+          "count": 4,
+          "last": {
+            "id": "e-2024-07",
+            "createdAt": "2024-07-28T12:00:00.000Z",
+            "year": 2024,
+            "month": 7,
+            "kind": "Ordinaria",
+            "items": [
+              [
+                "Salario base",
+                2500,
+                0,
+                "fixed"
+              ],
+              [
+                "Retención IRPF",
+                0,
+                462.5,
+                "tax"
+              ]
+            ],
+            "employer": [],
+            "gross": 2500,
+            "ded": 462.5,
+            "net": 2000,
+            "rate": 0,
+            "ssbase": 0,
+            "ssacc": 0,
+            "taxbaseacc": 0,
+            "taxacc": 0,
+            "pensionMonthly": 0,
+            "status": "review",
+            "note": "Bruto − deducciones (2037,50 €) no cuadra con el líquido (2000,00 €)"
+          },
+          "taxIn": {
+            "income": 17345.2,
+            "ss": 546.65,
+            "contrib": 0,
+            "reduction": 0,
+            "expenses": 2000,
+            "general": 0,
+            "savings": 0,
+            "family": 0,
+            "extraDed": 0,
+            "withheld": 3069.88
+          },
+          "cats": {
+            "net": 13013.869999999999,
+            "tax": 2292.88,
+            "ss": 546.65,
+            "espp": 250,
+            "cps": 400,
+            "kind": 12.3,
+            "benefit": 15
+          },
+          "salary": 12270.5,
+          "earned": 10470.5,
+          "fixed": 10150,
+          "prior": 1800,
+          "nextPrior": 0,
+          "variable": 0,
+          "arrears": 320.5,
+          "gross": 17345.2,
+          "ded": 4293.83,
+          "net": 13013.869999999999,
+          "espp": 250,
+          "rsu": 4200,
+          "cps": 400,
+          "employerSS": 1399.6,
+          "pension": 0,
+          "ss": 546.65,
+          "withheld": 3069.88,
+          "estimate": {
+            "base": 14798.55,
+            "savings": 0,
+            "state": 937.326,
+            "madrid": 783.1607600000001,
+            "tax": 1720.4867600000002,
+            "refund": 1349.3932399999999,
+            "marginal": 22.7,
+            "effective": 9.919094389225839
+          },
+          "rate": 13.219103844291217,
+          "printed": 18.5
+        },
+        "c": {
+          "x": "2025",
+          "gross": -37.23041533104259,
+          "net": -42.08240899901413,
+          "tax": -7.880918321063459,
+          "ss": 29.060642092746736,
+          "espp": 38,
+          "rsu": -100,
+          "bonus": -50,
+          "rate": 6.180924261308688,
+          "printed": 0.8999999999999986
+        }
+      }
+    },
+    {
+      "year": 2026,
+      "output": {
+        "year": 2026,
+        "a": {
+          "year": 2026,
+          "count": 11,
+          "last": {
+            "id": "demo-2026-11",
+            "createdAt": "2026-11-28T00:00:00.000Z",
+            "year": 2026,
+            "month": 11,
+            "kind": "Ordinaria",
+            "items": [
+              [
+                "Salario Base",
+                2392,
+                0
+              ],
+              [
+                "Complemento Personal",
+                520,
+                0
+              ],
+              [
+                "Paga Extra Prorrateada",
+                485.33,
+                0
+              ],
+              [
+                "Seguro Médico (Especie)",
+                62.5,
+                0
+              ],
+              [
+                "Cotización Contingencias Comunes",
+                0,
+                162.61
+              ],
+              [
+                "Cotización Desempleo",
+                0,
+                53.63
+              ],
+              [
+                "Cotización Formación Profesional",
+                0,
+                3.46
+              ],
+              [
+                "Cotización MEI",
+                0,
+                5.19
+              ],
+              [
+                "Retención I.R.P.F.",
+                0,
+                678.13
+              ],
+              [
+                "Compra Acciones ESPP",
+                0,
+                119.6
+              ],
+              [
+                "Total Especies",
+                0,
+                62.5
+              ]
+            ],
+            "gross": 3459.83,
+            "ded": 1085.12,
+            "net": 2374.71,
+            "rate": 19.6,
+            "ssbase": 3459.83,
+            "ssacc": 2812.31,
+            "taxbaseacc": 43266.13,
+            "taxacc": 8480.18,
+            "pensionMonthly": 0,
+            "employer": [
+              [
+                "Cot.Cont.Comun.Emp.(Informativo)",
+                816.52
+              ],
+              [
+                "Cot.Desempleo Emp.(Informativo)",
+                190.29
+              ],
+              [
+                "Cot.F.P. Emp.(Informativo)",
+                20.76
+              ],
+              [
+                "Cot.FOGASA Emp.(Informativo)",
+                6.92
+              ],
+              [
+                "Cot.AT y EP Emp.(Informativo)",
+                51.9
+              ],
+              [
+                "Cot.MEI Emp.(Informativo)",
+                25.95
+              ]
+            ],
+            "status": "ok",
+            "note": ""
+          },
+          "taxIn": {
+            "income": 43266.13,
+            "ss": 2812.31,
+            "contrib": 0,
+            "reduction": 0,
+            "expenses": 2000,
+            "general": 0,
+            "savings": 0,
+            "family": 0,
+            "extraDed": 0,
+            "withheld": 8480.18
+          },
+          "cats": {
+            "net": 29970.539999999994,
+            "tax": 8480.18,
+            "ss": 2812.31,
+            "espp": 1315.6,
+            "cps": 0,
+            "kind": 687.5,
+            "benefit": 0
+          },
+          "salary": 42578.63000000001,
+          "earned": 40178.63000000001,
+          "fixed": 37370.63000000001,
+          "prior": 2400,
+          "nextPrior": 0,
+          "variable": 2808,
+          "arrears": 0,
+          "gross": 43266.13000000001,
+          "ded": 13295.589999999997,
+          "net": 29970.539999999994,
+          "espp": 1315.6,
+          "rsu": 0,
+          "cps": 0,
+          "employerSS": 13910.1,
+          "pension": 0,
+          "ss": 2812.31,
+          "withheld": 8480.18,
+          "estimate": {
+            "base": 36953.82,
+            "savings": 0,
+            "state": 3665.9566999999997,
+            "madrid": 3126.6166205405407,
+            "tax": 6792.57332054054,
+            "refund": 1687.6066794594599,
+            "marginal": 35.9,
+            "effective": 15.699516736395283
+          },
+          "rate": 19.600042804845263,
+          "printed": 19.6
+        },
+        "p": {
+          "year": 2025,
+          "count": 12,
+          "last": {
+            "id": "demo-2025-12",
+            "createdAt": "2025-12-28T00:00:00.000Z",
+            "year": 2025,
+            "month": 12,
+            "kind": "Ordinaria",
+            "items": [
+              [
+                "Salario Base",
+                2300,
+                0
+              ],
+              [
+                "Complemento Personal",
+                500,
+                0
+              ],
+              [
+                "Paga Extra Prorrateada",
+                466.67,
+                0
+              ],
+              [
+                "Incentivos",
+                900,
+                0
+              ],
+              [
+                "Seguro Médico (Especie)",
+                62.5,
+                0
+              ],
+              [
+                "Cotización Contingencias Comunes",
+                0,
+                198.77
+              ],
+              [
+                "Cotización Desempleo",
+                0,
+                65.55
+              ],
+              [
+                "Cotización Formación Profesional",
+                0,
+                4.23
+              ],
+              [
+                "Cotización MEI",
+                0,
+                5.5
+              ],
+              [
+                "Retención I.R.P.F.",
+                0,
+                820.46
+              ],
+              [
+                "Compra Acciones ESPP",
+                0,
+                115
+              ],
+              [
+                "Total Especies",
+                0,
+                62.5
+              ]
+            ],
+            "gross": 4229.17,
+            "ded": 1272.01,
+            "net": 2957.16,
+            "rate": 19.4,
+            "ssbase": 4229.17,
+            "ssacc": 2822.04,
+            "taxbaseacc": 43550.04,
+            "taxacc": 8448.72,
+            "pensionMonthly": 0,
+            "employer": [
+              [
+                "Cot.Cont.Comun.Emp.(Informativo)",
+                998.08
+              ],
+              [
+                "Cot.Desempleo Emp.(Informativo)",
+                232.6
+              ],
+              [
+                "Cot.F.P. Emp.(Informativo)",
+                25.38
+              ],
+              [
+                "Cot.FOGASA Emp.(Informativo)",
+                8.46
+              ],
+              [
+                "Cot.AT y EP Emp.(Informativo)",
+                63.44
+              ],
+              [
+                "Cot.MEI Emp.(Informativo)",
+                28.34
+              ]
+            ],
+            "status": "ok",
+            "note": ""
+          },
+          "taxIn": {
+            "income": 43550.04,
+            "ss": 2822.04,
+            "contrib": 0,
+            "reduction": 0,
+            "expenses": 2000,
+            "general": 0,
+            "savings": 0,
+            "family": 0,
+            "extraDed": 0,
+            "withheld": 8448.72
+          },
+          "cats": {
+            "net": 30149.280000000002,
+            "tax": 8448.72,
+            "ss": 2822.0400000000004,
+            "espp": 1380,
+            "cps": 0,
+            "kind": 750,
+            "benefit": 0
+          },
+          "salary": 42800.03999999999,
+          "earned": 45200.03999999999,
+          "fixed": 39200.03999999999,
+          "prior": 0,
+          "nextPrior": 2400,
+          "variable": 3600,
+          "arrears": 0,
+          "gross": 43550.039999999986,
+          "ded": 13400.76,
+          "net": 30149.280000000002,
+          "espp": 1380,
+          "rsu": 0,
+          "cps": 0,
+          "employerSS": 13966.559999999998,
+          "pension": 0,
+          "ss": 2822.04,
+          "withheld": 8448.72,
+          "estimate": {
+            "base": 38728,
+            "savings": 1250.4,
+            "state": 4606.968000000001,
+            "madrid": 4028.4974,
+            "tax": 7635.465400000001,
+            "refund": 852.2045999999991,
+            "marginal": 35.9,
+            "effective": 17.043282164193034
+          },
+          "rate": 19.400028105599905,
+          "printed": 19.40000000000001
+        },
+        "c": {
+          "x": "2026",
+          "gross": 10.033501293333604,
+          "net": 10.217739551016953,
+          "tax": 11.167946556619741,
+          "ss": 10.373667086605508,
+          "espp": 3.9999999999999933,
+          "rsu": "NaN",
+          "bonus": 92.88888888888889,
+          "rate": 0.20001427037997388,
+          "printed": 0.19999999999999218
+        }
+      }
+    }
+  ],
+  "shown": [
+    {
+      "year": 2024,
+      "cards": [
+        {
+          "label": "Bruto",
+          "value": "17.345,20 €",
+          "hint": "4 nóminas"
+        },
+        {
+          "label": "Líquido",
+          "value": "13.013,87 €",
+          "hint": "75,03 % del bruto"
+        },
+        {
+          "label": "IRPF retenido",
+          "value": "3069,88 €",
+          "hint": "Tipo medio 20,74 %"
+        },
+        {
+          "label": "Retenido / bruto",
+          "value": "13,22 %",
+          "hint": "En nómina 18,50 %"
+        },
+        {
+          "label": "Renta: a devolver",
+          "value": "1349,39 €",
+          "hint": "Estimación · tramo marginal 22,70 %",
+          "tone": "success"
+        }
+      ]
+    },
+    {
+      "year": 2025,
+      "cards": [
+        {
+          "label": "Bruto",
+          "value": "43.550,04 €",
+          "hint": "+151,1 % vs año anterior"
+        },
+        {
+          "label": "Líquido",
+          "value": "30.149,28 €",
+          "hint": "+131,7 % vs año anterior"
+        },
+        {
+          "label": "IRPF retenido",
+          "value": "8448,72 €",
+          "hint": "Tipo medio 21,82 %"
+        },
+        {
+          "label": "Retenido / bruto",
+          "value": "19,40 %",
+          "hint": "+6,2 p.p. vs año anterior · en nómina 19,40 %"
+        },
+        {
+          "label": "Renta: a devolver",
+          "value": "852,20 €",
+          "hint": "Estimación · tramo marginal 35,90 %",
+          "tone": "success"
+        }
+      ]
+    },
+    {
+      "year": 2026,
+      "cards": [
+        {
+          "label": "Bruto",
+          "value": "43.266,13 €",
+          "hint": "-0,7 % vs año anterior"
+        },
+        {
+          "label": "Líquido",
+          "value": "29.970,54 €",
+          "hint": "-0,6 % vs año anterior"
+        },
+        {
+          "label": "IRPF retenido",
+          "value": "8480,18 €",
+          "hint": "Tipo medio 22,95 %"
+        },
+        {
+          "label": "Retenido / bruto",
+          "value": "19,60 %",
+          "hint": "+0,2 p.p. vs año anterior · en nómina 19,60 %"
+        },
+        {
+          "label": "Renta: a devolver",
+          "value": "1687,61 €",
+          "hint": "Estimación · tramo marginal 35,90 %",
+          "tone": "success"
+        }
+      ]
+    }
+  ],
+  "evaluate": [
+    {
+      "year": 2026,
+      "src": "1 + 2 * 3",
+      "value": 7
+    },
+    {
+      "year": 2026,
+      "src": "(1 + 2) * 3",
+      "value": 9
+    },
+    {
+      "year": 2026,
+      "src": "10 / 4",
+      "value": 2.5
+    },
+    {
+      "year": 2026,
+      "src": "10 % 4",
+      "value": 2
+    },
+    {
+      "year": 2026,
+      "src": "-a.gross",
+      "value": -43266.13000000001
+    },
+    {
+      "year": 2026,
+      "src": "!0",
+      "value": true
+    },
+    {
+      "year": 2026,
+      "src": "'a' + 'b'",
+      "value": "ab"
+    },
+    {
+      "year": 2026,
+      "src": "a.gross > 1000 && a.net > 0",
+      "value": true
+    },
+    {
+      "year": 2026,
+      "src": "a.gross < 0 || 'no'",
+      "value": "no"
+    },
+    {
+      "year": 2026,
+      "src": "p ? p.gross : 'sin año anterior'",
+      "value": 43550.039999999986
+    },
+    {
+      "year": 2026,
+      "src": "c ? c.rate : 0",
+      "value": 0.20001427037997388
+    },
+    {
+      "year": 2026,
+      "src": "eur(a.net)",
+      "value": "29.970,54 €"
+    },
+    {
+      "year": 2026,
+      "src": "pct(a.rate)",
+      "value": "19,60 %"
+    },
+    {
+      "year": 2026,
+      "src": "num(a.gross, 0)",
+      "value": "43.266"
+    },
+    {
+      "year": 2026,
+      "src": "signed(-2.345)",
+      "value": "-2,3"
+    },
+    {
+      "year": 2026,
+      "src": "signed(5, 2)",
+      "value": "+5"
+    },
+    {
+      "year": 2026,
+      "src": "change(a.gross, p.gross)",
+      "value": -0.6519167376194706
+    },
+    {
+      "year": 2026,
+      "src": "abs(-3)",
+      "value": 3
+    },
+    {
+      "year": 2026,
+      "src": "min(1, 2, -3)",
+      "value": -3
+    },
+    {
+      "year": 2026,
+      "src": "max(1, 2)",
+      "value": 2
+    },
+    {
+      "year": 2026,
+      "src": "round(2.345, 2)",
+      "value": 2.35
+    },
+    {
+      "year": 2026,
+      "src": "round(2.5)",
+      "value": 3
+    },
+    {
+      "year": 2026,
+      "src": "a.estimate.refund >= 0 ? 'success' : 'error'",
+      "value": "success"
+    },
+    {
+      "year": 2026,
+      "src": "a.year",
+      "value": 2026
+    },
+    {
+      "year": 2026,
+      "src": "a.last.rate",
+      "value": 19.6
+    },
+    {
+      "year": 2026,
+      "src": "a.count == 12",
+      "value": false
+    },
+    {
+      "year": 2026,
+      "src": "a.count != 12",
+      "value": true
+    },
+    {
+      "year": 2026,
+      "src": "1 <= 2",
+      "value": true
+    },
+    {
+      "year": 2026,
+      "src": "eur(a.nope)",
+      "error": "no existe a.nope"
+    },
+    {
+      "year": 2026,
+      "src": "a.nope",
+      "error": "no existe a.nope"
+    },
+    {
+      "year": 2026,
+      "src": "foo(1)",
+      "error": "no existe la función foo"
+    },
+    {
+      "year": 2026,
+      "src": "1 +",
+      "error": "la fórmula está incompleta"
+    },
+    {
+      "year": 2026,
+      "src": "(1",
+      "error": "falta «)»"
+    },
+    {
+      "year": 2026,
+      "src": "1 2",
+      "error": "sobra «2»"
+    },
+    {
+      "year": 2026,
+      "src": "a.",
+      "error": "falta un nombre tras «a.»"
+    },
+    {
+      "year": 2026,
+      "src": "a[0]",
+      "error": "no se entiende «[0]»"
+    },
+    {
+      "year": 2026,
+      "src": "`x`",
+      "error": "no se entiende «`x`»"
+    },
+    {
+      "year": 2026,
+      "src": "x => 1",
+      "error": "no se entiende «=> 1»"
+    },
+    {
+      "year": 2026,
+      "src": "a.gross.toFixed(2)",
+      "error": "no existe a.gross.toFixed"
+    },
+    {
+      "year": 2024,
+      "src": "1 + 2 * 3",
+      "value": 7
+    },
+    {
+      "year": 2024,
+      "src": "(1 + 2) * 3",
+      "value": 9
+    },
+    {
+      "year": 2024,
+      "src": "10 / 4",
+      "value": 2.5
+    },
+    {
+      "year": 2024,
+      "src": "10 % 4",
+      "value": 2
+    },
+    {
+      "year": 2024,
+      "src": "-a.gross",
+      "value": -17345.2
+    },
+    {
+      "year": 2024,
+      "src": "!0",
+      "value": true
+    },
+    {
+      "year": 2024,
+      "src": "'a' + 'b'",
+      "value": "ab"
+    },
+    {
+      "year": 2024,
+      "src": "a.gross > 1000 && a.net > 0",
+      "value": true
+    },
+    {
+      "year": 2024,
+      "src": "a.gross < 0 || 'no'",
+      "value": "no"
+    },
+    {
+      "year": 2024,
+      "src": "p ? p.gross : 'sin año anterior'",
+      "value": "sin año anterior"
+    },
+    {
+      "year": 2024,
+      "src": "c ? c.rate : 0",
+      "value": 0
+    },
+    {
+      "year": 2024,
+      "src": "eur(a.net)",
+      "value": "13.013,87 €"
+    },
+    {
+      "year": 2024,
+      "src": "pct(a.rate)",
+      "value": "13,22 %"
+    },
+    {
+      "year": 2024,
+      "src": "num(a.gross, 0)",
+      "value": "17.345"
+    },
+    {
+      "year": 2024,
+      "src": "signed(-2.345)",
+      "value": "-2,3"
+    },
+    {
+      "year": 2024,
+      "src": "signed(5, 2)",
+      "value": "+5"
+    },
+    {
+      "year": 2024,
+      "src": "change(a.gross, p.gross)",
+      "value": "NaN"
+    },
+    {
+      "year": 2024,
+      "src": "abs(-3)",
+      "value": 3
+    },
+    {
+      "year": 2024,
+      "src": "min(1, 2, -3)",
+      "value": -3
+    },
+    {
+      "year": 2024,
+      "src": "max(1, 2)",
+      "value": 2
+    },
+    {
+      "year": 2024,
+      "src": "round(2.345, 2)",
+      "value": 2.35
+    },
+    {
+      "year": 2024,
+      "src": "round(2.5)",
+      "value": 3
+    },
+    {
+      "year": 2024,
+      "src": "a.estimate.refund >= 0 ? 'success' : 'error'",
+      "value": "success"
+    },
+    {
+      "year": 2024,
+      "src": "a.year",
+      "value": 2024
+    },
+    {
+      "year": 2024,
+      "src": "a.last.rate",
+      "value": 0
+    },
+    {
+      "year": 2024,
+      "src": "a.count == 12",
+      "value": false
+    },
+    {
+      "year": 2024,
+      "src": "a.count != 12",
+      "value": true
+    },
+    {
+      "year": 2024,
+      "src": "1 <= 2",
+      "value": true
+    },
+    {
+      "year": 2024,
+      "src": "eur(a.nope)",
+      "error": "no existe a.nope"
+    },
+    {
+      "year": 2024,
+      "src": "a.nope",
+      "error": "no existe a.nope"
+    },
+    {
+      "year": 2024,
+      "src": "foo(1)",
+      "error": "no existe la función foo"
+    },
+    {
+      "year": 2024,
+      "src": "1 +",
+      "error": "la fórmula está incompleta"
+    },
+    {
+      "year": 2024,
+      "src": "(1",
+      "error": "falta «)»"
+    },
+    {
+      "year": 2024,
+      "src": "1 2",
+      "error": "sobra «2»"
+    },
+    {
+      "year": 2024,
+      "src": "a.",
+      "error": "falta un nombre tras «a.»"
+    },
+    {
+      "year": 2024,
+      "src": "a[0]",
+      "error": "no se entiende «[0]»"
+    },
+    {
+      "year": 2024,
+      "src": "`x`",
+      "error": "no se entiende «`x`»"
+    },
+    {
+      "year": 2024,
+      "src": "x => 1",
+      "error": "no se entiende «=> 1»"
+    },
+    {
+      "year": 2024,
+      "src": "a.gross.toFixed(2)",
+      "error": "no existe a.gross.toFixed"
+    }
+  ],
+  "fill": [
+    [
+      "Bruto {eur(a.gross)} · {a.count} nóminas",
+      "Bruto 43.266,13 € · 11 nóminas"
+    ],
+    [
+      "{p ? 'con' : ''}",
+      "con"
+    ],
+    [
+      "Sin fórmulas",
+      "Sin fórmulas"
+    ],
+    [
+      "{1.5}",
+      "1,5"
+    ],
+    [
+      "{1 == 2}",
+      ""
+    ],
+    [
+      "{a.year}",
+      "2026"
+    ]
+  ],
+  "showBroken": {
+    "label": "Roto …",
+    "value": "—",
+    "hint": "Fórmula no válida: no existe a.nope",
+    "error": "no existe a.nope"
+  },
+  "cleanCards": [
+    [
+      [
+        {
+          "id": "",
+          "label": "L",
+          "icon": "bad",
+          "value": "V",
+          "hint": "hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh",
+          "tone": ""
+        },
+        {
+          "label": "",
+          "value": "v"
+        },
+        "x",
+        {
+          "id": "a",
+          "label": "l",
+          "icon": "i-lucide-wallet",
+          "value": "v"
+        },
+        {
+          "id": "a",
+          "label": "l",
+          "icon": "i-lucide-wallet",
+          "value": "v"
+        },
+        {
+          "id": "a",
+          "label": "l",
+          "icon": "i-lucide-wallet",
+          "value": "v"
+        },
+        {
+          "id": "a",
+          "label": "l",
+          "icon": "i-lucide-wallet",
+          "value": "v"
+        },
+        {
+          "id": "a",
+          "label": "l",
+          "icon": "i-lucide-wallet",
+          "value": "v"
+        },
+        {
+          "id": "a",
+          "label": "l",
+          "icon": "i-lucide-wallet",
+          "value": "v"
+        },
+        {
+          "id": "a",
+          "label": "l",
+          "icon": "i-lucide-wallet",
+          "value": "v"
+        },
+        {
+          "id": "a",
+          "label": "l",
+          "icon": "i-lucide-wallet",
+          "value": "v"
+        },
+        {
+          "id": "a",
+          "label": "l",
+          "icon": "i-lucide-wallet",
+          "value": "v"
+        },
+        {
+          "id": "a",
+          "label": "l",
+          "icon": "i-lucide-wallet",
+          "value": "v"
+        },
+        {
+          "id": "a",
+          "label": "l",
+          "icon": "i-lucide-wallet",
+          "value": "v"
+        },
+        {
+          "id": "a",
+          "label": "l",
+          "icon": "i-lucide-wallet",
+          "value": "v"
+        },
+        {
+          "id": "a",
+          "label": "l",
+          "icon": "i-lucide-wallet",
+          "value": "v"
+        },
+        {
+          "id": "a",
+          "label": "l",
+          "icon": "i-lucide-wallet",
+          "value": "v"
+        }
+      ],
+      [
+        {
+          "id": 8,
+          "label": "L",
+          "icon": "i-lucide-sparkles",
+          "value": "V",
+          "hint": "hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh",
+          "tone": ""
+        },
+        {
+          "id": 1,
+          "label": "l",
+          "icon": "i-lucide-wallet",
+          "value": "v",
+          "hint": "",
+          "tone": ""
+        },
+        {
+          "id": 1,
+          "label": "l",
+          "icon": "i-lucide-wallet",
+          "value": "v",
+          "hint": "",
+          "tone": ""
+        },
+        {
+          "id": 1,
+          "label": "l",
+          "icon": "i-lucide-wallet",
+          "value": "v",
+          "hint": "",
+          "tone": ""
+        },
+        {
+          "id": 1,
+          "label": "l",
+          "icon": "i-lucide-wallet",
+          "value": "v",
+          "hint": "",
+          "tone": ""
+        },
+        {
+          "id": 1,
+          "label": "l",
+          "icon": "i-lucide-wallet",
+          "value": "v",
+          "hint": "",
+          "tone": ""
+        },
+        {
+          "id": 1,
+          "label": "l",
+          "icon": "i-lucide-wallet",
+          "value": "v",
+          "hint": "",
+          "tone": ""
+        },
+        {
+          "id": 1,
+          "label": "l",
+          "icon": "i-lucide-wallet",
+          "value": "v",
+          "hint": "",
+          "tone": ""
+        },
+        {
+          "id": 1,
+          "label": "l",
+          "icon": "i-lucide-wallet",
+          "value": "v",
+          "hint": "",
+          "tone": ""
+        },
+        {
+          "id": 1,
+          "label": "l",
+          "icon": "i-lucide-wallet",
+          "value": "v",
+          "hint": "",
+          "tone": ""
+        }
+      ]
+    ]
+  ]
+}

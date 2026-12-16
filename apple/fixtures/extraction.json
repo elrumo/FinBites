@@ -1,0 +1,227 @@
+{
+  "samplePdf": "sample-payslip.pdf",
+  "layout": [
+    "--- Página 1 ---\n          ACME IBERIA S.L.                                                                     Periodo: 01/03/2026 a 31/03/2026\n          Trabajador: ANA GARCIA LOPEZ                                                         DNI 12345678Z\n          N.A.F. 28/12345678/90                                                                IBAN ES91 2100 0418 4502 0005 1332\n          CONCEPTO                                                                 DEVENGOS                        DEDUCCIONES\n          001 Salario Base                                                           2.392,00\n          002 Complemento Personal                                                    520,00\n          120 Incentivos                                                              936,00\n          700 Retencion I.R.P.F. 19,60 %                                                                              754,32\n          710 Cotizacion Contingencias Comunes                                                                        180,87\n          715 Cotizacion Desempleo                                                                                     59,64\n          TOTAL DEVENGADO                                                            3.848,00            TOTAL A DEDUCIR994,83\n          LIQUIDO A PERCIBIR                                                                                          2.853,17\n          Acumulados: Base IRPF 11.544,00 Retencion 2.262,96 Cotizacion 721,53"
+  ],
+  "redacted": [
+    "--- Página 1 ---\n          ACME IBERIA S.L.                                                                     Periodo: 01/03/2026 a 31/03/2026\n          Trabajador: ANA GARCIA LOPEZ                                                         DNI [DNI]\n          N.A.F. [NAF]                                                                IBAN [IBAN]\n          CONCEPTO                                                                 DEVENGOS                        DEDUCCIONES\n          001 Salario Base                                                           2.392,00\n          002 Complemento Personal                                                    520,00\n          120 Incentivos                                                              936,00\n          700 Retencion I.R.P.F. 19,60 %                                                                              754,32\n          710 Cotizacion Contingencias Comunes                                                                        180,87\n          715 Cotizacion Desempleo                                                                                     59,64\n          TOTAL DEVENGADO                                                            3.848,00            TOTAL A DEDUCIR994,83\n          LIQUIDO A PERCIBIR                                                                                          2.853,17\n          Acumulados: Base IRPF 11.544,00 Retencion 2.262,96 Cotizacion 721,53"
+  ],
+  "redactIds": [
+    [
+      "IBAN ES91 2100 0418 4502 0005 1332 fin",
+      "IBAN [IBAN] fin"
+    ],
+    [
+      "ES9121000418450200051332",
+      "[IBAN]"
+    ],
+    [
+      "ES91 **** **** **** **** 1332",
+      "[IBAN]"
+    ],
+    [
+      "DNI 12345678Z y 12345678-Z",
+      "DNI [DNI] y [DNI]"
+    ],
+    [
+      "NIE X1234567L, Y-1234567-L",
+      "NIE [DNI], [DNI]"
+    ],
+    [
+      "NAF 28/12345678/90 y 281234567890",
+      "NAF [NAF] y [NAF]"
+    ],
+    [
+      "Importe 1.234,56 y 2026",
+      "Importe 1.234,56 y 2026"
+    ]
+  ],
+  "readAnswer": [
+    {
+      "answer": "{\"payslips\":[{\"year\":2026,\"month\":3,\"items\":[[\"Salario\",100,0,\"fixed\"],[\"IRPF\",0,20,\"tax\"]],\"gross\":100,\"ded\":20,\"net\":80}]}",
+      "output": {
+        "data": [
+          {
+            "year": 2026,
+            "month": 3,
+            "kind": "",
+            "items": [
+              [
+                "Salario",
+                100,
+                0,
+                "fixed"
+              ],
+              [
+                "IRPF",
+                0,
+                20,
+                "tax"
+              ]
+            ],
+            "employer": [],
+            "gross": 100,
+            "ded": 20,
+            "net": 80,
+            "rate": 0,
+            "ssbase": 0,
+            "ssacc": 0,
+            "taxbaseacc": 0,
+            "taxacc": 0,
+            "pensionMonthly": 0
+          }
+        ],
+        "problems": []
+      }
+    },
+    {
+      "answer": "Aquí está:\n```json\n[{\"year\":2026,\"month\":3,\"items\":[[\"Salario\",100,0]],\"gross\":100,\"ded\":0,\"net\":100},{\"year\":2026,\"month\":3,\"kind\":\"Paga extra\",\"items\":[[\"Extra\",50,0]],\"gross\":50,\"ded\":0,\"net\":40}]\n```",
+      "output": {
+        "data": [
+          {
+            "year": 2026,
+            "month": 3,
+            "kind": "",
+            "items": [
+              [
+                "Salario",
+                100,
+                0
+              ]
+            ],
+            "employer": [],
+            "gross": 100,
+            "ded": 0,
+            "net": 100,
+            "rate": 0,
+            "ssbase": 0,
+            "ssacc": 0,
+            "taxbaseacc": 0,
+            "taxacc": 0,
+            "pensionMonthly": 0
+          },
+          {
+            "year": 2026,
+            "month": 3,
+            "kind": "Paga extra",
+            "items": [
+              [
+                "Extra",
+                50,
+                0
+              ]
+            ],
+            "employer": [],
+            "gross": 50,
+            "ded": 0,
+            "net": 40,
+            "rate": 0,
+            "ssbase": 0,
+            "ssacc": 0,
+            "taxbaseacc": 0,
+            "taxacc": 0,
+            "pensionMonthly": 0
+          }
+        ],
+        "problems": [
+          "Marzo 2026: Bruto − deducciones (50,00 €) no cuadra con el líquido (40,00 €)"
+        ]
+      }
+    },
+    {
+      "answer": "{\"year\":2026,\"month\":4,\"items\":[],\"gross\":0,\"ded\":0,\"net\":0}",
+      "output": {
+        "data": [
+          {
+            "year": 2026,
+            "month": 4,
+            "kind": "",
+            "items": [],
+            "employer": [],
+            "gross": 0,
+            "ded": 0,
+            "net": 0,
+            "rate": 0,
+            "ssbase": 0,
+            "ssacc": 0,
+            "taxbaseacc": 0,
+            "taxacc": 0,
+            "pensionMonthly": 0
+          }
+        ],
+        "problems": []
+      }
+    },
+    {
+      "answer": "{\"payslips\":[{\"year\":2026,\"month\":0}]}",
+      "output": {
+        "data": [],
+        "problems": [
+          "No se reconoce el periodo de la nómina"
+        ]
+      }
+    },
+    {
+      "answer": "{\"payslips\":[]}",
+      "output": {
+        "data": [],
+        "problems": [
+          "No hay ninguna nómina en la respuesta"
+        ]
+      }
+    },
+    {
+      "answer": "No puedo leer el documento.",
+      "output": {
+        "data": [],
+        "problems": [
+          "La respuesta no es un JSON válido con la forma pedida"
+        ]
+      }
+    }
+  ],
+  "pageRanges": [
+    {
+      "answer": "{\"payslips\":[[1,3],[4,6],[7,7]]}",
+      "pages": 7,
+      "output": [
+        [
+          1,
+          3
+        ],
+        [
+          4,
+          6
+        ],
+        [
+          7,
+          7
+        ]
+      ]
+    },
+    {
+      "answer": "[[2,3],[1,2],[3,9],[5,4],[4,5]]",
+      "pages": 6,
+      "output": [
+        [
+          1,
+          2
+        ],
+        [
+          4,
+          5
+        ]
+      ]
+    },
+    {
+      "answer": "sin json",
+      "pages": 3,
+      "output": []
+    },
+    {
+      "answer": "{\"payslips\":[[1.5,2]]}",
+      "pages": 3,
+      "output": []
+    }
+  ]
+}

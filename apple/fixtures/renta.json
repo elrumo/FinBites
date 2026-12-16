@@ -1,0 +1,499 @@
+{
+  "kinds": {
+    "general": "Otros ingresos (base general)",
+    "savings": "Base del ahorro",
+    "expenses": "Gastos deducibles",
+    "reduction": "Reducciones de la base",
+    "family": "Mínimo familiar",
+    "extraDed": "Deducciones en la cuota",
+    "withheld": "Retenciones y pagos a cuenta"
+  },
+  "emptyProfile": {
+    "year": 2026,
+    "facts": [],
+    "items": [],
+    "next": null,
+    "summary": ""
+  },
+  "cleanProfile": [
+    [
+      {
+        "year": 2025,
+        "facts": [
+          "Vive de alquiler en Madrid desde 2022, 950 €/mes",
+          "Sin hijos"
+        ],
+        "items": [
+          {
+            "kind": "extraDed",
+            "label": "Alquiler vivienda habitual (Madrid)",
+            "amount": 1000,
+            "note": "30 % hasta 1.237,20 €"
+          },
+          {
+            "kind": "savings",
+            "label": "Venta de acciones ESPP",
+            "amount": 1250.4,
+            "note": "Ganancia patrimonial"
+          },
+          {
+            "kind": "withheld",
+            "label": "Retención de dividendos",
+            "amount": 38.95,
+            "note": "19 %"
+          }
+        ],
+        "next": null,
+        "summary": "Alquiler y una venta de acciones."
+      },
+      {
+        "value": {
+          "year": 2025,
+          "facts": [
+            "Vive de alquiler en Madrid desde 2022, 950 €/mes",
+            "Sin hijos"
+          ],
+          "items": [
+            {
+              "kind": "extraDed",
+              "label": "Alquiler vivienda habitual (Madrid)",
+              "amount": 1000,
+              "note": "30 % hasta 1.237,20 €"
+            },
+            {
+              "kind": "savings",
+              "label": "Venta de acciones ESPP",
+              "amount": 1250.4,
+              "note": "Ganancia patrimonial"
+            },
+            {
+              "kind": "withheld",
+              "label": "Retención de dividendos",
+              "amount": 38.95,
+              "note": "19 %"
+            }
+          ],
+          "next": null,
+          "summary": "Alquiler y una venta de acciones."
+        }
+      }
+    ],
+    [
+      {
+        "year": "2025",
+        "facts": [
+          "a",
+          "a",
+          "",
+          "b"
+        ],
+        "items": [
+          {
+            "kind": "savings",
+            "label": "Pérdida",
+            "amount": -100.456,
+            "note": "n"
+          },
+          {
+            "kind": "family",
+            "label": "Negativo",
+            "amount": -5
+          },
+          {
+            "kind": "nope",
+            "label": "x",
+            "amount": 5
+          },
+          {
+            "kind": "general",
+            "label": "",
+            "amount": 5
+          },
+          {
+            "kind": "withheld",
+            "label": "Cero",
+            "amount": 0
+          }
+        ],
+        "next": {
+          "text": "  ¿Algo?  ",
+          "options": [
+            "Sí",
+            "",
+            "No",
+            "a",
+            "b",
+            "c",
+            "d",
+            "e"
+          ],
+          "input": "number"
+        },
+        "summary": "s"
+      },
+      {
+        "value": {
+          "year": 2025,
+          "facts": [
+            "a",
+            "b"
+          ],
+          "items": [
+            {
+              "kind": "savings",
+              "label": "Pérdida",
+              "amount": -100.46,
+              "note": "n"
+            }
+          ],
+          "next": {
+            "text": "¿Algo?",
+            "why": "",
+            "options": [
+              "Sí",
+              "No",
+              "a",
+              "b",
+              "c",
+              "d"
+            ],
+            "input": "number"
+          },
+          "summary": "s"
+        }
+      }
+    ],
+    [
+      {
+        "year": 1999
+      },
+      {
+        "error": "Ejercicio no válido"
+      }
+    ],
+    [
+      {
+        "year": 2026,
+        "next": {
+          "text": ""
+        }
+      },
+      {
+        "value": {
+          "year": 2026,
+          "facts": [],
+          "items": [],
+          "next": null,
+          "summary": ""
+        }
+      }
+    ],
+    [
+      null,
+      {
+        "error": "Ejercicio no válido"
+      }
+    ]
+  ],
+  "cleanProfiles": [
+    [
+      {
+        "year": 2025,
+        "facts": [
+          "Vive de alquiler en Madrid desde 2022, 950 €/mes",
+          "Sin hijos"
+        ],
+        "items": [
+          {
+            "kind": "extraDed",
+            "label": "Alquiler vivienda habitual (Madrid)",
+            "amount": 1000,
+            "note": "30 % hasta 1.237,20 €"
+          },
+          {
+            "kind": "savings",
+            "label": "Venta de acciones ESPP",
+            "amount": 1250.4,
+            "note": "Ganancia patrimonial"
+          },
+          {
+            "kind": "withheld",
+            "label": "Retención de dividendos",
+            "amount": 38.95,
+            "note": "19 %"
+          }
+        ],
+        "next": null,
+        "summary": "Alquiler y una venta de acciones."
+      },
+      {
+        "year": 3000
+      },
+      "x",
+      {
+        "year": 2026,
+        "facts": [
+          "Tiene un hijo nacido en 2025"
+        ],
+        "items": [
+          {
+            "kind": "family",
+            "label": "Mínimo por descendiente menor de 3 años",
+            "amount": 5200,
+            "note": "2.400 + 2.800 €"
+          },
+          {
+            "kind": "savings",
+            "label": "Pérdida en fondos",
+            "amount": -800,
+            "note": "Pérdida patrimonial"
+          },
+          {
+            "kind": "reduction",
+            "label": "Plan de pensiones individual",
+            "amount": 1500,
+            "note": "Límite 1.500 €"
+          }
+        ],
+        "next": {
+          "text": "¿Aportas a algún plan de pensiones?",
+          "why": "Reduce la base general",
+          "options": [
+            "Sí",
+            "No"
+          ],
+          "input": "text"
+        },
+        "summary": ""
+      }
+    ],
+    [
+      {
+        "year": 2025,
+        "facts": [
+          "Vive de alquiler en Madrid desde 2022, 950 €/mes",
+          "Sin hijos"
+        ],
+        "items": [
+          {
+            "kind": "extraDed",
+            "label": "Alquiler vivienda habitual (Madrid)",
+            "amount": 1000,
+            "note": "30 % hasta 1.237,20 €"
+          },
+          {
+            "kind": "savings",
+            "label": "Venta de acciones ESPP",
+            "amount": 1250.4,
+            "note": "Ganancia patrimonial"
+          },
+          {
+            "kind": "withheld",
+            "label": "Retención de dividendos",
+            "amount": 38.95,
+            "note": "19 %"
+          }
+        ],
+        "next": null,
+        "summary": "Alquiler y una venta de acciones."
+      },
+      {
+        "year": 2026,
+        "facts": [
+          "Tiene un hijo nacido en 2025"
+        ],
+        "items": [
+          {
+            "kind": "family",
+            "label": "Mínimo por descendiente menor de 3 años",
+            "amount": 5200,
+            "note": "2.400 + 2.800 €"
+          },
+          {
+            "kind": "savings",
+            "label": "Pérdida en fondos",
+            "amount": -800,
+            "note": "Pérdida patrimonial"
+          },
+          {
+            "kind": "reduction",
+            "label": "Plan de pensiones individual",
+            "amount": 1500,
+            "note": "Límite 1.500 €"
+          }
+        ],
+        "next": {
+          "text": "¿Aportas a algún plan de pensiones?",
+          "why": "Reduce la base general",
+          "options": [
+            "Sí",
+            "No"
+          ],
+          "input": "text"
+        },
+        "summary": ""
+      }
+    ]
+  ],
+  "mergeProfile": [
+    {
+      "profile": {
+        "year": 2025,
+        "facts": [
+          "Vive de alquiler en Madrid desde 2022, 950 €/mes",
+          "Sin hijos"
+        ],
+        "items": [
+          {
+            "kind": "extraDed",
+            "label": "Alquiler vivienda habitual (Madrid)",
+            "amount": 1000,
+            "note": "30 % hasta 1.237,20 €"
+          },
+          {
+            "kind": "savings",
+            "label": "Venta de acciones ESPP",
+            "amount": 1250.4,
+            "note": "Ganancia patrimonial"
+          },
+          {
+            "kind": "withheld",
+            "label": "Retención de dividendos",
+            "amount": 38.95,
+            "note": "19 %"
+          }
+        ],
+        "next": null,
+        "summary": "Alquiler y una venta de acciones."
+      },
+      "facts": [
+        "Nueva",
+        "Sin hijos"
+      ],
+      "items": [
+        {
+          "kind": "extraDed",
+          "label": "ALQUILER VIVIENDA HABITUAL (MADRID)",
+          "amount": 1100,
+          "note": "cambio"
+        },
+        {
+          "kind": "withheld",
+          "label": "Retención de dividendos",
+          "amount": 0,
+          "note": "quitar"
+        },
+        {
+          "kind": "expenses",
+          "label": "Cuota sindical",
+          "amount": 180,
+          "note": "nueva"
+        }
+      ],
+      "output": {
+        "year": 2025,
+        "facts": [
+          "Vive de alquiler en Madrid desde 2022, 950 €/mes",
+          "Sin hijos",
+          "Nueva"
+        ],
+        "items": [
+          {
+            "kind": "savings",
+            "label": "Venta de acciones ESPP",
+            "amount": 1250.4,
+            "note": "Ganancia patrimonial"
+          },
+          {
+            "kind": "extraDed",
+            "label": "ALQUILER VIVIENDA HABITUAL (MADRID)",
+            "amount": 1100,
+            "note": "cambio"
+          },
+          {
+            "kind": "expenses",
+            "label": "Cuota sindical",
+            "amount": 180,
+            "note": "nueva"
+          }
+        ],
+        "next": null,
+        "summary": "Alquiler y una venta de acciones."
+      }
+    },
+    {
+      "profile": {
+        "year": 2026,
+        "facts": [],
+        "items": [],
+        "next": null,
+        "summary": ""
+      },
+      "facts": "not a list",
+      "items": null,
+      "output": {
+        "year": 2026,
+        "facts": [],
+        "items": [],
+        "next": null,
+        "summary": ""
+      }
+    }
+  ],
+  "withProfile": [
+    {
+      "profile": 2025,
+      "input": {
+        "income": 43550.04,
+        "ss": 2822.04,
+        "contrib": 0,
+        "reduction": 0,
+        "expenses": 2000,
+        "general": 0,
+        "savings": 0,
+        "family": 0,
+        "extraDed": 0,
+        "withheld": 8448.72
+      },
+      "output": {
+        "income": 43550.04,
+        "ss": 2822.04,
+        "contrib": 0,
+        "reduction": 0,
+        "expenses": 2000,
+        "general": 0,
+        "savings": 1250.4,
+        "family": 0,
+        "extraDed": 1000,
+        "withheld": 8487.67
+      }
+    },
+    {
+      "profile": 2026,
+      "input": {
+        "income": 43266.13,
+        "ss": 2812.31,
+        "contrib": 0,
+        "reduction": 0,
+        "expenses": 2000,
+        "general": 0,
+        "savings": 0,
+        "family": 0,
+        "extraDed": 0,
+        "withheld": 8480.18
+      },
+      "output": {
+        "income": 43266.13,
+        "ss": 2812.31,
+        "contrib": 0,
+        "reduction": 1500,
+        "expenses": 2000,
+        "general": 0,
+        "savings": -800,
+        "family": 5200,
+        "extraDed": 0,
+        "withheld": 8480.18
+      }
+    }
+  ]
+}
