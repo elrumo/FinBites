@@ -4,44 +4,55 @@ import FinanceData
 import FinanceServer
 import Foundation
 
-/// One answer as it arrives (SERVER_API.md, "ask" events).
-enum AskEvent: Sendable {
-  case reasoning(String)
-  case tool(id: String, name: String, args: JSONValue, result: JSONValue?)
-  case token(String)
-  case renta(TaxProfile)
-  case memories([Memory])
-  case done(model: String)
-}
-
 extension AppModel {
   /// The conversation (the last 20 turns) → the answer: the server's `ask` with its AI chosen, else this device's
-  /// engine with the full prompt. `mode`: "dashboard" or "widget" for Tableros.
+  /// engine through `FinanceAI.ask`, which runs the web's tools for your own AI and the compact set on device.
+  /// `mode`: "dashboard" or "widget" for Tableros.
   func ask(_ turns: [ChatTurn], mode: String? = nil) -> AsyncThrowingStream<AskEvent, Error> {
     let messages = Array(turns.suffix(20))
     if ai.primary == .server, let s = server {
       return serverAsk(s, messages, mode: mode)
     }
-    let system = AskPrompts.system(who: account?.user.name ?? "", payslips: store.payslips, company: quote,
-                                   profiles: store.profiles, memories: server?.memories ?? [], mode: mode)
-    let request = AIRequest(system: system, messages: messages.map { AIMessage(role: $0.role, content: Self.withFiles($0)) }, maxTokens: 8192)
+    let input = AskInput(who: account?.user.name ?? "", messages: messages.map { AIMessage(role: $0.role, content: Self.withFiles($0)) },
+                         payslips: store.payslips, profiles: store.profiles, memories: server?.memories ?? [], company: quote, mode: mode)
+    let size = estimateTokens(AskPrompts.system(who: input.who, payslips: input.payslips, company: input.company, profiles: input.profiles,
+                                                memories: input.memories, mode: mode) + input.messages.map(\.content).joined())
     let router = router(preferring: nil)
+    let tools = askTools
     return AsyncThrowingStream { c in
       let task = Task {
         do {
-          let engine = try await router.engine(for: mode == nil ? .ask : .dashboard, size: estimateTokens(system + request.messages.map(\.content).joined()))
-          for try await e in engine.stream(request) {
-            switch e {
-            case .token(let t): c.yield(.token(t))
-            case .reasoning(let t): c.yield(.reasoning(t))
-            case .done(let m): c.yield(.done(model: m))
-            }
-          }
+          let engine = try await router.engine(for: mode == nil ? .ask : .dashboard, size: size)
+          for try await e in FinanceAI.ask(input, on: engine, tools: tools) { c.yield(e) }
           c.finish()
         } catch { c.finish(throwing: error) }
       }
       c.onTermination = { _ in task.cancel() }
     }
+  }
+
+  /// What the assistant's tools reach on this device: Yahoo, and the store for renta profiles and memories.
+  var askTools: AskTools {
+    AskTools(
+      quote: { symbol, interval, from, to in
+        try await MarketClient.shared.quote(symbol, interval: .init(rawValue: interval) ?? .month, from: from, to: to)
+      },
+      search: { text in
+        .array(try await MarketClient.shared.searchSymbols(text).map {
+          ["symbol": .string($0.symbol), "name": .string($0.name), "exchange": .string($0.exchange), "type": .string($0.type)]
+        })
+      },
+      saveProfile: { [weak self] p in try await self?.saveAsked(profile: p) },
+      changeMemory: { [weak self] c in try await self?.changeAsked(memory: c) ?? [] }
+    )
+  }
+
+  func saveAsked(profile p: TaxProfile) async throws { try await store.save(profile: p) }
+
+  /// Memories live on the server; without one there's nowhere to keep them.
+  func changeAsked(memory c: MemoryChange) async throws -> [Memory] {
+    guard let server else { throw AIError.failed("Las memorias solo se guardan con un servidor de financeBites.") }
+    return try await server.change(memory: c)
   }
 
   /// A turn's text with its documents after it (withFiles); images aren't sent this way.

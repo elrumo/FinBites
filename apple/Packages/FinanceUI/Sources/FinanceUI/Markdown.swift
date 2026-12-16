@@ -134,7 +134,24 @@ enum MarkdownBlock: Equatable {
       i += 1
     }
     flush()
-    return out
+    return out.flatMap(repair)
+  }
+
+  /// What small models (Apple Intelligence) get wrong: a chart left unfenced or fenced as json, and Markdown wrapped in
+  /// a plain fence. ponytail: a heuristic on the fence's text; a real code block with `**` or `## ` renders as Markdown.
+  static func repair(_ b: MarkdownBlock) -> [MarkdownBlock] {
+    switch b {
+    case .paragraph(let s) where s.hasPrefix("{") && AIChartSpec(s) != nil:
+      return [.code("chart", s)]
+    case .code(let lang, let s) where lang != "chart" && lang != "vue":
+      let t = s.trimmingCharacters(in: .whitespacesAndNewlines)
+      if t.hasPrefix("{"), AIChartSpec(t) != nil { return [.code("chart", t)] }
+      let markdown = lang == "markdown" || lang == "md"
+        || (lang.isEmpty && (t.contains("**") || t.hasPrefix("#") || t.hasPrefix("|")))
+      return markdown ? parse(t) : [b]
+    default:
+      return [b]
+    }
   }
 }
 

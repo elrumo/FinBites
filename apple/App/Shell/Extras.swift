@@ -41,7 +41,7 @@ struct EarnedIntent: AppIntent {
     guard let s = Snapshot.load(), let y = s.years.first(where: { $0.year == (year ?? s.years.first?.year) }) else {
       return .result(value: 0, dialog: "No tengo nóminas de ese año en FinBites.")
     }
-    return .result(value: y.net, dialog: "En \(String(y.year)) has cobrado \(eur(y.net)) netos, de \(eur(y.gross)) brutos (\(y.count) nóminas).")
+    return .result(value: y.net, dialog: "En \(String(y.year)) has cobrado \(eur(y.net)) netos, de \(eur(y.gross)) brutos (\(nominas(y.count))).")
   }
 }
 
@@ -91,6 +91,9 @@ extension View {
     #endif
   }
 }
+
+/// "1 nómina", "3 nóminas".
+func nominas(_ n: Int) -> String { n == 1 ? "1 nómina" : "\(n) nóminas" }
 
 // MARK: Spotlight
 

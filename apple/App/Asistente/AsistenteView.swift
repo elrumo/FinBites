@@ -256,7 +256,8 @@ private struct EngineLine: View {
         #else
         let here = "en tu iPhone"
         #endif
-        name = e.map { $0.id == .appleOnDevice ? "Apple Intelligence · \(here)" : $0.displayName } ?? "Elige una IA en Ajustes"
+        // The on-device model is small: it reads the data well but often gets sums and comparisons wrong.
+        name = e.map { $0.id == .appleOnDevice ? "Apple Intelligence · \(here) · comprueba sus cuentas" : $0.displayName } ?? "Elige una IA en Ajustes"
       }
   }
 }

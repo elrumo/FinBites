@@ -63,7 +63,7 @@ final class ChatSession {
           case .token(let t): chat.messages[i].content += t
           case .reasoning(let t): appendReasoning(i, t)
           case .tool(let id, let name, let args, let result): upsertTool(i, id: id, name: name, args: args, result: result)
-          case .renta(let p): if let s = app.server { await s.refresh() } else { try? await app.store.save(profile: p) }
+          case .renta: if let s = app.server { await s.refresh() }
           case .memories: if let s = app.server { await s.refresh() }
           case .done(let m): model = m
           }

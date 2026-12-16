@@ -390,7 +390,7 @@ private struct YearsCard: View {
                   Text(verbatim: String(y.year)).font(.title3.weight(.semibold))
                   if y.year == model.year { Circle().fill(.tint).frame(width: 6, height: 6) }
                 }
-                Text("\(y.count) nóminas · IRPF \(eur0(y.withheld))").font(.caption).foregroundStyle(.secondary).privateAmount()
+                Text("\(nominas(y.count)) · IRPF \(eur0(y.withheld))").font(.caption).foregroundStyle(.secondary).privateAmount()
               }
               Spacer()
               VStack(alignment: .trailing, spacing: 2) {

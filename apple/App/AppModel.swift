@@ -304,7 +304,8 @@ final class AppModel {
       let ok = url.startAccessingSecurityScopedResource()
       defer { if ok { url.stopAccessingSecurityScopedResource() } }
       let (imported, skipped) = try await store.importJSON(Data(contentsOf: url))
-      toast = Toast(text: skipped > 0 ? "\(imported) nóminas importadas, \(skipped) ya estaban" : "\(imported) nóminas importadas")
+      let done = imported == 1 ? "1 nómina importada" : "\(imported) nóminas importadas"
+      toast = Toast(text: skipped > 0 ? "\(done), \(skipped) ya estaban" : done)
     }
   }
 

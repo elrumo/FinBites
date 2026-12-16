@@ -235,7 +235,8 @@ Work in this order. Each milestone ends with its acceptance criteria met, its te
 ### M5: Renta wizard and cards
 
 - [ ] The renta wizard on every engine. On device, the per-topic `normativa` tool.
-      Status: works on every engine with the full prompt; the on-device `normativa` tool is still to do.
+      Status: the wizard works on every engine with the full prompt. On device, the Asistente's `renta` tool returns
+      the rules of a topic (`normativa`); the wizard itself doesn't use it yet.
 - [x] Cards: edit mode, reorder, remove, reset, the card editor with live preview, formula help and the AI.
 
 **Done when** a card made in the app shows the same text on the web for the same year (server mode), and the wizard's
@@ -243,10 +244,11 @@ items change the estimate exactly as on the web.
 
 ### M6: The Asistente
 
-- [ ] `ToolRunner` (OpenAI and Anthropic streaming with tools), `MarketClient` (Yahoo), the four tools, `ServerAI`
+- [x] `ToolRunner` (OpenAI and Anthropic streaming with tools), `MarketClient` (Yahoo), the four tools, `ServerAI`
       streaming, the on-device compact prompt and retrieval tools.
-      Status: `ServerAI` streaming is done (the server runs the tools). Your own AI answers without tools for
-      now, and the on-device engine says the question needs more context.
+      Status: done (`FinanceAI.ask`). Your own AI gets the full prompt and the web's tools in up to 6 rounds; on
+      device, the compact prompt and five tools. The on-device model answers, but its sums are often wrong (AI.md).
+      Images in attachments go as their text only; memories need a server.
 - [ ] The Markdown renderer with ` ```chart ` → Swift Charts and ` ```vue ` → the sandboxed web view.
       Status: ` ```chart ` is done; ` ```vue ` shows as a code block.
 - [ ] Conversations: storage, history (sheet on iPhone, sidebar on iPad and Mac), regenerate, stop, attachments,

@@ -22,6 +22,16 @@ import Testing
   #expect(MarkdownBlock.parse("Hola\n```chart\n{\"a\"") == [.paragraph("Hola"), .code("chart", "{\"a\"")])
 }
 
+/// What Apple Intelligence writes: Markdown in a plain fence, a chart without its fence. Real code stays code.
+@Test func markdownRepairs() {
+  let chart = #"{"type":"bar","title":"Bruto","index":"año","categories":[{"key":"bruto","label":"Bruto"}],"data":[{"año":"2026","bruto":3848}]}"#
+  #expect(MarkdownBlock.parse("```\n2026: **3848 €** de bruto\n```\n" + chart) == [
+    .paragraph("2026: **3848 €** de bruto"), .code("chart", chart),
+  ])
+  #expect(MarkdownBlock.parse("```json\n" + chart + "\n```") == [.code("chart", chart)])
+  #expect(MarkdownBlock.parse("```\nlet x = 1\n```") == [.code("", "let x = 1")])
+}
+
 @Test func chartSpec() throws {
   let c = try #require(AIChartSpec(#"{"type":"bar","title":"Bruto","index":"año","categories":[{"key":"bruto","label":"Bruto"}],"format":"eur","data":[{"año":"2023","bruto":48355.21},{"año":2024,"bruto":74416.85}]}"#))
   #expect(c.rows.map(\.x) == ["2023", "2024"] && c.rows[1].values["bruto"] == 74416.85)

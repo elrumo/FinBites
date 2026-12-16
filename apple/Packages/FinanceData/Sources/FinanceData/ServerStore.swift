@@ -116,6 +116,15 @@ public final class ServerStore: FinanceStore {
     }
   }
 
+  /// Applies one memory change (guardar_memoria on this device's AI) and replaces the list on the server
+  /// (`PUT /memories`). Not queued: offline it throws, and the assistant says it couldn't save it.
+  public func change(memory c: MemoryChange) async throws -> [Memory] {
+    let out = try await call { try await client.send("PUT", "memories", json: .array(mergeMemory(memories, c).map(\.json))) }
+    memories = cleanMemories(out)
+    writeMeta()
+    return memories
+  }
+
   func writeMeta() {
     guard let meta else { return }
     let j: JSONValue = [

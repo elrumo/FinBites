@@ -45,7 +45,7 @@ struct StepsView: View {
         }
       }
     } label: {
-      Label("Tus \(ps.count) nóminas" + (company.map { " y la cotización de \($0)" } ?? "")
+      Label((ps.count == 1 ? "Tu nómina" : "Tus \(ps.count) nóminas") + (company.map { " y la cotización de \($0)" } ?? "")
             + (ps.isEmpty ? "" : " · \(ps.first?["label"]?.string ?? "") – \(ps.last?["label"]?.string ?? "")"), systemImage: "doc.on.doc")
         .font(.caption)
     }
