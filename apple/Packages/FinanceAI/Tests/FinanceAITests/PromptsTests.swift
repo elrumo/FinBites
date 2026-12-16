@@ -15,9 +15,10 @@ func fixture(_ name: String) -> JSONValue { try! JSONValue.parse(Data(contentsOf
 
 func decode<T: Decodable>(_ v: JSONValue?) -> T { try! JSONDecoder().decode(T.self, from: Data(v!.stringify().utf8)) }
 
-/// Equal text, or where it first differs.
+/// Equal text, or where it first differs. A missing fixture text fails too.
 func same(_ a: String, _ b: String?, _ what: String = "", sourceLocation: SourceLocation = #_sourceLocation) {
-  guard let b, a != b else { return }
+  guard let b else { Issue.record("\(what): the fixture has no such text", sourceLocation: sourceLocation); return }
+  guard a != b else { return }
   let i = zip(a, b).prefix { $0 == $1 }.count
   let at = { (s: String) in String(s.dropFirst(max(0, i - 60)).prefix(160)).debugDescription }
   Issue.record("\(what) differs at \(i) (\(a.count) vs \(b.count) characters):\n  got  \(at(a))\n  want \(at(b))", sourceLocation: sourceLocation)
@@ -76,13 +77,24 @@ let utc: Calendar = { var c = Calendar(identifier: .gregorian); c.timeZone = Tim
     same(AskPrompts.draw, a["draw"]!.string, "draw")
     #expect(AskPrompts.modes == Dictionary(uniqueKeysWithValues: a["modes"]!.object!.map { ($0.key, $0.value.string!) }))
     same(AskPrompts.summaries(demo, profiles: profiles).stringify(), a["summaries"]!.stringify(), "summaries")
-    same(AskPrompts.system(who: "Ana", payslips: demo, profiles: profiles, today: today, calendar: utc), a["system"]!.string, "system")
-    same(AskPrompts.system(who: "Ana", payslips: demo, company: quote, profiles: profiles, today: today, calendar: utc),
-         a["systemWithCompany"]!.string, "systemWithCompany")
-    same(AskPrompts.system(who: "Ana", payslips: demo, company: quote, profiles: profiles, memories: memories, today: today, calendar: utc),
-         a["systemWithMemories"]!.string, "systemWithMemories")
-    same(AskPrompts.system(who: "Ana", payslips: demo, profiles: [], mode: "dashboard", today: today, calendar: utc),
-         a["systemDashboard"]!.string, "systemDashboard")
+    /// Three text parts, the first `cache: true`.
+    func parts(_ got: [String], _ key: String) {
+      let want = a[key]!.array!
+      #expect(want.count == got.count, "\(key)")
+      for (i, w) in want.enumerated() {
+        #expect(w["type"] == "text" && w["cache"] == (i == 0 ? JSONValue.bool(true) : JSONValue?.none), "\(key)[\(i)]")
+        same(i < got.count ? got[i] : "", w["text"]?.string, "\(key)[\(i)]")
+      }
+    }
+    parts(AskPrompts.system(who: "Ana", payslips: demo, profiles: profiles, today: today, calendar: utc), "system")
+    parts(AskPrompts.system(who: "Ana", payslips: demo, company: quote, profiles: profiles, today: today, calendar: utc), "systemWithCompany")
+    parts(AskPrompts.system(who: "Ana", payslips: demo, company: quote, profiles: profiles, memories: memories, today: today, calendar: utc),
+          "systemWithMemories")
+    parts(AskPrompts.system(who: "Ana", payslips: demo, profiles: [], mode: "dashboard", today: today, calendar: utc), "systemDashboard")
+    #expect(AskPrompts.lotsTable([]) == "lots: []")
+    let text = AskPrompts.payslipsText(payslips)
+    same(text.legend, a["payslipsText"]?["legend"]?.string, "payslipsText.legend")
+    same(text.payslips, a["payslipsText"]?["payslips"]?.string, "payslipsText.payslips")
   }
 
   @Test func memory() {

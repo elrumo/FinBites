@@ -76,7 +76,7 @@ public func ask(_ input: AskInput, on engine: any AIEngine, tools: AskTools) -> 
           // ponytail: PCC gets the full prompt without tools until it runs AskOnDevice's tools.
           let system = AskPrompts.system(who: input.who, payslips: input.payslips, company: input.company, profiles: input.profiles,
                                          memories: input.memories, mode: input.mode, today: input.today)
-          for try await e in engine.stream(AIRequest(system: system, messages: input.messages, maxTokens: 8192)) {
+          for try await e in engine.stream(AIRequest(system: system.joined(separator: "\n\n"), messages: input.messages, maxTokens: 8192)) {
             switch e {
             case .token(let t): emit(.token(t))
             case .reasoning(let t): emit(.reasoning(t))
@@ -308,15 +308,21 @@ extension CustomEndpoint {
     let turns: [JSONValue] = input.messages.map { ["role": .string($0.role), "content": .string($0.content)] }
     var tools = AITools.all
     var after: [JSONValue] = []
+    // Prompt caching (litellm.ts): the first system part is the one to cache.
+    let ephemeral: JSONValue = ["type": "ephemeral"]
     func body() -> JSONValue {
       if anthropic {
         let defs: [JSONValue] = tools.map { ["name": .string($0.name), "description": .string($0.description), "input_schema": $0.parameters] }
-        return ["model": .string(model), "system": .string(system), "messages": .array(turns + after), "stream": true,
+        let blocks: [JSONValue] = system.enumerated().map { i, t in ["type": "text", "text": .string(t), "cache_control": i == 0 ? ephemeral : JSONValue?.none] }
+        return ["model": .string(model), "system": .array(blocks), "messages": .array(cacheTail(turns + after, ephemeral)), "stream": true,
                 "max_tokens": 8192, "tools": defs.isEmpty ? nil : .array(defs)]
       }
       let defs: [JSONValue] = tools.map { ["type": "function", "function": $0.json] }
-      let all: [JSONValue] = [["role": "system", "content": .string(system)]] + turns + after
-      return ["model": .string(model), "messages": .array(all), "stream": true, "tools": defs.isEmpty ? nil : .array(defs)]
+      let all: [JSONValue] = [["role": "system", "content": .string(system.joined(separator: "\n\n"))]] + turns + after
+      // Only OpenAI's own API takes prompt_cache_key; other compatible servers may refuse fields they don't know.
+      let key = URL(string: config.base)?.host == "api.openai.com" ? "fb-" + sha256Hex(Data(system[0].utf8)).prefix(32) : nil
+      return ["model": .string(model), "messages": .array(all), "stream": true, "tools": defs.isEmpty ? nil : .array(defs),
+              "prompt_cache_key": key.map(JSONValue.string)]
     }
     let path = anthropic ? "/messages" : "/chat/completions"
     for round in 0... {
@@ -397,4 +403,20 @@ extension CustomEndpoint {
     }
     emit(.done(model: model))
   }
+}
+
+/// Anthropic (litellm.ts cacheTail): every message's text as blocks, and `mark` on the last block of the last message,
+/// so the next request (the next tool round, the next question) reads all of it from the cache.
+func cacheTail(_ messages: [JSONValue], _ mark: JSONValue) -> [JSONValue] {
+  var ms = messages.map { m -> JSONValue in
+    guard case .object(var o) = m, let t = o["content"]?.string, !t.isEmpty else { return m }
+    o["content"] = [["type": "text", "text": .string(t)]]
+    return .object(o)
+  }
+  guard case .object(var last)? = ms.last, case .array(var blocks)? = last["content"], case .object(var b)? = blocks.last else { return ms }
+  b["cache_control"] = mark
+  blocks[blocks.count - 1] = .object(b)
+  last["content"] = .array(blocks)
+  ms[ms.count - 1] = .object(last)
+  return ms
 }

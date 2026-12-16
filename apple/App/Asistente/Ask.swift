@@ -16,7 +16,7 @@ extension AppModel {
     let input = AskInput(who: account?.user.name ?? "", messages: messages.map { AIMessage(role: $0.role, content: Self.withFiles($0)) },
                          payslips: store.payslips, profiles: store.profiles, memories: server?.memories ?? [], company: quote, mode: mode)
     let size = estimateTokens(AskPrompts.system(who: input.who, payslips: input.payslips, company: input.company, profiles: input.profiles,
-                                                memories: input.memories, mode: mode) + input.messages.map(\.content).joined())
+                                                memories: input.memories, mode: mode).joined() + input.messages.map(\.content).joined())
     let router = router(preferring: nil)
     let tools = askTools
     return AsyncThrowingStream { c in
