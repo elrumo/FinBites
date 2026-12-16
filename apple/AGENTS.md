@@ -300,6 +300,10 @@ items change the estimate exactly as on the web.
       "Abrir nómina" intent; untested, since the simulator refuses donations from unsigned builds.
 - [x] A Share extension for PDFs, which hands off to the app's queue.
 - [ ] An accessibility audit (VoiceOver walk-through of each screen, AX5, Audio Graphs) and a Spanish copy review.
+      Status: AX5 checked in the simulator on Resumen, Nóminas, a payslip and Renta. Rows with an amount stack at
+      accessibility sizes (`FlexStack`), figures never split across lines, and the large figures scale with
+      `@ScaledMetric`. Every icon-only button has a spoken label. Still to do: a VoiceOver pass on a device, Audio
+      Graphs (Swift Charts provides them; not checked), and the copy review.
 - [ ] The release checklist below.
 
 ## Running the server locally

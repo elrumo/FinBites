@@ -48,6 +48,7 @@ struct RentaView: View {
 
 private struct Outcome: View {
   let year: Int, form: TaxInput, r: TaxEstimate
+  @ScaledMetric(relativeTo: .largeTitle) private var hero = 44.0
   var body: some View {
     let good = r.refund >= 0
     let tone: Color = good ? .green : .red
@@ -63,7 +64,7 @@ private struct Outcome: View {
     VStack(alignment: .leading, spacing: 6) {
       Text("Renta \(String(year)) · campaña \(String(year + 1)) · estimación").font(.caption.weight(.semibold)).textCase(.uppercase).foregroundStyle(.secondary)
       Text(good ? "Hacienda te devolverá unos" : "Te tocará pagar unos").font(.subheadline.weight(.medium)).foregroundStyle(.secondary).padding(.top, 6)
-      AmountText(abs(r.refund)).font(.system(size: 44, weight: .bold, design: .rounded)).foregroundStyle(tone).minimumScaleFactor(0.6).lineLimit(1)
+      AmountText(abs(r.refund)).font(.system(size: hero, weight: .bold, design: .rounded)).foregroundStyle(tone).minimumScaleFactor(0.6).lineLimit(1)
       (Text(good ? "En tus nóminas te retuvieron más IRPF del que te corresponde: la diferencia vuelve a ti. " : "En tus nóminas te retuvieron menos IRPF del que te corresponde: te falta pagar la diferencia. ")
         + Text("Pagas un ") + Text(pct(r.effective)).monospacedDigit().foregroundStyle(.primary) + Text(" de media; tu último euro, un ")
         + Text(pct(r.marginal)).monospacedDigit().foregroundStyle(.primary) + Text("."))
@@ -80,7 +81,7 @@ private struct Outcome: View {
           "Estatal \(eur0(r.state)) + Madrid \(eur0(r.madrid)), sobre una base de \(eur0(r.base))\(r.savings != 0 ? " (ahorro \(eur0(r.savings)))" : "")",
           "−" + eur(r.tax))
       Divider()
-      HStack {
+      FlexStack {
         Text(good ? "A devolver" : "A pagar").fontWeight(.semibold)
         Spacer()
         AmountText(abs(r.refund)).fontWeight(.semibold).foregroundStyle(tone)
@@ -92,7 +93,7 @@ private struct Outcome: View {
   }
 
   func row(_ title: String, _ sub: String, _ value: String) -> some View {
-    HStack(alignment: .top) {
+    FlexStack(alignment: .top) {
       VStack(alignment: .leading, spacing: 2) {
         Text(title).font(.subheadline.weight(.medium))
         Text(sub).font(.caption).foregroundStyle(.secondary).privateAmount()
@@ -166,7 +167,7 @@ private struct Brackets: View {
       SectionHeader(title: "Tramos del IRPF \(String(law.year))",
                     hint: "Estado + Comunidad de Madrid, antes del mínimo personal (\(eur(law.minimum.state)) estatal, \(eur(law.minimum.madrid)) Madrid). Resaltado, el tramo de tu último euro.")
       ForEach(brackets) { b in
-        HStack {
+        FlexStack {
           VStack(alignment: .leading, spacing: 2) {
             Text("\(eur0(b.from)) – \(b.to.isFinite ? eur0(b.to) : "más")").monospacedDigit().fontWeight(b.active ? .semibold : .regular)
             Text("\(pct((b.state + b.madrid) * 100)) · \(b.used != 0 ? "tu base: \(eur0(b.used))" : "no llegas")").font(.caption).foregroundStyle(.secondary).privateAmount()

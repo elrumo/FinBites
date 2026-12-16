@@ -47,7 +47,7 @@ private struct PayslipList: View {
     let review = list.filter { $0.status != .ok }.count
     List(selection: $selection) {
       Section {
-        HStack {
+        FlexStack {
           total("Bruto", sum(list) { $0.gross })
           total("Líquido", sum(list) { $0.net })
         }
@@ -102,13 +102,16 @@ private struct PayslipList: View {
 private struct PayslipRow: View {
   let p: Payslip
   @Environment(AppModel.self) private var model
+  @Environment(\.dynamicTypeSize) private var size
   var conflicted: Bool { model.store.conflicts[p.id] != nil }
   var body: some View {
-    HStack(spacing: 12) {
-      Text(MONTHS[p.month - 1].prefix(3))
-        .font(.caption2.weight(.semibold)).textCase(.uppercase)
-        .frame(width: 40, height: 40)
-        .background(.quaternary.opacity(0.6), in: .rect(cornerRadius: 10))
+    FlexStack(spacing: 12) {
+      if !size.isAccessibilitySize {
+        Text(MONTHS[p.month - 1].prefix(3))
+          .font(.caption2.weight(.semibold)).textCase(.uppercase)
+          .frame(width: 40, height: 40)
+          .background(.quaternary.opacity(0.6), in: .rect(cornerRadius: 10))
+      }
       VStack(alignment: .leading, spacing: 2) {
         HStack(spacing: 4) {
           Text(periodLabel(p)).fontWeight(.medium)

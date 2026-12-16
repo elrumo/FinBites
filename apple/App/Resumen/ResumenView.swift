@@ -44,6 +44,7 @@ struct ResumenView: View {
 /// What reached the account, and where the rest of the gross went.
 private struct Hero: View {
   let a: Annual
+  @ScaledMetric(relativeTo: .largeTitle) private var hero = 44.0
   @Environment(\.horizontalSizeClass) private var size
 
   var breakdown: [(cat: Cat, value: Double)] {
@@ -58,7 +59,7 @@ private struct Hero: View {
         Text("\(String(a.year)) · \(a.count) \(a.count == 1 ? "nómina" : "nóminas")")
           .font(.caption.weight(.semibold)).textCase(.uppercase).foregroundStyle(.secondary)
         Text("Has cobrado").font(.subheadline.weight(.medium)).foregroundStyle(.secondary).padding(.top, 6)
-        AmountText(a.net).font(.system(size: 44, weight: .bold, design: .rounded)).minimumScaleFactor(0.6).lineLimit(1)
+        AmountText(a.net).font(.system(size: hero, weight: .bold, design: .rounded)).minimumScaleFactor(0.6).lineLimit(1)
         (Text("netos, de ") + Text(eur(a.gross)).monospacedDigit().foregroundStyle(.primary) + Text(" brutos. Te quedas el ")
           + Text(pct(a.gross != 0 ? a.net / a.gross * 100 : 0)).monospacedDigit().bold().foregroundStyle(.green) + Text("."))
           .font(.subheadline).foregroundStyle(.secondary).privateAmount()
@@ -246,7 +247,7 @@ private struct SharesCard: View {
         }
         Divider()
         ForEach(holdingsByYear(ls), id: \.year) { y, h in
-          HStack {
+          FlexStack {
             Text(verbatim: String(y)).font(.subheadline.weight(.semibold))
             Spacer()
             VStack(alignment: .trailing, spacing: 2) {
@@ -383,7 +384,7 @@ private struct YearsCard: View {
       if size == .compact {
         ForEach(Array(years), id: \.year) { y in
           Button { model.year = y.year } label: {
-            HStack {
+            FlexStack {
               VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
                   Text(verbatim: String(y.year)).font(.title3.weight(.semibold))

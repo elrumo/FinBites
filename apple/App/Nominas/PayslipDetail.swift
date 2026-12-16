@@ -28,8 +28,8 @@ struct PayslipDetail: View {
       Section {
         VStack(alignment: .leading, spacing: 6) {
           Text("Líquido a percibir").font(.subheadline).foregroundStyle(.secondary)
-          HStack(alignment: .firstTextBaseline) {
-            AmountText(p.net).font(.system(size: 36, weight: .bold, design: .rounded))
+          FlexStack(alignment: .firstTextBaseline) {
+            AmountText(p.net).font(.system(.largeTitle, design: .rounded, weight: .bold))
             Spacer()
             if p.status == .ok {
               Label("Cuadra", systemImage: "checkmark").font(.caption.weight(.medium)).foregroundStyle(.green)
@@ -38,7 +38,7 @@ struct PayslipDetail: View {
           }
           if let k = p.kind, k != "Ordinaria" { Text(k).font(.caption).foregroundStyle(.secondary) }
         }
-        HStack {
+        FlexStack {
           tile("Bruto", eur(p.gross))
           tile("Deducciones", p.ded < 0 ? "+" + eur(-p.ded) : "−" + eur(p.ded))
           tile("Retención IRPF", pct(p.rate))
@@ -167,7 +167,7 @@ struct PayslipDetail: View {
   }
 
   func line(_ label: String, _ v: Double, bold: Bool = false, minus: Bool = false) -> some View {
-    HStack(alignment: .firstTextBaseline) {
+    FlexStack(alignment: .firstTextBaseline) {
       Text(label).fontWeight(bold ? .semibold : .regular)
       Spacer(minLength: 12)
       AmountText(minus ? -v : v, format: { minus && $0 != 0 ? "−" + eur(-$0) : eur($0) }).fontWeight(bold ? .semibold : .regular)

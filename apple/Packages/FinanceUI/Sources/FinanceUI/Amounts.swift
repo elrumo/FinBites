@@ -39,9 +39,32 @@ public struct AmountText: View {
   public var body: some View {
     Text(format(value))
       .monospacedDigit()
+      .lineLimit(1).minimumScaleFactor(0.5)  // a figure never splits across lines
       .contentTransition(reduceMotion ? .identity : .numericText(value: value))
       .animation(reduceMotion ? nil : .default, value: value)
       .privateAmount()
       .accessibilityLabel(hidden ? "Importe oculto" : spoken ?? spokenEuros(value))
+  }
+}
+
+/// A label beside an amount: side by side, or one above the other at accessibility text sizes (DESIGN.md ›
+/// Accessibility), so neither breaks into fragments.
+public struct FlexStack<Content: View>: View {
+  @Environment(\.dynamicTypeSize) private var size
+  let alignment: VerticalAlignment
+  let spacing: CGFloat?
+  let content: Content
+
+  public init(alignment: VerticalAlignment = .center, spacing: CGFloat? = nil, @ViewBuilder content: () -> Content) {
+    self.alignment = alignment
+    self.spacing = spacing
+    self.content = content()
+  }
+
+  public var body: some View {
+    let layout = size.isAccessibilitySize
+      ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+      : AnyLayout(HStackLayout(alignment: alignment, spacing: spacing))
+    layout { content }
   }
 }
