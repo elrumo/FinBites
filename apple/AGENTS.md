@@ -69,13 +69,14 @@ apple/
   Config/
     Base.xcconfig          FB_BUNDLE_ID, FB_TEAM_ID placeholders, Swift settings
     Local.xcconfig         your team and bundle id (git-ignored)
-  App/                     the multiplatform app target
-    FinBitesApp.swift  scenes: WindowGroup, Settings (macOS), WindowGroup(for: Payslip.ID) (macOS)
+  App/                     the screens and model both apps share; FinBitesApp.swift is iPhone and iPad's entry
+    FinBitesApp.swift      scenes: WindowGroup, WindowGroup(for: Payslip.ID)
     AppModel.swift         the current FinanceStore, AIRouter, selected year/tab, onboarding state
     Onboarding/ Resumen/ Nominas/ Upload/ Desglose/ Renta/ Asistente/ Tableros/ Buscar/ Ajustes/
     Resources/             Assets.xcassets (AccentColor, chart1…chart10, AppIcon), Localizable.xcstrings,
                            vue/ (vue.global.prod.js + host.html for AI components), PrivacyInfo.xcprivacy
     FinBites.entitlements, Info.plist
+  Mac/                     the Mac app (FinBitesMac): its entry, window, sidebar, menus and Settings; App/ is shared
   Extensions/              M9: Widgets/, Share/
   Packages/
     FinanceCore/           pure Swift: the domain (PARITY.md). Resources/laws.json is generated
@@ -122,8 +123,9 @@ run on cheap CI too, and nothing in it can depend on Apple-only APIs by accident
 hand-written (PARITY.md).
 
 **XcodeGen.** A YAML spec is easier for an agent to edit and review than a `.pbxproj`. Pin the XcodeGen version in
-`README.md`. The app target is `type: application`, `supportedDestinations: [iOS, macOS]`, with the five local
-packages under `packages:`. Add `*.xcodeproj` and `Config/Local.xcconfig` to `apple/.gitignore`.
+`README.md`. Two app targets with the same bundle id, so they're one App Store app: `FinBites` (iPhone and iPad,
+`supportedDestinations: [iOS]`) and `FinBitesMac` (a native macOS app, `App/` without its iOS entry plus `Mac/`),
+each with the five local packages under `packages:`. Add `*.xcodeproj` and `Config/Local.xcconfig` to `apple/.gitignore`.
 
 ## Capabilities and Info.plist
 

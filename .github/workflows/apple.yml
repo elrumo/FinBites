@@ -51,8 +51,8 @@ jobs:
           done
       - name: App on the iOS simulator
         run: xcodebuild build -project apple/FinBites.xcodeproj -scheme FinBites -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO -quiet
-      - name: App on macOS
-        run: xcodebuild build -project apple/FinBites.xcodeproj -scheme FinBites -destination 'platform=macOS' CODE_SIGNING_ALLOWED=NO -quiet
+      - name: Mac app
+        run: xcodebuild build -project apple/FinBites.xcodeproj -scheme FinBitesMac -destination 'platform=macOS' CODE_SIGNING_ALLOWED=NO -quiet
 
   # The native API's contract, end to end, against the built server and an in-memory Parse.
   contract:

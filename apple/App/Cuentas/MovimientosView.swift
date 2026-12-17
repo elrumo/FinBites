@@ -18,6 +18,10 @@ struct MovimientosView: View {
   @State private var newCategory: [String]?
   @State private var openPayee: String?
   @State private var profileOf: ProfileEditor?
+  #if os(macOS)
+  @State private var sort = [KeyPathComparator(\Txn.bookingDate, order: .reverse)]
+  @State private var opened: String?
+  #endif
 
   var body: some View {
     if embedded { content } else { NavigationStack { content } }
@@ -50,6 +54,9 @@ struct MovimientosView: View {
           Button("Importar extracto") { model.adding = .statement(account: nil) }.buttonStyle(.borderedProminent)
         }
       } else {
+        #if os(macOS)
+        table(list, names: names)
+        #else
         List(selection: $selection) {
           Section { Totals(list: list) }
           if list.isEmpty {
@@ -74,10 +81,9 @@ struct MovimientosView: View {
             }
           }
         }
-        #if os(iOS)
         .environment(\.editMode, .constant(selecting ? .active : .inactive))
-        #endif
         .searchable(text: $query, prompt: Text("Busca por concepto, comercio o nota"))
+        #endif
       }
     }
     .navigationTitle("Movimientos")
@@ -119,8 +125,10 @@ struct MovimientosView: View {
               Text("Sin categoría").tag("")
               ForEach(model.allCategories) { Text(model.categoryName($0.id)).tag($0.id) }
             }
+            #if os(iOS)
             Divider()
             Button("Seleccionar", systemImage: "checkmark.circle") { selecting = true }
+            #endif
           } label: {
             Label("Filtrar", systemImage: account.isEmpty && dir.isEmpty && model.txnCategory == "*" ? "line.3.horizontal.decrease.circle" : "line.3.horizontal.decrease.circle.fill")
           }
@@ -134,11 +142,71 @@ struct MovimientosView: View {
     .task { await model.loadCategories(); await model.loadProfiles() }
     .sheet(item: $editing) { t in TxnEditor(txn: t, account: names[t.account]) }
     .navigationDestination(item: $openPayee) { PayeeView(key: $0) }
+    #if os(macOS)
+    .navigationDestination(item: $opened) { TxnDetailView(id: $0) }
+    #endif
     .sheet(item: $profileOf) { $0 }
     .newCategoryAlert(for: $newCategory)
     .onChange(of: model.store.transactions) { if selecting { selection = selection.intersection(Set(model.store.transactions.map(\.id))) } }
   }
 }
+
+#if os(macOS)
+extension MovimientosView {
+  /// The Mac's list: a table with sortable columns, many rows selected with ⌘ and ⇧ (⌘A for all), a context menu for
+  /// one row or the whole selection, and a double-click (or ↩) to open one.
+  func table(_ list: [Txn], names: [String: String]) -> some View {
+    let rows = sort == [KeyPathComparator(\Txn.bookingDate, order: .reverse)] ? list : list.sorted(using: sort)
+    return VStack(spacing: 0) {
+      Totals(list: list).padding(.horizontal, 20).padding(.vertical, 8).frame(maxWidth: .infinity, alignment: .leading)
+      Divider()
+      Table(rows, selection: $selection, sortOrder: $sort) {
+        TableColumn("Fecha", value: \.bookingDate) { t in Text(shortDay(t.bookingDate)).monospacedDigit().foregroundStyle(.secondary) }
+          .width(min: 96, ideal: 104, max: 140)
+        TableColumn("Comercio o persona") { t in
+          let moving = bucketOf(t, t.category) == .transfer
+          let cat = model.category(t.category)
+          HStack(spacing: 8) {
+            PayeeAvatar(key: payeeKey(t), icon: moving ? "arrow-left-right" : cat?.icon ?? "circle-dashed", tint: moving || cat == nil ? .secondary : .accentColor, size: 20)
+            Text(verbatim: model.payeeName(t)).lineLimit(1)
+            if t.status == "pending" { Text("Pendiente").font(.caption).foregroundStyle(.secondary) }
+            if !t.note.isEmpty { Image(systemName: "note.text").foregroundStyle(.secondary).help(t.note) }
+          }
+        }
+        .width(min: 180, ideal: 280)
+        TableColumn("Categoría") { t in
+          Text(verbatim: bucketOf(t, t.category) == .transfer ? String(localized: "Entre tus cuentas") : model.categoryName(t.category))
+            .foregroundStyle(t.category == nil ? .secondary : .primary).lineLimit(1)
+        }
+        .width(min: 110, ideal: 160)
+        TableColumn("Cuenta") { t in Text(verbatim: names[t.account] ?? "").foregroundStyle(.secondary).lineLimit(1) }
+          .width(min: 90, ideal: 140)
+        TableColumn("Importe", value: \.amount) { t in
+          MoneyText(minor: t.amount, currency: t.currency, signed: true).monospacedDigit()
+            .foregroundStyle(bucketOf(t, t.category) == .transfer ? AnyShapeStyle(.secondary) : t.amount > 0 ? AnyShapeStyle(.green) : AnyShapeStyle(.primary))
+            .frame(maxWidth: .infinity, alignment: .trailing)
+        }
+        .width(min: 90, ideal: 120, max: 180)
+      }
+      .contextMenu(forSelectionType: String.self) { ids in
+        if ids.count == 1, let t = list.first(where: { ids.contains($0.id) }) {
+          Button("Abrir", systemImage: "arrow.up.forward.square") { opened = t.id }
+          CategoryMenu(ids: [t.id], current: t.category) { newCategory = [t.id] }
+          Button("Nota, etiquetas y tipo…", systemImage: "pencil") { editing = t }
+          Button("Todo con \(model.payeeName(t))", systemImage: "storefront") { openPayee = payeeKey(t) }
+          Button("Comercio o persona…", systemImage: "person.crop.square") { profileOf = ProfileEditor(key: payeeKey(t)) }
+        } else if !ids.isEmpty {
+          CategoryMenu(ids: Array(ids)) { newCategory = Array(ids) }
+        }
+      } primaryAction: { ids in
+        if ids.count == 1 { opened = ids.first }
+      }
+      .searchable(text: $query, prompt: Text("Busca por concepto, comercio o nota"))
+      .overlay { if list.isEmpty { ContentUnavailableView.search(text: query) } }
+    }
+  }
+}
+#endif
 
 /// What came in and went out of the movements shown, per currency, without the money that only moved between the
 /// user's own accounts (filed Transferencias, or a transfer): that's «Entre tus cuentas», apart.

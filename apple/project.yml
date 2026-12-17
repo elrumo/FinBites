@@ -21,9 +21,10 @@ packages:
   FinanceUI:
     path: Packages/FinanceUI
 targets:
+  # iPhone and iPad. The Mac has its own app, FinBitesMac, on the same code.
   FinBites:
     type: application
-    supportedDestinations: [iOS, macOS]
+    supportedDestinations: [iOS]
     sources: [App]
     dependencies:
       - package: FinanceCore
@@ -33,7 +34,6 @@ targets:
       - package: FinanceUI
       - target: FinBitesWidgets
       - target: FinBitesShare
-        platformFilter: iOS
     settings:
       base:
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
@@ -83,14 +83,66 @@ targets:
         FBAppGroup: group.$(FB_BUNDLE_ID)
         # Crash and hang reports (App/Shell/CrashReports.swift); empty sends nothing.
         FBBugsinkDSN: $(FB_BUGSINK_DSN)
-        # Mac: Finder › Servicios › "Leer nóminas con FinBites" on PDFs.
+        BGTaskSchedulerPermittedIdentifiers: [$(PRODUCT_BUNDLE_IDENTIFIER).upload.*]
+  # The Mac app: native (AppKit underneath, not Catalyst or the iPad app), the same bundle id as FinBites so both are one
+  # App Store app. App/ is shared with iPhone and iPad; Mac/ holds its own entry, window, sidebar and Settings.
+  FinBitesMac:
+    type: application
+    platform: macOS
+    sources:
+      - path: App
+        excludes: [FinBitesApp.swift, Info.plist, FinBites.entitlements]
+      - Mac
+    dependencies:
+      - package: FinanceCore
+      - package: FinanceAI
+      - package: FinanceServer
+      - package: FinanceData
+      - package: FinanceUI
+      - target: FinBitesWidgets
+    settings:
+      base:
+        PRODUCT_NAME: FinBites
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        ENABLE_HARDENED_RUNTIME: YES
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: $(inherited) FB_PCC
+    entitlements:
+      path: Mac/FinBites.entitlements
+      properties:
+        com.apple.developer.icloud-container-identifiers: [iCloud.$(PRODUCT_BUNDLE_IDENTIFIER)]
+        com.apple.developer.icloud-services: [CloudKit]
+        com.apple.developer.ubiquity-kvstore-identifier: $(TeamIdentifierPrefix)$(CFBundleIdentifier)
+        com.apple.security.app-sandbox: true
+        com.apple.security.network.client: true
+        com.apple.security.files.user-selected.read-write: true
+        com.apple.security.application-groups: [group.$(FB_BUNDLE_ID)]
+        # Contacts' photos and names for the people in the movements (Profiles.swift): the sandbox asks for this.
+        com.apple.security.personal-information.addressbook: true
+        com.apple.developer.aps-environment: development
+        com.apple.developer.private-cloud-compute: true
+    info:
+      path: Mac/Info.plist
+      properties:
+        CFBundleDisplayName: FinBites
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleDevelopmentRegion: es
+        ITSAppUsesNonExemptEncryption: false
+        LSApplicationCategoryType: public.app-category.finance
+        NSContactsUsageDescription: Para poner la foto y el nombre de tus contactos a las personas de tus movimientos.
+        FBLogoDevKey: $(FB_LOGODEV_PUBLIC_KEY)
+        NSLocalNetworkUsageDescription: Para conectarte a tu servidor de FinBites en tu red.
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+        FBAppGroup: group.$(FB_BUNDLE_ID)
+        FBBugsinkDSN: $(FB_BUGSINK_DSN)
+        # Finder › Servicios › "Leer nóminas con FinBites" on PDFs (AppDelegate in Mac/FinBitesMacApp.swift).
         NSServices:
           - NSMenuItem: { default: Leer nóminas con FinBites }
             NSMessage: readPayslips
             NSPortName: FinBites
             NSSendFileTypes: [com.adobe.pdf]
             NSRequiredContext: {}
-        BGTaskSchedulerPermittedIdentifiers: [$(PRODUCT_BUNDLE_IDENTIFIER).upload.*]
   # Widgets (M9): they read the snapshot the app writes into the App Group.
   FinBitesWidgets:
     type: app-extension

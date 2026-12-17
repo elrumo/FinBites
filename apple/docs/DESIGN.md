@@ -82,6 +82,12 @@ tabs at the top of Sueldo) and «Con IA» (Asistente, Tableros; on the web Table
 Ajustes is in the account menu at the bottom of the sidebar (the web, iPad), the Settings scene (Mac, ⌘,) or the
 account button (iPhone).
 
+**Mac:** its own native app (the `FinBitesMac` target, AppKit underneath, not Catalyst or the iPad app), on the same
+screens. A `NavigationSplitView` with a source-list sidebar: Buscar at the top, the three groups, and at its foot the
+sync status (or the upload queue while it reads) and Ajustes. Movimientos is a sortable `Table` (⌘/⇧-click and ⌘A to
+select, a context menu for one row or the selection, double-click to open). Settings is a window of panes: General,
+Datos, Inteligencia, Privacidad.
+
 **iPhone tab bar:** Inicio · Movimientos · Análisis · Sueldo · Asistente.
 - Cuentas and Inversiones are pushed from Inicio (its «Patrimonio» and «Cuentas» sections, «Ver todas ›»).
 - Nóminas, Desglose and Renta are pushed from Sueldo (rows at its top: «Nóminas de 2026 ›», «Desglose ›», «Renta 2026 ›»),
@@ -672,9 +678,10 @@ Symbols 7 for availability on iOS/macOS 26.
 
 **Mac menus:**
 
-- File: Subir nóminas… ⌘O, Importar copia JSON… ⇧⌘O, Exportar › CSV / JSON, Nueva conversación ⌘N, Nuevo tablero
-  ⇧⌘N.
-- View: Ocultar cifras ⇧⌘H, Ejercicio anterior ⌘[, Ejercicio siguiente ⌘], Inicio ⌘1, Movimientos ⌘2, Análisis ⌘3, Sueldo ⌘4, Asistente ⌘5.
+- File: Subir nóminas… ⌘O, Importar copia JSON… ⇧⌘O, Importar extracto…, Exportar › CSV / JSON, Nueva conversación ⌘N,
+  Nuevo tablero ⇧⌘N.
+- View: Ocultar cifras ⇧⌘H, Ejercicio anterior ⌘[, Ejercicio siguiente ⌘], Sincronizar ahora ⇧⌘R.
+- Ir: every section, in the sidebar's order: Inicio ⌘1, Movimientos ⌘2, Análisis ⌘3, Sueldo ⌘4, Asistente ⌘5.
 - Payslip: Anterior ⌘↑, Siguiente ⌘↓, Releer ⌘R, Mostrar PDF ⌘Y.
 
 The same `.keyboardShortcut`s work on iPad.

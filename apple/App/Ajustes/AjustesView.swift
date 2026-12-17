@@ -3,8 +3,12 @@ import FinanceData
 import FinanceUI
 import SwiftUI
 
+/// A pane of the Mac's Settings window; iPhone and iPad show every part in one form.
+enum SettingsPane { case all, general, data, intelligence, privacy }
+
 /// Ajustes (DESIGN.md): Datos, Cuenta (server mode), Inteligencia, Privacidad and General.
 struct AjustesView: View {
+  var pane = SettingsPane.all
   @Environment(AppModel.self) private var model
   @Environment(\.dismiss) private var dismiss
   @Environment(\.openURL) private var openURL
@@ -17,110 +21,118 @@ struct AjustesView: View {
     @Bindable var model = model
     let n = model.store.payslips.count
     Form {
-      Section {
-        if model.isDemo {
-          LabeledContent {
-            Button("Salir de la demo") { model.stopDemo() }
-          } label: {
-            Text("Estás en la demo")
-            Text("\(n) nóminas de ejemplo. Las tuyas siguen guardadas y vuelven al salir; lo que subas en la demo se borra con ella.")
+      if shows(.data) {
+        Section {
+          if model.isDemo {
+            LabeledContent {
+              Button("Salir de la demo") { model.stopDemo() }
+            } label: {
+              Text("Estás en la demo")
+              Text("\(n) nóminas de ejemplo. Las tuyas siguen guardadas y vuelven al salir; lo que subas en la demo se borra con ella.")
+            }
+          } else {
+            LabeledContent {
+              Text(syncText)
+            } label: {
+              Label("Dónde se guardan tus datos", systemImage: model.storage == .server ? "server.rack" : "internaldrive")
+              Text(model.account.map { $0.base.host() ?? $0.base.absoluteString } ?? String(localized: "En este dispositivo"))
+            }
+            Button(model.storage == .server ? "Pasar a este dispositivo…" : "Pasar a un servidor…", systemImage: "arrow.left.arrow.right") { moving = true }
+            if let last = model.store.lastSync {
+              LabeledContent("Última sincronización", value: last.formatted(.relative(presentation: .named)))
+            }
+            Button("Sincronizar ahora", systemImage: "arrow.clockwise") { Task { await model.store.refresh() } }
+            LabeledContent("Nóminas", value: "\(n)")
+            Button("Ver demo", systemImage: "flask") { model.startDemo() }
           }
-        } else {
-          LabeledContent {
-            Text(syncText)
-          } label: {
-            Label("Dónde se guardan tus datos", systemImage: model.storage == .server ? "server.rack" : "internaldrive")
-            Text(model.account.map { $0.base.host() ?? $0.base.absoluteString } ?? String(localized: "En este dispositivo"))
-          }
-          Button(model.storage == .server ? "Pasar a este dispositivo…" : "Pasar a un servidor…", systemImage: "arrow.left.arrow.right") { moving = true }
-          if let last = model.store.lastSync {
-            LabeledContent("Última sincronización", value: last.formatted(.relative(presentation: .named)))
-          }
-          Button("Sincronizar ahora", systemImage: "arrow.clockwise") { Task { await model.store.refresh() } }
-          LabeledContent("Nóminas", value: "\(n)")
-          Button("Ver demo", systemImage: "flask") { model.startDemo() }
-        }
-        Button("Exportar copia", systemImage: "curlybraces") {
-          exporting = ExportFile(data: exportJSON(model.store.payslips), type: .json, name: "nominas.json")
-        }
-        .disabled(n == 0)
-        Button("Exportar CSV", systemImage: "tablecells") {
-          exporting = ExportFile(data: exportCSV(model.store.payslips), type: .commaSeparatedText, name: "nominas.csv")
-        }
-        .disabled(n == 0)
-        if !model.isDemo {
-          Button(model.storage == .server ? "Borrar los datos de este dispositivo" : "Borrar todos mis datos", systemImage: "trash", role: .destructive) {
-            confirmErase = true
+          Button("Exportar copia", systemImage: "curlybraces") {
+            exporting = ExportFile(data: exportJSON(model.store.payslips), type: .json, name: "nominas.json")
           }
           .disabled(n == 0)
+          Button("Exportar CSV", systemImage: "tablecells") {
+            exporting = ExportFile(data: exportCSV(model.store.payslips), type: .commaSeparatedText, name: "nominas.csv")
+          }
+          .disabled(n == 0)
+          if !model.isDemo {
+            Button(model.storage == .server ? "Borrar los datos de este dispositivo" : "Borrar todos mis datos", systemImage: "trash", role: .destructive) {
+              confirmErase = true
+            }
+            .disabled(n == 0)
+          }
+        } header: {
+          Text("Datos")
         }
-      } header: {
-        Text("Datos")
+
+        if model.storage == .server, !model.isDemo { CuentaSection() }
+
+        ContactsSection()
       }
 
-      if model.storage == .server, !model.isDemo { CuentaSection() }
-
-      ContactsSection()
-
-      Section {
-        AIChoice()
-          .listRowInsets(EdgeInsets())
-          .listRowBackground(Color.clear)
-      } header: {
-        Text("Inteligencia")
-      } footer: {
-        Text("Lee tus nóminas en PDF y responde en el Asistente.")
+      if shows(.intelligence) {
+        Section {
+          AIChoice()
+            .listRowInsets(EdgeInsets())
+            .listRowBackground(Color.clear)
+        } header: {
+          Text("Inteligencia")
+        } footer: {
+          Text("Lee tus nóminas en PDF y responde en el Asistente.")
+        }
       }
 
-      Section("Privacidad") {
-        Toggle(isOn: $model.hideAmounts) {
-          Text("Ocultar cifras")
-          Text("Difumina los importes, para mirar en público")
-        }
-        Toggle(isOn: $model.aiComponents) {
-          Text("Componentes interactivos de la IA")
-          Text("Los ejecuta aislados, sin red. Apagados, se ven como código")
-        }
-        if AppLock.available {
-          Toggle(isOn: Binding(get: { model.lockEnabled }, set: { on in
-            // Turning it on asks first, so nobody locks themselves out by mistake.
-            Task { let ok = on ? await AppLock.unlock() : true; if ok { model.lockEnabled = on } }
-          })) {
-            Text(lockTitle)
-            Text("Al volver a FinBites te lo pide")
+      if shows(.privacy) {
+        Section("Privacidad") {
+          Toggle(isOn: $model.hideAmounts) {
+            Text("Ocultar cifras")
+            Text("Difumina los importes, para mirar en público")
+          }
+          Toggle(isOn: $model.aiComponents) {
+            Text("Componentes interactivos de la IA")
+            Text("Los ejecuta aislados, sin red. Apagados, se ven como código")
+          }
+          if AppLock.available {
+            Toggle(isOn: Binding(get: { model.lockEnabled }, set: { on in
+              // Turning it on asks first, so nobody locks themselves out by mistake.
+              Task { let ok = on ? await AppLock.unlock() : true; if ok { model.lockEnabled = on } }
+            })) {
+              Text(lockTitle)
+              Text("Al volver a FinBites te lo pide")
+            }
           }
         }
       }
 
-      #if os(iOS)
-      Section {
-        Button { openURL(URL(string: UIApplication.openSettingsURLString)!) } label: {
-          LabeledContent("Idioma", value: language)
-        }
-        .foregroundStyle(.primary)
-      } footer: {
-        Text("FinBites usa el idioma de tu dispositivo. Puedes elegir otro solo para FinBites en Ajustes.")
-      }
-      #endif
-
-      Section("General") {
-        Picker("Apariencia", selection: $model.theme) {
-          ForEach(Theme.allCases) { Text($0.label).tag($0) }
-        }
-        TextField("Ticker de tu empresa", text: $ticker, prompt: Text("p. ej. IBM"))
-          .autocorrectionDisabled()
-          #if os(iOS)
-          .textInputAutocapitalization(.characters)
-          #endif
-          .onSubmit {
-            let t = ticker.trimmingCharacters(in: .whitespaces).uppercased()
-            ticker = t
-            model.settings.ticker = t.isEmpty ? nil : t
+      if shows(.general) {
+        #if os(iOS)
+        Section {
+          Button { openURL(URL(string: UIApplication.openSettingsURLString)!) } label: {
+            LabeledContent("Idioma", value: language)
           }
-        LabeledContent("Versión", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "—")
-        Link("El proyecto en GitHub", destination: URL(string: "https://github.com/elrumo/FinBites")!)
-        Link("Política de privacidad", destination: URL(string: "https://helpbites.app/legal/pk_3a053991e0197609803e5b62/privacy")!)
-        Link("Términos", destination: URL(string: "https://helpbites.app/legal/pk_3a053991e0197609803e5b62/terms")!)
+          .foregroundStyle(.primary)
+        } footer: {
+          Text("FinBites usa el idioma de tu dispositivo. Puedes elegir otro solo para FinBites en Ajustes.")
+        }
+        #endif
+
+        Section("General") {
+          Picker("Apariencia", selection: $model.theme) {
+            ForEach(Theme.allCases) { Text($0.label).tag($0) }
+          }
+          TextField("Ticker de tu empresa", text: $ticker, prompt: Text("p. ej. IBM"))
+            .autocorrectionDisabled()
+            #if os(iOS)
+            .textInputAutocapitalization(.characters)
+            #endif
+            .onSubmit {
+              let t = ticker.trimmingCharacters(in: .whitespaces).uppercased()
+              ticker = t
+              model.settings.ticker = t.isEmpty ? nil : t
+            }
+          LabeledContent("Versión", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "—")
+          Link("El proyecto en GitHub", destination: URL(string: "https://github.com/elrumo/FinBites")!)
+          Link("Política de privacidad", destination: URL(string: "https://helpbites.app/legal/pk_3a053991e0197609803e5b62/privacy")!)
+          Link("Términos", destination: URL(string: "https://helpbites.app/legal/pk_3a053991e0197609803e5b62/terms")!)
+        }
       }
     }
     .formStyle(.grouped)
@@ -158,6 +170,8 @@ struct AjustesView: View {
     case .localOnly: String(localized: "Solo en este dispositivo")
     }
   }
+
+  func shows(_ part: SettingsPane) -> Bool { pane == .all || pane == part }
 
   var lockTitle: LocalizedStringKey { AppLock.biometry.map { "Bloquear con \($0)" } ?? "Bloquear con el código" }
 
