@@ -12,6 +12,7 @@ import { accountInEuros, balancesOf, exponent, fromMinor, inEuros, type Account,
 export type PortfolioHolding = {
   id?: string
   account: string
+  /** Its ISIN; for one typed by hand by its ticker (IBM), the ticker. */
   isin: string
   /** Yahoo Finance's symbol for it, once found (prices). */
   symbol?: string
@@ -27,13 +28,18 @@ export type PortfolioHolding = {
   currency: string
   /** YYYY-MM-DD: the day the position was said (a sync, a statement). */
   asOf: string
-  /** Who said the position: traderepublic, n26… */
+  /** Who said the position: traderepublic, n26, or manual (typed by the user: EquatePlus, a stock plan…). */
   source: string
   /** Where the price came from: the provider itself, its statement, or Yahoo Finance (searched by ISIN). */
   priceSource: 'provider' | 'statement' | 'yahoo'
   /** ISO time of the price. */
   pricedAt: string
+  /** YYYY-MM-DD: units not the user's until that day (unvested RSUs). Shown apart; they count from that day on. */
+  vests?: string
 }
+
+/** Whether a holding's units are the user's on `today` (not unvested RSUs). */
+export const vested = (h: Pick<PortfolioHolding, 'vests'>, today: string) => !h.vests || h.vests <= today
 
 export const INVESTMENT_KINDS: TxnKind[] = ['buy', 'sell', 'dividend', 'interest', 'fee', 'tax']
 export const isInvestmentKind = (k: TxnKind) => INVESTMENT_KINDS.includes(k)
@@ -209,31 +215,34 @@ export function investmentSummary(o: { accounts: Account[], holdings: PortfolioH
   const since = year(o.today)
 
   const portfolios = o.accounts.filter(a => a.type === 'brokerage' && !a.archived).map((a) => {
-    const holdings = o.holdings.filter(h => h.account === a.id).map(h => ({ ...h, eur: eur(h.value, h.currency), costEur: h.avgCost == null ? null : eur(worth(h.quantity, h.avgCost), h.currency) }))
+    // Unvested units are listed but not counted: not in the value, the cost, the gain or the allocation.
+    const holdings = o.holdings.filter(h => h.account === a.id).map(h => ({ ...h, unvested: !vested(h, o.today), eur: eur(h.value, h.currency), costEur: h.avgCost == null ? null : eur(worth(h.quantity, h.avgCost), h.currency) }))
+    const counted = holdings.filter(h => !h.unvested)
     const events = o.ts.filter(t => t.account === a.id && isInvestmentKind(t.kind))
     const total = (kind: TxnKind, from = '') => sum(events.filter(t => t.kind === kind && t.bookingDate >= from), eurOn)
-    const value = sum(holdings, h => h.eur)
-    const priced = holdings.filter(h => h.costEur !== null)
-    const complete = flowsComplete(holdings, events)
+    const value = sum(counted, h => h.eur)
+    const priced = counted.filter(h => h.costEur !== null)
+    const complete = flowsComplete(counted, events)
     const cash = a.cashAccount ? byId.get(a.cashAccount) : undefined
     const cashEur = cash && balancesOf(cash).length ? accountInEuros(cash, o.rates) : undefined
     cashEur?.missing.forEach(c => missing.add(c))
     return {
       id: a.id, name: a.customName || a.name, provider: a.provider, connection: a.connection, institution: a.institution, currency: a.currency,
       cashAccount: cash ? { id: cash.id, name: cash.customName || cash.name, balance: cashEur ? cashEur.eur : null } : null,
-      value, cost: sum(priced, h => h.costEur!), gain: sum(priced, h => h.eur - h.costEur!), costKnown: priced.length === holdings.length,
+      value, unvested: sum(holdings, h => h.unvested ? h.eur : 0), cost: sum(priced, h => h.costEur!), gain: sum(priced, h => h.eur - h.costEur!), costKnown: priced.length === counted.length,
       dividends: total('dividend'), interest: total('interest'), fees: -total('fee'), taxes: -total('tax'),
       income12m: total('dividend', since) + total('interest', since),
       first: events.reduce<string | undefined>((d, t) => !d || t.bookingDate < d ? t.bookingDate : d, undefined),
-      complete, mwr: complete ? moneyWeighted(events, sum(holdings, h => h.value), a.currency, o.today) : null,
-      holdings: holdings.sort((x, y) => y.eur - x.eur), events: events.length, balanceAt: a.balanceAt
+      complete, mwr: complete ? moneyWeighted(events, sum(counted, h => h.value), a.currency, o.today) : null,
+      // Unvested last.
+      holdings: holdings.sort((x, y) => Number(x.unvested) - Number(y.unvested) || y.eur - x.eur), events: events.length, balanceAt: a.balanceAt
     }
   })
 
   // The same security in two portfolios is one slice.
   const value = sum(portfolios, p => p.value)
   const slices = new Map<string, { isin: string, name: string, eur: number }>()
-  for (const h of portfolios.flatMap(p => p.holdings)) {
+  for (const h of portfolios.flatMap(p => p.holdings).filter(h => !h.unvested)) {
     const s = slices.get(h.isin) ?? slices.set(h.isin, { isin: h.isin, name: h.name, eur: 0 }).get(h.isin)!
     s.eur += h.eur
   }
@@ -243,7 +252,7 @@ export function investmentSummary(o: { accounts: Account[], holdings: PortfolioH
   const ids = new Set(portfolios.map(p => p.id))
   const allComplete = portfolios.length > 0 && portfolios.every(p => p.complete)
   const totals = {
-    value, cash: sum([...cashIds.values()], b => b), cost: sum(portfolios, p => p.cost), gain: sum(portfolios, p => p.gain), costKnown: portfolios.every(p => p.costKnown),
+    value, unvested: sum(portfolios, p => p.unvested), cash: sum([...cashIds.values()], b => b), cost: sum(portfolios, p => p.cost), gain: sum(portfolios, p => p.gain), costKnown: portfolios.every(p => p.costKnown),
     dividends: sum(portfolios, p => p.dividends), interest: sum(portfolios, p => p.interest), fees: sum(portfolios, p => p.fees), taxes: sum(portfolios, p => p.taxes),
     income12m: sum(portfolios, p => p.income12m),
     complete: allComplete,

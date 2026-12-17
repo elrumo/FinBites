@@ -1389,8 +1389,6 @@
   "Tus carteras, lo que valen y lo que han dado": "Zure zorroak, zenbat balio duten eta zer eman duten",
   "Actualizar precios": "Eguneratu prezioak",
   "Añade tus inversiones": "Gehitu zure inbertsioak",
-  "Lo que tienes en Trade Republic o en N26, con lo que vale hoy, lo que te ha costado y lo que te ha pagado.": "Trade Republicen edo N26n duzuna: gaur zenbat balio duen, zenbat kostatu zaizun eta zer ordaindu dizun.",
-  "Este servidor aún no tiene activada ninguna forma de añadirlas.": "Zerbitzari honek oraindik ez du haiek gehitzeko modurik aktibatuta.",
   "La sesión de Trade Republic ha caducado": "Trade Republiceko saioa iraungi da",
   "No se pudo leer Trade Republic": "Ezin izan da Trade Republic irakurri",
   "Dura un día: vuelve a entrar para actualizar tu cartera.": "Egun bat irauten du: sartu berriro zure zorroa eguneratzeko.",
@@ -1541,5 +1539,21 @@
     "one": "{n} kontu",
     "other": "{n} kontu"
   },
-  "¿Cuánto me devolverá la renta?": "Zenbat itzuliko didate errentan?"
+  "¿Cuánto me devolverá la renta?": "Zenbat itzuliko didate errentan?",
+  "Añadir una posición a mano": "Gehitu posizio bat eskuz",
+  "Para un bróker sin conexión, como EquatePlus o el plan de acciones de Morgan Stanley. Yahoo Finance le pone precio cada día.": "Konexiorik gabeko brokerrentzat, hala nola EquatePlus edo Morgan Stanleyren akzio-plana. Yahoo Financek egunero jartzen dio prezioa.",
+  "ISIN o ticker": "ISIN edo tickerra",
+  "Precio medio de compra": "Batez besteko erosketa-prezioa",
+  "Opcional, en su moneda": "Aukerakoa, bere monetan",
+  "Aún sin consolidar (RSU)": "Oraindik finkatu gabe (RSU)",
+  "No cuentan en el valor hasta el día que consolidan.": "Ez dira balioan zenbatzen finkatzen diren egunera arte.",
+  "Consolidan el": "Finkatze-eguna",
+  "Consolidan el {date}": "Finkatze-eguna: {date}",
+  "{amount} sin consolidar": "{amount} finkatu gabe",
+  "Posición guardada": "Posizioa gordeta",
+  "Posición añadida": "Posizioa gehituta",
+  "Posición borrada": "Posizioa ezabatuta",
+  "No se pudo guardar": "Ezin izan da gorde",
+  "Añadir a mano": "Gehitu eskuz",
+  "Lo que tienes en Trade Republic, N26, EquatePlus o un plan de acciones, con lo que vale hoy, lo que te ha costado y lo que te ha pagado.": "Trade Republicen, N26n, EquatePlusen edo akzio-plan batean duzuna: gaur zenbat balio duen, zenbat kostatu zaizun eta zer ordaindu dizun."
 }

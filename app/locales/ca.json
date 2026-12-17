@@ -1389,8 +1389,6 @@
   "Tus carteras, lo que valen y lo que han dado": "Les teves carteres, el que valen i el que han donat",
   "Actualizar precios": "Actualitza els preus",
   "Añade tus inversiones": "Afegeix les teves inversions",
-  "Lo que tienes en Trade Republic o en N26, con lo que vale hoy, lo que te ha costado y lo que te ha pagado.": "El que tens a Trade Republic o a N26, amb el que val avui, el que t'ha costat i el que t'ha pagat.",
-  "Este servidor aún no tiene activada ninguna forma de añadirlas.": "Aquest servidor encara no té activada cap manera d'afegir-les.",
   "La sesión de Trade Republic ha caducado": "La sessió de Trade Republic ha caducat",
   "No se pudo leer Trade Republic": "No s'ha pogut llegir Trade Republic",
   "Dura un día: vuelve a entrar para actualizar tu cartera.": "Dura un dia: torna a entrar per actualitzar la teva cartera.",
@@ -1541,5 +1539,21 @@
     "one": "{n} compte",
     "other": "{n} comptes"
   },
-  "¿Cuánto me devolverá la renta?": "Quant em retornaran a la renda?"
+  "¿Cuánto me devolverá la renta?": "Quant em retornaran a la renda?",
+  "Añadir una posición a mano": "Afegeix una posició a mà",
+  "Para un bróker sin conexión, como EquatePlus o el plan de acciones de Morgan Stanley. Yahoo Finance le pone precio cada día.": "Per a un bròker sense connexió, com EquatePlus o el pla d'accions de Morgan Stanley. Yahoo Finance li posa preu cada dia.",
+  "ISIN o ticker": "ISIN o ticker",
+  "Precio medio de compra": "Preu mitjà de compra",
+  "Opcional, en su moneda": "Opcional, en la seva moneda",
+  "Aún sin consolidar (RSU)": "Encara sense consolidar (RSU)",
+  "No cuentan en el valor hasta el día que consolidan.": "No compten en el valor fins al dia que es consoliden.",
+  "Consolidan el": "Es consoliden el",
+  "Consolidan el {date}": "Es consoliden el {date}",
+  "{amount} sin consolidar": "{amount} sense consolidar",
+  "Posición guardada": "Posició desada",
+  "Posición añadida": "Posició afegida",
+  "Posición borrada": "Posició esborrada",
+  "No se pudo guardar": "No s'ha pogut desar",
+  "Añadir a mano": "Afegeix a mà",
+  "Lo que tienes en Trade Republic, N26, EquatePlus o un plan de acciones, con lo que vale hoy, lo que te ha costado y lo que te ha pagado.": "El que tens a Trade Republic, N26, EquatePlus o un pla d'accions, amb el que val avui, el que t'ha costat i el que t'ha pagat."
 }

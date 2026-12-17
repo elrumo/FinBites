@@ -144,3 +144,23 @@ test('investmentSummary: a movement in dollars at its own day\'s rate, what is h
   expect(s.portfolios[0]).toMatchObject({ value: 18000, dividends: 800, cashAccount: { id: 'pp', balance: 1000 + 900 } })
   expect(s.missing).toEqual(['GBP'])
 })
+
+test('investmentSummary: unvested units are listed, last, but not counted until the day they vest', () => {
+  const accounts = [acc({ id: 'ms', type: 'brokerage' })]
+  const holdings = [
+    hold({ account: 'ms', isin: 'IBM', quantity: 4, price: 10000, avgCost: 8000, currency: 'USD', source: 'manual', vests: '2027-03-01' }),
+    hold({ account: 'ms', isin: 'IBM', quantity: 10, price: 10000, avgCost: 8000, currency: 'USD', source: 'manual' }),
+    hold({ account: 'ms', isin: 'IBM', quantity: 1, price: 10000, currency: 'USD', source: 'manual', vests: '2026-12-15' })
+  ]
+  const at = (today: string) => investmentSummary({ accounts, holdings, ts: [], snapshots: [], rates: { USD: 0.9 }, today })
+  const s = at('2026-12-17')
+  const p = s.portfolios[0]!
+  expect(p.value).toBe(99000) // 11 vested × 100 $ × 0,9
+  expect(p.unvested).toBe(36000)
+  expect(s.totals.unvested).toBe(36000)
+  expect(p.cost).toBe(72000) // only the vested lot with a cost
+  expect(p.costKnown).toBe(false) // the one that vested on the 15th has none
+  expect(p.holdings.map(h => h.unvested)).toEqual([false, false, true])
+  expect(s.allocation).toEqual([{ isin: 'IBM', name: 'IBM', eur: 99000, weight: 1 }])
+  expect(at('2027-03-01').portfolios[0]!.value).toBe(135000) // on the day, they count
+})

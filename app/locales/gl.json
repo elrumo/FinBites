@@ -1389,8 +1389,6 @@
   "Tus carteras, lo que valen y lo que han dado": "As túas carteiras, o que valen e o que deron",
   "Actualizar precios": "Actualizar prezos",
   "Añade tus inversiones": "Engade os teus investimentos",
-  "Lo que tienes en Trade Republic o en N26, con lo que vale hoy, lo que te ha costado y lo que te ha pagado.": "O que tes en Trade Republic ou en N26, co que vale hoxe, o que che custou e o que che pagou.",
-  "Este servidor aún no tiene activada ninguna forma de añadirlas.": "Este servidor aínda non ten activada ningunha forma de engadilos.",
   "La sesión de Trade Republic ha caducado": "A sesión de Trade Republic caducou",
   "No se pudo leer Trade Republic": "Non se puido ler Trade Republic",
   "Dura un día: vuelve a entrar para actualizar tu cartera.": "Dura un día: volve entrar para actualizar a túa carteira.",
@@ -1541,5 +1539,21 @@
     "one": "{n} conta",
     "other": "{n} contas"
   },
-  "¿Cuánto me devolverá la renta?": "Canto me devolverán na renda?"
+  "¿Cuánto me devolverá la renta?": "Canto me devolverán na renda?",
+  "Añadir una posición a mano": "Engadir unha posición á man",
+  "Para un bróker sin conexión, como EquatePlus o el plan de acciones de Morgan Stanley. Yahoo Finance le pone precio cada día.": "Para un bróker sen conexión, como EquatePlus ou o plan de accións de Morgan Stanley. Yahoo Finance ponlle prezo cada día.",
+  "ISIN o ticker": "ISIN ou ticker",
+  "Precio medio de compra": "Prezo medio de compra",
+  "Opcional, en su moneda": "Opcional, na súa moeda",
+  "Aún sin consolidar (RSU)": "Aínda sen consolidar (RSU)",
+  "No cuentan en el valor hasta el día que consolidan.": "Non contan no valor ata o día en que consolidan.",
+  "Consolidan el": "Consolidan o",
+  "Consolidan el {date}": "Consolidan o {date}",
+  "{amount} sin consolidar": "{amount} sen consolidar",
+  "Posición guardada": "Posición gardada",
+  "Posición añadida": "Posición engadida",
+  "Posición borrada": "Posición borrada",
+  "No se pudo guardar": "Non se puido gardar",
+  "Añadir a mano": "Engadir á man",
+  "Lo que tienes en Trade Republic, N26, EquatePlus o un plan de acciones, con lo que vale hoy, lo que te ha costado y lo que te ha pagado.": "O que tes en Trade Republic, N26, EquatePlus ou un plan de accións, co que vale hoxe, o que che custou e o que che pagou."
 }

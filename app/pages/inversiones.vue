@@ -5,12 +5,14 @@ import type { InvestmentSummary } from '../../shared/utils/investments'
 
 // Inversiones: what the portfolios are worth, what they cost and have paid, what's held across them, their value over
 // time (a snapshot a day) and, where every buy and sell is known, the money-weighted return. Trade Republic through its
-// (unofficial) login, N26 through its PDFs. The server works it out (server/utils/investments.ts).
+// (unofficial) login, N26 through its PDFs, any other broker typed by hand (HoldingForm: EquatePlus, a stock plan's
+// RSUs, vested or not). The server works it out (server/utils/investments.ts).
 const { t, shortDate } = useI18n()
 useHead({ title: `${t('Inversiones')} · FinBites` })
 const route = useRoute()
 const router = useRouter()
 const toast = useToast()
+const UButton = resolveComponent('UButton')
 
 type Connection = { id: string, status: 'active' | 'error' | 'expired', lastSyncAt?: string, lastError?: string }
 type Data = InvestmentSummary & {
@@ -33,6 +35,12 @@ const totals = computed(() => inv.value?.totals)
 const tr = computed(() => inv.value?.connections[0])
 const trSheet = ref(false)
 const importSheet = ref(false)
+const holdingSheet = ref(false)
+const editing = ref<Row | null>(null)
+const handHolding = (r: Row | null = null) => {
+  editing.value = r
+  holdingSheet.value = true
+}
 // From Cuentas › Renovar on a Trade Republic login: its sheet, straight away.
 watch(() => route.query.login, (l) => {
   if (l !== 'traderepublic') return
@@ -61,7 +69,13 @@ const slices = computed(() => {
 
 const right = { class: { th: 'text-right', td: 'text-right num' } }
 const columns: TableColumn<Row>[] = [
-  { id: 'name', header: t('Nombre'), cell: ({ row }) => h('span', { class: 'block min-w-40' }, [h('span', { class: 'block truncate font-medium text-highlighted' }, row.original.name), h('span', { class: 'block text-xs text-muted' }, row.original.isin)]) },
+  {
+    id: 'name', header: t('Nombre'),
+    cell: ({ row: { original: r } }) => h('span', { class: 'block min-w-40' }, [
+      h('span', { class: 'block truncate font-medium text-highlighted' }, r.name),
+      h('span', { class: 'block text-xs text-muted' }, r.unvested ? `${r.isin} · ${t('Consolidan el {date}', { date: day(r.vests!) })}` : r.isin)
+    ])
+  },
   { id: 'quantity', header: t('Títulos'), meta: right, cell: ({ row }) => units(row.original.quantity) },
   {
     id: 'price', header: t('Precio'), meta: right,
@@ -70,7 +84,7 @@ const columns: TableColumn<Row>[] = [
       row.original.priceSource !== 'provider' ? h('span', { class: 'ms-1 text-xs text-muted' }, '*') : null
     ])
   },
-  { id: 'eur', header: t('Valor en euros'), meta: right, cell: ({ row }) => fmtMoney(row.original.eur) },
+  { id: 'eur', header: t('Valor en euros'), meta: right, cell: ({ row }) => h('span', { class: row.original.unvested ? 'text-muted' : undefined }, fmtMoney(row.original.eur)) },
   {
     id: 'gain', header: t('Ganancia'), meta: right,
     cell: ({ row }) => {
@@ -79,6 +93,12 @@ const columns: TableColumn<Row>[] = [
       const g = r.eur - r.costEur
       return h('span', { class: g >= 0 ? 'text-success' : 'text-error' }, `${fmtMoney(g, 'EUR', true)}${r.costEur ? ` · ${signedPct(g / r.costEur)}` : ''}`)
     }
+  },
+  {
+    id: 'edit', meta: { class: { td: 'w-10' } },
+    cell: ({ row }) => row.original.source === 'manual'
+      ? h(UButton, { 'icon': 'i-lucide-pencil', 'color': 'neutral', 'variant': 'ghost', 'size': 'xs', 'aria-label': t('Editar'), 'onClick': () => handHolding(row.original) })
+      : null
   }
 ]
 
@@ -124,7 +144,8 @@ const actions = computed(() => [
   ...(inv.value?.can.traderepublic ? [tr.value?.status === 'expired' || !tr.value
     ? { label: tr.value ? t('Volver a entrar en Trade Republic') : t('Conectar Trade Republic'), icon: 'i-lucide-plug', onSelect: () => { trSheet.value = true } }
     : { label: t('Leer Trade Republic ahora'), icon: 'i-lucide-refresh-cw', onSelect: syncTr }] : []),
-  ...(inv.value?.can.pdf ? [{ label: t('Importar PDF de N26'), icon: 'i-lucide-file-text', onSelect: () => { importSheet.value = true } }] : [])
+  ...(inv.value?.can.pdf ? [{ label: t('Importar PDF de N26'), icon: 'i-lucide-file-text', onSelect: () => { importSheet.value = true } }] : []),
+  { label: t('Añadir una posición a mano'), icon: 'i-lucide-pencil-line', onSelect: () => handHolding() }
 ])
 const empty = computed(() => inv.value && !inv.value.portfolios.length)
 </script>
@@ -134,7 +155,7 @@ const empty = computed(() => inv.value && !inv.value.portfolios.length)
     <template #header>
       <AppNavbar :title="t('Inversiones')" :description="t('Tus carteras, lo que valen y lo que han dado')" :years="false">
         <UButton v-if="inv?.portfolios.length" icon="i-lucide-refresh-cw" :label="t('Actualizar precios')" color="neutral" variant="ghost" size="sm" class="max-sm:hidden" :loading="busy === 'prices'" @click="prices" />
-        <UDropdownMenu v-if="actions.length" :items="actions" :content="{ align: 'end' }">
+        <UDropdownMenu :items="actions" :content="{ align: 'end' }">
           <UButton icon="i-lucide-plus" :label="t('Añadir')" size="sm" :loading="busy === 'tr'" />
         </UDropdownMenu>
       </AppNavbar>
@@ -151,15 +172,13 @@ const empty = computed(() => inv.value && !inv.value.portfolios.length)
           {{ t('Añade tus inversiones') }}
         </h2>
         <p class="mt-1 text-sm text-muted">
-          {{ t('Lo que tienes en Trade Republic o en N26, con lo que vale hoy, lo que te ha costado y lo que te ha pagado.') }}
+          {{ t('Lo que tienes en Trade Republic, N26, EquatePlus o un plan de acciones, con lo que vale hoy, lo que te ha costado y lo que te ha pagado.') }}
         </p>
         <div class="mt-5 flex flex-wrap justify-center gap-2">
           <UButton v-if="inv!.can.traderepublic" :label="t('Conectar Trade Republic')" icon="i-lucide-plug" @click="trSheet = true" />
           <UButton v-if="inv!.can.pdf" :label="t('Importar PDF de N26')" icon="i-lucide-file-text" color="neutral" variant="soft" @click="importSheet = true" />
+          <UButton :label="t('Añadir a mano')" icon="i-lucide-pencil-line" color="neutral" variant="soft" @click="handHolding()" />
         </div>
-        <p v-if="!inv!.can.traderepublic && !inv!.can.pdf" class="mt-4 text-xs text-muted">
-          {{ t('Este servidor aún no tiene activada ninguna forma de añadirlas.') }}
-        </p>
       </section>
 
       <template v-else-if="inv && totals">
@@ -175,7 +194,7 @@ const empty = computed(() => inv.value && !inv.value.portfolios.length)
         />
 
         <div class="grid-stats shrink-0">
-          <StatCard :label="t('Valor')" icon="i-lucide-briefcase" :value="whole(totals.value)" :hint="t('{n} carteras', { n: inv.portfolios.length })" class="rise" />
+          <StatCard :label="t('Valor')" icon="i-lucide-briefcase" :value="whole(totals.value)" :hint="`${t('{n} carteras', { n: inv.portfolios.length })}${totals.unvested ? ` · ${t('{amount} sin consolidar', { amount: whole(totals.unvested) })}` : ''}`" class="rise" />
           <StatCard
             :label="t('Ganancia')"
             icon="i-lucide-trending-up"
@@ -261,6 +280,9 @@ const empty = computed(() => inv.value && !inv.value.portfolios.length)
                   <template v-if="p.costKnown && p.cost">
                     · <span class="num" :class="p.gain >= 0 ? 'text-success' : 'text-error'">{{ fmtMoney(p.gain, 'EUR', true) }}</span>
                   </template>
+                  <template v-if="p.unvested">
+                    · {{ t('{amount} sin consolidar', { amount: whole(p.unvested) }) }}
+                  </template>
                   <template v-if="p.dividends">
                     · {{ t('{amount} en dividendos', { amount: whole(p.dividends) }) }}
                   </template>
@@ -289,6 +311,7 @@ const empty = computed(() => inv.value && !inv.value.portfolios.length)
 
       <TradeRepublicConnect v-model:open="trSheet" @done="refresh" />
       <BrokerImport v-model:open="importSheet" :portfolios="(inv?.portfolios ?? []).map(p => ({ id: p.id, name: p.name, provider: p.provider }))" @done="refresh" />
+      <HoldingForm v-model:open="holdingSheet" :holding="editing" :portfolios="(inv?.portfolios ?? []).map(p => ({ id: p.id, name: p.name, provider: p.provider }))" @done="refresh" />
     </template>
   </UDashboardPanel>
 </template>

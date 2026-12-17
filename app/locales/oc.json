@@ -1389,8 +1389,6 @@
   "Tus carteras, lo que valen y lo que han dado": "Es tues cartères, çò que valen e çò qu'an balhat",
   "Actualizar precios": "Actualizar es prètzi",
   "Añade tus inversiones": "Apond es tues inversions",
-  "Lo que tienes en Trade Republic o en N26, con lo que vale hoy, lo que te ha costado y lo que te ha pagado.": "Çò qu'as en Trade Republic o en N26, damb çò que vau uei, çò que t'a costat e çò que t'a pagat.",
-  "Este servidor aún no tiene activada ninguna forma de añadirlas.": "Aguest servidor encara non a activada cap de manèra d'apondre-les.",
   "La sesión de Trade Republic ha caducado": "Era session de Trade Republic a caducat",
   "No se pudo leer Trade Republic": "Non s'a pogut léger Trade Republic",
   "Dura un día: vuelve a entrar para actualizar tu cartera.": "Dure un dia: torna a entrar entà actualizar era tua cartèra.",
@@ -1541,5 +1539,21 @@
     "one": "{n} compde",
     "other": "{n} compdes"
   },
-  "¿Cuánto me devolverá la renta?": "Quant me tornaràn ena renda?"
+  "¿Cuánto me devolverá la renta?": "Quant me tornaràn ena renda?",
+  "Añadir una posición a mano": "Apondre una posicion a man",
+  "Para un bróker sin conexión, como EquatePlus o el plan de acciones de Morgan Stanley. Yahoo Finance le pone precio cada día.": "Per un brokèr sens connexion, coma EquatePlus o lo plan d'accions de Morgan Stanley. Yahoo Finance i bota un prètz cada jorn.",
+  "ISIN o ticker": "ISIN o ticker",
+  "Precio medio de compra": "Prètz mejan de crompa",
+  "Opcional, en su moneda": "Opcional, dins sa moneda",
+  "Aún sin consolidar (RSU)": "Encara pas consolidadas (RSU)",
+  "No cuentan en el valor hasta el día que consolidan.": "Comptan pas dins la valor fins al jorn que se consolidan.",
+  "Consolidan el": "Se consolidan lo",
+  "Consolidan el {date}": "Se consolidan lo {date}",
+  "{amount} sin consolidar": "{amount} pas consolidats",
+  "Posición guardada": "Posicion enregistrada",
+  "Posición añadida": "Posicion aponduda",
+  "Posición borrada": "Posicion escafada",
+  "No se pudo guardar": "Se poguèt pas enregistrar",
+  "Añadir a mano": "Apondre a man",
+  "Lo que tienes en Trade Republic, N26, EquatePlus o un plan de acciones, con lo que vale hoy, lo que te ha costado y lo que te ha pagado.": "Çò qu'as en Trade Republic, N26, EquatePlus o un plan d'accions, damb çò que vau uei, çò que t'a costat e çò que t'a pagat."
 }

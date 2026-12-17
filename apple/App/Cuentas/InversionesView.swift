@@ -5,8 +5,9 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 /// Inversiones (inversiones.vue): every portfolio, what it holds and has paid, as the server works it out
-/// (`GET /api/investments`). Trade Republic logs in through the server, and a broker's PDFs (N26) are read by the
-/// server's AI; both need a server, and the app never keeps the session or the PIN. Read-only: no orders, ever.
+/// (`GET /api/investments`). Trade Republic logs in through the server, a broker's PDFs (N26) are read by the
+/// server's AI, and any other broker's positions are typed by hand (EquatePlus, a stock plan's RSUs, vested or not);
+/// all need a server, and the app never keeps the session or the PIN. Read-only: no orders, ever.
 struct InversionesView: View {
   var embedded = false
   @Environment(AppModel.self) private var model
@@ -34,6 +35,7 @@ private struct Loaded: View {
   @Environment(AppModel.self) private var model
   @State private var trLogin = false
   @State private var pdfImport = false
+  @State private var handTyped: HandTyped?
 
   var portfolios: [JSONValue] { j["portfolios"]?.array ?? [] }
   var trs: [JSONValue] { j["connections"]?.array ?? [] }
@@ -45,12 +47,16 @@ private struct Loaded: View {
         ContentUnavailableView {
           Label("Aún no hay carteras", systemImage: "chart.xyaxis.line")
         } description: {
-          Text("Conecta Trade Republic o importa los extractos en PDF de tu bróker (N26) para ver lo que valen y lo que han dado.")
+          Text("Conecta Trade Republic, importa los PDF de N26 o añade a mano lo que tienes en EquatePlus o en un plan de acciones.")
+        } actions: {
+          Button("Añadir a mano") { handTyped = HandTyped(holding: nil) }
         }
       } else {
         Section { TotalsView(t: j["totals"]) }
       }
-      ForEach(Array(portfolios.enumerated()), id: \.offset) { _, p in PortfolioSection(p: p) }
+      ForEach(Array(portfolios.enumerated()), id: \.offset) { _, p in
+        PortfolioSection(p: p) { handTyped = HandTyped(holding: $0) }
+      }
       if !trs.isEmpty {
         Section("Trade Republic") {
           ForEach(Array(trs.enumerated()), id: \.offset) { _, c in TRRow(c: c) }
@@ -70,6 +76,7 @@ private struct Loaded: View {
           if j["can"]?["pdf"]?.bool == true {
             Button("Importar PDF del bróker", systemImage: "doc") { pdfImport = true }
           }
+          Button("Añadir una posición a mano", systemImage: "square.and.pencil") { handTyped = HandTyped(holding: nil) }
           Button("Actualizar precios", systemImage: "arrow.clockwise") {
             Task { _ = try? await (model.store as? ServerStore)?.web("POST", "/api/investments/prices"); await reload() }
           }
@@ -80,7 +87,16 @@ private struct Loaded: View {
     .sheet(isPresented: $pdfImport, onDismiss: { Task { await reload() } }) {
       BrokerImport(portfolios: portfolios.map { ($0["id"]?.string ?? "", $0["name"]?.string ?? "") })
     }
+    .sheet(item: $handTyped, onDismiss: { Task { await reload() } }) {
+      HoldingSheet(portfolios: portfolios.filter { $0["provider"]?.string == "manual" }.map { ($0["id"]?.string ?? "", $0["name"]?.string ?? "") }, holding: $0.holding)
+    }
   }
+}
+
+/// The hand-typed position sheet's subject: a new one (nil) or that holding.
+private struct HandTyped: Identifiable {
+  let id = UUID()
+  let holding: JSONValue?
 }
 
 private struct TRRow: View {
@@ -119,6 +135,12 @@ private struct TotalsView: View {
             MoneyText(minor: euros(t?["cash"])).font(.headline)
           }
         }
+        if euros(t?["unvested"]) != 0 {
+          VStack(alignment: .leading) {
+            Text("Sin consolidar").font(.footnote).foregroundStyle(.secondary)
+            MoneyText(minor: euros(t?["unvested"])).font(.headline).foregroundStyle(.secondary)
+          }
+        }
       }
     }
     .padding(.vertical, 4)
@@ -127,6 +149,8 @@ private struct TotalsView: View {
 
 private struct PortfolioSection: View {
   let p: JSONValue
+  /// A hand-typed holding tapped: its sheet.
+  let edit: (JSONValue) -> Void
   var body: some View {
     Section {
       FlexStack {
@@ -140,21 +164,151 @@ private struct PortfolioSection: View {
           if p["costKnown"]?.bool == true {
             MoneyText(minor: euros(p["gain"]), signed: true).font(.footnote).moneyTone(euros(p["gain"]))
           }
+          if euros(p["unvested"]) != 0 {
+            HStack(spacing: 4) {
+              MoneyText(minor: euros(p["unvested"]))
+              Text("sin consolidar")
+            }
+            .font(.footnote).foregroundStyle(.secondary)
+          }
         }
       }
       ForEach(Array((p["holdings"]?.array ?? []).enumerated()), id: \.offset) { _, h in
-        FlexStack {
-          VStack(alignment: .leading, spacing: 2) {
-            Text(verbatim: h["name"]?.string ?? h["isin"]?.string ?? "").lineLimit(1)
-            Text("\(esNumber(h["quantity"]?.number ?? 0, min: 0, max: 6)) títulos · \(h["isin"]?.string ?? "")").font(.caption).foregroundStyle(.secondary)
-          }
-          Spacer()
-          MoneyText(minor: euros(h["eur"]))
+        if h["source"]?.string == "manual" {
+          Button { edit(h) } label: { HoldingRow(h: h).contentShape(Rectangle()) }
+            .buttonStyle(.plain)
+            .accessibilityHint(Text("Cambia los títulos o la fecha de consolidación"))
+        } else {
+          HoldingRow(h: h)
         }
       }
       if let c = p["cashAccount"], !c.isNull {
         LabeledContent(String(localized: "Efectivo en \(c["name"]?.string ?? "")")) { MoneyText(minor: euros(c["balance"])) }
       }
+    }
+  }
+}
+
+private struct HoldingRow: View {
+  let h: JSONValue
+  var body: some View {
+    let unvested = h["unvested"]?.bool == true
+    FlexStack {
+      VStack(alignment: .leading, spacing: 2) {
+        Text(verbatim: h["name"]?.string ?? h["isin"]?.string ?? "").lineLimit(1)
+        Text("\(esNumber(h["quantity"]?.number ?? 0, min: 0, max: 6)) títulos · \(h["isin"]?.string ?? "")").font(.caption).foregroundStyle(.secondary)
+        if unvested, let v = h["vests"]?.string {
+          Text("Consolidan el \(shortDay(v))").font(.caption).foregroundStyle(.orange)
+        }
+      }
+      Spacer()
+      MoneyText(minor: euros(h["eur"])).foregroundStyle(unvested ? .secondary : .primary)
+    }
+  }
+}
+
+/// A position at a broker with no connection (EquatePlus, Morgan Stanley's stock plan, or N26 without its PDFs),
+/// typed by hand: the server finds the ISIN or ticker on Yahoo Finance, which prices it every day. With `holding`,
+/// that position's units, cost or vesting day, or its removal (`/api/investments/holdings`).
+private struct HoldingSheet: View {
+  let portfolios: [(id: String, name: String)]
+  let holding: JSONValue?
+  @Environment(AppModel.self) private var model
+  @Environment(\.dismiss) private var dismiss
+  @State private var target = "new"
+  @State private var name = ""
+  @State private var security = ""
+  @State private var quantity = ""
+  @State private var avgCost = ""
+  @State private var unvested = false
+  @State private var vests = Date()
+  @State private var error: String?
+  @State private var busy = false
+
+  var body: some View {
+    NavigationStack {
+      Form {
+        if holding == nil {
+          Section {
+            Picker("A la cartera", selection: $target) {
+              ForEach(portfolios, id: \.id) { Text(verbatim: $0.name).tag($0.id) }
+              Text("Una cartera nueva").tag("new")
+            }
+            if target == "new" { TextField("Nombre", text: $name, prompt: Text(verbatim: "Morgan Stanley")) }
+            TextField("ISIN o ticker", text: $security, prompt: Text(verbatim: "IE00B4L5Y983 · IBM"))
+              .autocorrectionDisabled()
+              #if os(iOS)
+              .textInputAutocapitalization(.characters)
+              #endif
+          } footer: {
+            Text("Para un bróker sin conexión, como EquatePlus o el plan de acciones de Morgan Stanley. Yahoo Finance le pone precio cada día.")
+          }
+        }
+        Section {
+          TextField("Títulos", text: $quantity)
+            #if os(iOS)
+            .keyboardType(.decimalPad)
+            #endif
+          TextField("Precio medio de compra", text: $avgCost, prompt: Text(holding?["currency"]?.string.map { String(localized: "Opcional, en \($0)") } ?? String(localized: "Opcional, en su moneda")))
+            #if os(iOS)
+            .keyboardType(.decimalPad)
+            #endif
+        }
+        Section {
+          Toggle("Aún sin consolidar (RSU)", isOn: $unvested)
+          if unvested { DatePicker("Consolidan el", selection: $vests, displayedComponents: .date) }
+        } footer: {
+          Text("No cuentan en el valor hasta el día que consolidan.")
+        }
+        if holding != nil {
+          Section { Button("Borrar", role: .destructive) { send("DELETE", nil) }.disabled(busy) }
+        }
+        if let error { Section { Text(error).foregroundStyle(.red) } }
+      }
+      .formStyle(.grouped)
+      .navigationTitle(holding?["name"]?.string ?? String(localized: "Añadir una posición a mano"))
+      .toolbar {
+        ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { dismiss() } }
+        ToolbarItem(placement: .confirmationAction) { Button("Guardar") { save() }.disabled(busy || quantity.isEmpty || (holding == nil && security.isEmpty)) }
+      }
+      .overlay { if busy { ProgressView() } }
+      .onAppear(perform: fill)
+    }
+    .frame(minWidth: 380, minHeight: 420)
+  }
+
+  /// "10.5": no grouping, so the server reads it back.
+  private func plain(_ v: Double) -> String { v.formatted(.number.grouping(.never).precision(.fractionLength(0...8)).locale(Locale(identifier: "en_US_POSIX"))) }
+
+  func fill() {
+    target = portfolios.first?.id ?? "new"
+    guard let h = holding else { return }
+    quantity = plain(h["quantity"]?.number ?? 0)
+    if let c = h["avgCost"]?.number { avgCost = plain(c / pow(10, Double(exponent(h["currency"]?.string ?? "EUR")))) }
+    if let v = h["vests"]?.string, let d = parseISODate(v + "T12:00:00.000Z") { unvested = true; vests = d }
+  }
+
+  func save() {
+    let c = Calendar.current.dateComponents([.year, .month, .day], from: vests)
+    let day = String(format: "%04d-%02d-%02d", c.year ?? 0, c.month ?? 0, c.day ?? 0)
+    var body: [(String, JSONValue?)] = [("quantity", .string(quantity)), ("avgCost", .string(avgCost)), ("vests", unvested ? .string(day) : .null)]
+    if holding == nil { body += [("account", .string(target)), ("name", .string(name)), ("security", .string(security))] }
+    send(holding == nil ? "POST" : "PUT", .object(JSONObject(body)))
+  }
+
+  func send(_ method: String, _ json: JSONValue?) {
+    guard let server = model.store as? ServerStore else { return }
+    let path = holding?["id"]?.string.map { "/api/investments/holdings/\($0)" } ?? "/api/investments/holdings"
+    busy = true
+    Task {
+      do {
+        _ = try await server.web(method, path, json: json)
+        model.toast = Toast(text: method == "DELETE" ? String(localized: "Posición borrada") : holding == nil ? String(localized: "Posición añadida") : String(localized: "Posición guardada"))
+        dismiss()
+      } catch {
+        self.error = error.localizedDescription
+      }
+      busy = false
     }
   }
 }
