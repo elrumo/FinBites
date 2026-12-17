@@ -23,18 +23,25 @@ const preview = computed(() => {
 const broken = ref(false)
 watch(preview, () => { broken.value = false })
 
-const results = ref<{ name: string, domain: string, logo?: string }[]>([])
+// logo.dev's businesses by that name; the server's AI marks the one this payee is (`pick`) when it's fairly sure, and
+// that fills in the website. A business without one gets it as the sheet opens.
+const results = ref<{ name: string, domain: string, logo?: string, pick?: boolean }[]>([])
 const searching = ref(false)
 async function search() {
   searching.value = true
   try {
-    results.value = await $fetch('/api/profiles/search', { query: { q: form.name } })
+    results.value = await $fetch('/api/profiles/search', { query: { q: form.name, key: props.payeeKey } })
+    const pick = results.value.find(r => r.pick)
+    if (pick) form.domain = pick.domain
   } catch (e) {
     toast.add({ title: errorText(e), color: 'error', icon: 'i-lucide-circle-alert' })
   } finally {
     searching.value = false
   }
 }
+watch(open, (v) => {
+  if (v && !form.person && !form.domain && data.value.search && form.name.trim().length >= 2) search()
+}, { immediate: true })
 
 const busy = ref(false)
 async function run(f: () => Promise<void>) {
@@ -108,6 +115,7 @@ const reset = () => run(() => edit(props.payeeKey, { reset: true }))
                   <span class="block truncate text-sm text-highlighted">{{ r.name }}</span>
                   <span class="block truncate text-xs text-muted">{{ r.domain }}</span>
                 </span>
+                <UBadge v-if="r.pick" :label="t('IA')" icon="i-lucide-sparkles" variant="soft" size="sm" />
                 <UIcon v-if="cleanDomain(form.domain) === r.domain" name="i-lucide-check" class="size-4 text-primary" />
               </button>
             </li>
