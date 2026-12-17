@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { ChatSummary } from '~/composables/useChats'
 
-// The assistant's conversations, newest first, for the sidebar. Right-click (long-press on touch) one to delete it;
+// The assistant's conversations, newest first, for the Asistente's list panel. Right-click (long-press on touch) one to delete it;
 // a popover next to it asks first.
 const { list, remove } = useChats()
 const route = useRoute()
@@ -27,10 +27,10 @@ async function confirm() {
 </script>
 
 <template>
-  <nav v-if="list.length" :aria-label="t('Conversaciones')" class="flex flex-col gap-px" @contextmenu="anchor = ($event.target as Element).closest('a') as HTMLElement ?? undefined">
-    <p class="px-2.5 pt-5 pb-1 text-[0.6875rem] font-medium uppercase tracking-[0.08em] text-dimmed">
-      {{ t('Conversaciones') }}
-    </p>
+  <p v-if="!list.length" class="px-2.5 py-6 text-center text-sm text-muted">
+    {{ t('Aún no tienes conversaciones guardadas.') }}
+  </p>
+  <nav v-else :aria-label="t('Conversaciones')" class="flex flex-col gap-px" @contextmenu="anchor = ($event.target as Element).closest('a') as HTMLElement ?? undefined">
     <!-- Not modal, and no focus back on close: either would pull focus out of the confirm popover just opened, which closes it. -->
     <UContextMenu
       v-for="c in list"

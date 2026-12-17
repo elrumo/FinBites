@@ -17,6 +17,7 @@ useHead({ bodyAttrs: { class: computed(() => privacy.value ? 'privacy' : '') } }
   <UDashboardNavbar :toggle="false" :ui="{ left: 'min-w-0', right: 'gap-1 sm:gap-1.5' }">
     <template #left>
       <UDashboardSidebarCollapse class="hit max-lg:hidden -ms-1.5" />
+      <slot name="leading" />
       <div class="min-w-0">
         <h1 class="truncate text-[1.0625rem] font-semibold tracking-tight text-highlighted lg:text-base">
           {{ title }}

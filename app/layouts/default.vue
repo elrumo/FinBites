@@ -168,7 +168,6 @@ const menu = computed<DropdownMenuItem[][]>(() => {
             separator: 'h-3 bg-transparent'
           }"
         />
-        <ChatList v-if="!collapsed" />
         <!-- The demo, said where it can't be missed, with the way out. -->
         <div v-if="demo?.on.value" class="mt-auto">
           <UTooltip v-if="collapsed" :text="t('Salir de la demo')">

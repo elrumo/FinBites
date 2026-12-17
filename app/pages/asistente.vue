@@ -132,7 +132,9 @@ const SUGGESTIONS = [
   { icon: 'i-lucide-chart-candlestick', text: t('¿Cuánto valen hoy mis acciones ESPP y RSU?') }
 ]
 
-// Phones: the sidebar's conversation list and the model picker live in a sheet. Deleting asks with a second tap.
+// Larger screens: the conversations in a panel beside the open one, which hides (a cookie, so the server renders it as left).
+const chatList = useCookie<boolean>('chat-list', { default: () => true, maxAge: 60 * 60 * 24 * 365 })
+// Phones: the conversation list and the model picker live in a sheet. Deleting asks with a second tap.
 const history = ref(false)
 const deleting = ref<string>()
 watch(() => route.query.c, () => { history.value = false })
@@ -148,11 +150,34 @@ async function removeChat(id: string) {
 </script>
 
 <template>
+  <UDashboardPanel v-if="chatList" id="chats" resizable :min-size="12" :default-size="16" :max-size="24" class="max-lg:hidden" :ui="{ body: 'gap-0 p-2 sm:p-2 lg:p-2' }">
+    <template #header>
+      <UDashboardNavbar :title="t('Conversaciones')" :toggle="false" :ui="{ root: 'lg:px-4' }">
+        <template #right>
+          <UTooltip :text="t('Nueva conversación')">
+            <UButton icon="i-lucide-square-pen" color="neutral" variant="ghost" class="hit" :aria-label="t('Nueva conversación')" @click="fresh" />
+          </UTooltip>
+          <UTooltip :text="t('Ocultar conversaciones')">
+            <UButton icon="i-lucide-panel-left-close" color="neutral" variant="ghost" class="hit" :aria-label="t('Ocultar conversaciones')" @click="chatList = false" />
+          </UTooltip>
+        </template>
+      </UDashboardNavbar>
+    </template>
+    <template #body>
+      <ChatList />
+    </template>
+  </UDashboardPanel>
+
   <UDashboardPanel id="assistant" :ui="{ body: 'max-lg:pb-6' }">
     <template #header>
       <AppNavbar section="ia" :title="t('Asistente')" :description="t('Pregunta en tus palabras: conoce tu sueldo, tu renta y la normativa')" :years="false">
+        <template #leading>
+          <UTooltip v-if="!chatList" :text="t('Mostrar conversaciones')">
+            <UButton icon="i-lucide-messages-square" color="neutral" variant="ghost" class="hit max-lg:hidden" :aria-label="t('Mostrar conversaciones')" @click="chatList = true" />
+          </UTooltip>
+        </template>
         <UButton icon="i-lucide-history" color="neutral" variant="ghost" class="hit lg:hidden" :aria-label="t('Conversaciones y modelo')" @click="history = true" />
-        <UButton v-if="chat.messages.length" icon="i-lucide-square-pen" :label="t('Nueva')" color="neutral" variant="ghost" class="hit" :ui="{ label: 'max-sm:sr-only' }" @click="fresh" />
+        <UButton v-if="chat.messages.length" icon="i-lucide-square-pen" :label="t('Nueva')" color="neutral" variant="ghost" class="hit" :class="{ 'lg:hidden': chatList }" :ui="{ label: 'max-sm:sr-only' }" @click="fresh" />
         <ModelSelect v-model="model" class="w-48 max-lg:hidden" />
       </AppNavbar>
     </template>
