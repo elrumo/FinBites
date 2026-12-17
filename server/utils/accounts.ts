@@ -109,6 +109,9 @@ const shift = (date: string, days: number) => new Date(Date.parse(date) + days *
  */
 export async function saveIncoming(userId: string, account: string, incoming: Incoming[], from: string, extra: { importId?: string } = {}) {
   if (!incoming.length) return { inserted: 0, updated: 0, removed: 0 }
+  // What the user deleted (transactions/delete) stays deleted.
+  const gone = new Set((await parseRequest<{ dropped?: string[] }>(`/classes/Account/${account}?keys=dropped`, { master: true })).dropped)
+  incoming = incoming.filter(t => !gone.has(t.externalId))
   const earliest = incoming.reduce((d, t) => t.bookingDate < d ? t.bookingDate : d, from)
   // A few days before: a provider may move a movement's date a little between fetches.
   const stored = (await ownedAll('Transaction', userId, { account, bookingDate: { $gte: shift(earliest, -7) } })).map(toTxn)
@@ -181,6 +184,15 @@ export async function queryTxns(userId: string, f: TxnQuery, skip = 0, limit = 1
 
 /** Every matching movement (exports). */
 export const allTxns = async (userId: string, f: TxnQuery) => (await ownedAll('Transaction', userId, txnWhere(f), undefined, '-bookingDate')).map(toTxn)
+
+/** The movements a request names (`ids`: 1–500, all the user's, else a 404), with `keys`. */
+export async function chosenTxns(userId: string, ids: unknown, keys: string) {
+  const list = Array.isArray(ids) ? [...new Set(ids.map(String))] : []
+  if (!list.length || list.length > 500 || !list.every(id => ID.test(id))) throw createError({ statusCode: 400, statusMessage: 'Elige entre 1 y 500 movimientos' })
+  const mine = await ownedAll('Transaction', userId, { objectId: { $in: list } }, keys)
+  if (mine.length !== list.length) throw createError({ statusCode: 404, statusMessage: 'Movimiento no encontrado' })
+  return mine
+}
 
 /** The same edit on several of the user's movements (one, or a selection): 404 if any isn't theirs. */
 export async function editTxns(userId: string, ids: string[], patch: object) {

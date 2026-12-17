@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { guessMapping, parseCsv, parseNorma43, parseStatement, readDate, statementText, fromAiStatement, redactStatement } from '../shared/utils/statements'
+import { backwardsImports, guessMapping, parseCsv, parseNorma43, parseStatement, readDate, statementText, fromAiStatement, redactStatement, turnedRound } from '../shared/utils/statements'
 
 // A Norma 43 statement built field by field (made-up account and amounts), so the test shows the layout.
 const pad = (s: string | number, n: number, c = '0') => String(s).padStart(n, c)
@@ -97,6 +97,25 @@ test('CSV: DEGIRO Account.csv (currency and amount in two columns, kinds from th
   ])
 })
 
+test('CSV: a card\'s file with what\'s spent as positive (Amex\'s, or any card\'s that is mostly positive)', () => {
+  const amex = [
+    'Fecha,Descripción,Importe,Detalles ampliados,Aparece en su Estado de Cuenta como,Dirección,Población/Provincia,Código postal,País,Referencia,Categoría',
+    '15/06/2026,CUOTA MENSUAL DE LA TARJETA,"8,00",,CUOTA MENSUAL DE LA TARJETA,,,,,\'100\',',
+    '11/06/2026,UNIQLO CASTELLANA       MADRID,"81,40",,UNIQLO CASTELLANA       MADRID,"PASEO 1\nMADRID",,28046,SPAIN,\'AT1\',Productos-Vestimenta',
+    '18/05/2026,RECIBO ENVIADO A SU BANCO.,"-2199,52",,RECIBO ENVIADO A SU BANCO.,,,,,\'101\','
+  ].join('\n')
+  const s = parseStatement(amex)
+  expect(s.mapping).toMatchObject({ date: 0, description: 1, amount: 2, decimal: ',', negate: true })
+  expect(s.rows.map(r => [r.bookingDate, r.amount])).toEqual([['2026-06-15', -800], ['2026-06-11', -8140], ['2026-05-18', 219952]])
+  // Read the same way round, the keys of what was stored before it was turned round aren't these.
+  expect(s.rows[0]!.externalId).toBe('2026-06-15|-800|cuota mensual de la tarjeta||1')
+
+  const plain = 'Date,Description,Amount\n2026-06-01,SHOP,12.00\n2026-06-02,CAFE,3.50\n2026-06-03,PAYMENT THANK YOU,-15.50'
+  expect(parseStatement(plain).mapping?.negate).toBeUndefined() // a bank's: as it comes
+  expect(parseStatement(plain, { card: true }).rows.map(r => r.amount)).toEqual([-1200, -350, 1550])
+  expect(parseStatement('Date,Description,Amount\n2026-06-01,SHOP,-12.00\n2026-06-03,PAYMENT,15.50\n2026-06-04,CAFE,-3', { card: true }).mapping?.negate).toBeUndefined()
+})
+
 test('readDate and statementText', () => {
   expect(readDate('31/12/26', 'dmy')).toBe('2026-12-31')
   expect(readDate('2026-02-30', 'ymd')).toBe('')
@@ -164,4 +183,18 @@ test('PDF card statements: debt printed bare, signs read either way, payments ab
   expect(bank.account).toMatchObject({ opening: 10000, closing: 16280 })
   expect(bank.account!.type).toBeUndefined()
   expect(bank.rows.some(r => r.original)).toBe(false)
+})
+
+test('Movements read backwards: turned round with their keys, and a card\'s import that is mostly money in found', () => {
+  const [row] = parseStatement('Date,Description,Amount\n2026-06-01,SHOP,12.00').rows
+  const fixed = turnedRound(row!)
+  expect(fixed).toEqual({ amount: -1200, externalId: parseStatement('Date,Description,Amount\n2026-06-01,SHOP,-12.00').rows[0]!.externalId })
+  expect(turnedRound({ amount: -500, bookingDate: '2026-06-01', externalId: 'bank-id-1', original: { amount: -600, currency: 'USD' } }))
+    .toEqual({ amount: 500, original: { amount: 600, currency: 'USD' } })
+
+  const t = (id: string, amount: number, importId: string | undefined, account = 'amex') => ({ id, account, amount, importId, bookingDate: `2026-06-0${id.length}` })
+  const backwards = ['a', 'bb', 'ccc', 'dddd', 'eeeee'].map((id, i) => t(id, i === 4 ? -219952 : 1000, 'csv'))
+  const right = ['f', 'gg', 'hhh', 'iiii', 'jjjjj'].map((id, i) => t(id, i === 4 ? 219952 : -1000, 'pdf'))
+  const found = backwardsImports([...backwards, ...right, ...backwards.map(x => ({ ...x, account: 'bank', importId: 'n43' })), t('k', 5, undefined)], new Set(['amex']))
+  expect(found).toEqual([{ importId: 'csv', account: 'amex', ids: ['a', 'bb', 'ccc', 'dddd', 'eeeee'], from: '2026-06-01', to: '2026-06-05' }])
 })

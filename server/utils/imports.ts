@@ -95,7 +95,7 @@ function readMapping(json: string): CsvMapping | undefined {
     header: col(m.header) ?? 0, date: col(m.date)!, valueDate: col(m.valueDate), description: col(m.description)!, counterparty: col(m.counterparty),
     amount: col(m.amount), debit: col(m.debit), credit: col(m.credit), currency: col(m.currency),
     decimal: m.decimal === ',' ? ',' : '.', dates: ['dmy', 'mdy', 'ymd'].includes(m.dates) ? m.dates : 'dmy',
-    preset: m.preset === 'n26' || m.preset === 'degiro' ? m.preset : undefined
+    preset: m.preset === 'n26' || m.preset === 'degiro' ? m.preset : undefined, negate: m.negate === true || undefined
   }
   const cols = [out.header, out.date, out.valueDate, out.description, out.counterparty, out.amount, out.debit, out.credit, out.currency]
   if (cols.some(Number.isNaN) || out.date === undefined || out.description === undefined || (out.amount === undefined && out.debit === undefined && out.credit === undefined)) {
@@ -117,7 +117,7 @@ export async function readStatement(event: H3Event, userId: string) {
   const parts = file.data.subarray(0, 5).toString() === '%PDF-' ? await pdfParts(userId, file.data) : undefined
   const parsed: Omit<ReturnType<typeof parseStatement>, 'format'> & { format: 'n43' | 'csv' | 'pdf' } = parts
     ? fromAiStatement(parts, currency)
-    : parseStatement(statementText(file.data), { mapping: readMapping(field('mapping')), account: field('pick') || undefined, currency })
+    : parseStatement(statementText(file.data), { mapping: readMapping(field('mapping')), account: field('pick') || undefined, currency, card: (account?.type ?? field('type')) === 'card' })
   if (parsed.rows.length > 20_000) throw createError({ statusCode: 413, statusMessage: 'Demasiados movimientos en un fichero: divídelo por años' })
   const dates = parsed.rows.map(r => r.bookingDate).sort()
   const { account: statement, ...rest } = parsed

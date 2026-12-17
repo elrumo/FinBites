@@ -17,6 +17,15 @@
   "515,50 € por cada ascendiente de más de 65 años o con discapacidad por el que se aplique el mínimo por ascendientes.": "515,50 € for each ascendant over 65 or with a disability for whom the allowance for ascendants is applied.",
   "590,89 € si los rendimientos íntegros del trabajo por cuenta ajena no pasan de 17.094 €; entre 17.094 y 20.048,45 €, 590,89 − 0,2 × (rendimientos − 17.094). Solo si las demás rentas (sin las exentas) no pasan de 6.500 €; con el límite de la cuota que corresponde a esos rendimientos.": "590,89 € if gross income from employment doesn’t exceed 17.094 €; between 17.094 and 20.048,45 €, 590,89 − 0,2 × (income − 17.094). Only if other income (excluding exempt income) doesn’t exceed 6.500 €; capped at the tax due on that income.",
   "721,70 € por hijo el año del nacimiento o la adopción y los dos siguientes; en partos múltiples, +721,70 € por hijo el primer año.": "721,70 € per child in the year of birth or adoption and the two following; for multiple births, +721,70 € per child in the first year.",
+  "Cambiar el signo": "Flip sign",
+  "Cuentas bancarias": "Bank accounts",
+  "Darles la vuelta": "Flip them",
+  "Entre mis cuentas": "Between my accounts",
+  "Lo que sale pasa a entrar, y al revés": "Money out becomes money in, and the other way round",
+  "Los del {from} al {to} se importaron con las compras como entradas. Al darles la vuelta cuentan como gastos, y el pago de la tarjeta deja de contar dos veces.": "Those from {from} to {to} were imported with purchases as money in. Flipped, they count as spending, and the card payment stops counting twice.",
+  "No cuenta como gasto ni como ingreso": "Not counted as spending or income",
+  "Seleccionar todo": "Select all",
+  "Tarjetas de crédito": "Credit cards",
   "a = el año que ves, p = el anterior (puede no haber). gross, net, withheld, ss, salary, count, rate (retenido / bruto, %), printed (retención media en nómina, %), last.rate (retención de la última nómina), estimate.refund, estimate.marginal, estimate.effective, estimate.base, cats.espp… · c = cambio sobre los mismos meses del año anterior (c.gross en %, c.rate en puntos) · s = acciones del año: s.espp (pagado), s.esppMarket (a precio de mercado, con tu descuento), s.rsu, s.value (hoy), s.gain, s.pct.": "a = the year you’re viewing, p = the one before (there may not be one). gross, net, withheld, ss, salary, count, rate (withheld / gross, %), printed (average withholding on the payslips, %), last.rate (the last payslip’s withholding), estimate.refund, estimate.marginal, estimate.effective, estimate.base, cats.espp… · c = change over the same months of the previous year (c.gross in %, c.rate in points) · s = the year’s shares: s.espp (paid), s.esppMarket (at market price, with your discount), s.rsu, s.value (today), s.gain, s.pct.",
   "A devolver": "Refund",
   "A dónde fue el bruto de cada nómina.": "Where each payslip’s gross went.",
@@ -1164,6 +1173,18 @@
     "one": "{n} transaction",
     "other": "{n} transactions"
   },
+  "{n} movimientos con el signo cambiado": {
+    "one": "{n} transaction with its sign flipped",
+    "other": "{n} transactions with their sign flipped"
+  },
+  "{n} movimientos de {account} tienen el signo al revés": {
+    "one": "{n} {account} transaction has its sign backwards",
+    "other": "{n} {account} transactions have their sign backwards"
+  },
+  "{n} movimientos eliminados": {
+    "one": "{n} transaction deleted",
+    "other": "{n} transactions deleted"
+  },
   "{n} movimientos en {category}": {
     "one": "{n} transaction in {category}",
     "other": "{n} transactions in {category}"
@@ -1246,6 +1267,10 @@
   "¿Eliminar el tablero?": "Delete the dashboard?",
   "¿Eliminar la nómina de {period}? No se puede deshacer.": "Delete the payslip for {period}? This can’t be undone.",
   "¿Eliminar {name}?": "Delete {name}?",
+  "¿Eliminar {n} movimientos? Ni el banco ni otra importación los volverán a traer.": {
+    "one": "Delete {n} transaction? Neither the bank nor another import will bring it back.",
+    "other": "Delete {n} transactions? Neither the bank nor another import will bring them back."
+  },
   "¿Eliminar «{title}»?": "Delete “{title}”?",
   "¿Eliminar «{title}»? No se puede deshacer.": "Delete “{title}”? This can’t be undone.",
   "¿Quieres mirar antes? «Ver demo» enseña dos años de nóminas inventadas, sin IA ni PDF.": "Want a look first? “Try the demo” shows two years of made-up payslips, with no AI and no PDFs.",

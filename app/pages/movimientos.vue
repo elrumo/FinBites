@@ -40,7 +40,8 @@ const items = computed(() => [...data.value.items, ...more.value])
 const eur = computed(() => data.value.eur || { in: 0, out: 0, converted: [], missing: [] })
 // "≈" when some of it is pounds or dollars at their day's rate.
 const approx = (cents: number, signed = false) => `${eur.value.converted.length ? '≈ ' : ''}${fmtMoney(cents, 'EUR', signed)}`
-// Money moved between the user's own accounts: not in, out or net above, but said apart.
+// Money moved between the user's own accounts: not in, out or net above, but said apart (what left one or reached
+// another: a card alone only receives its payments).
 const moved = computed(() => data.value.moved?.count ? data.value.moved : undefined)
 
 // Grouped by day, as banks show them.
@@ -65,7 +66,12 @@ const { find: category, line: categoryLine, items: categoryItems } = useCategori
 const profiles = useProfiles()
 const morph = useMorph()
 
-const accountItems = computed(() => [{ value: '*', label: t('Todas las cuentas') }, ...accounts.value.map(a => ({ value: a.id, label: shownName(a) }))])
+// Also every credit card together, or every bank account (what's paid by debit card is there), when there are several.
+const groups = computed(() => [
+  { label: t('Tarjetas de crédito'), ids: accounts.value.filter(a => a.type === 'card').map(a => a.id) },
+  { label: t('Cuentas bancarias'), ids: accounts.value.filter(a => a.type === 'checking' || a.type === 'savings').map(a => a.id) }
+].filter(g => g.ids.length > 1).map(g => ({ value: g.ids.join(','), label: g.label })))
+const accountItems = computed(() => [{ value: '*', label: t('Todas las cuentas') }, ...groups.value, ...accounts.value.map(a => ({ value: a.id, label: shownName(a) }))])
 const dirItems = [{ value: '*', label: t('Todo') }, { value: 'in', label: t('Entradas') }, { value: 'out', label: t('Salidas') }]
 const filtered = computed(() => Object.entries(filters.value).some(([, v]) => v !== undefined))
 
@@ -73,6 +79,7 @@ const filtered = computed(() => Object.entries(filters.value).some(([, v]) => v 
 const selected = ref(new Set<string>())
 const toggle = (id: string) => { const s = new Set(selected.value); if (!s.delete(id)) s.add(id); selected.value = s }
 const chosen = computed(() => items.value.filter(m => selected.value.has(m.id)))
+const allChosen = computed(() => chosen.value.length === items.value.length ? true : chosen.value.length ? 'indeterminate' as const : false)
 const changed = (ids: string[], edit: TxnEdit) => { for (const m of items.value) if (ids.includes(m.id)) applyTxnEdit(m, edit) }
 
 const exportUrl = (format: 'csv' | 'json') => `/api/transactions/export?${new URLSearchParams({ ...Object.fromEntries(Object.entries(filters.value).filter(([, v]) => v !== undefined)) as Record<string, string>, format })}`
@@ -132,7 +139,7 @@ const exportUrl = (format: 'csv' | 'json') => `/api/transactions/export?${new UR
               {{ t('Entre tus cuentas · {n} mov.', { n: moved.count }) }}
             </dt>
             <dd class="num mt-0.5 text-lg font-semibold text-muted">
-              {{ moved.converted.length ? '≈ ' : '' }}{{ fmtMoney(-moved.out) }}
+              {{ moved.converted.length ? '≈ ' : '' }}{{ fmtMoney(Math.max(moved.in, -moved.out)) }}
             </dd>
           </div>
         </dl>
@@ -145,7 +152,9 @@ const exportUrl = (format: 'csv' | 'json') => `/api/transactions/export?${new UR
           </template>
         </p>
 
+        <BackwardsImports />
         <TxnBulkBar :txns="chosen" @changed="changed" @clear="selected = new Set()" />
+        <UCheckbox v-if="items.length > 1" :model-value="allChosen" :label="t('Seleccionar todo')" class="shrink-0 ps-3" @update:model-value="selected = new Set($event === true ? items.map(m => m.id) : [])" />
 
         <p v-if="status === 'success' && !items.length" class="py-10 text-center text-sm text-muted">
           {{ filtered ? t('Ningún movimiento con estos filtros.') : t('Aún no hay movimientos: importa un extracto en Cuentas.') }}

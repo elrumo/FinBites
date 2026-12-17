@@ -17,6 +17,15 @@
   "515,50 € por cada ascendiente de más de 65 años o con discapacidad por el que se aplique el mínimo por ascendientes.": "515,50 € por cada ascendente de máis de 65 anos ou con discapacidade polo que se aplique o mínimo por ascendentes.",
   "590,89 € si los rendimientos íntegros del trabajo por cuenta ajena no pasan de 17.094 €; entre 17.094 y 20.048,45 €, 590,89 − 0,2 × (rendimientos − 17.094). Solo si las demás rentas (sin las exentas) no pasan de 6.500 €; con el límite de la cuota que corresponde a esos rendimientos.": "590,89 € se os rendementos íntegros do traballo por conta allea non pasan de 17.094 €; entre 17.094 e 20.048,45 €, 590,89 − 0,2 × (rendementos − 17.094). Só se as demais rendas (sen as exentas) non pasan de 6.500 €; co límite da cota que corresponde a eses rendementos.",
   "721,70 € por hijo el año del nacimiento o la adopción y los dos siguientes; en partos múltiples, +721,70 € por hijo el primer año.": "721,70 € por fillo o ano do nacemento ou a adopción e os dous seguintes; en partos múltiples, +721,70 € por fillo o primeiro ano.",
+  "Cambiar el signo": "Cambiar o signo",
+  "Cuentas bancarias": "Contas bancarias",
+  "Darles la vuelta": "Darlles a volta",
+  "Entre mis cuentas": "Entre as miñas contas",
+  "Lo que sale pasa a entrar, y al revés": "O que sae pasa a entrar, e ao revés",
+  "Los del {from} al {to} se importaron con las compras como entradas. Al darles la vuelta cuentan como gastos, y el pago de la tarjeta deja de contar dos veces.": "Os do {from} ao {to} importáronse coas compras como entradas. Ao darlles a volta contan como gastos, e o pagamento da tarxeta deixa de contar dúas veces.",
+  "No cuenta como gasto ni como ingreso": "Non conta como gasto nin como ingreso",
+  "Seleccionar todo": "Seleccionar todo",
+  "Tarjetas de crédito": "Tarxetas de crédito",
   "a = el año que ves, p = el anterior (puede no haber). gross, net, withheld, ss, salary, count, rate (retenido / bruto, %), printed (retención media en nómina, %), last.rate (retención de la última nómina), estimate.refund, estimate.marginal, estimate.effective, estimate.base, cats.espp… · c = cambio sobre los mismos meses del año anterior (c.gross en %, c.rate en puntos) · s = acciones del año: s.espp (pagado), s.esppMarket (a precio de mercado, con tu descuento), s.rsu, s.value (hoy), s.gain, s.pct.": "a = o ano que ves, p = o anterior (pode non habelo). gross, net, withheld, ss, salary, count, rate (retido / bruto, %), printed (retención media na nómina, %), last.rate (retención da última nómina), estimate.refund, estimate.marginal, estimate.effective, estimate.base, cats.espp… · c = cambio sobre os mesmos meses do ano anterior (c.gross en %, c.rate en puntos) · s = accións do ano: s.espp (pagado), s.esppMarket (a prezo de mercado, co teu desconto), s.rsu, s.value (hoxe), s.gain, s.pct.",
   "A devolver": "A devolver",
   "A dónde fue el bruto de cada nómina.": "A onde foi o bruto de cada nómina.",
@@ -1164,6 +1173,18 @@
     "one": "{n} movemento",
     "other": "{n} movementos"
   },
+  "{n} movimientos con el signo cambiado": {
+    "one": "{n} movemento co signo cambiado",
+    "other": "{n} movementos co signo cambiado"
+  },
+  "{n} movimientos de {account} tienen el signo al revés": {
+    "one": "{n} movemento de {account} ten o signo ao revés",
+    "other": "{n} movementos de {account} teñen o signo ao revés"
+  },
+  "{n} movimientos eliminados": {
+    "one": "{n} movemento eliminado",
+    "other": "{n} movementos eliminados"
+  },
   "{n} movimientos en {category}": {
     "one": "{n} movemento en {category}",
     "other": "{n} movementos en {category}"
@@ -1246,6 +1267,10 @@
   "¿Eliminar el tablero?": "Eliminar o panel?",
   "¿Eliminar la nómina de {period}? No se puede deshacer.": "Eliminar a nómina de {period}? Non se pode desfacer.",
   "¿Eliminar {name}?": "Eliminar {name}?",
+  "¿Eliminar {n} movimientos? Ni el banco ni otra importación los volverán a traer.": {
+    "one": "Eliminar {n} movemento? Nin o banco nin outra importación o volverán traer.",
+    "other": "Eliminar {n} movementos? Nin o banco nin outra importación os volverán traer."
+  },
   "¿Eliminar «{title}»?": "Eliminar «{title}»?",
   "¿Eliminar «{title}»? No se puede deshacer.": "Eliminar «{title}»? Non se pode desfacer.",
   "¿Quieres mirar antes? «Ver demo» enseña dos años de nóminas inventadas, sin IA ni PDF.": "Queres mirar antes? «Ver demo» amosa dous anos de nóminas inventadas, sen IA nin PDF.",

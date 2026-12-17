@@ -5,7 +5,7 @@
 // - CSV: any bank's, with the columns found by their names (Spanish or English) or chosen by the user, and presets
 //   for the formats we know (N26, DEGIRO's Account.csv).
 // - PDF: read by the server's AI page by page (server/utils/imports.ts); what it reads is checked here like the rest.
-import { fmtMoney, toMinor, keyRows, type AccountType, type Incoming, type TxnKind } from './money'
+import { fmtMoney, toMinor, keyRows, type AccountType, type Incoming, type Txn, type TxnKind } from './money'
 
 export type Parsed = {
   rows: Incoming[]
@@ -127,9 +127,11 @@ export type CsvMapping = {
   dates: 'dmy' | 'mdy' | 'ymd'
   /** A preset that also says each row's kind. */
   preset?: 'n26' | 'degiro'
+  /** The amount column has what's spent as positive and what comes in as negative (a card's file: Amex's). */
+  negate?: boolean
 }
 
-const COLUMNS: Record<Exclude<keyof CsvMapping, 'header' | 'decimal' | 'dates' | 'preset' | 'defaultCurrency'>, RegExp> = {
+const COLUMNS: Record<Exclude<keyof CsvMapping, 'header' | 'decimal' | 'dates' | 'preset' | 'defaultCurrency' | 'negate'>, RegExp> = {
   date: /^(fecha( de)?( (operaci[oó]n|contable|movimiento|reserva))?|f\.? ?(operaci[oó]n|contable)|date|booking date|transaction date|datum|buchungstag)$/i,
   valueDate: /^(fecha( de)? valor|f\.? ?valor|value date|valuta|wertstellung)$/i,
   description: /^(concepto|descripci[oó]n|description|payment reference|detalle|movimiento|observaciones|referencia|verwendungszweck|reference|memo)$/i,
@@ -140,8 +142,15 @@ const COLUMNS: Record<Exclude<keyof CsvMapping, 'header' | 'decimal' | 'dates' |
   currency: /^(divisa|moneda|currency|w[aä]hrung)$/i
 }
 
-/** The header row (among the first 25: many banks put a title and the account first) and the columns in it, guessed. */
-export function guessMapping(rows: string[][]): CsvMapping | undefined {
+/** Amex's export, in Spanish or English: its column of how a charge shows on the statement. */
+const AMEX = /^(aparece en su estado de cuenta como|appears on your statement as)$/i
+
+/**
+ * The header row (among the first 25: many banks put a title and the account first) and the columns in it, guessed.
+ * `card`: the file goes into a credit card, whose movements are mostly purchases, so one amount column that is mostly
+ * positive has the signs the other way round (as Amex's always has).
+ */
+export function guessMapping(rows: string[][], card = false): CsvMapping | undefined {
   for (let h = 0; h < Math.min(rows.length, 25); h++) {
     const cells = rows[h]!.map(c => c.replace(/\s+/g, ' ').trim())
     const find = (re: RegExp) => { const i = cells.findIndex(c => re.test(c)); return i < 0 ? undefined : i }
@@ -152,7 +161,10 @@ export function guessMapping(rows: string[][]): CsvMapping | undefined {
     const preset = cells.includes('Partner Iban') || cells.includes('Partner Name') ? 'n26' : cells.includes('ISIN') && cells.some(c => /^(Producto|Product)$/.test(c)) ? 'degiro' : undefined
     // DEGIRO puts the change's currency in "Variación" and its amount in the unnamed column after it.
     if (preset === 'degiro' && m.amount !== undefined) { m.currency = m.amount; m.amount += 1 }
-    return { header: h, decimal: guessDecimal(body, [m.amount, m.debit, m.credit]), dates: guessDates(body.map(r => r[m.date!] || '')), ...m, preset } as CsvMapping
+    const decimal = guessDecimal(body, [m.amount, m.debit, m.credit])
+    const signs = m.amount === undefined ? [] : body.map(r => Math.sign(toMinor(r[m.amount!] || '', 'EUR', decimal) || 0))
+    const negate = m.amount !== undefined && (cells.some(c => AMEX.test(c)) || (card && signs.filter(x => x > 0).length > signs.filter(x => x < 0).length))
+    return { header: h, decimal, dates: guessDates(body.map(r => r[m.date!] || '')), ...m, preset, ...(negate && { negate }) } as CsvMapping
   }
 }
 
@@ -204,8 +216,10 @@ export function readCsv(rows: string[][], m: CsvMapping, currency = 'EUR'): Pars
     const date = readDate(cell(r, m.date), m.dates)
     const cur = (cell(r, m.currency) || m.defaultCurrency || currency).toUpperCase()
     let amount = NaN
-    if (m.amount !== undefined) amount = toMinor(cell(r, m.amount), cur, m.decimal)
-    else {
+    if (m.amount !== undefined) {
+      amount = toMinor(cell(r, m.amount), cur, m.decimal)
+      if (m.negate && amount) amount = -amount
+    } else {
       const debit = cell(r, m.debit), credit = cell(r, m.credit)
       // A debit column may hold the amount with or without its minus sign: out is always negative.
       amount = debit ? -Math.abs(toMinor(debit, cur, m.decimal)) : credit ? Math.abs(toMinor(credit, cur, m.decimal)) : NaN
@@ -309,10 +323,10 @@ export function fromAiStatement(parts: AiStatementPart[], currency = 'EUR'): Par
   return { format: 'pdf', rows: keyRows(out), problems, account }
 }
 
-export function parseStatement(text: string, options: { mapping?: CsvMapping, account?: string, currency?: string } = {}): Parsed & { format: 'n43' | 'csv', mapping?: CsvMapping, header?: string[], accounts?: string[] } {
+export function parseStatement(text: string, options: { mapping?: CsvMapping, account?: string, currency?: string, card?: boolean } = {}): Parsed & { format: 'n43' | 'csv', mapping?: CsvMapping, header?: string[], accounts?: string[] } {
   if (isNorma43(text)) return { format: 'n43', ...parseNorma43(text, options.account) }
   const rows = parseCsv(text)
-  const mapping = options.mapping ?? guessMapping(rows)
+  const mapping = options.mapping ?? guessMapping(rows, options.card)
   if (!mapping) return { format: 'csv', rows: [], problems: ['No encuentro las columnas de fecha e importe: elígelas tú'], header: rows[0] }
   return { format: 'csv', mapping, header: rows[mapping.header], ...readCsv(rows, mapping, options.currency) }
 }
@@ -320,4 +334,35 @@ export function parseStatement(text: string, options: { mapping?: CsvMapping, ac
 /** A statement file's bytes → text: UTF-8, or Windows-1252 (what most Spanish banks still write) when it isn't. */
 export function statementText(bytes: Uint8Array) {
   try { return new TextDecoder('utf-8', { fatal: true }).decode(bytes) } catch { return new TextDecoder('windows-1252').decode(bytes) }
+}
+
+// ---------------------------------------------------------------------------------------------------- Read backwards
+
+/**
+ * A movement stored with its sign the wrong way round (a card's file read before `negate`, or a PDF line misread) →
+ * the fields that put it right: its amount and what it was abroad the other way, and a statement's key (keyOf) with
+ * them, so importing that statement again finds it instead of adding it twice. A bank's own id stays.
+ */
+export function turnedRound(t: Pick<Incoming, 'amount' | 'original' | 'externalId' | 'bookingDate'>) {
+  const key = `${t.bookingDate}|${t.amount}|`
+  return {
+    amount: -t.amount,
+    ...(t.original && { original: { ...t.original, amount: -t.original.amount } }),
+    ...(t.externalId?.startsWith(key) && { externalId: `${t.bookingDate}|${-t.amount}|${t.externalId.slice(key.length)}` })
+  }
+}
+
+/**
+ * Statements stored in a card the wrong way round: an import into one of `cards` with more money in than out, which a
+ * card's purchases never give (5 movements or more). Each with its movements' ids and days, newest first.
+ */
+export function backwardsImports(ts: Pick<Txn, 'id' | 'account' | 'amount' | 'importId' | 'bookingDate'>[], cards: Set<string>) {
+  const by = new Map<string, typeof ts>()
+  for (const t of ts) if (t.importId && cards.has(t.account)) by.set(t.importId, [...(by.get(t.importId) || []), t])
+  return [...by].filter(([, l]) => l.length >= 5 && l.filter(t => t.amount > 0).length > l.filter(t => t.amount < 0).length)
+    .map(([importId, l]) => {
+      const days = l.map(t => t.bookingDate).sort()
+      return { importId, account: l[0]!.account, ids: l.map(t => t.id), from: days[0]!, to: days.at(-1)! }
+    })
+    .sort((a, b) => b.to.localeCompare(a.to))
 }

@@ -17,6 +17,15 @@
   "515,50 € por cada ascendiente de más de 65 años o con discapacidad por el que se aplique el mínimo por ascendientes.": "515,50 € per cada ascendent de més de 65 anys o amb discapacitat pel qual s’apliqui el mínim per ascendents.",
   "590,89 € si los rendimientos íntegros del trabajo por cuenta ajena no pasan de 17.094 €; entre 17.094 y 20.048,45 €, 590,89 − 0,2 × (rendimientos − 17.094). Solo si las demás rentas (sin las exentas) no pasan de 6.500 €; con el límite de la cuota que corresponde a esos rendimientos.": "590,89 € si els rendiments íntegres del treball per compte d’altri no passen de 17.094 €; entre 17.094 i 20.048,45 €, 590,89 − 0,2 × (rendiments − 17.094). Només si les altres rendes (sense les exemptes) no passen de 6.500 €; amb el límit de la quota que correspon a aquests rendiments.",
   "721,70 € por hijo el año del nacimiento o la adopción y los dos siguientes; en partos múltiples, +721,70 € por hijo el primer año.": "721,70 € per fill l’any del naixement o l’adopció i els dos següents; en parts múltiples, +721,70 € per fill el primer any.",
+  "Cambiar el signo": "Canvia el signe",
+  "Cuentas bancarias": "Comptes bancaris",
+  "Darles la vuelta": "Gira’ls",
+  "Entre mis cuentas": "Entre els meus comptes",
+  "Lo que sale pasa a entrar, y al revés": "El que surt passa a entrar, i a l’inrevés",
+  "Los del {from} al {to} se importaron con las compras como entradas. Al darles la vuelta cuentan como gastos, y el pago de la tarjeta deja de contar dos veces.": "Els del {from} al {to} es van importar amb les compres com a entrades. Si els gires, compten com a despeses, i el pagament de la targeta deixa de comptar dues vegades.",
+  "No cuenta como gasto ni como ingreso": "No compta com a despesa ni com a ingrés",
+  "Seleccionar todo": "Selecciona-ho tot",
+  "Tarjetas de crédito": "Targetes de crèdit",
   "a = el año que ves, p = el anterior (puede no haber). gross, net, withheld, ss, salary, count, rate (retenido / bruto, %), printed (retención media en nómina, %), last.rate (retención de la última nómina), estimate.refund, estimate.marginal, estimate.effective, estimate.base, cats.espp… · c = cambio sobre los mismos meses del año anterior (c.gross en %, c.rate en puntos) · s = acciones del año: s.espp (pagado), s.esppMarket (a precio de mercado, con tu descuento), s.rsu, s.value (hoy), s.gain, s.pct.": "a = l’any que veus, p = l’anterior (pot no haver-n’hi). gross, net, withheld, ss, salary, count, rate (retingut / brut, %), printed (retenció mitjana a la nòmina, %), last.rate (retenció de l’última nòmina), estimate.refund, estimate.marginal, estimate.effective, estimate.base, cats.espp… · c = canvi sobre els mateixos mesos de l’any anterior (c.gross en %, c.rate en punts) · s = accions de l’any: s.espp (pagat), s.esppMarket (a preu de mercat, amb el teu descompte), s.rsu, s.value (avui), s.gain, s.pct.",
   "A devolver": "A retornar",
   "A dónde fue el bruto de cada nómina.": "On va anar el brut de cada nòmina.",
@@ -1164,6 +1173,18 @@
     "one": "{n} moviment",
     "other": "{n} moviments"
   },
+  "{n} movimientos con el signo cambiado": {
+    "one": "{n} moviment amb el signe canviat",
+    "other": "{n} moviments amb el signe canviat"
+  },
+  "{n} movimientos de {account} tienen el signo al revés": {
+    "one": "{n} moviment de {account} té el signe a l’inrevés",
+    "other": "{n} moviments de {account} tenen el signe a l’inrevés"
+  },
+  "{n} movimientos eliminados": {
+    "one": "{n} moviment eliminat",
+    "other": "{n} moviments eliminats"
+  },
   "{n} movimientos en {category}": {
     "one": "{n} moviment a {category}",
     "other": "{n} moviments a {category}"
@@ -1246,6 +1267,10 @@
   "¿Eliminar el tablero?": "Vols eliminar el tauler?",
   "¿Eliminar la nómina de {period}? No se puede deshacer.": "Vols eliminar la nòmina de {period}? No es pot desfer.",
   "¿Eliminar {name}?": "Vols eliminar {name}?",
+  "¿Eliminar {n} movimientos? Ni el banco ni otra importación los volverán a traer.": {
+    "one": "Vols eliminar {n} moviment? Ni el banc ni una altra importació el tornaran a portar.",
+    "other": "Vols eliminar {n} moviments? Ni el banc ni una altra importació els tornaran a portar."
+  },
   "¿Eliminar «{title}»?": "Vols eliminar «{title}»?",
   "¿Eliminar «{title}»? No se puede deshacer.": "Vols eliminar «{title}»? No es pot desfer.",
   "¿Quieres mirar antes? «Ver demo» enseña dos años de nóminas inventadas, sin IA ni PDF.": "Vols fer-hi un cop d’ull abans? «Mira la demo» mostra dos anys de nòmines inventades, sense IA ni PDF.",

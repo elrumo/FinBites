@@ -17,6 +17,15 @@
   "515,50 € por cada ascendiente de más de 65 años o con discapacidad por el que se aplique el mínimo por ascendientes.": "515,50 € aurrekoengatiko gutxienekoa aplikatzen zaion 65 urtetik gorako edo desgaitasuna duen aurreko bakoitzeko.",
   "590,89 € si los rendimientos íntegros del trabajo por cuenta ajena no pasan de 17.094 €; entre 17.094 y 20.048,45 €, 590,89 − 0,2 × (rendimientos − 17.094). Solo si las demás rentas (sin las exentas) no pasan de 6.500 €; con el límite de la cuota que corresponde a esos rendimientos.": "590,89 €, besteren konturako lanaren etekin osoak 17.094 €-tik gorakoak ez badira; 17.094 eta 20.048,45 € artean, 590,89 − 0,2 × (etekinak − 17.094). Gainerako errentak (salbuetsiak kanpo) 6.500 €-tik gorakoak ez badira bakarrik; etekin horiei dagokien kuotaren mugarekin.",
   "721,70 € por hijo el año del nacimiento o la adopción y los dos siguientes; en partos múltiples, +721,70 € por hijo el primer año.": "721,70 € seme-alaba bakoitzeko jaiotza- edo adopzio-urtean eta hurrengo bietan; erditze anizkoitzetan, +721,70 € seme-alaba bakoitzeko lehen urtean.",
+  "Cambiar el signo": "Aldatu zeinua",
+  "Cuentas bancarias": "Banku-kontuak",
+  "Darles la vuelta": "Eman buelta",
+  "Entre mis cuentas": "Nire kontuen artean",
+  "Lo que sale pasa a entrar, y al revés": "Irteten dena sartu egiten da, eta alderantziz",
+  "Los del {from} al {to} se importaron con las compras como entradas. Al darles la vuelta cuentan como gastos, y el pago de la tarjeta deja de contar dos veces.": "{from} eta {to} artekoak erosketak sarrera gisa inportatu ziren. Buelta emanez gero, gastu gisa zenbatzen dira, eta txartelaren ordainketa ez da bi aldiz zenbatzen.",
+  "No cuenta como gasto ni como ingreso": "Ez da gastu edo diru-sarrera gisa zenbatzen",
+  "Seleccionar todo": "Hautatu dena",
+  "Tarjetas de crédito": "Kreditu-txartelak",
   "a = el año que ves, p = el anterior (puede no haber). gross, net, withheld, ss, salary, count, rate (retenido / bruto, %), printed (retención media en nómina, %), last.rate (retención de la última nómina), estimate.refund, estimate.marginal, estimate.effective, estimate.base, cats.espp… · c = cambio sobre los mismos meses del año anterior (c.gross en %, c.rate en puntos) · s = acciones del año: s.espp (pagado), s.esppMarket (a precio de mercado, con tu descuento), s.rsu, s.value (hoy), s.gain, s.pct.": "a = ikusten ari zaren urtea, p = aurrekoa (baliteke ez egotea). gross, net, withheld, ss, salary, count, rate (atxikia / gordina, %), printed (nominako batez besteko atxikipena, %), last.rate (azken nominako atxikipena), estimate.refund, estimate.marginal, estimate.effective, estimate.base, cats.espp… · c = aurreko urteko hilabete berberekiko aldaketa (c.gross ehunekotan, c.rate puntutan) · s = urteko akzioak: s.espp (ordaindua), s.esppMarket (merkatu-prezioan, zure deskontuarekin), s.rsu, s.value (gaur), s.gain, s.pct.",
   "A devolver": "Itzultzeko",
   "A dónde fue el bruto de cada nómina.": "Nomina bakoitzaren gordina nora joan zen.",
@@ -1164,6 +1173,18 @@
     "one": "{n} mugimendu",
     "other": "{n} mugimendu"
   },
+  "{n} movimientos con el signo cambiado": {
+    "one": "{n} mugimenduren zeinua aldatu da",
+    "other": "{n} mugimenduren zeinua aldatu da"
+  },
+  "{n} movimientos de {account} tienen el signo al revés": {
+    "one": "{account}: {n} mugimenduk zeinua alderantziz du",
+    "other": "{account}: {n} mugimenduk zeinua alderantziz dute"
+  },
+  "{n} movimientos eliminados": {
+    "one": "{n} mugimendu ezabatu da",
+    "other": "{n} mugimendu ezabatu dira"
+  },
   "{n} movimientos en {category}": {
     "one": "{n} mugimendu: {category}",
     "other": "{n} mugimendu: {category}"
@@ -1246,6 +1267,10 @@
   "¿Eliminar el tablero?": "Panela ezabatu?",
   "¿Eliminar la nómina de {period}? No se puede deshacer.": "Nomina ezabatu ({period})? Ezin da desegin.",
   "¿Eliminar {name}?": "{name} ezabatu?",
+  "¿Eliminar {n} movimientos? Ni el banco ni otra importación los volverán a traer.": {
+    "one": "{n} mugimendu ezabatu nahi duzu? Ez bankuak ez beste inportazio batek ez du berriro ekarriko.",
+    "other": "{n} mugimendu ezabatu nahi dituzu? Ez bankuak ez beste inportazio batek ez ditu berriro ekarriko."
+  },
   "¿Eliminar «{title}»?": "«{title}» ezabatu?",
   "¿Eliminar «{title}»? No se puede deshacer.": "«{title}» ezabatu? Ezin da desegin.",
   "¿Quieres mirar antes? «Ver demo» enseña dos años de nóminas inventadas, sin IA ni PDF.": "Lehenago begiratu nahi duzu? «Ikusi demoa» aukerak asmatutako bi urteko nominak erakusten ditu, AArik eta PDFrik gabe.",

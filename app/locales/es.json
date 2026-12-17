@@ -81,6 +81,18 @@
     "one": "{n} movimiento",
     "other": "{n} movimientos"
   },
+  "{n} movimientos con el signo cambiado": {
+    "one": "{n} movimiento con el signo cambiado",
+    "other": "{n} movimientos con el signo cambiado"
+  },
+  "{n} movimientos de {account} tienen el signo al revés": {
+    "one": "{n} movimiento de {account} tiene el signo al revés",
+    "other": "{n} movimientos de {account} tienen el signo al revés"
+  },
+  "{n} movimientos eliminados": {
+    "one": "{n} movimiento eliminado",
+    "other": "{n} movimientos eliminados"
+  },
   "{n} movimientos en {category}": {
     "one": "{n} movimiento en {category}",
     "other": "{n} movimientos en {category}"
@@ -217,5 +229,9 @@
   "{n} cuentas": {
     "one": "{n} cuenta",
     "other": "{n} cuentas"
+  },
+  "¿Eliminar {n} movimientos? Ni el banco ni otra importación los volverán a traer.": {
+    "one": "¿Eliminar {n} movimiento? Ni el banco ni otra importación lo volverán a traer.",
+    "other": "¿Eliminar {n} movimientos? Ni el banco ni otra importación los volverán a traer."
   }
 }
