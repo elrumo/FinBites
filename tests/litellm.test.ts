@@ -72,3 +72,18 @@ test('chatgpt plan: Responses API, streamed and never stored, system text as ins
   await expect(ask('LIMIT')).rejects.toMatchObject({ statusMessage: expect.stringContaining('chatgpt.com/settings/usage') })
   await expect(ask('CUT')).rejects.toMatchObject({ statusMessage: 'La respuesta de ChatGPT se cortó' })
 })
+
+test('gateway: Claude gets no temperature (it refuses 0), even as the default model; others keep it', async () => {
+  process.env.LITELLM_API_BASE_URL = `${base}/v1`
+  process.env.LITELLM_DEFAULT_MODEL = 'anthropic/claude-sonnet-5-5'
+  try {
+    await llmChat(msgs, { temperature: 0 })
+    expect(seen.at(-1)!.body).not.toHaveProperty('temperature')
+    process.env.LITELLM_DEFAULT_MODEL = 'mimo-x'
+    await llmChat(msgs, { temperature: 0 })
+    expect(seen.at(-1)!.body.temperature).toBe(0)
+  } finally {
+    delete process.env.LITELLM_API_BASE_URL
+    delete process.env.LITELLM_DEFAULT_MODEL
+  }
+})

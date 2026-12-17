@@ -133,7 +133,10 @@ function post(messages: ChatMessage[], o: LlmOptions, stream: boolean, after: un
   const openaiTools = tools?.map(t => ({ type: 'function', function: fn(t) }))
   // ponytail: no prompt_cache_key or cache_control for the gateway; LiteLLM adds Anthropic's itself with
   // cache_control_injection_points in its config, and caches OpenAI's and Gemini's prompts by itself.
-  if (!o.ai) return call('/chat/completions', o, { model: resolveModel(o.model), messages: openaiMessages, stream, temperature: o.temperature, max_tokens: o.maxTokens, reasoning_effort: o.reasoning, tools: openaiTools })
+  // Anthropic's newer models take only temperature 1 (LiteLLM refuses 0): theirs goes without, whichever model was asked
+  // for. ponytail: told by the name; a gateway alias that hides "claude" still fails, map it here if one appears.
+  const model = resolveModel(o.model)
+  if (!o.ai) return call('/chat/completions', o, { model, messages: openaiMessages, stream, temperature: /claude|anthropic/i.test(model || '') ? undefined : o.temperature, max_tokens: o.maxTokens, reasoning_effort: o.reasoning, tools: openaiTools })
   if (!o.model) throw createError({ statusCode: 400, statusMessage: 'Elige un modelo en Ajustes' })
   if (provider === 'anthropic') {
     const caching = parts.some(p => p.cache)

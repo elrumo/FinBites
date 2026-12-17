@@ -309,10 +309,10 @@ export async function extractPayslips(bytes: Uint8Array, example?: Omit<Payslip,
   const scanned = pages.join('').replace(/--- Página \d+ ---|\s/g, '').length < 80
   step({ stage: 'ai', pages: pages.length })
   const sample = example && payslipExample(example)
-  // ponytail: Claude 5.5 rejects temperature 0 (only 1); others get 0 for stable extraction.
+  // Temperature 0 for stable extraction (litellm.ts leaves it out for Claude).
   // maxTokens covers hidden reasoning too. Low effort: on a 3-page IBM payslip mimo thinks 4k tokens (86 s), not 12k (252 s),
   // and reads it the same. ponytail: a gateway model that refuses reasoning_effort fails here; LiteLLM's drop_params fixes that.
-  const options: LlmOptions = { model, ai, temperature: model?.startsWith('anthropic/') ? undefined : 0, maxTokens: 16_000, reasoning: 'low' }
+  const options: LlmOptions = { model, ai, temperature: 0, maxTokens: 16_000, reasoning: 'low' }
   // ponytail: a scan is read in one call, however many pages (no text to split it by).
   if (scanned) {
     step({ parts: 1, read: 0 })

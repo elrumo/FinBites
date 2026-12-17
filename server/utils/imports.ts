@@ -49,10 +49,10 @@ export async function pdfText(bytes: Uint8Array, o: { scanned: string, redact?: 
   return pages
 }
 
-/** How documents are read (as payslips.ts). ponytail: Claude rejects temperature 0; the rest get 0 for stable extraction. */
+/** How documents are read (as payslips.ts): temperature 0 for stable extraction (litellm.ts leaves it out for Claude). */
 export function pdfModel() {
   const model = process.env.LITELLM_PAYSLIP_MODEL || undefined
-  return { model, temperature: model?.startsWith('anthropic/') ? undefined : 0, maxTokens: 16_000, reasoning: 'low' as const }
+  return { model, temperature: 0, maxTokens: 16_000, reasoning: 'low' as const }
 }
 
 /** A PDF statement's text, three pages per call (a year of movements doesn't fit one answer), read by the server's AI. */
