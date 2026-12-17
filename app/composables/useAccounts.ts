@@ -34,4 +34,5 @@ export type TxnPage = {
 }
 
 /** An error from $fetch → the server's message for a toast; without one, `fallback` (translated) or useAuth's. */
-export const errorText = (e: any, fallback?: string) => e?.data?.statusMessage || e?.statusMessage || e?.message || fallback || errorMessage(e)
+export const errorText = (e: any, fallback?: string) =>
+  fallback && !(e?.data?.statusMessage || e?.statusMessage || e?.message) ? fallback : errorMessage(e)

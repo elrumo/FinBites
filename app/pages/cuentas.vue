@@ -77,7 +77,7 @@ const route = useRoute()
 onMounted(() => {
   const { bank, why } = route.query
   if (bank === 'connected') toast.add({ title: t('Banco conectado'), description: t('Leyendo saldos y movimientos…'), color: 'success', icon: 'i-lucide-check' })
-  if (bank === 'error') toast.add({ title: t('No se pudo conectar el banco'), description: String(why || ''), color: 'error', icon: 'i-lucide-circle-alert' })
+  if (bank === 'error') toast.add({ title: t('No se pudo conectar el banco'), description: serverText(String(why || ''), t), color: 'error', icon: 'i-lucide-circle-alert' })
   if (bank) navigateTo({ query: {} }, { replace: true })
 })
 // A connection's first read runs on the server after the bank sends you back: look again until it's done.

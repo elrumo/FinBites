@@ -19,7 +19,7 @@ same Parse data the web app uses, so someone who already uses the web app sees a
 | Bodies | JSON (`Content-Type: application/json`) unless stated. Upload routes use `multipart/form-data`. |
 | Dates | ISO 8601 strings with milliseconds, UTC (`2026-03-01T10:00:00.000Z`). Decode them with `.iso8601` and fractional seconds. |
 | Money | JSON numbers in euros, already rounded to cents. Decode as `Double` and keep cents arithmetic in the domain layer (see PARITY.md). |
-| Language | Error messages (`statusMessage`) are user-facing Spanish, apart from a few auth ones still in English (see Errors). Show them as they come. |
+| Language | Error messages (`statusMessage`) are user-facing Spanish, apart from a few auth ones still in English (see Errors). Show them through `ServerMessages.localized`, which `APIClient` already does for its errors. |
 | Rate limits | 429 with `data.retryAfter` in seconds. Login: 10 per 5 min per IP and 20 per 15 min per email. AI routes: `LLM_RATE_LIMIT_PER_MINUTE` (20) per user. Uploads: 500 per hour per user. Market: 60 per minute per user. |
 
 ### Errors
@@ -42,9 +42,11 @@ Every failure has an HTTP status and a JSON body like this:
 | 429 | Rate limited. Retry after `data.retryAfter` seconds. |
 | 502 / 503 | The server, its AI or Parse is unavailable. 503 on an AI route means "this server has no AI": offer Apple Intelligence or the user's own AI. |
 
-The English auth messages are "Invalid email or password", "An account with this email already exists", "Sign-ups
-are closed", "Sign-ups are invite only", "Enter a valid email address" and "Password must be 8 to 200 characters".
-Map them to Spanish in the app by status code and context.
+Every message is a key of the String Catalog, translated like the app's own text: `ServerMessages.localized`
+(FinanceServer) looks it up, the English ones through their Spanish ("Invalid email or password" → "El email o la
+contraseña no son correctos"), and those built with values through a pattern (`%@ ya tiene PDF`). It's the same list as
+the web's `app/utils/serverErrors.ts`, and `tests/server-errors.test.ts` fails on a server message either app can't
+translate (docs/I18N.md).
 
 ### Server-sent events
 

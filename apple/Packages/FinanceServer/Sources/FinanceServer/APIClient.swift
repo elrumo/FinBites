@@ -232,19 +232,13 @@ public actor APIClient {
     let status = (res as? HTTPURLResponse)?.statusCode ?? 0
     guard !(200..<300).contains(status) else { return }
     let body = try? JSONValue.parse(data)
-    throw APIError(status: status, message: Self.spanish(body?["statusMessage"]?.string ?? body?["message"]?.string, status), data: body?["data"])
+    throw APIError(status: status, message: Self.message(body?["statusMessage"]?.string ?? body?["message"]?.string, status), data: body?["data"])
   }
 
-  /// The few auth messages the server still writes in English, in the app's words; any other as the server wrote it.
-  static func spanish(_ m: String?, _ status: Int) -> String {
+  /// The server's message in the app's language (ServerMessages); without one, what its status means.
+  static func message(_ m: String?, _ status: Int) -> String {
     switch m {
-    case "Invalid email or password": String(localized: "El email o la contraseña no son correctos")
-    case "An account with this email already exists": String(localized: "Ya hay una cuenta con ese email")
-    case "Sign-ups are closed": String(localized: "Este servidor no admite cuentas nuevas")
-    case "Sign-ups are invite only": String(localized: "Este servidor solo admite cuentas con invitación")
-    case "Enter a valid email address": String(localized: "Escribe un email válido")
-    case "Password must be 8 to 200 characters": String(localized: "La contraseña debe tener entre 8 y 200 caracteres")
-    case let m? where !m.isEmpty: m
+    case let m? where !m.isEmpty: ServerMessages.localized(m)
     default:
       switch status {
       case 401: String(localized: "Tu sesión ha caducado: vuelve a entrar")

@@ -45,7 +45,7 @@ async function installUpdate() {
     throw new Error(t('El servidor no ha vuelto con la versión nueva: recarga la página en un momento'))
   } catch (e: any) {
     updating.value = false
-    toast.add({ title: t('No se pudo actualizar'), description: e?.data?.statusMessage || e?.message, color: 'error', icon: 'i-lucide-circle-alert' })
+    toast.add({ title: t('No se pudo actualizar'), description: errorMessage(e), color: 'error', icon: 'i-lucide-circle-alert' })
   }
 }
 const copyUpdate = () => navigator.clipboard.writeText(update.value!.command).then(

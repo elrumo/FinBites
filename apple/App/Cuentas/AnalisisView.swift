@@ -13,6 +13,8 @@ struct AnalisisView: View {
   @State private var period = "12m"
   @State private var items: AnalysisItemsSheet?
   @State private var filing = false
+  @State private var searching = false
+  @State private var found: WebFoundSheet?
 
   var body: some View {
     if embedded { content } else { NavigationStack { content } }
@@ -56,7 +58,9 @@ struct AnalisisView: View {
                   Spacer()
                   if a["ai"]?.bool == true {
                     Button { Task { await categorise(reload) } } label: {
-                      if filing { ProgressView().controlSize(.small) } else { Label("Clasificar con IA", systemImage: "sparkles") }
+                      if searching {
+                        Label { Text("Buscando en la web…") } icon: { ProgressView().controlSize(.small) }
+                      } else if filing { ProgressView().controlSize(.small) } else { Label("Clasificar con IA", systemImage: "sparkles") }
                     }
                     .buttonStyle(.bordered).disabled(filing)
                   }
@@ -86,15 +90,25 @@ struct AnalisisView: View {
     .accountButton()
     .task { await model.loadCategories(); await model.loadProfiles() }
     .sheet(item: $items) { $0 }
+    .sheet(item: $found) { $0 }
   }
 
-  /// «Clasificar con IA»: the server's AI files what nobody filed, then the rules run again.
+  /// «Clasificar con IA»: the server's AI files what nobody filed and looks the rest up on the web (when the server has
+  /// a search model; lookup.post.ts), then the rules run again. What the web found shows in a sheet.
   func categorise(_ reload: () async -> Void) async {
     guard let s = model.server else { return }
     filing = true
-    defer { filing = false }
+    defer { filing = false; searching = false }
     do {
       _ = try await s.web("POST", "/api/transactions/categorise", json: ["ai": true])
+      searching = true
+      let w = try await s.web("POST", "/api/transactions/lookup", json: [:])
+      if let list = w["found"]?.array, !list.isEmpty {
+        await model.loadProfiles()
+        found = WebFoundSheet(list: list)
+      } else if w["web"]?.bool == true {
+        model.toast = Toast(text: String(localized: "La web no aclaró ningún comercio más"))
+      }
       await reload()
     } catch {
       model.toast = Toast(text: error.localizedDescription, isError: true)
@@ -308,6 +322,54 @@ private struct Payees: View {
   }
 }
 
+/// The payees the AI didn't know, as the web found them (analisis.vue «Encontrado en la web»): who they are and where
+/// they were filed, each opening its page.
+private struct WebFoundSheet: View, @MainActor Identifiable {
+  let list: [JSONValue]
+  let id = UUID()
+  @Environment(\.dismiss) private var dismiss
+  @Environment(AppModel.self) private var model
+
+  var body: some View {
+    NavigationStack {
+      List {
+        Section {
+          ForEach(Array(list.enumerated()), id: \.offset) { _, f in
+            let key = f["key"]?.string ?? ""
+            let category = f["category"]?.string
+            NavigationLink { PayeeView(key: key) } label: {
+              HStack(spacing: 12) {
+                PayeeAvatar(key: key, icon: "store", domain: f["profile"]?["domain"]?.string)
+                VStack(alignment: .leading, spacing: 2) {
+                  Text(verbatim: f["profile"]?["name"]?.string ?? key).fontWeight(.medium).lineLimit(1)
+                  if let about = f["about"]?.string, !about.isEmpty {
+                    Text(verbatim: about).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                  }
+                }
+                Spacer()
+                VStack(alignment: .trailing, spacing: 2) {
+                  Text(model.categoryName(category)).foregroundStyle(category == nil ? .secondary : .primary)
+                  if let n = f["count"]?.number, n > 0 {
+                    Text("\(Int(n)) movimientos").font(.caption).foregroundStyle(.secondary)
+                  }
+                }
+              }
+            }
+          }
+        } header: {
+          Text("Los comercios que la IA no conocía, y dónde los ha clasificado.")
+        }
+      }
+      .navigationTitle("Encontrado en la web")
+      #if os(iOS)
+      .navigationBarTitleDisplayMode(.inline)
+      #endif
+      .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cerrar") { dismiss() } } }
+    }
+    .macSheet(width: 520, height: 640)
+  }
+}
+
 private struct Recurring: View {
   let list: [JSONValue]
   func every(_ e: String?) -> String {
@@ -372,6 +434,12 @@ private struct PayMatches: View {
             MoneyText(minor: euros(m["net"])).foregroundStyle(.secondary)
             if let t = m["txn"], !t.isNull { MoneyText(minor: euros(t["amount"])) }
             Text(label).font(.footnote.weight(.medium)).foregroundStyle(tint)
+            if p != nil { Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.tertiary) }
+          }
+          if let p {
+            NavigationLink { PayslipDetail(p: p) } label: { row.contentShape(.rect) }.buttonStyle(.plain)
+          } else {
+            row
           }
         }
       }
@@ -383,9 +451,3 @@ private struct PayMatches: View {
 #Preview("Análisis") {
   AnalisisView().environment(AppModel.preview())
 }
-            if p != nil { Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.tertiary) }
-          }
-          if let p {
-            NavigationLink { PayslipDetail(p: p) } label: { row.contentShape(.rect) }.buttonStyle(.plain)
-          } else {
-            row

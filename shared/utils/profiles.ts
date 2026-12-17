@@ -89,6 +89,33 @@ export function profileKeys(ps: PayeeProfile[], key: string) {
   return [key, ...ps.filter(x => x.key !== key && same(x)).map(x => x.key)]
 }
 
+/** `text` without the words of the user's own name (3 letters or more, any case or accents): what may go to a web search. */
+export function withoutName(text: string, name: string) {
+  const plain = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+  const words = plain(name).toLowerCase().split(/[^a-z0-9]+/).filter(w => w.length > 2)
+  return words.length ? plain(text).replace(new RegExp(`\\b(?:${words.join('|')})\\b`, 'gi'), '#') : text
+}
+
+/** What the AI found on the web about a payee: who it is, what it does, and one of the user's category ids. */
+export type WebLookup = { name: string, kind: 'business', domain?: string, about?: string, category?: string }
+
+/**
+ * The AI's answer after searching the web (a JSON object, maybe in a code fence or after some words) → what it found,
+ * or undefined: a person (never looked up), nothing found, or not JSON. Its text came from web pages, so only these
+ * fields go through, short, and a category only when it's one of `categories`.
+ */
+export function readWebLookup(answer: string, categories: Set<string>): WebLookup | undefined {
+  const end = answer.lastIndexOf('}')
+  let x: any
+  for (let i = answer.indexOf('{'); i >= 0 && i < end && !x; i = answer.indexOf('{', i + 1)) {
+    try { x = JSON.parse(answer.slice(i, end + 1)) } catch { /* not where the object starts */ }
+  }
+  const name = text(x?.name, 80)
+  if (!name || x.kind === 'person') return undefined
+  const domain = cleanDomain(x.domain), about = text(x.about, 140), category = typeof x.category === 'string' && categories.has(x.category) ? x.category : undefined
+  return { name, kind: 'business', ...(domain && { domain }), ...(about && { about }), ...(category && { category }) }
+}
+
 /** A logo from logo.dev's CDN (its publishable key): PNG, 2×, and a 404 rather than a made-up monogram. */
 export const logoUrl = (domain: string, token: string, size = 64) =>
   `https://img.logo.dev/${encodeURIComponent(domain)}?token=${encodeURIComponent(token)}&size=${size}&format=png&retina=true&fallback=404`

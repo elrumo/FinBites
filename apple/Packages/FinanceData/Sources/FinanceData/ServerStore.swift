@@ -536,12 +536,12 @@ public final class ServerStore: FinanceStore {
     await refresh()
   }
 
-  public func edit(transactions ids: [String], _ body: JSONValue) async throws -> Int {
+  public func edit(transactions ids: [String], _ body: JSONValue) async throws -> JSONValue {
     guard case .object(var o) = body else { throw FinanceError(String(localized: "Nada que cambiar")) }
     o["ids"] = .array(ids.map(JSONValue.string))
     let j = try await web("PUT", "/api/transactions", json: .object(o))
     await refresh()
-    return Int(j["updated"]?.number ?? 0)
+    return j
   }
 
   public func previewImport(_ r: ImportRequest) async throws -> ImportPreview { ImportPreview(try await upload("/api/imports/preview", r)) }

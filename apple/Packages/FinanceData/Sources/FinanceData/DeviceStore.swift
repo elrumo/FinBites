@@ -254,7 +254,7 @@ public final class DeviceStore: FinanceStore {
 
   public func save(account body: JSONValue, id: String?) async throws -> Account { try change { try $0.save(account: body, id: id) } }
   public func delete(account id: String) async throws { try change { $0.delete(account: id) } }
-  public func edit(transactions ids: [String], _ body: JSONValue) async throws -> Int { try change { try $0.edit(ids, body) } }
+  public func edit(transactions ids: [String], _ body: JSONValue) async throws -> JSONValue { ["updated": JSONValue(try change { try $0.edit(ids, body) })] }
   public func previewImport(_ r: ImportRequest) async throws -> ImportPreview { try MoneyBook(accounts: accounts, txns: transactions).preview(r) }
   public func commitImport(_ r: ImportRequest) async throws -> ImportResult { try change { try $0.commit(r) } }
 

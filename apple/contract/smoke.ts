@@ -182,6 +182,27 @@ ok(r.status === 200 && r.body.profile?.name === 'Pepe' && r.body.keys.includes(b
 r = await call('PUT', '/api/profiles', { token, json: { key: barKey, reset: true } })
 ok(r.status === 200 && !r.body.profiles.some((p: any) => p.key === barKey), 'back to what the bank writes', r.body)
 ok((await call('PUT', '/api/profiles', { token, json: { name: 'x' } })).status === 400, 'a profile without its payee is a 400')
+// Secondary categories, the same shop's movements from another account offered, and a shop's own categories.
+const other = (await call('POST', '/api/accounts', { token, json: { name: 'Tarjeta', type: 'cash', currency: 'EUR' } })).body
+const card = new FormData()
+card.append('file', new File(['Fecha;Concepto;Importe\n10/11/2026;COMPRA MERCADONA;-20,00\n'], 'tarjeta.csv', { type: 'text/csv' }))
+card.append('account', other.id)
+ok((await call('POST', '/api/imports/commit', { token, form: card })).body.inserted === 1, 'a second account with the same shop')
+const mercadona = moneySync.transactions.changed.find((t: any) => t.description === 'COMPRA MERCADONA')
+r = await call('PUT', '/api/transactions', { token, json: { ids: [mercadona.id], category: 'supermercado', subcategories: ['Casa', 'casa', 'no vale'], suggest: true } })
+const twin = r.body.suggestions?.[0]
+ok(r.status === 200 && r.body.updated === 1 && r.body.suggestions.length === 1 && twin.account === other.id, 'file one with a secondary category: the same shop\'s movement in another account is suggested', r.body)
+await call('PUT', '/api/transactions', { token, json: { ids: [twin.id], addSubcategories: ['casa', 'trabajo'] } })
+r = await call('PUT', '/api/transactions', { token, json: { ids: [mercadona.id, twin.id], removeSubcategories: ['trabajo'] } })
+ok(r.status === 200 && r.body.updated === 2 && !r.body.suggestions, 'one more, then one fewer secondary category on several', r.body)
+r = await call('GET', '/api/transactions?category=casa', { token })
+ok(r.status === 200 && r.body.items.length === 2 && r.body.items.every((t: any) => t.subcategories?.join() === 'casa'), 'a secondary category finds its movements', r.body)
+const shopKey = (await call('GET', `/api/transactions/${mercadona.id}`, { token })).body.payee.key
+r = await call('PUT', '/api/profiles', { token, json: { key: shopKey, categories: ['supermercado', 'casa'], applyAll: true } })
+// `filed` is 0 when a categorise run (the import's) still holds the user's lock; the movement is checked next.
+ok(r.status === 200 && typeof r.body.filed === 'number' && r.body.profiles.some((p: any) => p.key === shopKey && p.categories?.join() === 'supermercado,casa' && p.applyAll === true), 'a shop\'s own categories go to all its movements', r.body)
+ok((await call('GET', `/api/transactions/${twin.id}`, { token })).body.txn.category === 'supermercado', 'its movement without a category gets the shop\'s')
+ok((await call('DELETE', `/api/accounts/${other.id}`, { token })).status === 200, 'delete the second account')
 r = await call('PUT', '/api/categories', { token, json: [{ label: 'Mascotas', icon: 'i-lucide-dog' }, { label: 'Ocio' }] })
 ok(r.status === 200 && r.body.length === 1 && r.body[0].id === 'mascotas', 'the user\'s own categories: one new, one the app has', r.body)
 ok((await call('GET', '/api/categories', { token })).body[0]?.label === 'Mascotas', 'read them back')

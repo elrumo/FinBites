@@ -5,7 +5,8 @@ import { createError } from 'h3'
 // the server:
 //   const { text } = await llmChat([{ role: 'user', content: 'Hi' }])
 //   for await (const delta of llmStream(messages, { signal })) …
-// Env: LITELLM_API_BASE_URL (…/v1), LITELLM_API_KEY, LITELLM_DEFAULT_MODEL (LITELLM_PAYSLIP_MODEL for payslips).
+// Env: LITELLM_API_BASE_URL (…/v1), LITELLM_API_KEY, LITELLM_DEFAULT_MODEL (LITELLM_PAYSLIP_MODEL for payslips,
+// LITELLM_SEARCH_MODEL for web lookups: `webSearch`).
 // Pass `ai` to use someone's own endpoint and key instead (the lite image): an
 // OpenAI-compatible API, Anthropic's Messages API, or their ChatGPT plan (see chatgpt.ts).
 // Pass `tools` to llmStream to let the model call functions (on every provider); it streams the final answer.
@@ -30,6 +31,11 @@ export type LlmOptions = {
   model?: string, temperature?: number, maxTokens?: number, signal?: AbortSignal, ai?: UserAi
   /** reasoning_effort, sent to the gateway only (its models take it; mimo thinks ~3× less on low). */
   reasoning?: 'low' | 'medium' | 'high'
+  /**
+   * The gateway's own web search (LiteLLM's web_search_options: Anthropic's, Gemini's, OpenAI's search models), for a
+   * model that has it (LITELLM_SEARCH_MODEL). ponytail: gateway only; someone's own AI never gets it.
+   */
+  webSearch?: boolean
   tools?: Tool[]
   /** Told of each tool call twice: before it runs, then with its `result` (`{ error }` when it failed). */
   onTool?: (call: ToolEvent) => void
@@ -133,10 +139,12 @@ function post(messages: ChatMessage[], o: LlmOptions, stream: boolean, after: un
   const openaiTools = tools?.map(t => ({ type: 'function', function: fn(t) }))
   // ponytail: no prompt_cache_key or cache_control for the gateway; LiteLLM adds Anthropic's itself with
   // cache_control_injection_points in its config, and caches OpenAI's and Gemini's prompts by itself.
+  // A web search's model is the server's own (LITELLM_SEARCH_MODEL), never a client's pick: it goes as it is.
+  // ponytail: search_context_size 'low' is one search per question on Anthropic's models; 'medium' if it misses too often.
   // Anthropic's newer models take only temperature 1 (LiteLLM refuses 0): theirs goes without, whichever model was asked
   // for. ponytail: told by the name; a gateway alias that hides "claude" still fails, map it here if one appears.
-  const model = resolveModel(o.model)
-  if (!o.ai) return call('/chat/completions', o, { model, messages: openaiMessages, stream, temperature: /claude|anthropic/i.test(model || '') ? undefined : o.temperature, max_tokens: o.maxTokens, reasoning_effort: o.reasoning, tools: openaiTools })
+  const model = o.webSearch ? o.model : resolveModel(o.model)
+  if (!o.ai) return call('/chat/completions', o, { model, messages: openaiMessages, stream, temperature: /claude|anthropic/i.test(model || '') ? undefined : o.temperature, max_tokens: o.maxTokens, reasoning_effort: o.reasoning, tools: openaiTools, web_search_options: o.webSearch ? { search_context_size: 'low' } : undefined })
   if (!o.model) throw createError({ statusCode: 400, statusMessage: 'Elige un modelo en Ajustes' })
   if (provider === 'anthropic') {
     const caching = parts.some(p => p.cache)

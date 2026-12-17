@@ -63,7 +63,7 @@ const columns = computed<TableColumn<Row>[]>(() => [
             <template v-if="q.currency !== 'EUR'"> = <span class="num">{{ eur(q.eur) }}</span> · 1 {{ q.currency }} = <span class="num">{{ q.rate.toLocaleString('es-ES', { maximumFractionDigits: 4 }) }} €</span></template>
             · {{ new Date(q.time).toLocaleString(dateLocale, { dateStyle: 'short', timeStyle: 'short' }) }}
           </p>
-          <p v-else-if="error" class="mt-1 text-xs text-error">{{ error.statusMessage || t('No se pudo consultar la cotización') }}</p>
+          <p v-else-if="error" class="mt-1 text-xs text-error">{{ error.statusMessage ? serverText(error.statusMessage, t) : t('No se pudo consultar la cotización') }}</p>
           <p v-else class="mt-1 text-xs text-muted">{{ t('Escribe el ticker de tu empresa para ver cuánto valen hoy.') }}</p>
         </div>
         <form class="flex gap-2 max-sm:w-full" @submit.prevent="save">

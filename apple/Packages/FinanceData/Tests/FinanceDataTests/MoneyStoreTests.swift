@@ -34,13 +34,17 @@ let moneyCSV = "Fecha;Concepto;Importe\n03/11/2026;MERCADONA;-12,30\n05/11/2026;
     let store = DeviceStore(inMemory: true)
     let id = try #require(try await store.commitImport(request()).account?.id)
     let cafe = try #require(store.transactions.first { $0.description == "CAFE BAR PEPE" })
-    #expect(try await store.edit(transactions: [cafe.id], ["category": "Restaurantes", "note": "con Luis", "tags": ["viaje", "viaje"]]) == 1)
+    #expect(try await store.edit(transactions: [cafe.id], ["category": "Restaurantes", "note": "con Luis", "tags": ["viaje", "viaje"]])["updated"] == 1)
     var t = try #require(store.transactions.first { $0.id == cafe.id })
     #expect(t.category == "restaurantes" && t.categorySource == "user" && t.note == "con Luis" && t.tags == ["viaje"])
     _ = try await store.commitImport(request(account: id))
     t = try #require(store.transactions.first { $0.id == cafe.id })
     #expect(t.categorySource == "user" && t.note == "con Luis")
     await #expect(throws: FinanceError.self) { try await store.edit(transactions: ["nope"], ["note": "x"]) }
+    // Secondary categories: one more, then one fewer, keeping the rest.
+    _ = try await store.edit(transactions: [cafe.id], ["addSubcategories": ["tech", "trabajo"]])
+    _ = try await store.edit(transactions: [cafe.id], ["removeSubcategories": ["tech"]])
+    #expect(store.transactions.first { $0.id == cafe.id }?.subcategories == ["trabajo"])
     try await store.delete(account: id)
     #expect(store.accounts.isEmpty && store.transactions.isEmpty)
   }
@@ -161,7 +165,7 @@ extension ServerStoreTests {
   @Test func moneyEditsGoToTheWebRoutes() async throws {
     let sync = money(syncAnswer(changed: [], ids: [], time: "2026-12-15T10:00:00.000Z"), full: true, accounts: ["a1"], transactions: ["changed": [txn("t1", "a1", "2026-12-01")]])
     StubProtocol.handler = { req in req.url?.path() == "/api/transactions" ? (200, ["updated": 1]) : (200, sync) }
-    #expect(try await store.edit(transactions: ["t1"], ["category": "ocio"]) == 1)
+    #expect(try await store.edit(transactions: ["t1"], ["category": "ocio"])["updated"] == 1)
     let put = try #require(StubProtocol.requests.first { $0.url?.path() == "/api/transactions" })
     #expect(put.httpMethod == "PUT" && put.value(forHTTPHeaderField: "Authorization") == "Bearer r:abc")
     #expect(StubProtocol.bodies[StubProtocol.requests.firstIndex(of: put)!]?["ids"] == ["t1"])

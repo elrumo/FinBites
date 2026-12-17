@@ -36,7 +36,10 @@ export function useLlmStream(endpoint = '/api/llm/chat', headers: () => Record<s
     controller = new AbortController()
     try {
       const res = await fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers() }, body: JSON.stringify(payload), signal: controller.signal })
-      if (!res.ok || !res.body) throw new Error((await res.json().catch(() => ({}))).statusMessage || t('Error {status}', { status: res.status }))
+      if (!res.ok || !res.body) {
+        const message = (await res.json().catch(() => ({}))).statusMessage
+        throw new Error(message ? serverText(message, t) : t('Error {status}', { status: res.status }))
+      }
 
       for await (const { type, data: parsed } of sseEvents(res.body)) {
         if (type === 'token') { text.value += parsed.delta; tool.value = null }
@@ -50,7 +53,7 @@ export function useLlmStream(endpoint = '/api/llm/chat', headers: () => Record<s
           if (last?.type === 'reasoning') last.text += parsed.delta
           else steps.value.push({ type: 'reasoning', text: parsed.delta })
         }
-        else if (type === 'error') throw new Error(parsed.message)
+        else if (type === 'error') throw new Error(serverText(parsed.message || '', t))
         else on[type]?.(parsed)
       }
     } catch (e: any) {

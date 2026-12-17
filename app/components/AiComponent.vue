@@ -95,7 +95,7 @@ function onMessage(e: MessageEvent) {
   if (m.type === 'quote') {
     $fetch('/api/market/quote', { query: { symbol: String(m.symbol).slice(0, 20) } }).then(
       value => win.postMessage({ type: 'quote', id: m.id, value: JSON.parse(JSON.stringify(value)) }, '*'),
-      (err: any) => win.postMessage({ type: 'quote', id: m.id, error: err?.data?.statusMessage || t('No se pudo consultar la cotización') }, '*')
+      (err: any) => win.postMessage({ type: 'quote', id: m.id, error: err?.data?.statusMessage ? serverText(err.data.statusMessage, t) : t('No se pudo consultar la cotización') }, '*')
     )
   }
 }

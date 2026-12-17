@@ -90,7 +90,7 @@ export async function saveReadings(userId: string, file: { data: Buffer, filenam
   await assertNewPdf(userId, sha256) // ponytail: again after a minutes-long extraction; a unique (owner, sha256) index if two uploads race within ms
   const stored = await listPayslips(userId) // listed now: parallel uploads saved meanwhile
   const todo = readings.map(data => ({ data, same: sameSlip(stored, data) })).filter(r => !r.same?.hasPdf)
-  if (!todo.length) throw createError({ statusCode: 409, statusMessage: `${periodsLabel(readings)} ya ${readings.length > 1 ? 'tienen' : 'tiene'} PDF` })
+  if (!todo.length) throw createError({ statusCode: 409, statusMessage: readings.length > 1 ? `${periodsLabel(readings)} ya tienen PDF` : `${periodsLabel(readings)} ya tiene PDF` })
 
   const pdf = await storePdf(file, sha256) // once; every payslip in it points at the same file
   const ids: string[] = []
@@ -104,7 +104,7 @@ export async function saveReadings(userId: string, file: { data: Buffer, filenam
 /** A new PDF for stored payslip `p`, with what was read from it: the reading of p's period (422 without one) goes on p (see attachPdf). */
 export async function replacePdf(userId: string, p: Payslip, file: { data: Buffer, filename?: string }, sha256: string, readings: ReturnType<typeof clean>[]) {
   const data = readingFor(readings, p)
-  if (!data) throw createError({ statusCode: 422, statusMessage: `Este PDF es de ${periodsLabel(readings) || 'otro periodo'}, no de ${periodLabel(p)}` })
+  if (!data) throw createError({ statusCode: 422, statusMessage: readings.length ? `Este PDF es de ${periodsLabel(readings)}, no de ${periodLabel(p)}` : `Este PDF es de otro periodo, no de ${periodLabel(p)}` })
   await attachPdf(userId, p, data, await storePdf(file, sha256))
   return getOwned(userId, p.id)
 }
@@ -319,7 +319,7 @@ export async function extractPayslips(bytes: Uint8Array, example?: Omit<Payslip,
     const file = { type: 'pdf' as const, url: `data:application/pdf;base64,${Buffer.from(bytes).toString('base64')}`, name: 'nomina.pdf' }
     const data = await readPayslips([file, { type: 'text', text: 'Este PDF no tiene capa de texto (está escaneado): lee las nóminas del documento adjunto.' }], PAYSLIP_PROMPT(sample || ''), options, step).catch((e) => {
       // A provider or model that takes no PDF refuses it: say why the PDF can't be read (and, from one's own AI, its reason).
-      if ([400, 413, 415, 422].includes(e?.data?.status)) throw createError({ statusCode: 422, statusMessage: `El PDF no tiene texto legible (¿está escaneado?) y el modelo no aceptó el PDF${ai ? ` (${e.statusMessage})` : ''}` })
+      if ([400, 413, 415, 422].includes(e?.data?.status)) throw createError({ statusCode: 422, statusMessage: ai ? `El PDF no tiene texto legible (¿está escaneado?) y el modelo no aceptó el PDF (${e.statusMessage})` : 'El PDF no tiene texto legible (¿está escaneado?) y el modelo no aceptó el PDF' })
       throw e
     })
     step({ read: 1 })

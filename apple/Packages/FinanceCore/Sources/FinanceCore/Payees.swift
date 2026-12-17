@@ -24,6 +24,53 @@ public func merchantKey(_ t: Txn) -> String {
 /// A payee's key for its page and its history: merchantKey, else the payee as written.
 public func payeeKey(_ t: Txn) -> String { let k = merchantKey(t); return k.isEmpty ? payeeOf(t) : k }
 
+/// The payee keys that are one company with `key`, among `keys`: a one-word key is a company as a bank or card names it
+/// («uber»), so it and every key that starts with it («uber eats») go together, from whichever account. ponytail: a
+/// one-word key that's a common word gathers unrelated payees; a profile's website or contact is the precise way.
+public func companyKeys(_ keys: some Sequence<String>, _ key: String) -> [String] {
+  var seen = Set<String>()
+  let all = keys.filter { seen.insert($0).inserted }
+  let head = String(key.split(separator: " ", omittingEmptySubsequences: false).first ?? "")
+  guard !head.isEmpty, seen.contains(head) else { return [key] }
+  return all.filter { $0 == head || $0.utf16.starts(with: (head + " ").utf16) }
+}
+
+/// The movements like `ids` (the same payee: `keysOf`, analysis.ts payeeKeys) that giving them `category` and the
+/// secondary `subcategories` would change, newest first: what to offer filing the same way (similarTxns).
+public func similarTxns(_ ts: [Txn], _ ids: [String], category: String?, subcategories: [String] = [], keysOf: (String) -> [String]) -> [Txn] {
+  let picked = Set(ids)
+  let keys = Set(ts.filter { picked.contains($0.id) }.flatMap { t in payeeKey(t).isEmpty ? [] : keysOf(payeeKey(t)) })
+  func differs(_ t: Txn) -> Bool {
+    (category != nil && (t.category ?? "") != category) || subcategories.contains { !(t.subcategories ?? []).contains($0) }
+  }
+  return ts.enumerated().filter { !picked.contains($0.element.id) && keys.contains(payeeKey($0.element)) && differs($0.element) }
+    .sorted { ($0.element.bookingDate, $1.offset) > ($1.element.bookingDate, $0.offset) }.map(\.element)
+}
+
+/// What merchants' own categories (`merchants`: those with `applyAll`, the first category main) do to their movements
+/// (`keysOf`): one without a category gets the first as main and the rest as secondary; one with a category keeps it
+/// and gets them all as secondary. → the movements that change, in order: a main category, and the secondaries
+/// (merchantCategories).
+public func merchantCategories(_ ts: [Txn], _ merchants: [(key: String, categories: [String])], keysOf: (String) -> [String])
+  -> [(id: String, category: String?, subcategories: [String])] {
+  var out: [(id: String, category: String?, subcategories: [String])] = []
+  var done = Set<String>()
+  for m in merchants {
+    guard let main = m.categories.first else { continue }
+    let keys = Set(keysOf(m.key))
+    for t in ts where !done.contains(t.id) && keys.contains(payeeKey(t)) {
+      let had = t.subcategories ?? [], current = t.category.flatMap { $0.isEmpty ? nil : $0 }
+      let category = current ?? main
+      var subs: [String] = []
+      for s in had + (current == nil ? Array(m.categories.dropFirst()) : m.categories) where s != category && !subs.contains(s) { subs.append(s) }
+      guard category != t.category || subs != had else { continue }
+      done.insert(t.id)
+      out.append((t.id, category != t.category ? category : nil, subs))
+    }
+  }
+  return out
+}
+
 /// transfer: own money moving (not counted); saving: put into savings or investments; income; spending.
 public enum Bucket: String, Codable, Sendable { case income, spending, saving, transfer }
 

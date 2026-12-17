@@ -82,7 +82,7 @@ extension AppModel {
             case "renta": if let p = try? cleanProfile(e.data) { c.yield(.renta(p)) }
             case "memories": c.yield(.memories(cleanMemories(e.data)))
             case "done": c.yield(.done(model: e.data["model"]?.string ?? ""))
-            case "error": throw APIError(status: Int(e.data["statusCode"]?.number ?? 502), message: e.data["message"]?.string ?? String(localized: "La IA no respondió"), data: e.data["data"])
+            case "error": throw APIError(status: Int(e.data["statusCode"]?.number ?? 502), message: e.data["message"]?.string.map(ServerMessages.localized) ?? String(localized: "La IA no respondió"), data: e.data["data"])
             default: break
             }
           }

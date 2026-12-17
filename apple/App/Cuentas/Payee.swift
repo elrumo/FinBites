@@ -44,15 +44,82 @@ extension AppModel {
     }
   }
 
+  /// A movement's secondary categories, but its main one.
+  func secondary(_ t: Txn) -> [String] { (t.subcategories ?? []).filter { $0 != t.category } }
+  /// Categories' names in a line: «Tech, Software».
+  func categoryNames(_ ids: [String]) -> String { ids.map(categoryName).joined(separator: ", ") }
+  /// A movement's categories in a line: «Suscripciones › Tech, Software».
+  func categoryLine(_ t: Txn) -> String {
+    let s = secondary(t)
+    return s.isEmpty ? categoryName(t.category) : "\(categoryName(t.category)) › \(categoryNames(s))"
+  }
+
+  /// analysis.ts payeeKeys over `ts`, for each of `keys`: every key of the same company (companyKeys) and of every payee
+  /// with its contact or website (profileKeys).
+  func payeeKeys(_ keys: some Sequence<String>, in ts: [Txn]) -> [String: [String]] {
+    let all = Set(ts.map(payeeKey))
+    return Dictionary(keys.map { k in (k, Array(Set(profileKeys(k).flatMap { companyKeys(all, $0) }))) }) { a, _ in a }
+  }
+
   /// Files movements under a category ('' for none), as the user's choice.
   func file(_ ids: [String], as category: String) async {
-    guard !ids.isEmpty else { return }
+    let n = ids.count
+    await edit(ids, JSONObject([("category", .string(category))]), offer: category.isEmpty ? nil : (category, []),
+               done: n == 1 ? String(localized: "Movimiento en \(categoryName(category))") : String(localized: "\(n) movimientos en \(categoryName(category))"))
+  }
+
+  /// Adds a secondary category to movements, or takes it from them.
+  func file(_ ids: [String], secondary id: String, on: Bool) async {
+    let n = ids.count, name = categoryName(id)
+    await edit(ids, JSONObject([(on ? "addSubcategories" : "removeSubcategories", .array([.string(id)]))]), offer: on ? (nil, [id]) : nil,
+               done: on ? String(localized: "\(n) movimientos también en \(name)") : String(localized: "\(n) movimientos ya no están en \(name)"))
+  }
+
+  /// Changes movements as the user's (`PUT /api/transactions`: category, subcategories, addSubcategories,
+  /// removeSubcategories, note, tags, kind) → whether it saved. With an `offer` (a main category, secondary ones added),
+  /// the same payees' other movements, from every account, not filed that way yet are offered (SimilarBanner): the
+  /// server's `suggestions`, or similarTxns here. On a server, a category with none to offer becomes the rule for that
+  /// payee's movements to come.
+  @discardableResult
+  func edit(_ ids: [String], _ edit: JSONObject, offer: (category: String?, add: [String])? = nil, done: String? = nil) async -> Bool {
+    guard !ids.isEmpty else { return false }
+    var body = edit
+    if offer != nil { body["suggest"] = true }
     do {
-      let n = try await store.edit(transactions: ids, .object(JSONObject([("category", .string(category))])))
-      toast = Toast(text: n == 1 ? String(localized: "Movimiento en \(categoryName(category))") : String(localized: "\(n) movimientos en \(categoryName(category))"))
+      let j = try await store.edit(transactions: ids, .object(body))
+      if let done { toast = Toast(text: done) }
+      guard let offer, offer.category != nil || !offer.add.isEmpty else { return true }
+      var list: [Txn]
+      if store is ServerStore {
+        list = (try? decodeJSON(j["suggestions"])) ?? []
+      } else {
+        let ts = store.transactions, picked = Set(ids)
+        let hidden = Set(store.accounts.filter(\.hidden).map(\.id))
+        let keys = payeeKeys(ts.filter { picked.contains($0.id) }.map(payeeKey), in: ts)
+        list = similarTxns(ts, ids, category: offer.category, subcategories: offer.add, keysOf: { keys[$0] ?? [$0] }).filter { !hidden.contains($0.account) }
+      }
+      similar = list.isEmpty ? nil : SimilarOffer(txns: Array(list.prefix(200)), category: offer.category, add: offer.add, from: ids)
+      return true
     } catch {
       toast = Toast(text: error.localizedDescription, isError: true)
+      return false
     }
+  }
+
+  /// What an offer files them under: «Transporte, Trabajo».
+  func what(_ o: SimilarOffer) -> String { categoryNames((o.category.map { [$0] } ?? []) + o.add) }
+
+  /// Files the offer's `picked` movements the same way. All of them with `future`: also the rule for their payees'
+  /// movements to come (`similar`, with the ones first filed; a server's).
+  @discardableResult
+  func applySimilar(_ o: SimilarOffer, picked: Set<String>, future: Bool) async -> Bool {
+    let ids = o.txns.map(\.id).filter(picked.contains)
+    let rule = ids.count == o.txns.count && future && o.category != nil && store is ServerStore
+    var body = o.edit
+    if rule { body["similar"] = true }
+    let ok = await edit(rule ? ids + o.from : ids, body, done: String(localized: "\(ids.count) movimientos en \(what(o))"))
+    if ok { similarOpen = false; similar = nil }
+    return ok
   }
 
   /// A movement's page: it, the other side when it's money moving between the user's accounts, and its payee's history.
@@ -76,7 +143,7 @@ extension AppModel {
   }
 
   private func localPayee(_ key: String) -> PayeePage? {
-    let keys = profileKeys(key)
+    let keys = Set(payeeKeys([key], in: countedTransactions)[key] ?? [key])
     let list = countedTransactions.filter { keys.contains(payeeKey($0)) }
     guard let h = payeeHistory(list, today: String(isoString(.now).prefix(10))) else { return nil }
     let byId = Dictionary(list.map { ($0.id, $0) }) { a, _ in a }
@@ -93,7 +160,8 @@ func decodeJSON<T: Decodable>(_ v: JSONValue?) throws -> T {
   try JSONDecoder().decode(T.self, from: Data((v ?? .null).stringify().utf8))
 }
 
-/// The category submenu of a movement's (or a selection's) context menu: every category, and «Nueva categoría…».
+/// The category submenus of a movement's (or a selection's) context menu: every category, and «Nueva categoría…»; and
+/// the secondary ones, ticked when every movement has it, added to all or taken from all.
 struct CategoryMenu: View {
   let ids: [String]
   var current: String?
@@ -113,6 +181,186 @@ struct CategoryMenu: View {
       Button("Sin categoría", systemImage: "circle.dashed") { Task { await model.file(ids, as: "") } }
     } label: {
       Label("Categoría", systemImage: "tag")
+    }
+    Menu {
+      let picked = Set(ids)
+      let ts = model.store.transactions.filter { picked.contains($0.id) }
+      ForEach(model.allCategories) { c in
+        let on = !ts.isEmpty && ts.allSatisfy { $0.subcategories?.contains(c.id) == true }
+        Button { Task { await model.file(ids, secondary: c.id, on: !on) } } label: {
+          Label(model.categoryName(c.id), systemImage: on ? "checkmark" : LucideSymbols.symbol(c.icon))
+        }
+      }
+    } label: {
+      Label("Categorías secundarias", systemImage: "tag.circle")
+    }
+  }
+}
+
+// MARK: - Similar movements
+
+/// After filing movements: their payees' other movements, in any account, not filed that way yet (SimilarSuggest.vue).
+struct SimilarOffer: Identifiable, Equatable {
+  let id = UUID()
+  var txns: [Txn]
+  /// What they'd get: a main category, secondary ones added.
+  var category: String?
+  var add: [String]
+  /// The movements first filed.
+  var from: [String]
+  var edit: JSONObject {
+    JSONObject([("category", category.map(JSONValue.string)), ("addSubcategories", add.isEmpty ? nil : .array(add.map(JSONValue.string)))])
+  }
+}
+
+/// The offer, for 15 s under the toast: «Ver» lists them to pick from, «Aplicar a todos» files them all (and, on a
+/// server, makes it the rule for those payees' movements to come).
+struct SimilarBanner: View {
+  @Environment(AppModel.self) private var model
+  @State private var busy = false
+
+  var body: some View {
+    if let o = model.similar, let first = o.txns.first, !model.similarOpen {
+      VStack(alignment: .leading, spacing: 10) {
+        HStack(alignment: .top, spacing: 10) {
+          Image(systemName: "sparkles").foregroundStyle(.tint).accessibilityHidden(true)
+          VStack(alignment: .leading, spacing: 2) {
+            Text("\(o.txns.count) movimientos parecidos").font(.subheadline.weight(.semibold))
+            Text("De \(model.payeeName(first)): ¿también en \(model.what(o))?").font(.footnote).foregroundStyle(.secondary)
+          }
+          Spacer(minLength: 0)
+          Button("Cerrar", systemImage: "xmark") { withAnimation { model.similar = nil } }
+            .labelStyle(.iconOnly).buttonStyle(.borderless).foregroundStyle(.secondary)
+        }
+        HStack {
+          Button("Ver") { model.similarOpen = true }.buttonStyle(.bordered)
+          Button("Aplicar a todos") {
+            Task { busy = true; await model.applySimilar(o, picked: Set(o.txns.map(\.id)), future: true); busy = false }
+          }
+          .buttonStyle(.borderedProminent).disabled(busy)
+        }
+        .controlSize(.small)
+      }
+      .padding(14)
+      .frame(maxWidth: 440, alignment: .leading)
+      .background(.regularMaterial, in: .rect(cornerRadius: 18))
+      .shadow(radius: 8, y: 2)
+      .padding(.horizontal)
+      .transition(.move(edge: .top).combined(with: .opacity))
+      .task(id: o.id) {
+        try? await Task.sleep(for: .seconds(15))
+        if model.similar?.id == o.id, !model.similarOpen { withAnimation { model.similar = nil } }
+      }
+    }
+  }
+}
+
+/// The offer's movements, to pick which to file the same way.
+struct SimilarSheet: View {
+  let offer: SimilarOffer
+  @Environment(AppModel.self) private var model
+  @State private var picked: Set<String>
+  @State private var future = true
+  @State private var busy = false
+
+  init(offer: SimilarOffer) {
+    self.offer = offer
+    _picked = State(initialValue: Set(offer.txns.map(\.id)))
+  }
+
+  var body: some View {
+    let names = Dictionary(model.store.accounts.map { ($0.id, $0.shownName) }) { a, _ in a }
+    NavigationStack {
+      List {
+        Section {
+          ForEach(offer.txns) { t in
+            let on = picked.contains(t.id)
+            Button { if on { picked.remove(t.id) } else { picked.insert(t.id) } } label: {
+              HStack(spacing: 12) {
+                Image(systemName: on ? "checkmark.circle.fill" : "circle").font(.title3)
+                  .foregroundStyle(on ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary)).accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                  Text(verbatim: model.payeeName(t)).font(.body.weight(.medium)).lineLimit(1)
+                  Text(verbatim: [shortDay(t.bookingDate), names[t.account] ?? "", model.categoryLine(t)].filter { !$0.isEmpty }.joined(separator: " · "))
+                    .font(.footnote).foregroundStyle(.secondary).lineLimit(1)
+                }
+                Spacer(minLength: 8)
+                MoneyText(minor: t.amount, currency: t.currency, signed: true).font(.body.weight(.semibold))
+                  .foregroundStyle(t.amount > 0 ? AnyShapeStyle(.green) : AnyShapeStyle(.primary))
+              }
+              .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .accessibilityAddTraits(on ? .isSelected : [])
+          }
+        } footer: {
+          Text("Del mismo comercio o persona, en cualquier cuenta. Marca los que quieras pasar a \(model.what(offer)).")
+        }
+        if picked.count == offer.txns.count, offer.category != nil, model.store is ServerStore {
+          Section { Toggle("También con los que lleguen a partir de ahora.", isOn: $future) }
+        }
+      }
+      .navigationTitle("Movimientos parecidos")
+      #if os(iOS)
+      .navigationBarTitleDisplayMode(.inline)
+      #endif
+      .toolbar {
+        ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { model.similarOpen = false; model.similar = nil } }
+        ToolbarItem(placement: .confirmationAction) {
+          Button("Aplicar a \(picked.count)") {
+            Task { busy = true; await model.applySimilar(offer, picked: picked, future: future); busy = false }
+          }
+          .disabled(picked.isEmpty || busy)
+        }
+      }
+    }
+    .macSheet(width: 520, height: 640)
+  }
+}
+
+// MARK: - Secondary categories
+
+/// Picking secondary categories: any but the main one, and «Nueva categoría…» (kept with the others, and ticked).
+struct SecondaryPicker: View {
+  @Binding var selection: [String]
+  let main: String
+  @Environment(AppModel.self) private var model
+  @State private var naming = false
+  @State private var name = ""
+
+  var body: some View {
+    List {
+      Section {
+        ForEach(model.allCategories.filter { $0.id != main }) { c in
+          let on = selection.contains(c.id)
+          Button { if on { selection.removeAll { $0 == c.id } } else { selection.append(c.id) } } label: {
+            HStack {
+              Label(model.categoryName(c.id), systemImage: LucideSymbols.symbol(c.icon))
+              Spacer()
+              if on { Image(systemName: "checkmark").foregroundStyle(.tint) }
+            }
+            .contentShape(.rect)
+          }
+          .buttonStyle(.plain)
+          .accessibilityAddTraits(on ? .isSelected : [])
+        }
+      } footer: {
+        Text("Además de la principal")
+      }
+      Section { Button("Nueva categoría…", systemImage: "plus") { naming = true } }
+    }
+    .navigationTitle("Categorías secundarias")
+    .alert("Nueva categoría", isPresented: $naming) {
+      TextField("Nombre", text: $name)
+      Button("Cancelar", role: .cancel) { name = "" }
+      Button("Crear") {
+        let label = name.trimmingCharacters(in: .whitespaces)
+        name = ""
+        guard !label.isEmpty else { return }
+        Task { if let id = await model.addCategory(label), !selection.contains(id) { selection.append(id) } }
+      }
+    } message: {
+      Text("Se guarda con las demás y la puedes usar en cualquier movimiento.")
     }
   }
 }
@@ -257,8 +505,6 @@ struct TxnDetailView: View {
   @Environment(AppModel.self) private var model
   @State private var page: (txn: Txn, pair: Txn?, payee: PayeePage?)?
   @State private var error: String?
-  @State private var editing = false
-  @State private var newCategory: [String]?
   @State private var profile: ProfileEditor?
 
   var body: some View {
@@ -276,7 +522,6 @@ struct TxnDetailView: View {
     .navigationBarTitleDisplayMode(.inline)
     #endif
     .task(id: model.store.transactions.first { $0.id == id }) { await load() }
-    .newCategoryAlert(for: $newCategory)
   }
 
   func load() async {
@@ -313,34 +558,13 @@ struct TxnDetailView: View {
         .frame(maxWidth: .infinity)
         .cardStyle()
 
-        // How it's filed, and changing it.
+        // How it's filed, and changing it: saved as it changes.
         VStack(alignment: .leading, spacing: 12) {
-          HStack {
-            VStack(alignment: .leading, spacing: 2) {
-              Text("Categoría").font(.caption).foregroundStyle(.secondary)
-              Text(model.categoryName(t.category)).font(.headline)
-              Text(source(t)).font(.caption).foregroundStyle(.secondary)
-            }
-            Spacer()
-            Menu {
-              CategoryMenu(ids: [t.id], current: t.category) { newCategory = [t.id] }
-            } label: {
-              Text("Cambiar")
-            }
-            .menuStyle(.button).buttonStyle(.bordered)
-          }
+          TxnClassifier(txn: t).id(t.id)
           if bucketOf(t, t.category) == .transfer {
             Label("Entre tus cuentas: no cuenta como gasto ni como ingreso.", systemImage: "arrow.left.arrow.right")
               .font(.footnote).foregroundStyle(.secondary)
           }
-          if !t.tags.isEmpty || !t.note.isEmpty {
-            Divider()
-            if !t.note.isEmpty { Label { Text(verbatim: t.note) } icon: { Image(systemName: "note.text") }.font(.subheadline) }
-            if !t.tags.isEmpty {
-              HStack { ForEach(t.tags, id: \.self) { Text(verbatim: "#\($0)").font(.caption.weight(.medium)).padding(.horizontal, 8).padding(.vertical, 3).background(.quaternary, in: .capsule) } }
-            }
-          }
-          Button("Nota, etiquetas y tipo…", systemImage: "pencil") { editing = true }.font(.subheadline)
         }
         .cardStyle()
 
@@ -394,19 +618,166 @@ struct TxnDetailView: View {
       .frame(maxWidth: .infinity)
     }
     .background(Color.canvas)
-    .sheet(isPresented: $editing) { TxnEditor(txn: t, account: account) }
     .sheet(item: $profile) { $0 }
     .refreshable { await load() }
   }
+}
 
-  func source(_ t: Txn) -> String {
-    switch t.categorySource {
-    case "user": String(localized: "La elegiste tú: nada la cambia")
-    case "rule": String(localized: "Por una regla (un movimiento parecido que clasificaste, o una transferencia entre tus cuentas)")
-    case "ai": String(localized: "La eligió la IA")
-    case "provider": String(localized: "La dio tu banco")
-    default: (t.category ?? "").isEmpty ? String(localized: "Aún sin clasificar") : String(localized: "Por el nombre del comercio")
+/// What the user may change on a movement (movimiento/[id].vue): its category and secondary ones, kind, note and tags.
+/// Saved on its own a moment after the last change (typing too), one save at a time, and at once when it goes away;
+/// then its payee's other movements not filed this way are offered (AppModel.edit). In a Form it's a section; else a
+/// card's content.
+struct TxnClassifier: View {
+  let txn: Txn
+  var inForm = false
+  @Environment(AppModel.self) private var model
+  /// The movement as last saved.
+  @State private var base: Txn?
+  @State private var draft = Draft()
+  @State private var timer: Task<Void, Never>?
+  @State private var saving = false
+  @State private var saved = false
+  @State private var naming = false
+  @State private var name = ""
+
+  struct Draft: Equatable {
+    var category = "", subcategories: [String] = [], note = "", tags = "", kind = TxnKind.payment
+  }
+
+  /// What changed since the last save, as PUT /api/transactions takes it.
+  var patch: JSONObject {
+    guard let x = base else { return JSONObject() }
+    let subs = draft.subcategories.filter { $0 != draft.category }
+    let tags = draft.tags.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+    return JSONObject([
+      ("category", draft.category != (x.category ?? "") ? .string(draft.category) : nil),
+      ("subcategories", subs != model.secondary(x) ? .array(subs.map(JSONValue.string)) : nil),
+      ("note", draft.note != x.note ? .string(draft.note) : nil),
+      ("tags", tags != x.tags ? .array(tags.map(JSONValue.string)) : nil),
+      ("kind", draft.kind != x.kind ? .string(draft.kind.rawValue) : nil),
+    ])
+  }
+
+  var body: some View {
+    Group {
+      if inForm {
+        Section { rows } header: { HStack { Text("Clasificar"); Spacer(); status } } footer: { Text(source) }
+      } else {
+        VStack(alignment: .leading, spacing: 12) {
+          HStack { Text("Clasificar").font(.headline); Spacer(); status }
+          rows
+          Text(source).font(.caption).foregroundStyle(.secondary)
+        }
+      }
     }
+    .onAppear {
+      guard base == nil else { return }
+      base = txn
+      draft = Draft(category: txn.category ?? "", subcategories: model.secondary(txn), note: txn.note, tags: txn.tags.joined(separator: ", "), kind: txn.kind)
+    }
+    .onChange(of: draft) {
+      timer?.cancel()
+      timer = Task { try? await Task.sleep(for: .milliseconds(700)); if !Task.isCancelled { flush() } }
+    }
+    .onDisappear { timer?.cancel(); flush() }
+    .alert("Nueva categoría", isPresented: $naming) {
+      TextField("Nombre", text: $name)
+      Button("Cancelar", role: .cancel) { name = "" }
+      Button("Crear") {
+        let label = name.trimmingCharacters(in: .whitespaces)
+        name = ""
+        guard !label.isEmpty else { return }
+        Task { if let id = await model.addCategory(label) { draft.category = id } }
+      }
+    } message: {
+      Text("Se guarda con las demás y la puedes usar en cualquier movimiento.")
+    }
+  }
+
+  @ViewBuilder var rows: some View {
+    LabeledContent("Categoría") {
+      Picker("Categoría", selection: Binding(get: { draft.category }, set: { if $0 == "+" { naming = true } else { draft.category = $0 } })) {
+        Text("Sin categoría").tag("")
+        ForEach(model.allCategories) { Label(model.categoryName($0.id), systemImage: LucideSymbols.symbol($0.icon)).tag($0.id) }
+        Divider()
+        Label("Nueva categoría…", systemImage: "plus").tag("+")
+      }
+      .labelsHidden()
+    }
+    divider
+    NavigationLink { SecondaryPicker(selection: $draft.subcategories, main: draft.category) } label: {
+      LabeledContent("Categorías secundarias") {
+        HStack(spacing: 6) {
+          let subs = draft.subcategories.filter { $0 != draft.category }
+          Text(subs.isEmpty ? String(localized: "Ninguna") : model.categoryNames(subs)).multilineTextAlignment(.trailing)
+          if !inForm { Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.tertiary) }
+        }
+      }
+      .contentShape(.rect)
+    }
+    .buttonStyle(.plain)
+    divider
+    LabeledContent("Tipo de movimiento") {
+      Picker("Tipo de movimiento", selection: $draft.kind) {
+        ForEach(TxnKind.allCases, id: \.self) { Text(loc($0.label)).tag($0) }
+      }
+      .labelsHidden()
+    }
+    divider
+    LabeledContent("Nota") { TextField("Nota", text: $draft.note, prompt: Text("Ninguna"), axis: .vertical).multilineTextAlignment(.trailing) }
+    divider
+    LabeledContent("Etiquetas") { TextField("Etiquetas", text: $draft.tags, prompt: Text("viaje, regalo")).multilineTextAlignment(.trailing) }
+  }
+
+  @ViewBuilder var divider: some View { if !inForm { Divider() } }
+
+  @ViewBuilder var status: some View {
+    if saving {
+      HStack(spacing: 4) { ProgressView().controlSize(.mini); Text("Guardando…") }.font(.caption).foregroundStyle(.secondary)
+    } else if saved {
+      Label("Guardado", systemImage: "checkmark").font(.caption).foregroundStyle(.secondary)
+    }
+  }
+
+  var source: String {
+    let t = base ?? txn
+    switch t.categorySource {
+    case "user": return String(localized: "La elegiste tú: nada la cambia")
+    case "rule": return String(localized: "Por una regla (un movimiento parecido que clasificaste, o una transferencia entre tus cuentas)")
+    case "ai": return String(localized: "La eligió la IA")
+    case "provider": return String(localized: "La dio tu banco")
+    default: return (t.category ?? "").isEmpty ? String(localized: "Aún sin clasificar") : String(localized: "Por el nombre del comercio")
+    }
+  }
+
+  /// Saves what changed, unless a save is under way (that one saves the rest when it's done). What it needs is read
+  /// now: it also runs as the view goes away.
+  func flush() {
+    let p = patch
+    guard let x = base, p.count > 0, !saving else { return }
+    saving = true
+    saved = false
+    Task {
+      let added = (p["subcategories"]?.array?.compactMap(\.string) ?? []).filter { !model.secondary(x).contains($0) }
+      let category = p["category"]?.string.flatMap { $0.isEmpty ? nil : $0 }
+      let ok = await model.edit([x.id], p, offer: category != nil || !added.isEmpty ? (category, p["subcategories"]?.array?.compactMap(\.string) ?? []) : nil)
+      saving = false
+      guard ok else { return }
+      base = applied(x, p)
+      saved = true
+      flush()
+    }
+  }
+
+  /// `t` as `p` leaves it (money.ts applyTxnEdit), to compare the next changes with.
+  func applied(_ t: Txn, _ p: JSONObject) -> Txn {
+    var t = t
+    if let c = p["category"]?.string { t.category = c.isEmpty ? nil : c; t.categorySource = "user" }
+    if let s = p["subcategories"]?.array { t.subcategories = s.compactMap(\.string) }
+    if let n = p["note"]?.string { t.note = n }
+    if let tags = p["tags"]?.array { t.tags = tags.compactMap(\.string) }
+    if let k = p["kind"]?.string.flatMap(TxnKind.init) { t.kind = k }
+    return t
   }
 }
 

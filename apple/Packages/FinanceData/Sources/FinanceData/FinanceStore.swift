@@ -75,8 +75,9 @@ public protocol FinanceStore: AnyObject, Observable {
   func save(account body: JSONValue, id: String?) async throws -> Account
   /// The account and its movements. A bank's account is let go from its connection on the web instead (409).
   func delete(account id: String) async throws
-  /// Category (as the user's: a sync never changes it again), note, tags or kind of some movements → how many.
-  func edit(transactions ids: [String], _ body: JSONValue) async throws -> Int
+  /// Category (as the user's: a sync never changes it again), secondary categories, note, tags or kind of some movements
+  /// → `PUT /api/transactions`'s answer: `updated` (how many), and from a server `similar` and `suggestions`.
+  func edit(transactions ids: [String], _ body: JSONValue) async throws -> JSONValue
   /// "Importar extracto": the file read and shown first, then stored by sending it again.
   func previewImport(_ request: ImportRequest) async throws -> ImportPreview
   func commitImport(_ request: ImportRequest) async throws -> ImportResult

@@ -16,10 +16,11 @@ const now = () => new Date(tick = Math.max(Date.now(), tick + 1)).toISOString()
 const err = (code: number, error: string, status = 400) => Response.json({ code, error }, { status })
 
 const iso = (x: any) => x?.iso ?? x
-/** One field against a condition: a value, a pointer, or operators ($gt, $gte, $lt, $lte, $ne, $in, $regex, $exists). */
+/** One field against a condition: a value (one of an array's), a pointer, or operators ($gt, $gte, $lt, $lte, $ne, $in, $regex, $exists). */
 function test(val: any, v: any): boolean {
   if (v && typeof v === 'object' && v.__type === 'Pointer') return val === v.objectId
-  if (!v || typeof v !== 'object' || Array.isArray(v)) return val === v
+  // As Mongo: a value matches an array field that has it.
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return val === v || (Array.isArray(val) && !Array.isArray(v) && val.includes(v))
   return Object.entries(v).every(([op, x]: [string, any]) => {
     if (op === '$gt') return val != null && val > iso(x)
     if (op === '$gte') return val != null && val >= iso(x)
@@ -35,6 +36,7 @@ function test(val: any, v: any): boolean {
 function matches(o: Obj, where: Obj): boolean {
   return Object.entries(where).every(([k, v]) => {
     if (k === '$or') return (v as Obj[]).some(w => matches(o, w))
+    if (k === '$and') return (v as Obj[]).every(w => matches(o, w))
     return test(k === 'owner' || k === 'user' ? o[k]?.objectId : o[k], v)
   })
 }
@@ -131,7 +133,11 @@ async function handle(req: Request): Promise<Response> {
   if (req.method === 'PUT') {
     const t = now()
     for (const [k, v] of Object.entries(body as Obj)) {
-      if (v && typeof v === 'object' && (v as Obj).__op === 'Delete') delete o[k]
+      const op = v && typeof v === 'object' ? (v as Obj).__op : undefined
+      const had: any[] = Array.isArray(o[k]) ? o[k] : []
+      if (op === 'Delete') delete o[k]
+      else if (op === 'AddUnique') o[k] = [...had, ...(v as Obj).objects.filter((x: any) => !had.includes(x))]
+      else if (op === 'Remove') o[k] = had.filter(x => !(v as Obj).objects.includes(x))
       else o[k] = v
     }
     o.updatedAt = t

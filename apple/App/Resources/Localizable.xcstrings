@@ -460,6 +460,42 @@
         }
       }
     },
+    "%@ no es un PDF" : {
+      "comment" : "Server error message with values, %@ in the Spanish order (FinanceServer ServerMessages.patterns)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ no és un PDF"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ isn’t a PDF"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ez da PDF bat"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ non é un PDF"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ non ei un PDF"
+          }
+        }
+      }
+    },
     "%@ no está disponible" : {
       "comment" : "FinanceAI Router: %@ is an engine name (Apple Intelligence, Private Cloud Compute, OpenAI, Tu IA…)",
       "extractionState" : "manual",
@@ -492,6 +528,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ non ei disponible"
+          }
+        }
+      }
+    },
+    "%@ supera 10 MB" : {
+      "comment" : "Server error message with values, %@ in the Spanish order (FinanceServer ServerMessages.patterns)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ supera els 10 MB"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ is over 10 MB"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: 10 MB baino gehiago ditu"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ supera os 10 MB"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ passe de 10 MB"
           }
         }
       }
@@ -5541,6 +5613,42 @@
         }
       }
     },
+    "Algo ha fallado" : {
+      "comment" : "Server error message (FinanceServer ServerMessages)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alguna cosa ha fallat"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Something went wrong"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zerbait gaizki atera da"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Algo fallou"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "S’a produsit un error"
+          }
+        }
+      }
+    },
     "Alquiler, donativos, autonómicas…" : {
       "localizations" : {
         "ca" : {
@@ -8379,6 +8487,40 @@
         }
       }
     },
+    "Buscando en la web…" : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cercant al web…"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Searching the web…"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sarean bilatzen…"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buscando na web…"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cercant ena web…"
+          }
+        }
+      }
+    },
     "Buscar" : {
       "localizations" : {
         "ca" : {
@@ -9637,6 +9779,42 @@
         }
       }
     },
+    "ChatGPT solo funciona con la app abierta en este ordenador (http://localhost:…)" : {
+      "comment" : "Server error message (FinanceServer ServerMessages)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ChatGPT només funciona amb l’app oberta en aquest ordinador (http://localhost:…)"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ChatGPT only works with the app open on this computer (http://localhost:…)"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ChatGPTk ordenagailu honetan irekitako aplikazioarekin bakarrik funtzionatzen du (http://localhost:…)"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ChatGPT só funciona coa app aberta neste ordenador (http://localhost:…)"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ChatGPT solament fonciona damb era app dubèrta en aguest ordinador (http://localhost:…)"
+          }
+        }
+      }
+    },
     "Cifra" : {
       "comment" : "FinanceUI TrendChart: series name (which figure)",
       "extractionState" : "manual",
@@ -10078,6 +10256,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Coma ac detècte era aplicacion"
+          }
+        }
+      }
+    },
+    "Como mucho 20 PDF a la vez" : {
+      "comment" : "Server error message (FinanceServer ServerMessages)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Com a màxim 20 PDF alhora"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "At most 20 PDFs at a time"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gehienez 20 PDF aldi berean"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Como moito 20 PDF á vez"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Coma maxim 20 PDF a còp"
           }
         }
       }
@@ -10937,6 +11151,42 @@
         }
       }
     },
+    "Conecta tu cuenta de ChatGPT en Ajustes" : {
+      "comment" : "Server error message (FinanceServer ServerMessages)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connecta el teu compte de ChatGPT a Configuració"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connect your ChatGPT account in Settings"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Konektatu zure ChatGPT kontua Ezarpenak atalean"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conecta a túa conta de ChatGPT en Axustes"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connècta eth tòn compde de ChatGPT en Paramètres"
+          }
+        }
+      }
+    },
     "Conectado" : {
       "localizations" : {
         "ca" : {
@@ -11039,6 +11289,42 @@
         }
       }
     },
+    "Conectar bancos no está configurado en este servidor" : {
+      "comment" : "Server error message (FinanceServer ServerMessages)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connectar bancs no està configurat en aquest servidor"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connecting banks isn’t set up on this server"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bankuak konektatzea ez dago konfiguratuta zerbitzari honetan"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conectar bancos non está configurado neste servidor"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connectar bancs non ei configurat en aguest servidor"
+          }
+        }
+      }
+    },
     "Conectar un banco" : {
       "localizations" : {
         "ca" : {
@@ -11069,6 +11355,78 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Connectar un banc"
+          }
+        }
+      }
+    },
+    "Conexión no encontrada" : {
+      "comment" : "Server error message (FinanceServer ServerMessages)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No s’ha trobat la connexió"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connection not found"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ez da konexioa aurkitu"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non se atopou a conexión"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non s’a trobat era connexion"
+          }
+        }
+      }
+    },
+    "Configura tu IA en Ajustes" : {
+      "comment" : "Server error message (FinanceServer ServerMessages)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Configura la teva IA a Configuració"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set up your AI in Settings"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Konfiguratu zure AA Ezarpenak atalean"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Configura a túa IA en Axustes"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Configura era tua IA en Paramètres"
           }
         }
       }
@@ -12479,6 +12837,42 @@
         }
       }
     },
+    "Código no válido" : {
+      "comment" : "Server error message (FinanceServer ServerMessages)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Codi no vàlid"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invalid code"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kodea ez da baliozkoa"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Código non válido"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Còdi non valid"
+          }
+        }
+      }
+    },
     "Cómo va tu dinero hoy" : {
       "localizations" : {
         "ca" : {
@@ -13260,6 +13654,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Descriu eth panèl: «eth mèn salari e impòsti an per an»…"
+          }
+        }
+      }
+    },
+    "Describe la tarjeta" : {
+      "comment" : "Server error message (FinanceServer ServerMessages)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Descriu la targeta"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Describe the card"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deskribatu txartela"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Describe a tarxeta"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Descriu era tarja"
           }
         }
       }
@@ -14049,6 +14479,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Document apondut"
+          }
+        }
+      }
+    },
+    "Documento no encontrado" : {
+      "comment" : "Server error message (FinanceServer ServerMessages)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No s’ha trobat el document"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Document not found"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ez da dokumentua aurkitu"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non se atopou o documento"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non s’a trobat eth document"
           }
         }
       }
@@ -14848,6 +15314,42 @@
         }
       }
     },
+    "El Application ID de Enable Banking no es válido" : {
+      "comment" : "Server error message (FinanceServer ServerMessages)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’Application ID d’Enable Banking no és vàlid"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The Enable Banking Application ID isn’t valid"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enable Banking-en Application IDa ez da baliozkoa"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Application ID de Enable Banking non é válido"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Er Application ID d’Enable Banking non ei valid"
+          }
+        }
+      }
+    },
     "El Asistente ve tus nóminas y, si los subiste, tu contrato y tu convenio." : {
       "localizations" : {
         "ca" : {
@@ -14878,6 +15380,78 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Er Assistent ve es tues nòmines e, se les as cargat, eth tòn contracte e eth tòn conveni."
+          }
+        }
+      }
+    },
+    "El PDF no tiene texto legible (¿está escaneado?) y el modelo no aceptó el PDF" : {
+      "comment" : "Server error message (FinanceServer ServerMessages)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El PDF no té text llegible (està escanejat?) i el model no ha acceptat el PDF"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The PDF has no readable text (is it scanned?) and the model didn’t accept the PDF"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PDFak ez du testu irakurgarririk (eskaneatuta dago?) eta ereduak ez du PDFa onartu"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O PDF non ten texto lexible (está escaneado?) e o modelo non aceptou o PDF"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eth PDF non a tèxte legible (ei escanejat?) e eth modèl non a acceptat eth PDF"
+          }
+        }
+      }
+    },
+    "El PDF no tiene texto legible (¿está escaneado?) y el modelo no aceptó el PDF (%@)" : {
+      "comment" : "Server error message with values, %@ in the Spanish order (FinanceServer ServerMessages.patterns)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El PDF no té text llegible (està escanejat?) i el model no ha acceptat el PDF (%@)"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The PDF has no readable text (is it scanned?) and the model didn’t accept the PDF (%@)"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PDFak ez du testu irakurgarririk (eskaneatuta dago?) eta ereduak ez du PDFa onartu (%@)"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O PDF non ten texto lexible (está escaneado?) e o modelo non aceptou o PDF (%@)"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eth PDF non a tèxte legible (ei escanejat?) e eth modèl non a acceptat eth PDF (%@)"
           }
         }
       }
@@ -14918,6 +15492,78 @@
         }
       }
     },
+    "El PDF supera 10 MB" : {
+      "comment" : "Server error message (FinanceServer ServerMessages)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El PDF supera els 10 MB"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The PDF is over 10 MB"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PDFak 10 MB baino gehiago ditu"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O PDF supera os 10 MB"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eth PDF passe de 10 MB"
+          }
+        }
+      }
+    },
+    "El PIN de Trade Republic tiene 4 cifras" : {
+      "comment" : "Server error message (FinanceServer ServerMessages)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El PIN de Trade Republic té 4 xifres"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The Trade Republic PIN has 4 digits"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trade Republiceko PINak 4 digitu ditu"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O PIN de Trade Republic ten 4 cifras"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eth PIN de Trade Republic a 4 chifres"
+          }
+        }
+      }
+    },
     "El análisis lo hace tu servidor" : {
       "localizations" : {
         "ca" : {
@@ -14948,6 +15594,150 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Era analisi la hè eth tòn servidor"
+          }
+        }
+      }
+    },
+    "El archivo supera 20 MB" : {
+      "comment" : "Server error message (FinanceServer ServerMessages)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El fitxer supera els 20 MB"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The file is over 20 MB"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fitxategiak 20 MB baino gehiago ditu"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O ficheiro supera os 20 MB"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eth fichèr passe de 20 MB"
+          }
+        }
+      }
+    },
+    "El banco no dio acceso" : {
+      "comment" : "Server error message (FinanceServer ServerMessages)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El banc no ha donat accés"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The bank didn’t grant access"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bankuak ez du sarbiderik eman"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O banco non deu acceso"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eth banc non a balhat accès"
+          }
+        }
+      }
+    },
+    "El conector de Trade Republic no responde" : {
+      "comment" : "Server error message (FinanceServer ServerMessages)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El connector de Trade Republic no respon"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The Trade Republic connector isn’t answering"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trade Republiceko konektoreak ez du erantzuten"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O conector de Trade Republic non responde"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eth connector de Trade Republic non respon"
+          }
+        }
+      }
+    },
+    "El conector de Trade Republic respondió %@" : {
+      "comment" : "Server error message with values, %@ in the Spanish order (FinanceServer ServerMessages.patterns)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El connector de Trade Republic ha respost %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The Trade Republic connector answered %@"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trade Republiceko konektorearen erantzuna: %@"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O conector de Trade Republic respondeu %@"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eth connector de Trade Republic a respondut %@"
           }
         }
       }
@@ -15056,6 +15846,78 @@
         }
       }
     },
+    "El endpoint de S3 debe empezar por http:// o https://" : {
+      "comment" : "Server error message (FinanceServer ServerMessages)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’endpoint de S3 ha de començar per http:// o https://"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The S3 endpoint must start with http:// or https://"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "S3ren endpointak http:// edo https:// hasiera izan behar du"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O endpoint de S3 debe comezar por http:// ou https://"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Er endpoint de S3 a de començar per http:// o https://"
+          }
+        }
+      }
+    },
+    "El enlace del banco ha caducado o no es tuyo: vuelve a empezar" : {
+      "comment" : "Server error message (FinanceServer ServerMessages)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’enllaç del banc ha caducat o no és teu: torna a començar"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The bank’s link has expired or isn’t yours: start again"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bankuaren esteka iraungi da edo ez da zurea: hasi berriro"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A ligazón do banco caducou ou non é túa: volve comezar"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eth ligam deth banc a caducat o non ei tòn: torna a començar"
+          }
+        }
+      }
+    },
     "El fichero supera 10 MB" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -15087,6 +15949,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Eth fichèr passe de 10 MB"
+          }
+        }
+      }
+    },
+    "El inicio de sesión caducó: vuelve a intentarlo" : {
+      "comment" : "Server error message (FinanceServer ServerMessages)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’inici de sessió ha caducat: torna-ho a provar"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The sign-in expired: try again"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saio-hasiera iraungi da: saiatu berriro"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O inicio de sesión caducou: téntao de novo"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Er inici de session a caducat: torna-ac a ensajar"
           }
         }
       }
@@ -15155,6 +16053,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Eth liquid e eth brut d’un an, segontes es tues nòmines."
+          }
+        }
+      }
+    },
+    "El modelo no devolvió los movimientos del PDF: prueba otra vez" : {
+      "comment" : "Server error message (FinanceServer ServerMessages)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El model no ha retornat els moviments del PDF: torna-ho a provar"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The model didn’t return the PDF’s transactions: try again"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ereduak ez ditu PDFaren mugimenduak itzuli: saiatu berriro"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O modelo non devolveu os movementos do PDF: proba outra vez"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eth modèl non a tornat es moviments deth PDF: torna a ensajar"
           }
         }
       }
@@ -15299,6 +16233,42 @@
         }
       }
     },
+    "El precio medio no es un número" : {
+      "comment" : "Server error message (FinanceServer ServerMessages)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El preu mitjà no és un número"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The average price isn’t a number"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Batez besteko prezioa ez da zenbaki bat"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O prezo medio non é un número"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eth prètz mejan non ei un nombre"
+          }
+        }
+      }
+    },
     "El proyecto en GitHub" : {
       "localizations" : {
         "ca" : {
@@ -15329,6 +16299,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Eth projècte en GitHub"
+          }
+        }
+      }
+    },
+    "El servicio no responde en ningún servidor" : {
+      "comment" : "Server error message (FinanceServer ServerMessages)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El servei no respon a cap servidor"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The service isn’t answering on any server"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zerbitzuak ez du erantzuten zerbitzari batean ere"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O servizo non responde en ningún servidor"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eth servici non respon en cap de servidor"
           }
         }
       }
@@ -15784,6 +16790,42 @@
         }
       }
     },
+    "Elige el modelo de la IA" : {
+      "comment" : "Server error message (FinanceServer ServerMessages)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tria el model de la IA"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose the AI model"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aukeratu AAren eredua"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escolle o modelo da IA"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Causís eth modèl dera IA"
+          }
+        }
+      }
+    },
     "Elige entre 1 y 500 movimientos" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -15815,6 +16857,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Causís entre 1 e 500 moviments"
+          }
+        }
+      }
+    },
+    "Elige las columnas de fecha, concepto e importe" : {
+      "comment" : "Server error message (FinanceServer ServerMessages)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tria les columnes de data, concepte i import"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose the date, description and amount columns"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aukeratu data, kontzeptua eta zenbatekoa zutabeak"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escolle as columnas de data, concepto e importe"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Causís es colomnes de data, concèpte e impòrt"
           }
         }
       }
@@ -15953,6 +17031,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Causís ua IA en Paramètres entà léger es tues nòmines. Importar ua còpia JSON non la necessite."
+          }
+        }
+      }
+    },
+    "Elige una cuenta de inversión" : {
+      "comment" : "Server error message (FinanceServer ServerMessages)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tria un compte d’inversió"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose an investment account"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aukeratu inbertsio-kontu bat"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escolle unha conta de investimento"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Causís un compde d’inversion"
           }
         }
       }
@@ -16689,6 +17803,42 @@
         }
       }
     },
+    "En su PDF no está la nómina de %@ (trae %@)" : {
+      "comment" : "Server error message with values, %@ in the Spanish order (FinanceServer ServerMessages.patterns)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Al seu PDF no hi ha la nòmina de %@ (porta %@)"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Its PDF doesn’t have the payslip for %@ (it has %@)"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bere PDFan ez dago %@ aldiko nomina (%@ dakar)"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No seu PDF non está a nómina de %@ (trae %@)"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En sòn PDF non i a era nòmina de %@ (pòrte %@)"
+          }
+        }
+      }
+    },
     "En tu iPhone, privado. Si hace falta, con Private Cloud Compute de Apple." : {
       "localizations" : {
         "ca" : {
@@ -16787,6 +17937,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Enes tues nòmines te retengueren mès IRPF que non te tòca: era diferéncia torne entà tu."
+          }
+        }
+      }
+    },
+    "Encontrado en la web" : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trobat al web"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Found on the web"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sarean aurkitua"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Atopado na web"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trobat ena web"
           }
         }
       }
@@ -17447,6 +18631,150 @@
         }
       }
     },
+    "Escribe cuántos títulos tienes" : {
+      "comment" : "Server error message (FinanceServer ServerMessages)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escriu quants títols tens"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter how many units you hold"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Idatzi zenbat titulu dituzun"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escribe cantos títulos tes"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escriu quantes títols as"
+          }
+        }
+      }
+    },
+    "Escribe el ISIN o el ticker" : {
+      "comment" : "Server error message (FinanceServer ServerMessages)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escriu l’ISIN o el ticker"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter the ISIN or ticker"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Idatzi ISINa edo tickerra"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escribe o ISIN ou o ticker"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escriu er ISIN o eth ticker"
+          }
+        }
+      }
+    },
+    "Escribe el email y la contraseña" : {
+      "comment" : "Server error message (FinanceServer ServerMessages)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escriu l’adreça de correu electrònic i la contrasenya"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter the email and password"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Idatzi helbide elektronikoa eta pasahitza"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escribe o correo electrónico e o contrasinal"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escriu eth corrèu electronic e era contrasenha"
+          }
+        }
+      }
+    },
+    "Escribe el teléfono con su prefijo (+34…)" : {
+      "comment" : "Server error message (FinanceServer ServerMessages)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escriu el telèfon amb el prefix (+34…)"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter the phone number with its prefix (+34…)"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Idatzi telefonoa aurrezenbakiarekin (+34…)"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escribe o teléfono co seu prefixo (+34…)"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escriu eth telefòn damb eth sòn prefix (+34…)"
+          }
+        }
+      }
+    },
     "Escribe el ticker de tu empresa en Tus acciones." : {
       "localizations" : {
         "ca" : {
@@ -17511,6 +18839,78 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Escriu eth ticker dera tua entrepresa entà veir quant valen aué."
+          }
+        }
+      }
+    },
+    "Escribe tu contraseña" : {
+      "comment" : "Server error message (FinanceServer ServerMessages)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escriu la teva contrasenya"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter your password"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Idatzi zure pasahitza"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escribe o teu contrasinal"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escriu era tua contrasenha"
+          }
+        }
+      }
+    },
+    "Escribe tu email" : {
+      "comment" : "Server error message (FinanceServer ServerMessages)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escriu la teva adreça de correu electrònic"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter your email"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Idatzi zure helbide elektronikoa"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escribe o teu correo electrónico"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escriu eth tòn corrèu electronic"
           }
         }
       }
@@ -17651,6 +19051,78 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Escrit per era IA: se pòt enganar."
+          }
+        }
+      }
+    },
+    "Ese banco no está disponible" : {
+      "comment" : "Server error message (FinanceServer ServerMessages)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aquest banc no està disponible"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That bank isn’t available"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Banku hori ez dago erabilgarri"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ese banco non está dispoñible"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aqueth banc non ei disponible"
+          }
+        }
+      }
+    },
+    "Ese movimiento no está en tus cuentas" : {
+      "comment" : "Server error message (FinanceServer ServerMessages)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aquest moviment no és als teus comptes"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That transaction isn’t in your accounts"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mugimendu hori ez dago zure kontuetan"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ese movemento non está nas túas contas"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aguest moviment non ei enes tòns compdes"
           }
         }
       }
@@ -17833,6 +19305,78 @@
         }
       }
     },
+    "Esta cuenta es de un banco conectado: desconecta el banco" : {
+      "comment" : "Server error message (FinanceServer ServerMessages)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aquest compte és d’un banc connectat: desconnecta el banc"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This account belongs to a connected bank: disconnect the bank"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kontu hau konektatutako banku batena da: deskonektatu bankua"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta conta é dun banco conectado: desconecta o banco"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aguest compde ei d’un banc connectat: desconnècta eth banc"
+          }
+        }
+      }
+    },
+    "Esta es la cuenta de administración del servidor: no se puede borrar desde la app" : {
+      "comment" : "Server error message (FinanceServer ServerMessages)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aquest és el compte d’administració del servidor: no es pot esborrar des de l’app"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This is the server’s admin account: it can’t be deleted from the app"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hau zerbitzariaren administrazio-kontua da: ezin da aplikaziotik ezabatu"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta é a conta de administración do servidor: non se pode borrar desde a app"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aguest ei eth compde d’administracion deth servidor: non se pòt esborrar dera app"
+          }
+        }
+      }
+    },
     "Esta nómina no tiene PDF" : {
       "localizations" : {
         "ca" : {
@@ -17897,6 +19441,78 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aguesta nòmina ja non i ei"
+          }
+        }
+      }
+    },
+    "Esta posición la da tu bróker: cámbiala allí" : {
+      "comment" : "Server error message (FinanceServer ServerMessages)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aquesta posició la dona el teu bròker: canvia-la allà"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This position comes from your broker: change it there"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Posizio hau zure brokerrak ematen du: aldatu han"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta posición dáa o teu bróker: cámbiaa alí"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aguesta posicion la balhe eth tòn brokèr: cambia-la aquiu"
+          }
+        }
+      }
+    },
+    "Esta versión cambia la imagen entera: usa el comando" : {
+      "comment" : "Server error message (FinanceServer ServerMessages)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aquesta versió canvia tota la imatge: fes servir l’ordre"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This version changes the whole image: use the command"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bertsio honek irudi osoa aldatzen du: erabili komandoa"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta versión cambia a imaxe enteira: usa o comando"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aguesta version cambie tot er imatge: emplega era comanda"
           }
         }
       }
@@ -17967,6 +19583,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aguesta version dera aplicacion non pòt emplegar iCloud: es tues donades s’enregistraràn sonque en aguest dispositiu."
+          }
+        }
+      }
+    },
+    "Esta versión no se puede instalar desde aquí: usa el comando" : {
+      "comment" : "Server error message (FinanceServer ServerMessages)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aquesta versió no es pot instal·lar des d’aquí: fes servir l’ordre"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This version can’t be installed from here: use the command"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bertsio hau ezin da hemendik instalatu: erabili komandoa"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta versión non se pode instalar desde aquí: usa o comando"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aguesta version non se pòt installar d’ací: emplega era comanda"
           }
         }
       }
@@ -18233,6 +19885,42 @@
         }
       }
     },
+    "Este PDF está en S3, que ya no está configurado" : {
+      "comment" : "Server error message (FinanceServer ServerMessages)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aquest PDF és a S3, que ja no està configurat"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This PDF is in S3, which is no longer set up"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PDF hau S3n dago, eta S3 ez dago konfiguratuta jada"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este PDF está en S3, que xa non está configurado"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aguest PDF ei en S3, que ja non ei configurat"
+          }
+        }
+      }
+    },
     "Este PDF ya está subido" : {
       "comment" : "FinanceData DeviceStore: upload failure (duplicate file)",
       "extractionState" : "manual",
@@ -18299,6 +19987,78 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aguest an"
+          }
+        }
+      }
+    },
+    "Este contenedor no se actualiza solo: usa el comando" : {
+      "comment" : "Server error message (FinanceServer ServerMessages)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aquest contenidor no s’actualitza sol: fes servir l’ordre"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This container doesn’t update itself: use the command"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edukiontzi hau ez da bere kabuz eguneratzen: erabili komandoa"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este contedor non se actualiza só: usa o comando"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aguest contenedor non s’actualize solet: emplega era comanda"
+          }
+        }
+      }
+    },
+    "Este documento aún no está publicado" : {
+      "comment" : "Server error message (FinanceServer ServerMessages)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aquest document encara no està publicat"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This document isn’t published yet"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dokumentu hau ez dago argitaratuta oraindik"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este documento aínda non está publicado"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aguest document encara non ei publicat"
           }
         }
       }
@@ -18373,6 +20133,114 @@
         }
       }
     },
+    "Este servidor no tiene IA" : {
+      "comment" : "Server error message (FinanceServer ServerMessages)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aquest servidor no té IA"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This server has no AI"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zerbitzari honek ez du AArik"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este servidor non ten IA"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aguest servidor non a IA"
+          }
+        }
+      }
+    },
+    "Este servidor no tiene IA configurada: usa Apple Intelligence o tu propia IA" : {
+      "comment" : "Server error message (FinanceServer ServerMessages)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aquest servidor no té cap IA configurada: fes servir Apple Intelligence o la teva pròpia IA"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This server has no AI set up: use Apple Intelligence or your own AI"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zerbitzari honek ez du AArik konfiguratuta: erabili Apple Intelligence edo zure AA propioa"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este servidor non ten IA configurada: usa Apple Intelligence ou a túa propia IA"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aguest servidor non a IA configurada: emplega Apple Intelligence o era tua pròpia IA"
+          }
+        }
+      }
+    },
+    "Este servidor no tiene la clave de búsqueda de logo.dev" : {
+      "comment" : "Server error message (FinanceServer ServerMessages)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aquest servidor no té la clau de cerca de logo.dev"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This server doesn’t have the logo.dev search key"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zerbitzari honek ez du logo.dev-en bilaketa-gakorik"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este servidor non ten a clave de busca de logo.dev"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aguest servidor non a era clau de cerca de logo.dev"
+          }
+        }
+      }
+    },
     "Este servidor solo admite cuentas con invitación" : {
       "comment" : "FinanceServer APIClient: server auth error (sign-up)",
       "extractionState" : "manual",
@@ -18405,6 +20273,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aguest servidor sonque admet compdes damb invitacion"
+          }
+        }
+      }
+    },
+    "Este servidor ya está configurado" : {
+      "comment" : "Server error message (FinanceServer ServerMessages)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aquest servidor ja està configurat"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This server is already set up"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zerbitzari hau konfiguratuta dago jada"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este servidor xa está configurado"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aguest servidor ja ei configurat"
           }
         }
       }
@@ -19035,6 +20939,150 @@
         }
       }
     },
+    "Falta PARSE_MASTER_KEY en la configuración del servidor" : {
+      "comment" : "Server error message (FinanceServer ServerMessages)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Falta PARSE_MASTER_KEY a la configuració del servidor"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PARSE_MASTER_KEY is missing from the server’s configuration"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PARSE_MASTER_KEY falta da zerbitzariaren konfigurazioan"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Falta PARSE_MASTER_KEY na configuración do servidor"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Manque PARSE_MASTER_KEY ena configuracion deth servidor"
+          }
+        }
+      }
+    },
+    "Falta el comercio" : {
+      "comment" : "Server error message (FinanceServer ServerMessages)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Falta el comerç"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The shop is missing"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Denda falta da"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Falta o comercio"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Manque eth comèrç"
+          }
+        }
+      }
+    },
+    "Falta el comercio o la persona" : {
+      "comment" : "Server error message (FinanceServer ServerMessages)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Falta el comerç o la persona"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The shop or person is missing"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Denda edo pertsona falta da"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Falta o comercio ou a persoa"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Manque eth comèrç o era persona"
+          }
+        }
+      }
+    },
+    "Falta el nombre, el importe, la frecuencia o el primer cargo" : {
+      "comment" : "Server error message (FinanceServer ServerMessages)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Falta el nom, l’import, la freqüència o el primer càrrec"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The name, amount, frequency or first charge is missing"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Izena, zenbatekoa, maiztasuna edo lehen zordunketa falta da"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Falta o nome, o importe, a frecuencia ou o primeiro cargo"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Manque eth nòm, er impòrt, era freqüéncia o eth prumèr cargue"
+          }
+        }
+      }
+    },
     "Feb" : {
       "comment" : "Month name / period label (App/Shell/Localized.swift)",
       "extractionState" : "manual",
@@ -19137,6 +21185,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Data"
+          }
+        }
+      }
+    },
+    "Fecha no válida: %@ (YYYY-MM-DD)" : {
+      "comment" : "Server error message with values, %@ in the Spanish order (FinanceServer ServerMessages.patterns)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Data no vàlida: %@ (YYYY-MM-DD)"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invalid date: %@ (YYYY-MM-DD)"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Data ez da baliozkoa: %@ (YYYY-MM-DD)"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Data non válida: %@ (YYYY-MM-DD)"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Data non valida: %@ (YYYY-MM-DD)"
           }
         }
       }
@@ -19513,6 +21597,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Format"
+          }
+        }
+      }
+    },
+    "Frecuencia no válida" : {
+      "comment" : "Server error message (FinanceServer ServerMessages)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Freqüència no vàlida"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invalid frequency"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Maiztasuna ez da baliozkoa"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Frecuencia non válida"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Freqüéncia non valida"
           }
         }
       }
@@ -20269,6 +22389,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "As gastat {amount}, un {pct} mès de çò abituau."
+          }
+        }
+      }
+    },
+    "Has llegado al límite de uso de tu plan de ChatGPT: revísalo en chatgpt.com/settings/usage" : {
+      "comment" : "Server error message (FinanceServer ServerMessages)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Has arribat al límit d’ús del teu pla de ChatGPT: revisa’l a chatgpt.com/settings/usage"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You’ve reached your ChatGPT plan’s usage limit: check it at chatgpt.com/settings/usage"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zure ChatGPT planaren erabilera-mugara iritsi zara: begiratu chatgpt.com/settings/usage helbidean"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chegaches ao límite de uso do teu plan de ChatGPT: revísao en chatgpt.com/settings/usage"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As arribat ath limit d’usatge deth tòn plan de ChatGPT: revisa-lo en chatgpt.com/settings/usage"
           }
         }
       }
@@ -21684,6 +23840,42 @@
         }
       }
     },
+    "Inicia sesión de nuevo" : {
+      "comment" : "Server error message (FinanceServer ServerMessages)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Torna a iniciar la sessió"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign in again"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hasi saioa berriro"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inicia sesión de novo"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Torna a entrar"
+          }
+        }
+      }
+    },
     "Iniciar sesión" : {
       "localizations" : {
         "ca" : {
@@ -22342,6 +24534,42 @@
         }
       }
     },
+    "La IA ha fallado" : {
+      "comment" : "Server error message (FinanceServer ServerMessages)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La IA ha fallat"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The AI failed"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AAk huts egin du"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A IA fallou"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Era IA a fallit"
+          }
+        }
+      }
+    },
     "La IA las lee" : {
       "localizations" : {
         "ca" : {
@@ -22518,6 +24746,42 @@
         }
       }
     },
+    "La IA no devolvió categorías válidas: prueba otra vez" : {
+      "comment" : "Server error message (FinanceServer ServerMessages)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La IA no ha retornat categories vàlides: torna-ho a provar"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The AI didn’t return valid categories: try again"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AAk ez du baliozko kategoriarik itzuli: saiatu berriro"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A IA non devolveu categorías válidas: proba outra vez"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Era IA non a tornat categories valides: torna a ensajar"
+          }
+        }
+      }
+    },
     "La IA no devolvió ningún widget. Prueba a pedirlo de otra forma." : {
       "localizations" : {
         "ca" : {
@@ -22548,6 +24812,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Era IA non a tornat cap de widget. Pròva de demanar-ac d’ua auta manèra."
+          }
+        }
+      }
+    },
+    "La IA no devolvió nombres válidos: prueba otra vez" : {
+      "comment" : "Server error message (FinanceServer ServerMessages)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La IA no ha retornat noms vàlids: torna-ho a provar"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The AI didn’t return valid names: try again"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AAk ez du baliozko izenik itzuli: saiatu berriro"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A IA non devolveu nomes válidos: proba outra vez"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Era IA non a tornat nòms valids: torna a ensajar"
           }
         }
       }
@@ -22722,6 +25022,42 @@
         }
       }
     },
+    "La IA rechazó la petición" : {
+      "comment" : "Server error message (FinanceServer ServerMessages)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La IA ha rebutjat la petició"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The AI rejected the request"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AAk eskaera baztertu du"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A IA rexeitou a petición"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Era IA a refusat era demanda"
+          }
+        }
+      }
+    },
     "La IA saca cada concepto e importe" : {
       "localizations" : {
         "ca" : {
@@ -22752,6 +25088,186 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Era IA n’extrèu cada concèpte e impòrt"
+          }
+        }
+      }
+    },
+    "La URL de la IA debe empezar por http:// o https://" : {
+      "comment" : "Server error message (FinanceServer ServerMessages)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’URL de la IA ha de començar per http:// o https://"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The AI’s URL must start with http:// or https://"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AAren URLak http:// edo https:// hasiera izan behar du"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O URL da IA debe comezar por http:// ou https://"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Era URL dera IA a de començar per http:// o https://"
+          }
+        }
+      }
+    },
+    "La URL de tu IA debe empezar por http:// o https://" : {
+      "comment" : "Server error message (FinanceServer ServerMessages)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’URL de la teva IA ha de començar per http:// o https://"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your AI’s URL must start with http:// or https://"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zure AAren URLak http:// edo https:// hasiera izan behar du"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O URL da túa IA debe comezar por http:// ou https://"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Era URL dera tua IA a de començar per http:// o https://"
+          }
+        }
+      }
+    },
+    "La URL debe empezar por http:// o https://" : {
+      "comment" : "Server error message (FinanceServer ServerMessages)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’URL ha de començar per http:// o https://"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The URL must start with http:// or https://"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "URLak http:// edo https:// hasiera izan behar du"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O URL debe comezar por http:// ou https://"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Era URL a de començar per http:// o https://"
+          }
+        }
+      }
+    },
+    "La aplicación de Enable Banking con la que conectaste este banco ya no está configurada: conéctalo de nuevo" : {
+      "comment" : "Server error message (FinanceServer ServerMessages)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’aplicació d’Enable Banking amb què vas connectar aquest banc ja no està configurada: torna’l a connectar"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The Enable Banking application you connected this bank with is no longer set up: connect it again"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Banku hau konektatzeko erabili zenuen Enable Banking aplikazioa ez dago konfiguratuta jada: konektatu berriro"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A aplicación de Enable Banking coa que conectaches este banco xa non está configurada: volve conectalo"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Era aplicacion d’Enable Banking damb era que connectères aguest banc ja non ei configurada: torna a connectar-lo"
+          }
+        }
+      }
+    },
+    "La base de datos no está configurada (PARSE_URL, PARSE_ID)" : {
+      "comment" : "Server error message (FinanceServer ServerMessages)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La base de dades no està configurada (PARSE_URL, PARSE_ID)"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The database isn’t set up (PARSE_URL, PARSE_ID)"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Datu-basea ez dago konfiguratuta (PARSE_URL, PARSE_ID)"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A base de datos non está configurada (PARSE_URL, PARSE_ID)"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Era basa de donades non ei configurada (PARSE_URL, PARSE_ID)"
           }
         }
       }
@@ -22824,6 +25340,78 @@
         }
       }
     },
+    "La clave debe ser la clave privada RSA (.pem) de la aplicación" : {
+      "comment" : "Server error message (FinanceServer ServerMessages)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La clau ha de ser la clau privada RSA (.pem) de l’aplicació"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The key must be the application’s RSA private key (.pem)"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gakoak aplikazioaren RSA gako pribatua (.pem) izan behar du"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A clave debe ser a clave privada RSA (.pem) da aplicación"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Era clau a d’èster era clau privada RSA (.pem) dera aplicacion"
+          }
+        }
+      }
+    },
+    "La configuración ya está en marcha" : {
+      "comment" : "Server error message (FinanceServer ServerMessages)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La configuració ja està en marxa"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Setup is already under way"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Konfigurazioa martxan dago jada"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A configuración xa está en marcha"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Era configuracion ja ei en marcha"
+          }
+        }
+      }
+    },
     "La contraseña debe tener entre 8 y 200 caracteres" : {
       "comment" : "FinanceServer APIClient: server auth error (sign-up, password change)",
       "extractionState" : "manual",
@@ -22860,6 +25448,114 @@
         }
       }
     },
+    "La contraseña nueva debe tener entre 8 y 200 caracteres" : {
+      "comment" : "Server error message (FinanceServer ServerMessages)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La contrasenya nova ha de tenir entre 8 i 200 caràcters"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The new password must be 8 to 200 characters long"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pasahitz berriak 8 eta 200 karaktere artean izan behar ditu"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O contrasinal novo debe ter entre 8 e 200 caracteres"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Era contrasenha naua a d’auer entre 8 e 200 caractèrs"
+          }
+        }
+      }
+    },
+    "La conversación es demasiado grande: empieza una nueva" : {
+      "comment" : "Server error message (FinanceServer ServerMessages)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La conversa és massa gran: comença’n una de nova"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The chat is too long: start a new one"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elkarrizketa handiegia da: hasi berri bat"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A conversa é demasiado grande: comeza unha nova"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Era convèrsa ei massa grana: comença-ne ua naua"
+          }
+        }
+      }
+    },
+    "La conversación está vacía" : {
+      "comment" : "Server error message (FinanceServer ServerMessages)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La conversa és buida"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The chat is empty"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elkarrizketa hutsik dago"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A conversa está baleira"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Era convèrsa ei vuda"
+          }
+        }
+      }
+    },
     "La cuenta de efectivo no puede ser una cartera" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -22891,6 +25587,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Eth compde d’efectiu non pòt èster ua cartèra"
+          }
+        }
+      }
+    },
+    "La descarga no coincide con Docker Hub: inténtalo de nuevo" : {
+      "comment" : "Server error message (FinanceServer ServerMessages)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La baixada no coincideix amb Docker Hub: torna-ho a provar"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The download doesn’t match Docker Hub: try again"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deskarga ez dator bat Docker Hub-ekin: saiatu berriro"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A descarga non coincide con Docker Hub: téntao de novo"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eth telecargament non correspon a Docker Hub: torna-ac a ensajar"
           }
         }
       }
@@ -22993,6 +25725,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "L’a causida era IA"
+          }
+        }
+      }
+    },
+    "La fecha de consolidación no es válida" : {
+      "comment" : "Server error message (FinanceServer ServerMessages)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La data de consolidació no és vàlida"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The vesting date isn’t valid"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finkatze-data ez da baliozkoa"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A data de consolidación non é válida"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Era data de consolidacion non ei valida"
           }
         }
       }
@@ -23203,6 +25971,42 @@
         }
       }
     },
+    "La respuesta de ChatGPT se cortó" : {
+      "comment" : "Server error message (FinanceServer ServerMessages)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La resposta de ChatGPT s’ha tallat"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ChatGPT’s answer was cut off"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ChatGPTren erantzuna eten egin da"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A resposta de ChatGPT cortouse"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Era responsa de ChatGPT s’a talhat"
+          }
+        }
+      }
+    },
     "La respuesta de tu IA no es JSON" : {
       "comment" : "FinanceAI CustomEndpoint: error",
       "extractionState" : "manual",
@@ -23235,6 +26039,112 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Era responsa dera tua IA non ei JSON"
+          }
+        }
+      }
+    },
+    "La vista previa ha caducado: vuelve a subir los PDF" : {
+      "comment" : "Server error message (FinanceServer ServerMessages)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La previsualització ha caducat: torna a pujar els PDF"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The preview has expired: upload the PDFs again"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aurrebista iraungi da: igo berriro PDFak"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A vista previa caducou: volve subir os PDF"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Era previsualizacion a caducat: torna a cargar es PDF"
+          }
+        }
+      }
+    },
+    "La vista previa no es válida: vuelve a subir los PDF" : {
+      "comment" : "Server error message (FinanceServer ServerMessages)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La previsualització no és vàlida: torna a pujar els PDF"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The preview isn’t valid: upload the PDFs again"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aurrebista ez da baliozkoa: igo berriro PDFak"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A vista previa non é válida: volve subir os PDF"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Era previsualizacion non ei valida: torna a cargar es PDF"
+          }
+        }
+      }
+    },
+    "La web no aclaró ningún comercio más" : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El web no ha aclarit cap comerç més"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The web didn’t identify any more businesses"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sareak ez du beste saltokirik argitu"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A web non aclarou ningún comercio máis"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Era web non a esclarit cap aute comèrç"
           }
         }
       }
@@ -23303,6 +26213,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Es inversions les lieg eth tòn servidor"
+          }
+        }
+      }
+    },
+    "Las posiciones a mano van en una cartera tuya, no en la de un bróker conectado" : {
+      "comment" : "Server error message (FinanceServer ServerMessages)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les posicions a mà van en una cartera teva, no en la d’un bròker connectat"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Positions added by hand go in a portfolio of your own, not a connected broker’s"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eskuz gehitutako posizioak zure zorro batean doaz, ez konektatutako broker batenean"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As posicións á man van nunha carteira túa, non na dun bróker conectado"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es posicions a man van en ua cartèra tua, non ena d’un brokèr connectat"
           }
         }
       }
@@ -23405,6 +26351,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Liéger"
+          }
+        }
+      }
+    },
+    "Leer PDF necesita la IA del servidor (LiteLLM)" : {
+      "comment" : "Server error message (FinanceServer ServerMessages)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per llegir PDF cal la IA del servidor (LiteLLM)"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reading PDFs needs the server’s AI (LiteLLM)"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PDFak irakurtzeko zerbitzariaren AA behar da (LiteLLM)"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ler PDF precisa a IA do servidor (LiteLLM)"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entà léger PDF cau era IA deth servidor (LiteLLM)"
           }
         }
       }
@@ -23683,6 +26665,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hèt"
+          }
+        }
+      }
+    },
+    "LiteLLM no está configurado en el servidor (LITELLM_API_BASE_URL)" : {
+      "comment" : "Server error message (FinanceServer ServerMessages)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "LiteLLM no està configurat al servidor (LITELLM_API_BASE_URL)"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "LiteLLM isn’t set up on the server (LITELLM_API_BASE_URL)"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "LiteLLM ez dago konfiguratuta zerbitzarian (LITELLM_API_BASE_URL)"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "LiteLLM non está configurado no servidor (LITELLM_API_BASE_URL)"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "LiteLLM non ei configurat en servidor (LITELLM_API_BASE_URL)"
           }
         }
       }
@@ -24466,6 +27484,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Es PDF que te balhe era tua entrepresa, toti amassa. O ua còpia JSON."
+          }
+        }
+      }
+    },
+    "Los comercios que la IA no conocía, y dónde los ha clasificado." : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Els comerços que la IA no coneixia, i on els ha classificat."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The businesses the AI didn’t know, and where it filed them."
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AAk ezagutzen ez zituen saltokiak, eta non sailkatu dituen."
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os comercios que a IA non coñecía, e onde os clasificou."
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es comèrci que era IA non coneishie, e a on les a classificat."
           }
         }
       }
@@ -26286,6 +29338,42 @@
         }
       }
     },
+    "No encontrado" : {
+      "comment" : "Server error message (FinanceServer ServerMessages)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No s’ha trobat"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not found"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ez da aurkitu"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non se atopou"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non s’a trobat"
+          }
+        }
+      }
+    },
     "No encontré %@ en el PDF" : {
       "localizations" : {
         "ca" : {
@@ -26491,6 +29579,42 @@
         }
       }
     },
+    "No existe" : {
+      "comment" : "Server error message (FinanceServer ServerMessages)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No existeix"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It doesn’t exist"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ez dago"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non existe"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non existís"
+          }
+        }
+      }
+    },
     "No existe esa nómina" : {
       "comment" : "FinanceData DeviceStore.replacePDF: error",
       "extractionState" : "manual",
@@ -26561,6 +29685,42 @@
         }
       }
     },
+    "No hay movimientos con ese comercio o persona" : {
+      "comment" : "Server error message (FinanceServer ServerMessages)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No hi ha moviments amb aquest comerç o persona"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "There are no transactions with that shop or person"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ez dago mugimendurik denda edo pertsona horrekin"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non hai movementos con ese comercio ou persoa"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non i a moviments damb aguest comèrç o persona"
+          }
+        }
+      }
+    },
     "No hay movimientos con este comercio o persona." : {
       "localizations" : {
         "ca" : {
@@ -26626,6 +29786,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Non i a moviments en fichèr"
+          }
+        }
+      }
+    },
+    "No hay nada que guardar" : {
+      "comment" : "Server error message (FinanceServer ServerMessages)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No hi ha res per desar"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "There’s nothing to save"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ez dago ezer gordetzeko"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non hai nada que gardar"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non i a arren d’enregistrar"
           }
         }
       }
@@ -26730,6 +29926,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Non i a nòmines en JSON"
+          }
+        }
+      }
+    },
+    "No hay versión para %@: usa el comando" : {
+      "comment" : "Server error message with values, %@ in the Spanish order (FinanceServer ServerMessages.patterns)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No hi ha cap versió per a %@: fes servir l’ordre"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "There’s no version for %@: use the command"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ez dago bertsiorik honentzat: %@. Erabili komandoa"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non hai versión para %@: usa o comando"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non i a version entà %@: emplega era comanda"
           }
         }
       }
@@ -26874,6 +30106,42 @@
         }
       }
     },
+    "No se pudieron guardar todos los cambios (%@)" : {
+      "comment" : "Server error message with values, %@ in the Spanish order (FinanceServer ServerMessages.patterns)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No s’han pogut desar tots els canvis (%@)"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not every change could be saved (%@)"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ezin izan dira aldaketa guztiak gorde (%@)"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non se puideron gardar todos os cambios (%@)"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non s’an pogut enregistrar toti es cambis (%@)"
+          }
+        }
+      }
+    },
     "No se pudo abrir la copia local: %@" : {
       "comment" : "FinanceData ServerStore: SyncStatus.error; %@ is the system's error",
       "extractionState" : "manual",
@@ -26940,6 +30208,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Non s’a pogut cargar"
+          }
+        }
+      }
+    },
+    "No se pudo cargar el documento: inténtalo en un rato" : {
+      "comment" : "Server error message (FinanceServer ServerMessages)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No s’ha pogut carregar el document: torna-ho a provar d’aquí a una estona"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn’t load the document: try again in a while"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ezin izan da dokumentua kargatu: saiatu berriro geroxeago"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non se puido cargar o documento: téntao dentro dun pouco"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non s’a pogut cargar eth document: torna-ac a ensajar en un shinhau"
           }
         }
       }
@@ -27052,6 +30356,42 @@
         }
       }
     },
+    "No se pudo consultar la base de datos de cuentas" : {
+      "comment" : "Server error message (FinanceServer ServerMessages)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No s’ha pogut consultar la base de dades de comptes"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn’t reach the accounts database"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ezin izan da kontuen datu-basea kontsultatu"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non se puido consultar a base de datos de contas"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non s’a pogut consultar era basa de donades de compdes"
+          }
+        }
+      }
+    },
     "No se pudo consultar la cotización" : {
       "localizations" : {
         "ca" : {
@@ -27152,6 +30492,78 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Non s’a pogut dessenhar aguest grafic."
+          }
+        }
+      }
+    },
+    "No se pudo guardar el PDF en S3" : {
+      "comment" : "Server error message (FinanceServer ServerMessages)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No s’ha pogut desar el PDF a S3"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn’t save the PDF in S3"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ezin izan da PDFa S3n gorde"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non se puido gardar o PDF en S3"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non s’a pogut enregistrar eth PDF en S3"
+          }
+        }
+      }
+    },
+    "No se pudo guardar el archivo" : {
+      "comment" : "Server error message (FinanceServer ServerMessages)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No s’ha pogut desar el fitxer"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn’t save the file"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ezin izan da fitxategia gorde"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non se puido gardar o ficheiro"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non s’a pogut enregistrar eth fichèr"
           }
         }
       }
@@ -27295,6 +30707,78 @@
         }
       }
     },
+    "No se pudo leer el PDF de S3" : {
+      "comment" : "Server error message (FinanceServer ServerMessages)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No s’ha pogut llegir el PDF de S3"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn’t read the PDF from S3"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ezin izan da PDFa S3tik irakurri"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non se puido ler o PDF de S3"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non s’a pogut léger eth PDF de S3"
+          }
+        }
+      }
+    },
+    "No se pudo renovar la sesión de ChatGPT" : {
+      "comment" : "Server error message (FinanceServer ServerMessages)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No s’ha pogut renovar la sessió de ChatGPT"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn’t renew the ChatGPT session"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ezin izan da ChatGPT saioa berritu"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non se puido renovar a sesión de ChatGPT"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non s’a pogut renovar era session de ChatGPT"
+          }
+        }
+      }
+    },
     "No se puede abrir: no es un PDF o está dañado" : {
       "comment" : "FinanceAI AIError.badPDF: upload failure",
       "extractionState" : "manual",
@@ -27327,6 +30811,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Non se pòt daurir: non ei un PDF o ei damnatjat"
+          }
+        }
+      }
+    },
+    "No se puede leer un secreto guardado (¿cambió PARSE_MASTER_KEY?): vuelve a introducirlo" : {
+      "comment" : "Server error message (FinanceServer ServerMessages)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No es pot llegir un secret desat (ha canviat PARSE_MASTER_KEY?): torna a introduir-lo"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A saved secret can’t be read (did PARSE_MASTER_KEY change?): enter it again"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ezin da gordetako sekretu bat irakurri (PARSE_MASTER_KEY aldatu da?): sartu berriro"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non se pode ler un segredo gardado (cambiou PARSE_MASTER_KEY?): volve introducilo"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non se pòt léger un secret enregistrat (a cambiat PARSE_MASTER_KEY?): torna a introdusir-lo"
           }
         }
       }
@@ -29846,6 +33366,42 @@
         }
       }
     },
+    "Para leer un PDF hace falta la IA del servidor: importa el CSV o el Norma 43 del banco" : {
+      "comment" : "Server error message (FinanceServer ServerMessages)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per llegir un PDF cal la IA del servidor: importa el CSV o el Norma 43 del banc"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reading a PDF needs the server’s AI: import the bank’s CSV or Norma 43 instead"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PDF bat irakurtzeko zerbitzariaren AA behar da: inportatu bankuaren CSVa edo Norma 43a"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para ler un PDF fai falta a IA do servidor: importa o CSV ou o Norma 43 do banco"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entà léger un PDF cau era IA deth servidor: importa eth CSV o eth Norma 43 dera banca"
+          }
+        }
+      }
+    },
     "Para leer un PDF hace falta un servidor de FinBites: importa el CSV o el Norma 43 del banco" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -30217,6 +33773,78 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "País"
+          }
+        }
+      }
+    },
+    "País no válido" : {
+      "comment" : "Server error message (FinanceServer ServerMessages)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "País no vàlid"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invalid country"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Herrialdea ez da baliozkoa"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "País non válido"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "País non valid"
+          }
+        }
+      }
+    },
+    "Pega la clave privada (.pem) de la aplicación de Enable Banking" : {
+      "comment" : "Server error message (FinanceServer ServerMessages)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enganxa la clau privada (.pem) de l’aplicació d’Enable Banking"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paste the private key (.pem) of the Enable Banking application"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Itsatsi Enable Banking aplikazioaren gako pribatua (.pem)"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pega a clave privada (.pem) da aplicación de Enable Banking"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pega era clau privada (.pem) dera aplicacion d’Enable Banking"
           }
         }
       }
@@ -30932,6 +34560,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Posicion enregistrada"
+          }
+        }
+      }
+    },
+    "Posición no encontrada" : {
+      "comment" : "Server error message (FinanceServer ServerMessages)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No s’ha trobat la posició"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Position not found"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ez da posizioa aurkitu"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non se atopou a posición"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non s’a trobat era posicion"
           }
         }
       }
@@ -33165,6 +36829,42 @@
         }
       }
     },
+    "Respuesta incompleta (%@)" : {
+      "comment" : "Server error message with values, %@ in the Spanish order (FinanceServer ServerMessages.patterns)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resposta incompleta (%@)"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Incomplete answer (%@)"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erantzun osatugabea (%@)"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resposta incompleta (%@)"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Responsa incompleta (%@)"
+          }
+        }
+      }
+    },
     "Restablecer" : {
       "localizations" : {
         "ca" : {
@@ -33649,6 +37349,78 @@
         }
       }
     },
+    "S3 necesita bucket, access key y secret key" : {
+      "comment" : "Server error message (FinanceServer ServerMessages)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "S3 necessita bucket, access key i secret key"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "S3 needs a bucket, access key and secret key"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "S3k bucket, access key eta secret key behar ditu"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "S3 precisa bucket, access key e secret key"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "S3 a besonh de bucket, access key e secret key"
+          }
+        }
+      }
+    },
+    "S3 necesita que el servidor funcione con Bun" : {
+      "comment" : "Server error message (FinanceServer ServerMessages)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "S3 necessita que el servidor funcioni amb Bun"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "S3 needs the server to run on Bun"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "S3k zerbitzaria Bun-ekin ibiltzea behar du"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "S3 precisa que o servidor funcione con Bun"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "S3 a besonh qu’eth servidor foncione damb Bun"
+          }
+        }
+      }
+    },
     "Saca cada concepto e importe, sin tu IBAN ni tu DNI, y comprueba que cuadra." : {
       "localizations" : {
         "ca" : {
@@ -34088,6 +37860,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "S’esborrèc o cambièc de compde."
+          }
+        }
+      }
+    },
+    "Se cambió en otro dispositivo mientras lo editabas" : {
+      "comment" : "Server error message (FinanceServer ServerMessages)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "S’ha canviat en un altre dispositiu mentre l’editaves"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It was changed on another device while you were editing it"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beste gailu batean aldatu da editatzen ari zinen bitartean"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambiouse noutro dispositivo mentres o editabas"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "S’a cambiat en un aute aparelh mentre que l’editaves"
           }
         }
       }
@@ -35812,6 +39620,78 @@
         }
       }
     },
+    "Solo la cuenta administradora" : {
+      "comment" : "Server error message (FinanceServer ServerMessages)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Només el compte administrador"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only the admin account"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Administratzaile-kontuak bakarrik"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Só a conta administradora"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solament eth compde administrador"
+          }
+        }
+      }
+    },
+    "Solo la cuenta administradora puede cambiar esto" : {
+      "comment" : "Server error message (FinanceServer ServerMessages)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Només el compte administrador pot canviar això"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only the admin account can change this"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Administratzaile-kontuak bakarrik alda dezake hau"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Só a conta administradora pode cambiar isto"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solament eth compde administrador pòt cambiar açò"
+          }
+        }
+      }
+    },
     "Solo lectura: FinBites ve saldos y movimientos, nunca mueve dinero. El permiso dura unos meses y se renueva desde Cuentas." : {
       "localizations" : {
         "ca" : {
@@ -36359,6 +40239,78 @@
         }
       }
     },
+    "Sube un PDF" : {
+      "comment" : "Server error message (FinanceServer ServerMessages)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Puja un PDF"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Upload a PDF"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Igo PDF bat"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sube un PDF"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Carga un PDF"
+          }
+        }
+      }
+    },
+    "Sube un PDF o un archivo de texto" : {
+      "comment" : "Server error message (FinanceServer ServerMessages)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Puja un PDF o un fitxer de text"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Upload a PDF or a text file"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Igo PDF bat edo testu-fitxategi bat"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sube un PDF ou un ficheiro de texto"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Carga un PDF o un fichèr de tèxte"
+          }
+        }
+      }
+    },
     "Sube un extracto (CSV, Norma 43 o PDF)" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -36390,6 +40342,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Carga un extracte (CSV, Norma 43 o PDF)"
+          }
+        }
+      }
+    },
+    "Sube uno o varios PDF" : {
+      "comment" : "Server error message (FinanceServer ServerMessages)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Puja un o més PDF"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Upload one or more PDFs"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Igo PDF bat edo gehiago"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sube un ou varios PDF"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Carga un o mès PDF"
           }
         }
       }
@@ -36836,6 +40824,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Panèl"
+          }
+        }
+      }
+    },
+    "Tablero no encontrado" : {
+      "comment" : "Server error message (FinanceServer ServerMessages)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No s’ha trobat el tauler"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dashboard not found"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ez da panela aurkitu"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non se atopou o panel"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non s’a trobat eth panèl"
           }
         }
       }
@@ -38503,6 +42527,42 @@
         }
       }
     },
+    "Trade Republic no está activado en este servidor" : {
+      "comment" : "Server error message (FinanceServer ServerMessages)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trade Republic no està activat en aquest servidor"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trade Republic isn’t turned on on this server"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trade Republic ez dago aktibatuta zerbitzari honetan"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trade Republic non está activado neste servidor"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trade Republic non ei activat en aguest servidor"
+          }
+        }
+      }
+    },
     "Tramo real {p.year}" : {
       "localizations" : {
         "ca" : {
@@ -38816,6 +42876,42 @@
         }
       }
     },
+    "Tu IA respondió %@" : {
+      "comment" : "Server error message with values, %@ in the Spanish order (FinanceServer ServerMessages.patterns)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La teva IA ha respost %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your AI answered %@"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zure AAren erantzuna: %@"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A túa IA respondeu %@"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Era tua IA a respondut %@"
+          }
+        }
+      }
+    },
     "Tu IA respondió %lld" : {
       "comment" : "FinanceAI AIError.provider (your own AI answered an HTTP error status, no message): error alert/toast",
       "extractionState" : "manual",
@@ -38988,6 +43084,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Era tua clau s’enregistre en clauèr d’iCloud. Çò que lieg era IA (sense eth tòn IBAN ni eth tòn DNI) s’envie a aguest provedor."
+          }
+        }
+      }
+    },
+    "Tu cuenta de ChatGPT no deja usar tu plan aquí: vuelve a conectar en Ajustes y acéptalo" : {
+      "comment" : "Server error message (FinanceServer ServerMessages)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El teu compte de ChatGPT no deixa fer servir el teu pla aquí: torna a connectar a Configuració i accepta-ho"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your ChatGPT account doesn’t let your plan be used here: connect again in Settings and accept it"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zure ChatGPT kontuak ez du uzten zure plana hemen erabiltzen: konektatu berriro Ezarpenak atalean eta onartu"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A túa conta de ChatGPT non deixa usar o teu plan aquí: volve conectar en Axustes e acéptao"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eth tòn compde de ChatGPT non dèishe emplegar eth tòn plan ací: torna a connectar en Paramètres e accèpta-lo"
           }
         }
       }
@@ -39370,6 +43502,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Eth tòn servidor"
+          }
+        }
+      }
+    },
+    "Tu sesión de ChatGPT caducó: vuelve a conectar en Ajustes" : {
+      "comment" : "Server error message (FinanceServer ServerMessages)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La teva sessió de ChatGPT ha caducat: torna a connectar a Configuració"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your ChatGPT session expired: connect again in Settings"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zure ChatGPT saioa iraungi da: konektatu berriro Ezarpenak atalean"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A túa sesión de ChatGPT caducou: volve conectar en Axustes"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Era tua session de ChatGPT a caducat: torna a connectar en Paramètres"
           }
         }
       }
@@ -40268,6 +44436,78 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "URL dera API (opcionau)"
+          }
+        }
+      }
+    },
+    "Un PDF" : {
+      "comment" : "Server error message (FinanceServer ServerMessages)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un PDF"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A PDF"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PDF bat"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un PDF"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un PDF"
+          }
+        }
+      }
+    },
+    "Un archivo" : {
+      "comment" : "Server error message (FinanceServer ServerMessages)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un fitxer"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A file"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fitxategi bat"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un ficheiro"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un fichèr"
           }
         }
       }
@@ -41783,6 +46023,42 @@
         }
       }
     },
+    "Vuelve a entrar en Trade Republic desde Inversiones" : {
+      "comment" : "Server error message (FinanceServer ServerMessages)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Torna a entrar a Trade Republic des d’Inversions"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign in to Trade Republic again from Investments"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sartu berriro Trade Republicen Inbertsioak ataletik"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Volve entrar en Trade Republic desde Investimentos"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Torna a entrar en Trade Republic des d’Inversions"
+          }
+        }
+      }
+    },
     "Widget" : {
       "comment" : "TablerosView: segmented «Qué crear» option (Kind raw value, shown with LocalizedStringKey)",
       "extractionState" : "manual",
@@ -41923,6 +46199,78 @@
         }
       }
     },
+    "Ya se está actualizando: espera un momento" : {
+      "comment" : "Server error message (FinanceServer ServerMessages)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ja s’està actualitzant: espera un moment"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It’s already updating: wait a moment"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eguneratzen ari da jada: itxaron une bat"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Xa se está actualizando: agarda un momento"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ja s’actualize: demora un moment"
+          }
+        }
+      }
+    },
+    "Ya se están clasificando: espera un momento" : {
+      "comment" : "Server error message (FinanceServer ServerMessages)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ja s’estan classificant: espera un moment"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "They’re already being categorised: wait a moment"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sailkatzen ari dira jada: itxaron une bat"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Xa se están clasificando: agarda un momento"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ja se classifiquen: demora un moment"
+          }
+        }
+      }
+    },
     "Ya te retuvieron" : {
       "localizations" : {
         "ca" : {
@@ -41953,6 +46301,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ja te retengueren"
+          }
+        }
+      }
+    },
+    "Ya tienes 100 pagos periódicos añadidos" : {
+      "comment" : "Server error message (FinanceServer ServerMessages)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ja tens 100 pagaments periòdics afegits"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You’ve already added 100 recurring payments"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dagoeneko 100 aldizkako ordainketa gehitu dituzu"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Xa tes 100 pagamentos periódicos engadidos"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ja as 100 pagaments periodics apondudi"
           }
         }
       }
@@ -41991,6 +46375,42 @@
         }
       }
     },
+    "Yahoo Finance no tiene precio para %@" : {
+      "comment" : "Server error message with values, %@ in the Spanish order (FinanceServer ServerMessages.patterns)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yahoo Finance no té preu per a %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yahoo Finance has no price for %@"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yahoo Finance-k ez du preziorik honentzat: %@"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yahoo Finance non ten prezo para %@"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yahoo Finance non a prètz entà %@"
+          }
+        }
+      }
+    },
     "Yahoo Finance no tiene su histórico." : {
       "localizations" : {
         "ca" : {
@@ -42021,6 +46441,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Yahoo Finance non n’a er istoric."
+          }
+        }
+      }
+    },
+    "Yahoo Finance respondió %@" : {
+      "comment" : "Server error message with values, %@ in the Spanish order (FinanceServer ServerMessages.patterns)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yahoo Finance ha respost %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yahoo Finance answered %@"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yahoo Finance-ren erantzuna: %@"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yahoo Finance respondeu %@"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yahoo Finance a respondut %@"
           }
         }
       }
@@ -42581,6 +47037,78 @@
         }
       }
     },
+    "el PDF no tiene texto (¿está escaneado?): descarga el extracto de la web del banco, o en CSV o Norma 43" : {
+      "comment" : "Server error message (FinanceServer ServerMessages)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "el PDF no té text (està escanejat?): baixa l’extracte del web del banc, o en CSV o Norma 43"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "the PDF has no text (is it scanned?): download the statement from the bank’s website, or as CSV or Norma 43"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PDFak ez du testurik (eskaneatuta dago?): deskargatu kontu-laburpena bankuaren webgunetik, edo CSV edo Norma 43 formatuan"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "o PDF non ten texto (está escaneado?): descarga o extracto da web do banco, ou en CSV ou Norma 43"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "eth PDF non a tèxte (ei escanejat?): descarga er extracte deth web dera banca, o en CSV o Norma 43"
+          }
+        }
+      }
+    },
+    "el PDF tiene más de %@ páginas: descárgalo por meses" : {
+      "comment" : "Server error message with values, %@ in the Spanish order (FinanceServer ServerMessages.patterns)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "el PDF té més de %@ pàgines: baixa’l per mesos"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "the PDF has more than %@ pages: download it by month"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PDFak %@ orrialde baino gehiago ditu: deskargatu hilabeteka"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "o PDF ten máis de %@ páxinas: descárgao por meses"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "eth PDF a mès de %@ pagines: descarga-lo per mesi"
+          }
+        }
+      }
+    },
     "eur(x), pct(x), num(x, decimales), signed(x), change(ahora, antes), abs, min, max, round(x, decimales) · + - * / · cond ? 'sí' : 'no'" : {
       "localizations" : {
         "ca" : {
@@ -42786,6 +47314,42 @@
         }
       }
     },
+    "logo.dev no respondió: prueba otra vez" : {
+      "comment" : "Server error message (FinanceServer ServerMessages)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "logo.dev no ha respost: torna-ho a provar"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "logo.dev didn’t answer: try again"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "logo.dev-ek ez du erantzun: saiatu berriro"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "logo.dev non respondeu: proba outra vez"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "logo.dev non a respondut: torna a ensajar"
+          }
+        }
+      }
+    },
     "líquido de %@" : {
       "localizations" : {
         "ca" : {
@@ -42816,6 +47380,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "liquid de %@"
+          }
+        }
+      }
+    },
+    "mapping no es JSON" : {
+      "comment" : "Server error message (FinanceServer ServerMessages)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mapping no és JSON"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mapping isn’t JSON"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mapping ez da JSON"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mapping non é JSON"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mapping non ei JSON"
           }
         }
       }
@@ -42894,6 +47494,78 @@
         }
       }
     },
+    "no se puede abrir: no es un PDF o está dañado" : {
+      "comment" : "Server error message (FinanceServer ServerMessages)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "no es pot obrir: no és un PDF o està malmès"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "can’t open it: it isn’t a PDF or it’s damaged"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ezin da ireki: ez da PDF bat edo hondatuta dago"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "non se pode abrir: non é un PDF ou está danado"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "non se pòt daurir: non ei un PDF o ei damnatjat"
+          }
+        }
+      }
+    },
+    "no tiene texto (es una imagen). Descarga el PDF original de la web o la app de tu bróker (en N26: Invertir › Cartera › Historial, en cada orden)." : {
+      "comment" : "Server error message (FinanceServer ServerMessages)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "no té text (és una imatge). Baixa el PDF original del web o l’app del teu bròker (a N26: Invertir › Cartera › Historial, a cada ordre)."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "has no text (it’s an image). Download the original PDF from your broker’s website or app (in N26: Invest › Portfolio › History, on each order)."
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ez du testurik (irudi bat da). Deskargatu jatorrizko PDFa zure brokerraren webgunetik edo aplikaziotik (N26n: Invertir › Cartera › Historial, agindu bakoitzean)."
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "non ten texto (é unha imaxe). Descarga o PDF orixinal da web ou da app do teu bróker (en N26: Invertir › Cartera › Historial, en cada orde)."
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "non a tèxte (ei un imatge). Descarga eth PDF originau deth web o dera app deth tòn brokèr (en N26: Invertir › Cartera › Historial, en cada òrdre)."
+          }
+        }
+      }
+    },
     "p. ej. IBM" : {
       "localizations" : {
         "ca" : {
@@ -42962,6 +47634,78 @@
         }
       }
     },
+    "readings debe ser una lista de 1 a 50 nóminas" : {
+      "comment" : "Server error message (FinanceServer ServerMessages)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "readings ha de ser una llista d’1 a 50 nòmines"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "readings must be a list of 1 to 50 payslips"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "readings 1etik 50era bitarteko nomina-zerrenda izan behar da"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "readings debe ser unha lista de 1 a 50 nóminas"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "readings a d’èster ua lista d’1 a 50 nòmines"
+          }
+        }
+      }
+    },
+    "readings no es JSON" : {
+      "comment" : "Server error message (FinanceServer ServerMessages)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "readings no és JSON"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "readings isn’t JSON"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "readings ez da JSON"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "readings non é JSON"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "readings non ei JSON"
+          }
+        }
+      }
+    },
     "sin consolidar" : {
       "localizations" : {
         "ca" : {
@@ -42992,6 +47736,78 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "sense consolidar"
+          }
+        }
+      }
+    },
+    "sin texto" : {
+      "comment" : "Server error message (FinanceServer ServerMessages)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "sense text"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "no text"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "testurik gabe"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "sen texto"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "sense tèxte"
+          }
+        }
+      }
+    },
+    "since debe ser una fecha ISO 8601" : {
+      "comment" : "Server error message (FinanceServer ServerMessages)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "since ha de ser una data ISO 8601"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "since must be an ISO 8601 date"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "since ISO 8601 data bat izan behar da"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "since debe ser unha data ISO 8601"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "since a d’èster ua data ISO 8601"
           }
         }
       }
@@ -44678,6 +49494,862 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Darrèrs moviments"
+          }
+        }
+      }
+    },
+    "%lld movimientos también en %@" : {
+      "localizations" : {
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld movimiento también en %@"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld movimientos también en %@"
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld transaction also in %@"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld transactions also in %@"
+                }
+              }
+            }
+          }
+        },
+        "ca" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld moviment també a %@"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld moviments també a %@"
+                }
+              }
+            }
+          }
+        },
+        "eu" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld mugimendu %@ kategorian ere"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld mugimendu %@ kategorian ere"
+                }
+              }
+            }
+          }
+        },
+        "gl" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld movemento tamén en %@"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld movementos tamén en %@"
+                }
+              }
+            }
+          }
+        },
+        "oc" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld moviment tanben en %@"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld moviments tanben en %@"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld movimientos ya no están en %@" : {
+      "localizations" : {
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld movimiento ya no está en %@"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld movimientos ya no están en %@"
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld transaction no longer in %@"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld transactions no longer in %@"
+                }
+              }
+            }
+          }
+        },
+        "ca" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld moviment ja no és a %@"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld moviments ja no són a %@"
+                }
+              }
+            }
+          }
+        },
+        "eu" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld mugimendu ez dago jada %@ kategorian"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld mugimendu ez daude jada %@ kategorian"
+                }
+              }
+            }
+          }
+        },
+        "gl" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld movemento xa non está en %@"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld movementos xa non están en %@"
+                }
+              }
+            }
+          }
+        },
+        "oc" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld moviment ja non ei en %@"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld moviments ja non son en %@"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Categorías secundarias" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Secondary categories"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Categories secundàries"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bigarren mailako kategoriak"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Categorías secundarias"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Categories secondàries"
+          }
+        }
+      }
+    },
+    "%lld movimientos parecidos" : {
+      "localizations" : {
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld movimiento parecido"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld movimientos parecidos"
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld similar transaction"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld similar transactions"
+                }
+              }
+            }
+          }
+        },
+        "ca" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld moviment semblant"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld moviments semblants"
+                }
+              }
+            }
+          }
+        },
+        "eu" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld antzeko mugimendu"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld antzeko mugimendu"
+                }
+              }
+            }
+          }
+        },
+        "gl" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld movemento parecido"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld movementos parecidos"
+                }
+              }
+            }
+          }
+        },
+        "oc" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld moviment semblable"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld moviments semblables"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "De %@: ¿también en %@?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "From %1$@: file them under %2$@ too?"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De %1$@: també a %2$@?"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@: %2$@ kategorian ere bai?"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De %1$@: tamén en %2$@?"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De %1$@: tanben en %2$@?"
+          }
+        }
+      }
+    },
+    "Aplicar a todos" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apply to all"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aplica-ho a tots"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aplikatu guztiei"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aplicar a todos"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aplicar a totes"
+          }
+        }
+      }
+    },
+    "Del mismo comercio o persona, en cualquier cuenta. Marca los que quieras pasar a %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "From the same shop or person, in any account. Tick the ones to move to %@."
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Del mateix comerç o persona, en qualsevol compte. Marca els que vulguis passar a %@."
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Denda edo pertsona beretik, edozein kontutan. Markatu %@ kategoriara eraman nahi dituzunak."
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Do mesmo comercio ou persoa, en calquera conta. Marca os que queiras pasar a %@."
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deth madeish comèrç o persona, en quinsevolh compde. Marca es que vòs passar a %@."
+          }
+        }
+      }
+    },
+    "También con los que lleguen a partir de ahora." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Also with those that arrive from now on."
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "També amb els que arribin a partir d'ara."
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Baita hemendik aurrera iritsiko direnekin ere."
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tamén cos que cheguen a partir de agora."
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tanben damb es que arriben a partir d'ara."
+          }
+        }
+      }
+    },
+    "Movimientos parecidos" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Similar transactions"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Moviments semblants"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Antzeko mugimenduak"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Movementos parecidos"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Moviments semblables"
+          }
+        }
+      }
+    },
+    "Aplicar a %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apply to %lld"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aplica-ho a %lld"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aplikatu (%lld)"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aplicar a %lld"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aplicar a %lld"
+          }
+        }
+      }
+    },
+    "Además de la principal" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Besides the main one"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A més de la principal"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nagusiaz gain"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ademais da principal"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A mès dera principau"
+          }
+        }
+      }
+    },
+    "Guardando…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saving…"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desant…"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gordetzen…"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gardando…"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enregistrant…"
+          }
+        }
+      }
+    },
+    "Guardado" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saved"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desat"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gordeta"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gardado"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enregistrat"
+          }
+        }
+      }
+    },
+    "Aplicar a todos sus movimientos" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apply to all its transactions"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aplica-ho a tots els seus moviments"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aplikatu bere mugimendu guztiei"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aplicar a todos os seus movementos"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aplicar a toti es sòns moviments"
+          }
+        }
+      }
+    },
+    "Los de antes y los que lleguen. Los que ya tienen categoría la conservan y suman estas como secundarias." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Past and future ones. Those that already have a category keep it and get these as secondary."
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Els d’abans i els que arribin. Els que ja tenen categoria la conserven i sumen aquestes com a secundàries."
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lehengoei eta datozenei. Kategoria dutenek mantendu egiten dute, eta hauek bigarren mailako gisa gehitzen zaizkie."
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os de antes e os que cheguen. Os que xa teñen categoría consérvana e suman estas como secundarias."
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es d’abans e es que arriben. Es que ja an categoria la conserven e i ajusten aguestes coma secondàries."
+          }
+        }
+      }
+    },
+    "%lld movimientos actualizados" : {
+      "localizations" : {
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld movimiento actualizado"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld movimientos actualizados"
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld transaction updated"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld transactions updated"
+                }
+              }
+            }
+          }
+        },
+        "ca" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld moviment actualitzat"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld moviments actualitzats"
+                }
+              }
+            }
+          }
+        },
+        "eu" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld mugimendu eguneratu da"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld mugimendu eguneratu dira"
+                }
+              }
+            }
+          }
+        },
+        "gl" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld movemento actualizado"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld movementos actualizados"
+                }
+              }
+            }
+          }
+        },
+        "oc" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld moviment actualizat"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld moviments actualizats"
+                }
+              }
+            }
           }
         }
       }

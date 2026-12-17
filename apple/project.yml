@@ -147,7 +147,11 @@ targets:
   FinBitesWidgets:
     type: app-extension
     supportedDestinations: [iOS, macOS]
-    sources: [Widgets, App/Shared]
+    sources:
+      - Widgets
+      # ShareInbox.swift is the app's and the Share extension's, and its strings would land in this catalog.
+      - path: App/Shared
+        excludes: [ShareInbox.swift]
     dependencies:
       - package: FinanceCore
     settings:

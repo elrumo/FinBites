@@ -84,7 +84,8 @@ struct AppChrome: ViewModifier {
         case .account: AccountEditor(account: nil)
         }
       }
-      .overlay(alignment: .top) { ToastBanner() }
+      .overlay(alignment: .top) { VStack(spacing: 8) { ToastBanner(); SimilarBanner() } }
+      .sheet(isPresented: $model.similarOpen) { if let o = model.similar { SimilarSheet(offer: o) } }
       .modifier(Onboarding(show: !model.onboarded))
       .sheet(isPresented: Binding(get: { model.uploads.showSheet && model.onboarded }, set: { model.uploads.showSheet = $0 })) { UploadSheet() }
       .onChange(of: model.uploads.finishedBanner) { _, text in

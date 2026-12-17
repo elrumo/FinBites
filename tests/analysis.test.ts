@@ -57,7 +57,8 @@ test('cards: the bank\'s charge pairs with the card\'s payment days apart; a pay
   const tooFar = tx({ bookingDate: '2026-11-25', amount: -5000, account: 'bbva', counterparty: 'AMERICAN EXPRESS EUROPE' })
   const tooFarPaid = tx({ bookingDate: '2026-11-10', amount: 5000, account: 'amex', description: 'PAGO RECIBIDO GRACIAS' }) // 15 days
   const notCard = [tx({ bookingDate: '2026-11-12', amount: -8000, account: 'bbva' }), tx({ bookingDate: '2026-11-18', amount: 8000, account: 'n26' })]
-  const ts = [charge, paid, tooFar, tooFarPaid, ...notCard]
+  const history = tx({ bookingDate: '2026-10-05', amount: -4500, account: 'amex', counterparty: 'FNAC' }) // the card's data starts
+  const ts = [history, charge, paid, tooFar, tooFarPaid, ...notCard]
   const pairs = ownTransfers(ts, '', cards)
   expect([...pairs.keys()].sort()).toEqual([charge.id, paid.id].sort())
   expect(cardPayers(pairs, cards)).toEqual(new Map([['amex', { from: 'bbva', last: '2026-11-08' }]]))
@@ -200,6 +201,26 @@ test('isUser: the first name and another of the user\'s names, as whole words; n
   expect(me({ counterparty: '', description: 'Transferencia a Elias Ruiz' })).toBe(true)
   expect(me({ counterparty: '', description: 'Compra ELIAS RUIZ MERCADONA' })).toBe(false) // not a transfer: a card's text with the holder
   expect(isUser('Elias')({ counterparty: 'Elias', description: '' })).toBe(false)
+})
+
+test('cards: a charge paying a statement the app doesn\'t have stays spending; the card\'s side is still no income', () => {
+  const cards = new Set(['amex'])
+  const accounts = [
+    { id: 'bbva', type: 'checking' as const, name: 'Cuenta', institution: { name: 'BBVA' } },
+    { id: 'amex', type: 'card' as const, name: 'Platinum', institution: { name: 'American Express' } }
+  ]
+  // The card's CSV starts on 16 May with April's statement being paid: April's purchases aren't in the app.
+  const recibo = tx({ bookingDate: '2026-05-18', amount: 219952, account: 'amex', description: 'RECIBO ENVIADO A SU BANCO.' })
+  const adeudo = tx({ bookingDate: '2026-05-19', amount: -219952, account: 'bbva', counterparty: 'ADEUDO AMERICAN EXPRESS' })
+  const buy = tx({ bookingDate: '2026-05-20', amount: -4000, account: 'amex', counterparty: 'Mercadona' })
+  // A month on, the card has the statement this charge pays: they pair.
+  const recibo2 = tx({ bookingDate: '2026-06-18', amount: 4000, account: 'amex', description: 'RECIBO ENVIADO A SU BANCO.' })
+  const adeudo2 = tx({ bookingDate: '2026-06-19', amount: -4000, account: 'bbva', counterparty: 'ADEUDO AMERICAN EXPRESS' })
+  const ts = [recibo, adeudo, buy, recibo2, adeudo2]
+  expect([...ownTransfers(ts, '', cards).keys()].sort()).toEqual([recibo2.id, adeudo2.id].sort())
+  const may = analyse(ts, { today: '2026-07-01', period: '2026-05', cards, accounts }).summary
+  expect(may).toMatchObject({ spending: 219952 + 4000, income: 0 })
+  expect(analyse(ts, { today: '2026-07-01', period: '2026-06', cards, accounts }).summary).toMatchObject({ spending: 0, income: 0 })
 })
 
 test('moving money: to the user by name and paying a card in the app is «Entre tus cuentas», not spending', () => {

@@ -142,7 +142,8 @@ public struct MoneyBook: Sendable, Equatable {
     txns.removeAll { $0.account == id }
   }
 
-  /// `PUT /api/transactions` without `similar`: category (as the user's), note, tags or kind.
+  /// `PUT /api/transactions` without `similar` and `suggest`: category (as the user's), secondary categories, note, tags
+  /// or kind.
   public mutating func edit(_ ids: [String], _ body: JSONValue) throws -> Int {
     let patch = try cleanTxnEdit(body)
     let set = Set(ids)
@@ -150,7 +151,13 @@ public struct MoneyBook: Sendable, Equatable {
     guard txns.filter({ set.contains($0.id) }).count == set.count else { throw FinanceError(String(localized: "Movimiento no encontrado")) }
     let now = isoString(.now)
     for i in txns.indices where set.contains(txns[i].id) {
-      txns[i] = try patched(txns[i], patch)
+      var p = patch
+      // Parse's AddUnique and Remove: one more or fewer secondary category on each, keeping the rest.
+      if let op = p["subcategories"]?["__op"]?.string, let objects = p["subcategories"]?["objects"]?.array {
+        let had = (txns[i].subcategories ?? []).map(JSONValue.string)
+        p["subcategories"] = .array(op == "Remove" ? had.filter { !objects.contains($0) } : had + objects.filter { !had.contains($0) })
+      }
+      txns[i] = try patched(txns[i], p)
       txns[i].updatedAt = now
     }
     return set.count
@@ -206,7 +213,7 @@ public struct MoneyBook: Sendable, Equatable {
     let importId = UUID().uuidString, now = isoString(.now)
     for n in m.insert {
       var t = Txn(id: newId(), account: account.id, n.incoming)
-      t.category = n.category; t.categorySource = n.categorySource; t.note = n.note ?? ""; t.tags = n.tags ?? []
+      t.category = n.category; t.categorySource = n.categorySource; t.note = n.note ?? ""; t.tags = n.tags ?? []; t.subcategories = n.subcategories
       t.importId = importId; t.updatedAt = now
       txns.append(t)
     }

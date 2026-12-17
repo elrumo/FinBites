@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { fmtMoney, shownName, type Txn } from '../../shared/utils/money'
 import type { Analysis, Insight, Recurring } from '../../shared/utils/analysis'
+import type { ShownProfile } from '../composables/useProfiles'
 
 // Análisis: where a month's (or a year's) money went against the usual, what stands out, months in and out,
 // categories month by month, the biggest payees and charges, recurring charges, and each payslip against its deposit.
@@ -157,17 +158,26 @@ watch(() => a.value?.unsaved, (n) => {
   filed = true
   $fetch('/api/transactions/categorise', { method: 'POST' }).catch(() => {})
 }, { immediate: true })
+// The AI files what it knows, then looks the rest up on the web (when the server has a search model): what it found shows in a sheet.
+type WebFound = { key: string, about: string, category: string | null, count: number, profile: ShownProfile }
 const aiBusy = ref(false)
+const aiWeb = ref(false)
+const webFound = ref<WebFound[]>([])
 async function fileWithAi() {
   aiBusy.value = true
   try {
     const r = await $fetch<{ ai: number }>('/api/transactions/categorise', { method: 'POST', body: { ai: true } })
     toast.add({ title: t('{n} movimientos clasificados', { n: r.ai }), color: 'success', icon: 'i-lucide-sparkles' })
+    aiWeb.value = true
+    const w = await $fetch<{ web: boolean, found: WebFound[] }>('/api/transactions/lookup', { method: 'POST' })
+    if (w.found.length) webFound.value = w.found
+    else if (w.web) toast.add({ title: t('La web no aclaró ningún comercio más'), color: 'neutral', icon: 'i-lucide-globe' })
     await refresh()
   } catch (e) {
     toast.add({ title: errorText(e), color: 'error', icon: 'i-lucide-circle-alert' })
   } finally {
     aiBusy.value = false
+    aiWeb.value = false
   }
 }
 </script>
@@ -231,7 +241,7 @@ async function fileWithAi() {
           <UIcon name="i-lucide-circle-dashed" class="size-4 text-muted" />
           <span class="text-toned">{{ t('{n} gastos sin categoría', { n: a.uncategorised }) }}</span>
           <UButton :label="t('Verlos')" :to="movs({ category: '' })" color="neutral" variant="link" size="sm" />
-          <UButton v-if="a.ai" :label="t('Clasificar con IA')" icon="i-lucide-sparkles" size="sm" variant="soft" class="ms-auto" :loading="aiBusy" @click="fileWithAi" />
+          <UButton v-if="a.ai" :label="aiWeb ? t('Buscando en la web…') : t('Clasificar con IA')" icon="i-lucide-sparkles" size="sm" variant="soft" class="ms-auto" :loading="aiBusy" @click="fileWithAi" />
         </div>
 
         <div class="grid gap-5 sm:gap-6 lg:grid-cols-3">
@@ -506,6 +516,26 @@ async function fileWithAi() {
               {{ t('Los {n} más recientes.', { n: sheet.data.items.length }) }}
             </p>
           </template>
+        </template>
+      </AppSheet>
+
+      <AppSheet :open="webFound.length > 0" :title="t('Encontrado en la web')" :description="t('Los comercios que la IA no conocía, y dónde los ha clasificado.')" @update:open="v => { if (!v) webFound = [] }">
+        <template #body>
+          <ul class="divide-y divide-default">
+            <li v-for="f in webFound" :key="f.key">
+              <NuxtLink :to="`/comercio/${encodeURIComponent(f.key)}`" class="pressable -mx-2 flex items-center gap-3 rounded-lg px-2 py-2.5 text-sm hover:bg-elevated/50">
+                <PayeeAvatar :profile="f.profile" icon="i-lucide-store" />
+                <span class="min-w-0 flex-1">
+                  <span class="block truncate font-medium text-highlighted">{{ f.profile.name }}</span>
+                  <span v-if="f.about" class="block truncate text-xs text-muted">{{ f.about }}</span>
+                </span>
+                <span class="shrink-0 text-end">
+                  <span class="block" :class="f.category ? 'text-highlighted' : 'text-muted'">{{ f.category ? catLabel(f.category) : t('Sin categoría') }}</span>
+                  <span v-if="f.count" class="block text-xs text-muted">{{ t('{n} movimientos', { n: f.count }) }}</span>
+                </span>
+              </NuxtLink>
+            </li>
+          </ul>
         </template>
       </AppSheet>
     </template>

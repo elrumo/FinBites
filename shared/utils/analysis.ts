@@ -149,7 +149,8 @@ const PAIRABLE = new Set([undefined, 'transferencias', 'ahorro', 'inversion'])
  * another, same currency, within 3 days. On the same or the next day that's enough; later, one side has to say it's a
  * transfer or name the user. Never a shop's payment, a Bizum (that's other people) or one the user filed elsewhere.
  * A card paid from another account (`cards`: the ids of cards and loans) pairs within 10 days with nothing more said:
- * the bank charges it days after the card says it's paid, or before.
+ * the bank charges it days after the card says it's paid, or before. Not before the card's own movements go back 20
+ * days (cardIssuers' rule): that charge pays a statement whose purchases aren't in the app, so it stays the spending.
  * → each side's id → the other side.
  */
 export function ownTransfers(ts: Txn[], userName = '', cards: Set<string> = new Set()): Map<string, Txn> {
@@ -157,6 +158,10 @@ export function ownTransfers(ts: Txn[], userName = '', cards: Set<string> = new 
   const isMe = (t: Txn) => me.length > 0 && me.filter(w => plain(t.counterparty).includes(w)).length >= Math.min(2, me.length)
   const free = (t: Txn) => (t.categorySource !== 'user' || t.category === 'transferencias') && !BIZUM.test(textOf(t)) && PAIRABLE.has(guessCategory({ ...t, kind: 'payment' }))
   const repays = (o: Txn, i: Txn) => cards.has(i.account) && !cards.has(o.account)
+  const first = new Map<string, number>()
+  for (const t of ts) if (cards.has(t.account)) first.set(t.account, Math.min(first.get(t.account) ?? Infinity, dayNum(t.bookingDate)))
+  // ponytail: a loan imported mid-life loses its first repayment's pair the same way; pass only cards if that matters.
+  const known = (o: Txn, i: Txn) => dayNum(o.bookingDate) - first.get(i.account)! >= 20
   const ins = new Map<string, Txn[]>()
   for (const t of ts) if (t.amount > 0 && free(t)) ins.set(`${t.currency}${t.amount}`, [...(ins.get(`${t.currency}${t.amount}`) || []), t])
   const paired = new Map<string, Txn>()
@@ -166,7 +171,7 @@ export function ownTransfers(ts: Txn[], userName = '', cards: Set<string> = new 
     for (const i of ins.get(`${o.currency}${-o.amount}`) || []) {
       const g = Math.abs(dayNum(i.bookingDate) - dayNum(o.bookingDate))
       // ponytail: 10 days fits the issuers seen (Amex charges a few days after its statement); widen if one is slower.
-      if (!paired.has(i.id) && i.account !== o.account && g <= (repays(o, i) ? 10 : 3) && g < gap) [best, gap] = [i, g]
+      if (!paired.has(i.id) && i.account !== o.account && (!repays(o, i) || known(o, i)) && g <= (repays(o, i) ? 10 : 3) && g < gap) [best, gap] = [i, g]
     }
     if (best && (gap <= 1 || repays(o, best) || [o, best].some(t => TRANSFER.test(textOf(t)) || isMe(t)))) {
       paired.set(o.id, best)

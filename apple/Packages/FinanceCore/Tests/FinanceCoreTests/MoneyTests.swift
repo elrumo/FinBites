@@ -149,6 +149,23 @@ import Testing
     }
   }
 
+  @Test func companies() {
+    for c in fx["companyKeys"]!.array! {
+      #expect(companyKeys(c[0]!.array!.map { $0.string! }, c[1]!.string!) == c[2]!.array!.map { $0.string! }, "\(c[1]!)")
+    }
+    let ts: [Txn] = decode(fx["similarTxns"]!["ts"])
+    let keysOf = { companyKeys(ts.map(payeeKey), $0) }
+    for c in fx["similarTxns"]!["cases"]!.array! {
+      let got = similarTxns(ts, c[0]!.array!.map { $0.string! }, category: c[1]!["category"]?.string,
+                            subcategories: c[1]!["subcategories"]?.array?.map { $0.string! } ?? [], keysOf: keysOf)
+      #expect(got.map(\.id) == c[2]!.array!.map { $0.string! }, "\(c[0]!) \(c[1]!)")
+    }
+    let m = fx["merchantCategories"]!
+    let merchants = m["profiles"]!.array!.filter { $0["applyAll"]?.bool == true }.map { (key: $0["key"]!.string!, categories: $0["categories"]!.array!.map { $0.string! }) }
+    let got = merchantCategories(decode(m["ts"]), merchants, keysOf: keysOf)
+    expectSame(.array(got.map { [.string($0.id), $0.category.map(JSONValue.string) ?? .null, .array($0.subcategories.map(JSONValue.string))] }), m["output"])
+  }
+
   @Test func rhythm() {
     for c in fx["cadence"]!.array! {
       let rs = c[0]!.array!.map { (date: $0["date"]!.string!, amount: $0["amount"]!.number!) }

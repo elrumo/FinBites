@@ -179,6 +179,9 @@ public struct Txn: Codable, Sendable, Hashable, Identifiable {
   public var category: String?
   /// Who set the category: user, rule, ai or provider. A user's choice is never overwritten by a sync, a rule or the AI.
   public var categorySource: String?
+  /// Secondary categories (ids like `category`'s): «Suscripciones» and also «Tech». Shown with it and found by them, but
+  /// its money counts in `category` only.
+  public var subcategories: [String]?
   public var tags: [String] = []
   public var note: String = ""
   public var importId: String?
@@ -217,6 +220,7 @@ public struct Txn: Codable, Sendable, Hashable, Identifiable {
     price = try c.decodeIfPresent(Double.self, forKey: .price)
     category = try c.decodeIfPresent(String.self, forKey: .category)
     categorySource = try c.decodeIfPresent(String.self, forKey: .categorySource)
+    subcategories = try c.decodeIfPresent([String].self, forKey: .subcategories)
     tags = try c.decodeIfPresent([String].self, forKey: .tags) ?? []
     note = try c.decodeIfPresent(String.self, forKey: .note) ?? ""
     importId = try c.decodeIfPresent(String.self, forKey: .importId)
@@ -403,11 +407,13 @@ public struct NewTxn: Sendable, Hashable {
   public var categorySource: String?
   public var note: String?
   public var tags: [String]?
+  public var subcategories: [String]?
 
   public var json: JSONValue {
     guard case .object(var o) = incoming.json else { return .null }
     if let note { o["note"] = .string(note) }
     if let tags { o["tags"] = .array(tags.map(JSONValue.string)) }
+    if let subcategories { o["subcategories"] = .array(subcategories.map(JSONValue.string)) }
     if categorySource != nil { o["category"] = category.map(JSONValue.string) ?? .null; o["categorySource"] = categorySource.map(JSONValue.string) }
     return .object(o)
   }
@@ -424,7 +430,7 @@ private func providerFields(_ t: Incoming) -> [(String, JSONValue)] {
 /// - A movement already stored (same externalId) is updated if the provider changed it, keeping the user's fields.
 /// - Booked movements are never removed.
 /// - Pending ones are the provider's current list: those stored from `from` on that it no longer sends are removed,
-///   and the user's category, note and tags go to the booked one that replaced it (same amount, within 5 days).
+///   and the user's categories, note and tags go to the booked one that replaced it (same amount, within 5 days).
 ///   Nothing pending is removed when nothing came at all.
 public func mergeTransactions(_ stored: [Txn], _ incoming: [Incoming], from: String) -> (insert: [NewTxn], update: [(id: String, patch: JSONObject)], remove: [String]) {
   var byId: [String: Txn] = [:]
@@ -445,7 +451,7 @@ public func mergeTransactions(_ stored: [Txn], _ incoming: [Incoming], from: Str
   }
   let gone = latest.isEmpty ? [] : stored.filter { $0.status == "pending" && $0.bookingDate >= from && latest[$0.externalId] == nil }
   var taken = Set<Int>()
-  for p in gone where p.categorySource == "user" || !p.note.isEmpty || !p.tags.isEmpty {
+  for p in gone where p.categorySource == "user" || !(p.subcategories ?? []).isEmpty || !p.note.isEmpty || !p.tags.isEmpty {
     guard let i = insert.indices.first(where: { i in
       let t = insert[i].incoming
       guard !taken.contains(i), t.status == "booked", t.amount == p.amount, let a = dayNumber(t.bookingDate), let b = dayNumber(p.bookingDate) else { return false }
@@ -454,6 +460,7 @@ public func mergeTransactions(_ stored: [Txn], _ incoming: [Incoming], from: Str
     taken.insert(i)
     insert[i].note = p.note
     insert[i].tags = p.tags
+    if let s = p.subcategories, !s.isEmpty { insert[i].subcategories = s }
     if p.categorySource == "user" { insert[i].category = p.category; insert[i].categorySource = "user" }
   }
   return (insert, update, gone.map(\.id))
@@ -581,13 +588,25 @@ public func cleanAccount(_ x: JSONValue?, partial: Bool = false) throws(FinanceE
   return out
 }
 
-/// A user's edit of movements: category, note, tags, kind (cleanTxnEdit). Throws for anything else.
+/// A user's edit of movements → what to write: category, secondary categories (`subcategories` set, or
+/// `addSubcategories` / `removeSubcategories` as Parse's AddUnique and Remove), note, tags, kind (cleanTxnEdit).
+/// Throws for anything else.
 public func cleanTxnEdit(_ x: JSONValue?) throws(FinanceError) -> JSONObject {
   var out = JSONObject()
   if let v = x?["category"] {
     out["category"] = .string(jsSlice(jsTrim(str(v)).lowercased(), 40))
     out["categorySource"] = "user"
   }
+  func ids(_ v: JSONValue) throws(FinanceError) -> JSONValue {
+    guard let list = v.array else { throw FinanceError("Las categorías secundarias deben ser una lista") }
+    var seen: [String] = []
+    for s in list { let id = jsTrim(jsString(s)).lowercased(); if !seen.contains(id) { seen.append(id) } }
+    let ok = seen.filter { (1...40).contains($0.utf16.count) && $0.unicodeScalars.allSatisfy { ("a"..."z").contains($0) || ("0"..."9").contains($0) || $0 == "-" } }
+    return .array(ok.prefix(10).map(JSONValue.string))
+  }
+  if let v = x?["subcategories"] { out["subcategories"] = try ids(v) }
+  else if let v = x?["addSubcategories"] { out["subcategories"] = ["__op": "AddUnique", "objects": try ids(v)] }
+  else if let v = x?["removeSubcategories"] { out["subcategories"] = ["__op": "Remove", "objects": try ids(v)] }
   if let v = x?["note"] { out["note"] = .string(jsSlice(str(v), 1000)) }
   if let v = x?["tags"] {
     guard let list = v.array else { throw FinanceError("tags debe ser una lista") }

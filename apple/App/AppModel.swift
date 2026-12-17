@@ -71,6 +71,10 @@ final class AppModel {
   var openPayslip: String?
   var showSettings = false
   var toast: Toast?
+  /// After filing movements: their payees' other movements to file the same way (Payee.swift SimilarBanner), and
+  /// whether their list is open.
+  var similar: SimilarOffer?
+  var similarOpen = false
 
   /// Device-only preferences (UserDefaults).
   var hideAmounts = UserDefaults.standard.bool(forKey: "hideAmounts") { didSet { UserDefaults.standard.set(hideAmounts, forKey: "hideAmounts") } }

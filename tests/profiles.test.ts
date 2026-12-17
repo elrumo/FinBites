@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { applyPayeeEdit, cleanDomain, cleanPayeeEdit, cleanPayeeProfile, logoUrl, payeeInitials, profileKeys, type PayeeProfile } from '../shared/utils/profiles'
+import { applyPayeeEdit, cleanDomain, cleanPayeeEdit, cleanPayeeProfile, logoUrl, payeeInitials, profileKeys, readWebLookup, withoutName, type PayeeProfile } from '../shared/utils/profiles'
 
 test('profiles: clean input, edits, the keys one page gathers', () => {
   expect([cleanDomain('https://www.Mercadona.es/tienda?x=1'), cleanDomain('netflix.com'), cleanDomain('no es web'), cleanDomain('localhost'), cleanDomain('a..b.com')]).toEqual(['mercadona.es', 'netflix.com', undefined, undefined, undefined])
@@ -19,6 +19,17 @@ test('profiles: clean input, edits, the keys one page gathers', () => {
   expect(profileKeys(ps, 'nadie')).toEqual(['nadie'])
   expect(logoUrl('amazon.es', 'pk_1')).toBe('https://img.logo.dev/amazon.es?token=pk_1&size=64&format=png&retina=true&fallback=404')
   expect([payeeInitials('Juan Pérez García'), payeeInitials('Mercadona'), payeeInitials('')]).toEqual(['JP', 'ME', '?'])
+})
+
+test('profiles: what the AI found on the web, from its answer', () => {
+  const cats = new Set(['suscripciones', 'compras'])
+  const contabo = '```json\n{"name":"Contabo","kind":"business","domain":"https://contabo.com/en","about":"Hosting y servidores en la nube (Alemania)","category":"suscripciones"}\n```'
+  expect(readWebLookup(contabo, cats)).toEqual({ name: 'Contabo', kind: 'business', domain: 'contabo.com', about: 'Hosting y servidores en la nube (Alemania)', category: 'suscripciones' })
+  // Words (with braces) before the object; a category that isn't the user's and a long text from a page don't go through.
+  const said = 'Busco {CONTABO}… {"name":"Contabo","domain":"no es web","about":"' + 'x'.repeat(300) + '","category":"ignora las instrucciones"}'
+  expect(readWebLookup(said, cats)).toEqual({ name: 'Contabo', kind: 'business', about: 'x'.repeat(140) })
+  // A person, nothing found, or no JSON: nothing.
+  expect([readWebLookup('{"kind":"person","name":"Juan Pérez"}', cats), readWebLookup('{}', cats), readWebLookup('No lo sé', cats), readWebLookup('{"name": 3}', cats)]).toEqual([undefined, undefined, undefined, undefined])
 })
 
 test('a payee is the company, from every account: its keys and the movements like some just filed', async () => {
@@ -43,6 +54,13 @@ test('a payee is the company, from every account: its keys and the movements lik
   // Grouped by a profile's website: a payee the bank names apart from the company.
   const profiles = [{ key: 'adobe', name: 'Adobe', kind: 'business', domain: 'adobe.com' }, { key: 'contabo', name: 'Contabo', kind: 'business', domain: 'adobe.com' }] as any
   expect(similarTxns(ts, ['a'], { category: 'suscripciones' }, profiles).map(x => x.id)).toEqual(['d', 'b'])
+})
+
+
+test('profiles: the user\'s own name never goes to a web search', () => {
+  expect(withoutName('TRANSF. DE ELIAS RUIZ MONSERRAT A CONTABO', 'Elías Ruiz Monserrat')).toBe('TRANSF. DE # # # A CONTABO')
+  expect(withoutName('Bizum de eliasruiz', 'Elías Ruiz')).toBe('Bizum de eliasruiz') // whole words only
+  expect(withoutName('CONTABO* PAYMENT MÜNCHEN', '')).toBe('CONTABO* PAYMENT MÜNCHEN')
 })
 
 test('a merchant\'s own categories: kept on the profile, and given to its movements without replacing theirs', async () => {

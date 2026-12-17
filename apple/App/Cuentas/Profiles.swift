@@ -1,6 +1,7 @@
 import Contacts
 import FinanceCore
 import FinanceData
+import FinanceUI
 import ImageIO
 import SwiftUI
 import UniformTypeIdentifiers
@@ -17,6 +18,10 @@ struct PayeeProfile: Codable, Equatable, Sendable {
   var contact: String?
   var source: String
   var logo: String?
+  /// The user's categories for it: the first its main one, the rest secondary (category ids).
+  var categories: [String]?
+  /// Its movements get `categories`, past and to come.
+  var applyAll: Bool?
   var person: Bool { kind == "person" }
 
   init(key: String, name: String, kind: String = "business", domain: String? = nil, photo: String? = nil, contact: String? = nil, source: String = "user") {
@@ -84,22 +89,53 @@ extension AppModel {
   }
 
   /// Changes payees' profiles: each edit is its key plus what changes (`.null` takes a field away; `reset` goes back to
-  /// what the bank writes). On the server, or on the device without one.
-  func editProfiles(_ edits: [(key: String, edit: [String: JSONValue])]) async {
-    guard !edits.isEmpty else { return }
+  /// what the bank writes). On the server, or on the device without one. → how many movements changed when a payee's
+  /// categories now go to its movements (`applyAll`).
+  @discardableResult
+  func editProfiles(_ edits: [(key: String, edit: [String: JSONValue])]) async -> Int? {
+    guard !edits.isEmpty else { return nil }
     if let s = store as? ServerStore {
       do {
         let body = JSONValue.array(edits.map { e in .object(JSONObject([("key", .string(e.key))] + e.edit.map { ($0.key, $0.value) })) })
-        applyProfiles(try await s.web("PUT", "/api/profiles", json: body))
+        let j = try await s.web("PUT", "/api/profiles", json: body)
+        applyProfiles(j)
+        let filed = j["filed"]?.number.map(Int.init)
+        if (filed ?? 0) > 0 { await store.refresh() }
+        return filed
       } catch {
         toast = Toast(text: error.localizedDescription, isError: true)
+        return nil
       }
-      return
     }
     for e in edits {
       localProfiles[e.key] = e.edit["reset"] != nil ? nil : applyEdit(localProfiles[e.key] ?? PayeeProfile(key: e.key, name: bankName(e.key)), e.edit)
     }
     saveLocal()
+    return edits.contains { localProfiles[$0.key]?.applyAll == true } ? await fileByMerchants() : nil
+  }
+
+  /// On the device: merchants' own categories (`applyAll`) go to their movements (analysis.ts merchantCategories), as
+  /// the user's. → how many changed. ponytail: run when a profile is saved; movements imported later and a category
+  /// taken off a merchant are left as they are (the server files them on each run).
+  private func fileByMerchants() async -> Int {
+    let merchants = localProfiles.values.sorted { $0.key < $1.key }.compactMap { p in p.applyAll == true ? p.categories.map { (key: p.key, categories: $0) } : nil }
+    let ts = store.transactions
+    let keys = payeeKeys(merchants.map(\.key), in: ts)
+    let changes = merchantCategories(ts, merchants) { keys[$0] ?? [$0] }
+    // One edit for each change that's the same, up to 500 movements a time.
+    var groups: [String: (body: JSONObject, ids: [String])] = [:]
+    for c in changes {
+      let body = JSONObject([("category", c.category.map(JSONValue.string)), ("subcategories", .array(c.subcategories.map(JSONValue.string)))])
+      groups[JSONValue.object(body).stringify(), default: (body, [])].ids.append(c.id)
+    }
+    do {
+      for (body, ids) in groups.values {
+        for i in stride(from: 0, to: ids.count, by: 500) { _ = try await store.edit(transactions: Array(ids[i..<min(i + 500, ids.count)]), .object(body)) }
+      }
+    } catch {
+      toast = Toast(text: error.localizedDescription, isError: true)
+    }
+    return changes.count
   }
 
   /// shared/utils/profiles.ts applyPayeeEdit.
@@ -112,6 +148,9 @@ extension AppModel {
       if e[f] == .null { p[keyPath: path] = nil } else if let v = e[f]?.string, !v.isEmpty { p[keyPath: path] = v }
     }
     if e["contact"] == .null, e["photo"] == nil { p.photo = nil }
+    if e["categories"] == .null { p.categories = nil } else if let c = e["categories"]?.array { p.categories = c.compactMap(\.string) }
+    if let a = e["applyAll"]?.bool { p.applyAll = a }
+    if (p.categories ?? []).isEmpty || p.applyAll != true { p.applyAll = nil }
     return p
   }
 
@@ -302,8 +341,8 @@ struct PayeeAvatar: View {
 
 // MARK: - Editing one
 
-/// A payee's name, whether it's a business (its website, for the logo) or a person (a contact), and going back to the
-/// bank's text.
+/// A payee's name, whether it's a business (its website, for the logo) or a person (a contact), its own categories (and
+/// whether its movements, past and to come, get them), and going back to the bank's text.
 struct ProfileEditor: View, @MainActor Identifiable {
   let key: String
   var id: String { key }
@@ -319,6 +358,10 @@ struct ProfileEditor: View, @MainActor Identifiable {
   @State private var searching = false
   @State private var saving = false
   @State private var loaded = false
+  /// Its categories: "" is none (then no secondary ones, and nothing goes to its movements).
+  @State private var category = ""
+  @State private var subcategories: [String] = []
+  @State private var applyAll = false
 
   var body: some View {
     let p = model.profile(key)
@@ -395,6 +438,22 @@ struct ProfileEditor: View, @MainActor Identifiable {
             if model.logoKey.isEmpty { Text("Los logos necesitan una clave de logo.dev en tu servidor.") }
           }
         }
+        Section {
+          Picker("Categoría", selection: $category) {
+            Text("Sin categoría").tag("")
+            ForEach(model.allCategories) { Label(model.categoryName($0.id), systemImage: LucideSymbols.symbol($0.icon)).tag($0.id) }
+          }
+          if !category.isEmpty {
+            NavigationLink { SecondaryPicker(selection: $subcategories, main: category) } label: {
+              let subs = subcategories.filter { $0 != category }
+              LabeledContent("Categorías secundarias") { Text(subs.isEmpty ? String(localized: "Ninguna") : model.categoryNames(subs)) }
+            }
+            Toggle(isOn: $applyAll) {
+              Text("Aplicar a todos sus movimientos")
+              Text("Los de antes y los que lleguen. Los que ya tienen categoría la conservan y suman estas como secundarias.")
+            }
+          }
+        }
         if p != nil {
           Section {
             Button("Volver a lo que pone el banco", role: .destructive) {
@@ -423,6 +482,9 @@ struct ProfileEditor: View, @MainActor Identifiable {
         name = p?.name ?? bank
         person = p?.person ?? false
         domain = p?.domain ?? ""
+        category = p?.categories?.first ?? ""
+        subcategories = Array((p?.categories ?? []).dropFirst())
+        applyAll = p?.applyAll == true
         if !person, domain.isEmpty, model.profileSupport.search, name.count >= 2 { Task { await search() } }
       }
     }
@@ -449,7 +511,9 @@ struct ProfileEditor: View, @MainActor Identifiable {
     let d = domain.trimmingCharacters(in: .whitespaces).lowercased()
     var edit: [String: JSONValue] = ["name": .string(name.trimmingCharacters(in: .whitespaces)), "kind": .string(person ? "person" : "business")]
     edit["domain"] = person || d.isEmpty ? .null : .string(d)
-    await model.editProfiles([(key, edit)])
+    edit["categories"] = category.isEmpty ? .null : .array(([category] + subcategories.filter { $0 != category }).map(JSONValue.string))
+    edit["applyAll"] = .bool(!category.isEmpty && applyAll)
+    if let filed = await model.editProfiles([(key, edit)]), filed > 0 { model.toast = Toast(text: String(localized: "\(filed) movimientos actualizados")) }
     if let contact {
       await model.linkContacts([(key, ContactInfo(id: contact.id, name: name.trimmingCharacters(in: .whitespaces), organization: false, thumbnail: contact.thumbnail))])
     } else if unlink || !person {

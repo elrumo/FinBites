@@ -32,7 +32,8 @@ export function moneyFixtures(tryIt: TryIt) {
     txn('s2', { externalId: 'p1', status: 'pending', amount: -4_500, bookingDate: '2026-11-10', category: 'ocio', categorySource: 'user', note: 'Cine', tags: ['amigos'] }),
     txn('s3', { externalId: 'p2', status: 'pending', amount: -800, bookingDate: '2026-11-11' }),
     txn('s4', { externalId: 'p3', status: 'pending', amount: -100, bookingDate: '2026-10-20' }),
-    txn('s5', { externalId: 'e5', kind: 'buy', amount: -2_000, original: { amount: -2_200, currency: 'USD' }, quantity: 1.5, price: 1333.33 })
+    txn('s5', { externalId: 'e5', kind: 'buy', amount: -2_000, original: { amount: -2_200, currency: 'USD' }, quantity: 1.5, price: 1333.33 }),
+    txn('s6', { externalId: 'p6', status: 'pending', amount: -300, bookingDate: '2026-11-15', subcategories: ['trabajo'] })
   ]
   const incoming = [
     row({ externalId: 'e1', amount: -1_230, description: 'MERCADONA VALENCIA', counterparty: 'Mercadona' }),
@@ -41,7 +42,8 @@ export function moneyFixtures(tryIt: TryIt) {
     row({ externalId: 'e7', amount: -1, bookingDate: '2026-11-14', description: 'primera copia' }),
     row({ externalId: 'e7', amount: -2, bookingDate: '2026-11-14', description: 'última copia' }),
     row({ externalId: 'e5', kind: 'buy', amount: -2_000, original: { amount: -2_200, currency: 'USD' }, description: 'Compra', quantity: 1.5, price: 1333.33 }),
-    row({ externalId: 'e6', status: 'pending', amount: -800, bookingDate: '2026-11-11', valueDate: '2026-11-12', description: 'Pendiente', isin: 'IE00BK5BQT80' })
+    row({ externalId: 'e6', status: 'pending', amount: -800, bookingDate: '2026-11-11', valueDate: '2026-11-12', description: 'Pendiente', isin: 'IE00BK5BQT80' }),
+    row({ externalId: 'e10', amount: -300, bookingDate: '2026-11-16', description: 'TAXI' })
   ]
   const rows = [
     row({ description: 'CAFÉ Bar Pepe' }), row({ description: 'café  bar pepe!' }), row({ description: 'Otro', externalId: 'ya-tiene' }), row({ description: 'CAFÉ Bar Pepe' })
@@ -96,7 +98,10 @@ export function moneyFixtures(tryIt: TryIt) {
     ] as const).map(([x, partial]) => [x, partial, tryIt(() => money.cleanAccount(x, partial))]),
     cleanTxnEdit: [
       { category: '  Ocio ', note: 'Con Luis', tags: [' viaje ', 'viaje', '', 7, null, 'x'.repeat(40)] }, { category: null }, { note: null, kind: 'transfer' },
-      { kind: 'gift' }, { tags: 'viaje' }, {}, null, { tags: Array.from({ length: 25 }, (_, i) => `t${i}`) }, { category: 'X'.repeat(50) }
+      { kind: 'gift' }, { tags: 'viaje' }, {}, null, { tags: Array.from({ length: 25 }, (_, i) => `t${i}`) }, { category: 'X'.repeat(50) },
+      { subcategories: [' Tech ', 'tech', 'Software', 'no vale', '', null, 7, 'x'.repeat(41), 'a-b'] }, { category: 'ocio', addSubcategories: ['trabajo'] },
+      { removeSubcategories: ['trabajo'], note: '' }, { subcategories: [], addSubcategories: ['x'] }, { subcategories: 'tech' },
+      { addSubcategories: Array.from({ length: 12 }, (_, i) => `c${i}`) }
     ].map(x => [x, tryIt(() => money.cleanTxnEdit(x))]),
     ...payeeFixtures()
   }
@@ -115,7 +120,26 @@ function payeeFixtures() {
   const netflix = ['2026-07-05', '2026-08-05', '2026-09-05', '2026-10-05', '2026-11-05', '2026-12-05'].map((d, i) => txn(`n${i}`, { bookingDate: d, amount: i < 4 ? -1_299 : -1_399, counterparty: 'NETFLIX.COM' }))
   const salary = ['2025-11-27', '2025-12-26', '2026-01-28'].map((d, i) => txn(`s${i}`, { bookingDate: d, amount: 250_000, counterparty: 'ACME SL', category: 'ingresos' }))
   const rhythm = (list: { bookingDate: string, amount: number }[]) => list.map(t => ({ date: t.bookingDate, amount: Math.abs(t.amount) }))
+  // One company from several accounts and banks (companyKeys), and what filing one or a merchant's categories changes.
+  const keys = ['uber', 'uber eats', 'uber eats', 'uberx', 'google cloud', 'google', 'amazon prime', 'mercadona', '']
+  const company = [
+    txn('u1', { counterparty: 'UBER', bookingDate: '2026-11-01' }), txn('u2', { account: 'a2', counterparty: 'Uber Eats', bookingDate: '2026-11-20', category: 'restaurantes' }),
+    txn('u3', { counterparty: 'UBER', bookingDate: '2026-11-20', category: 'transporte', subcategories: ['trabajo'] }), txn('u4', { counterparty: 'Uberx Taxis' }),
+    txn('n1', { counterparty: 'NETFLIX.COM', bookingDate: '2026-10-05' }), txn('n2', { account: 'a2', counterparty: 'NETFLIX.COM', category: 'ocio', subcategories: ['ocio', 'tech'] }),
+    txn('m1', { counterparty: 'Mercadona' }), txn('x1', { counterparty: '', description: '' })
+  ]
+  const profiles = [
+    { key: 'uber', name: 'Uber', kind: 'business', source: 'user', categories: ['transporte', 'trabajo'], applyAll: true },
+    { key: 'mercadona', name: 'Mercadona', kind: 'business', source: 'user', categories: ['supermercado'] },
+    { key: 'netflix com', name: 'Netflix', kind: 'business', source: 'user', categories: ['suscripciones', 'tech'], applyAll: true },
+    { key: 'netflix', name: 'Netflix', kind: 'business', source: 'user', categories: ['ocio'], applyAll: true }
+  ] as const
   return {
+    companyKeys: ['uber', 'uber eats', 'uberx', 'google cloud', 'amazon prime', 'amazon', '', 'bar', 'uber  eats'].map(k => [keys, k, analysis.companyKeys(keys, k)]),
+    similarTxns: { ts: company, cases: ([[['u1'], { category: 'transporte' }], [['u4'], { category: 'transporte' }], [['u3'], { subcategories: ['trabajo'] }],
+      [['u1', 'n1'], { category: '' }], [['n1'], { category: 'ocio', subcategories: ['tech'] }], [['x1'], { category: 'otros' }], [['m1'], {}]] as const)
+      .map(([ids, change]) => [ids, change, analysis.similarTxns(company, [...ids], { ...change, subcategories: 'subcategories' in change ? [...change.subcategories] : undefined }).map(t => t.id)]) },
+    merchantCategories: { ts: company, profiles, output: [...analysis.merchantCategories(company, profiles.map(p => ({ ...p, categories: [...p.categories] })) as any)].map(([id, v]) => [id, v.category ?? null, v.subcategories]) },
     payees: named.map(t => [t, analysis.payeeOf(t), analysis.merchantKey(t), analysis.payeeKey(t)]),
     cadence: [rhythm(monthly), rhythm(netflix), rhythm(salary), rhythm(coffee.slice(0, 4)), [{ date: '2026-01-01', amount: 10 }], rhythm(monthly.slice(0, 2))]
       .map(rs => [rs, analysis.cadence(rs, today) ?? null]),

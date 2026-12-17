@@ -712,6 +712,23 @@
           },
           "quantity": 1.5,
           "price": 1333.33
+        },
+        {
+          "id": "s6",
+          "account": "a1",
+          "externalId": "p6",
+          "kind": "payment",
+          "status": "pending",
+          "amount": -300,
+          "currency": "EUR",
+          "bookingDate": "2026-11-15",
+          "description": "Compra",
+          "counterparty": "",
+          "tags": [],
+          "note": "",
+          "subcategories": [
+            "trabajo"
+          ]
         }
       ],
       "incoming": [
@@ -798,6 +815,21 @@
           "counterparty": "",
           "valueDate": "2026-11-12",
           "isin": "IE00BK5BQT80"
+        },
+        {
+          "externalId": "e10",
+          "kind": "payment",
+          "status": "booked",
+          "amount": -300,
+          "currency": "EUR",
+          "bookingDate": "2026-11-16",
+          "description": "TAXI",
+          "counterparty": "",
+          "note": "",
+          "tags": [],
+          "subcategories": [
+            "trabajo"
+          ]
         }
       ],
       "from": "2026-11-01",
@@ -850,6 +882,21 @@
             "counterparty": "",
             "valueDate": "2026-11-12",
             "isin": "IE00BK5BQT80"
+          },
+          {
+            "externalId": "e10",
+            "kind": "payment",
+            "status": "booked",
+            "amount": -300,
+            "currency": "EUR",
+            "bookingDate": "2026-11-16",
+            "description": "TAXI",
+            "counterparty": "",
+            "note": "",
+            "tags": [],
+            "subcategories": [
+              "trabajo"
+            ]
           }
         ],
         "update": [
@@ -863,7 +910,8 @@
         ],
         "remove": [
           "s2",
-          "s3"
+          "s3",
+          "s6"
         ]
       }
     },
@@ -948,6 +996,23 @@
           },
           "quantity": 1.5,
           "price": 1333.33
+        },
+        {
+          "id": "s6",
+          "account": "a1",
+          "externalId": "p6",
+          "kind": "payment",
+          "status": "pending",
+          "amount": -300,
+          "currency": "EUR",
+          "bookingDate": "2026-11-15",
+          "description": "Compra",
+          "counterparty": "",
+          "tags": [],
+          "note": "",
+          "subcategories": [
+            "trabajo"
+          ]
         }
       ],
       "incoming": [],
@@ -1039,6 +1104,23 @@
           },
           "quantity": 1.5,
           "price": 1333.33
+        },
+        {
+          "id": "s6",
+          "account": "a1",
+          "externalId": "p6",
+          "kind": "payment",
+          "status": "pending",
+          "amount": -300,
+          "currency": "EUR",
+          "bookingDate": "2026-11-15",
+          "description": "Compra",
+          "counterparty": "",
+          "tags": [],
+          "note": "",
+          "subcategories": [
+            "trabajo"
+          ]
         }
       ],
       "incoming": [
@@ -1066,7 +1148,8 @@
           }
         ],
         "remove": [
-          "s3"
+          "s3",
+          "s6"
         ]
       }
     }
@@ -1794,8 +1877,695 @@
           "categorySource": "user"
         }
       }
+    ],
+    [
+      {
+        "subcategories": [
+          " Tech ",
+          "tech",
+          "Software",
+          "no vale",
+          "",
+          null,
+          7,
+          "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "a-b"
+        ]
+      },
+      {
+        "value": {
+          "subcategories": [
+            "tech",
+            "software",
+            "null",
+            "7",
+            "a-b"
+          ]
+        }
+      }
+    ],
+    [
+      {
+        "category": "ocio",
+        "addSubcategories": [
+          "trabajo"
+        ]
+      },
+      {
+        "value": {
+          "category": "ocio",
+          "categorySource": "user",
+          "subcategories": {
+            "__op": "AddUnique",
+            "objects": [
+              "trabajo"
+            ]
+          }
+        }
+      }
+    ],
+    [
+      {
+        "removeSubcategories": [
+          "trabajo"
+        ],
+        "note": ""
+      },
+      {
+        "value": {
+          "subcategories": {
+            "__op": "Remove",
+            "objects": [
+              "trabajo"
+            ]
+          },
+          "note": ""
+        }
+      }
+    ],
+    [
+      {
+        "subcategories": [],
+        "addSubcategories": [
+          "x"
+        ]
+      },
+      {
+        "value": {
+          "subcategories": []
+        }
+      }
+    ],
+    [
+      {
+        "subcategories": "tech"
+      },
+      {
+        "error": "Las categorías secundarias deben ser una lista"
+      }
+    ],
+    [
+      {
+        "addSubcategories": [
+          "c0",
+          "c1",
+          "c2",
+          "c3",
+          "c4",
+          "c5",
+          "c6",
+          "c7",
+          "c8",
+          "c9",
+          "c10",
+          "c11"
+        ]
+      },
+      {
+        "value": {
+          "subcategories": {
+            "__op": "AddUnique",
+            "objects": [
+              "c0",
+              "c1",
+              "c2",
+              "c3",
+              "c4",
+              "c5",
+              "c6",
+              "c7",
+              "c8",
+              "c9"
+            ]
+          }
+        }
+      }
     ]
   ],
+  "companyKeys": [
+    [
+      [
+        "uber",
+        "uber eats",
+        "uber eats",
+        "uberx",
+        "google cloud",
+        "google",
+        "amazon prime",
+        "mercadona",
+        ""
+      ],
+      "uber",
+      [
+        "uber",
+        "uber eats"
+      ]
+    ],
+    [
+      [
+        "uber",
+        "uber eats",
+        "uber eats",
+        "uberx",
+        "google cloud",
+        "google",
+        "amazon prime",
+        "mercadona",
+        ""
+      ],
+      "uber eats",
+      [
+        "uber",
+        "uber eats"
+      ]
+    ],
+    [
+      [
+        "uber",
+        "uber eats",
+        "uber eats",
+        "uberx",
+        "google cloud",
+        "google",
+        "amazon prime",
+        "mercadona",
+        ""
+      ],
+      "uberx",
+      [
+        "uberx"
+      ]
+    ],
+    [
+      [
+        "uber",
+        "uber eats",
+        "uber eats",
+        "uberx",
+        "google cloud",
+        "google",
+        "amazon prime",
+        "mercadona",
+        ""
+      ],
+      "google cloud",
+      [
+        "google cloud",
+        "google"
+      ]
+    ],
+    [
+      [
+        "uber",
+        "uber eats",
+        "uber eats",
+        "uberx",
+        "google cloud",
+        "google",
+        "amazon prime",
+        "mercadona",
+        ""
+      ],
+      "amazon prime",
+      [
+        "amazon prime"
+      ]
+    ],
+    [
+      [
+        "uber",
+        "uber eats",
+        "uber eats",
+        "uberx",
+        "google cloud",
+        "google",
+        "amazon prime",
+        "mercadona",
+        ""
+      ],
+      "amazon",
+      [
+        "amazon"
+      ]
+    ],
+    [
+      [
+        "uber",
+        "uber eats",
+        "uber eats",
+        "uberx",
+        "google cloud",
+        "google",
+        "amazon prime",
+        "mercadona",
+        ""
+      ],
+      "",
+      [
+        ""
+      ]
+    ],
+    [
+      [
+        "uber",
+        "uber eats",
+        "uber eats",
+        "uberx",
+        "google cloud",
+        "google",
+        "amazon prime",
+        "mercadona",
+        ""
+      ],
+      "bar",
+      [
+        "bar"
+      ]
+    ],
+    [
+      [
+        "uber",
+        "uber eats",
+        "uber eats",
+        "uberx",
+        "google cloud",
+        "google",
+        "amazon prime",
+        "mercadona",
+        ""
+      ],
+      "uber  eats",
+      [
+        "uber",
+        "uber eats"
+      ]
+    ]
+  ],
+  "similarTxns": {
+    "ts": [
+      {
+        "id": "u1",
+        "account": "a1",
+        "externalId": "u1",
+        "kind": "payment",
+        "status": "booked",
+        "amount": -1000,
+        "currency": "EUR",
+        "bookingDate": "2026-11-01",
+        "description": "Compra",
+        "counterparty": "UBER",
+        "tags": [],
+        "note": ""
+      },
+      {
+        "id": "u2",
+        "account": "a2",
+        "externalId": "u2",
+        "kind": "payment",
+        "status": "booked",
+        "amount": -1000,
+        "currency": "EUR",
+        "bookingDate": "2026-11-20",
+        "description": "Compra",
+        "counterparty": "Uber Eats",
+        "tags": [],
+        "note": "",
+        "category": "restaurantes"
+      },
+      {
+        "id": "u3",
+        "account": "a1",
+        "externalId": "u3",
+        "kind": "payment",
+        "status": "booked",
+        "amount": -1000,
+        "currency": "EUR",
+        "bookingDate": "2026-11-20",
+        "description": "Compra",
+        "counterparty": "UBER",
+        "tags": [],
+        "note": "",
+        "category": "transporte",
+        "subcategories": [
+          "trabajo"
+        ]
+      },
+      {
+        "id": "u4",
+        "account": "a1",
+        "externalId": "u4",
+        "kind": "payment",
+        "status": "booked",
+        "amount": -1000,
+        "currency": "EUR",
+        "bookingDate": "2026-11-03",
+        "description": "Compra",
+        "counterparty": "Uberx Taxis",
+        "tags": [],
+        "note": ""
+      },
+      {
+        "id": "n1",
+        "account": "a1",
+        "externalId": "n1",
+        "kind": "payment",
+        "status": "booked",
+        "amount": -1000,
+        "currency": "EUR",
+        "bookingDate": "2026-10-05",
+        "description": "Compra",
+        "counterparty": "NETFLIX.COM",
+        "tags": [],
+        "note": ""
+      },
+      {
+        "id": "n2",
+        "account": "a2",
+        "externalId": "n2",
+        "kind": "payment",
+        "status": "booked",
+        "amount": -1000,
+        "currency": "EUR",
+        "bookingDate": "2026-11-03",
+        "description": "Compra",
+        "counterparty": "NETFLIX.COM",
+        "tags": [],
+        "note": "",
+        "category": "ocio",
+        "subcategories": [
+          "ocio",
+          "tech"
+        ]
+      },
+      {
+        "id": "m1",
+        "account": "a1",
+        "externalId": "m1",
+        "kind": "payment",
+        "status": "booked",
+        "amount": -1000,
+        "currency": "EUR",
+        "bookingDate": "2026-11-03",
+        "description": "Compra",
+        "counterparty": "Mercadona",
+        "tags": [],
+        "note": ""
+      },
+      {
+        "id": "x1",
+        "account": "a1",
+        "externalId": "x1",
+        "kind": "payment",
+        "status": "booked",
+        "amount": -1000,
+        "currency": "EUR",
+        "bookingDate": "2026-11-03",
+        "description": "",
+        "counterparty": "",
+        "tags": [],
+        "note": ""
+      }
+    ],
+    "cases": [
+      [
+        [
+          "u1"
+        ],
+        {
+          "category": "transporte"
+        },
+        [
+          "u2"
+        ]
+      ],
+      [
+        [
+          "u4"
+        ],
+        {
+          "category": "transporte"
+        },
+        []
+      ],
+      [
+        [
+          "u3"
+        ],
+        {
+          "subcategories": [
+            "trabajo"
+          ]
+        },
+        [
+          "u2",
+          "u1"
+        ]
+      ],
+      [
+        [
+          "u1",
+          "n1"
+        ],
+        {
+          "category": ""
+        },
+        [
+          "u2",
+          "u3",
+          "n2"
+        ]
+      ],
+      [
+        [
+          "n1"
+        ],
+        {
+          "category": "ocio",
+          "subcategories": [
+            "tech"
+          ]
+        },
+        []
+      ],
+      [
+        [
+          "x1"
+        ],
+        {
+          "category": "otros"
+        },
+        []
+      ],
+      [
+        [
+          "m1"
+        ],
+        {},
+        []
+      ]
+    ]
+  },
+  "merchantCategories": {
+    "ts": [
+      {
+        "id": "u1",
+        "account": "a1",
+        "externalId": "u1",
+        "kind": "payment",
+        "status": "booked",
+        "amount": -1000,
+        "currency": "EUR",
+        "bookingDate": "2026-11-01",
+        "description": "Compra",
+        "counterparty": "UBER",
+        "tags": [],
+        "note": ""
+      },
+      {
+        "id": "u2",
+        "account": "a2",
+        "externalId": "u2",
+        "kind": "payment",
+        "status": "booked",
+        "amount": -1000,
+        "currency": "EUR",
+        "bookingDate": "2026-11-20",
+        "description": "Compra",
+        "counterparty": "Uber Eats",
+        "tags": [],
+        "note": "",
+        "category": "restaurantes"
+      },
+      {
+        "id": "u3",
+        "account": "a1",
+        "externalId": "u3",
+        "kind": "payment",
+        "status": "booked",
+        "amount": -1000,
+        "currency": "EUR",
+        "bookingDate": "2026-11-20",
+        "description": "Compra",
+        "counterparty": "UBER",
+        "tags": [],
+        "note": "",
+        "category": "transporte",
+        "subcategories": [
+          "trabajo"
+        ]
+      },
+      {
+        "id": "u4",
+        "account": "a1",
+        "externalId": "u4",
+        "kind": "payment",
+        "status": "booked",
+        "amount": -1000,
+        "currency": "EUR",
+        "bookingDate": "2026-11-03",
+        "description": "Compra",
+        "counterparty": "Uberx Taxis",
+        "tags": [],
+        "note": ""
+      },
+      {
+        "id": "n1",
+        "account": "a1",
+        "externalId": "n1",
+        "kind": "payment",
+        "status": "booked",
+        "amount": -1000,
+        "currency": "EUR",
+        "bookingDate": "2026-10-05",
+        "description": "Compra",
+        "counterparty": "NETFLIX.COM",
+        "tags": [],
+        "note": ""
+      },
+      {
+        "id": "n2",
+        "account": "a2",
+        "externalId": "n2",
+        "kind": "payment",
+        "status": "booked",
+        "amount": -1000,
+        "currency": "EUR",
+        "bookingDate": "2026-11-03",
+        "description": "Compra",
+        "counterparty": "NETFLIX.COM",
+        "tags": [],
+        "note": "",
+        "category": "ocio",
+        "subcategories": [
+          "ocio",
+          "tech"
+        ]
+      },
+      {
+        "id": "m1",
+        "account": "a1",
+        "externalId": "m1",
+        "kind": "payment",
+        "status": "booked",
+        "amount": -1000,
+        "currency": "EUR",
+        "bookingDate": "2026-11-03",
+        "description": "Compra",
+        "counterparty": "Mercadona",
+        "tags": [],
+        "note": ""
+      },
+      {
+        "id": "x1",
+        "account": "a1",
+        "externalId": "x1",
+        "kind": "payment",
+        "status": "booked",
+        "amount": -1000,
+        "currency": "EUR",
+        "bookingDate": "2026-11-03",
+        "description": "",
+        "counterparty": "",
+        "tags": [],
+        "note": ""
+      }
+    ],
+    "profiles": [
+      {
+        "key": "uber",
+        "name": "Uber",
+        "kind": "business",
+        "source": "user",
+        "categories": [
+          "transporte",
+          "trabajo"
+        ],
+        "applyAll": true
+      },
+      {
+        "key": "mercadona",
+        "name": "Mercadona",
+        "kind": "business",
+        "source": "user",
+        "categories": [
+          "supermercado"
+        ]
+      },
+      {
+        "key": "netflix com",
+        "name": "Netflix",
+        "kind": "business",
+        "source": "user",
+        "categories": [
+          "suscripciones",
+          "tech"
+        ],
+        "applyAll": true
+      },
+      {
+        "key": "netflix",
+        "name": "Netflix",
+        "kind": "business",
+        "source": "user",
+        "categories": [
+          "ocio"
+        ],
+        "applyAll": true
+      }
+    ],
+    "output": [
+      [
+        "u1",
+        "transporte",
+        [
+          "trabajo"
+        ]
+      ],
+      [
+        "u2",
+        null,
+        [
+          "transporte",
+          "trabajo"
+        ]
+      ],
+      [
+        "n1",
+        "suscripciones",
+        [
+          "tech"
+        ]
+      ],
+      [
+        "n2",
+        null,
+        [
+          "tech",
+          "suscripciones"
+        ]
+      ]
+    ]
+  },
   "payees": [
     [
       {

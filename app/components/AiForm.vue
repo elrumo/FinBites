@@ -137,7 +137,7 @@ const RESULTS: Record<string, Parameters<typeof toast.add>[0]> = {
   ok: { title: t('Conectado con ChatGPT'), color: 'success', icon: 'i-lucide-check' },
   noplan: { title: t('Conectado, pero sin permiso para usar tu plan'), description: t('Vuelve a conectar y acepta usar tu plan de ChatGPT.'), color: 'warning', icon: 'i-lucide-circle-alert' },
   denied: { title: t('Inicio de sesión cancelado'), color: 'neutral', icon: 'i-lucide-circle-minus' },
-  error: { title: t('No se pudo conectar con ChatGPT'), description: String(route.query.why || ''), color: 'error', icon: 'i-lucide-circle-alert' }
+  error: { title: t('No se pudo conectar con ChatGPT'), description: serverText(String(route.query.why || ''), t), color: 'error', icon: 'i-lucide-circle-alert' }
 }
 const result = RESULTS[String(route.query.chatgpt)]
 if (result) toast.add(result)

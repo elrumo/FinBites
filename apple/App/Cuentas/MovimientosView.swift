@@ -34,7 +34,9 @@ struct MovimientosView: View {
     return all.filter { t in
       (account.isEmpty || t.account == account)
         && (dir.isEmpty || (dir == "in" ? t.amount > 0 : t.amount < 0))
-        && (model.txnCategory == "*" || (t.category ?? "") == model.txnCategory)
+        // A category is the main one or a secondary one; none ("") is no main one.
+        && (model.txnCategory == "*" || (model.txnCategory.isEmpty ? (t.category ?? "").isEmpty
+          : t.category == model.txnCategory || t.subcategories?.contains(model.txnCategory) == true))
         && model.matches(t, folded: q)
     }
   }
@@ -75,7 +77,8 @@ struct MovimientosView: View {
                     Divider()
                     Button("Seleccionar varios", systemImage: "checkmark.circle") { selection = [t.id]; selecting = true }
                   } preview: {
-                    TxnRow(t: t, account: names[t.account]).padding().frame(width: 340)
+                    // The preview is hosted apart: it doesn't inherit the model.
+                    TxnRow(t: t, account: names[t.account]).padding().frame(width: 340).environment(model)
                   }
               }
             }
@@ -175,7 +178,7 @@ extension MovimientosView {
         }
         .width(min: 180, ideal: 280)
         TableColumn("Categoría") { t in
-          Text(verbatim: bucketOf(t, t.category) == .transfer ? String(localized: "Entre tus cuentas") : model.categoryName(t.category))
+          Text(verbatim: bucketOf(t, t.category) == .transfer ? String(localized: "Entre tus cuentas") : model.categoryLine(t))
             .foregroundStyle(t.category == nil ? .secondary : .primary).lineLimit(1)
         }
         .width(min: 110, ideal: 160)
@@ -281,7 +284,7 @@ struct TxnRow: View {
           Text(verbatim: model.payeeName(t)).font(.body.weight(.medium)).lineLimit(1)
           HStack(spacing: 4) {
             Text(shortDay(t.bookingDate))
-            Text(verbatim: "· \(moving ? String(localized: "Entre tus cuentas") : model.categoryName(t.category))")
+            Text(verbatim: "· \(moving ? String(localized: "Entre tus cuentas") : model.categoryLine(t))")
             if let account { Text(verbatim: "· \(account)") }
             if t.status == "pending" { Text("· pendiente") }
             if !t.note.isEmpty { Image(systemName: "note.text").accessibilityLabel("Con nota") }
@@ -300,19 +303,13 @@ struct TxnRow: View {
   }
 }
 
-/// One movement: what the bank says, then what the user can change.
+/// One movement: what the bank says, then what the user can change (saved as it changes: TxnClassifier).
 struct TxnEditor: View {
   let txn: Txn
   let account: String?
   @Environment(AppModel.self) private var model
   @Environment(\.dismiss) private var dismiss
-  @State private var cat = ""
-  @State private var note = ""
   @State private var profile: ProfileEditor?
-  @State private var tags = ""
-  @State private var kind = TxnKind.payment
-  @State private var error: String?
-  @State private var saving = false
 
   var body: some View {
     NavigationStack {
@@ -342,20 +339,7 @@ struct TxnEditor: View {
           .buttonStyle(.plain)
           if txn.status == "pending" { LabeledContent("Estado", value: String(localized: "Pendiente")) }
         }
-        Section {
-          Picker("Categoría", selection: $cat) {
-            Text("Sin categoría").tag("")
-            ForEach(model.allCategories) { Label(model.categoryName($0.id), systemImage: LucideSymbols.symbol($0.icon)).tag($0.id) }
-          }
-          Picker("Tipo de movimiento", selection: $kind) {
-            ForEach(TxnKind.allCases, id: \.self) { Text(loc($0.label)).tag($0) }
-          }
-          TextField("Nota", text: $note, axis: .vertical)
-          LabeledContent("Etiquetas") { TextField("Etiquetas", text: $tags, prompt: Text("viaje, regalo")).multilineTextAlignment(.trailing) }
-        } footer: {
-          if txn.categorySource == "user" { Text("La categoría la elegiste tú: no la cambia nadie más.") }
-        }
-        if let error { Section { Text(error).foregroundStyle(.red) } }
+        TxnClassifier(txn: txn, inForm: true)
       }
       .formStyle(.grouped)
       .navigationTitle("Movimiento")
@@ -363,35 +347,11 @@ struct TxnEditor: View {
       .navigationBarTitleDisplayMode(.inline)
       #endif
       .toolbar {
-        ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { dismiss() } }
-        ToolbarItem(placement: .confirmationAction) { Button("Guardar") { save() }.disabled(saving) }
-      }
-      .onAppear {
-        cat = txn.category ?? ""; note = txn.note; tags = txn.tags.joined(separator: ", "); kind = txn.kind
+        ToolbarItem(placement: .confirmationAction) { Button("Listo") { dismiss() } }
       }
       .sheet(item: $profile) { $0 }
     }
     .frame(minWidth: 380, minHeight: 480)
-  }
-
-  func save() {
-    var body = JSONObject()
-    if cat != (txn.category ?? "") { body["category"] = .string(cat) }
-    if note != txn.note { body["note"] = .string(note) }
-    let list = tags.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
-    if list != txn.tags { body["tags"] = .array(list.map(JSONValue.string)) }
-    if kind != txn.kind { body["kind"] = .string(kind.rawValue) }
-    guard !body.keys.isEmpty else { return dismiss() }
-    saving = true
-    Task {
-      do {
-        _ = try await model.store.edit(transactions: [txn.id], .object(body))
-        dismiss()
-      } catch {
-        self.error = error.localizedDescription
-      }
-      saving = false
-    }
   }
 }
 

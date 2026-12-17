@@ -64,7 +64,7 @@
         "oc" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Daurís FinBites entà liger-les."
+            "value" : "Daurís FinBites entà léger-les."
           }
         }
       }
@@ -98,7 +98,7 @@
         "oc" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Daurís FinBites: les pujarà tanlèu qu’age connexion."
+            "value" : "Daurís FinBites: les carga tanlèu qu’age connexion."
           }
         }
       }
@@ -608,7 +608,7 @@
         "oc" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Extracte de broker o plan d’accions"
+            "value" : "Extracte de brokèr o plan d’accions"
           }
         }
       }
@@ -642,7 +642,7 @@
         "oc" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Extracte dera banca o dera carta"
+            "value" : "Extracte deth banc o dera tarja"
           }
         }
       }
@@ -676,7 +676,7 @@
         "oc" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Guardat en FinBites"
+            "value" : "Enregistrat en FinBites"
           }
         }
       }
@@ -744,7 +744,7 @@
         "oc" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Guardar en FinBites"
+            "value" : "Enregistrar en FinBites"
           }
         }
       }
@@ -846,7 +846,7 @@
         "oc" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Non i a cap de PDF ni CSV de guardar."
+            "value" : "Non i a cap de PDF ni CSV entà enregistrar."
           }
         }
       }
@@ -1084,7 +1084,7 @@
         "oc" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Per exemple, Carta Renfe"
+            "value" : "Per exemple, Tarja Renfe"
           }
         }
       }
@@ -1220,7 +1220,7 @@
         "oc" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Se guarden aciu e FinBites les ligís en daurir-lo, en aguest dispositiu."
+            "value" : "S’enregistren aciu e FinBites les lieg en daurir-lo, en aguest dispositiu."
           }
         }
       }
@@ -1254,7 +1254,7 @@
         "oc" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Se guarden aciu e FinBites les puja en daurir-lo; sense connexion, tanlèu que torne."
+            "value" : "S’enregistren aciu e FinBites les carga en daurir-lo; sense connexion, tanlèu que torne."
           }
         }
       }
@@ -1288,7 +1288,7 @@
         "oc" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Solament se guarden es %lld prumèrs."
+            "value" : "Sonque s’enregistren es %lld prumèrs."
           }
         }
       }
