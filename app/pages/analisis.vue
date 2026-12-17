@@ -13,7 +13,7 @@ const router = useRouter()
 const toast = useToast()
 
 const asked = computed(() => typeof route.query.period === 'string' ? route.query.period : '')
-const { data: a, status, refresh } = useFetch<Analysis & { accounts: number, ai: boolean }>('/api/analysis', { query: computed(() => asked.value ? { period: asked.value } : {}) })
+const { data: a, status, refresh } = await useFetch<Analysis & { accounts: number, ai: boolean }>('/api/analysis', { query: computed(() => asked.value ? { period: asked.value } : {}) })
 const setPeriod = (period: string) => router.replace({ query: { ...route.query, period } })
 
 const monthLabel = (m: string) => periodName({ month: Number(m.slice(5, 7)), year: Number(m.slice(0, 4)) })
@@ -65,6 +65,10 @@ const say = (i: Insight) => {
 const TONE = { success: 'bg-success/10 text-success', warning: 'bg-warning/10 text-warning', error: 'bg-error/10 text-error', info: 'bg-info/10 text-info', neutral: 'bg-elevated text-toned' }
 
 const s = computed(() => a.value?.summary)
+// Morph (useMorph): the payee or movement opened from here, marked on one row only (a name twice cancels it): a payee
+// in both lists from «En qué se va», a movement from the open sheet rather than the list behind it.
+const morph = useMorph()
+const inTop = (key: string) => !!s.value?.merchants.slice(0, 10).some(m => m.key === key)
 const kept = computed(() => s.value ? s.value.income - s.value.spending : 0)
 // The month in progress isn't set against whole months (the projection insight does that), nor is it short yet.
 const running = computed(() => p.value?.id === thisMonth)
@@ -345,10 +349,10 @@ async function fileWithAi() {
             </p>
             <ul>
               <li v-for="m in s.merchants.slice(0, 10)" :key="m.key">
-                <NuxtLink :to="`/comercio/${encodeURIComponent(m.key)}`" class="row-line pressable hover:bg-elevated/50 -mx-2 rounded-lg px-2">
+                <NuxtLink :to="`/comercio/${encodeURIComponent(m.key)}`" class="row-line pressable hover:bg-elevated/50 -mx-2 rounded-lg px-2" :class="{ 'morph-on': morph === `payee:${m.key}` }">
                   <span class="flex min-w-0 items-center gap-2.5">
-                    <UIcon :name="catOf(m.category)?.icon || 'i-lucide-circle-dashed'" class="size-4 shrink-0 text-muted" />
-                    <span class="truncate">{{ m.payee }}</span>
+                    <UIcon :name="catOf(m.category)?.icon || 'i-lucide-circle-dashed'" class="morph-avatar size-4 shrink-0 text-muted" />
+                    <span class="morph-title truncate">{{ m.payee }}</span>
                     <span v-if="m.count > 1" class="shrink-0 text-xs text-muted">×{{ m.count }}</span>
                   </span>
                   <span class="num shrink-0 font-medium text-highlighted">{{ money(m.amount) }}</span>
@@ -361,9 +365,12 @@ async function fileWithAi() {
               </h3>
               <ul class="mt-1">
                 <li v-for="b in s.biggest" :key="b.id">
-                  <NuxtLink :to="`/movimiento/${b.id}`" class="row-line pressable hover:bg-elevated/50 -mx-2 rounded-lg px-2">
-                    <span class="min-w-0 truncate">{{ b.payee }} <span class="text-xs text-muted">· {{ shortDate(`${b.date}T12:00:00`) }}</span></span>
-                    <span class="num shrink-0 font-medium text-highlighted">{{ money(b.amount) }}</span>
+                  <NuxtLink :to="`/movimiento/${b.id}`" class="row-line pressable hover:bg-elevated/50 -mx-2 rounded-lg px-2" :class="{ 'morph-on': !sheet && morph === `txn:${b.id}` }">
+                    <span class="flex min-w-0 items-baseline gap-1">
+                      <span class="morph-title truncate">{{ b.payee }}</span>
+                      <span class="shrink-0 text-xs text-muted">· {{ shortDate(`${b.date}T12:00:00`) }}</span>
+                    </span>
+                    <span class="morph-amount num shrink-0 font-medium text-highlighted">{{ money(b.amount) }}</span>
                   </NuxtLink>
                 </li>
               </ul>
@@ -387,11 +394,11 @@ async function fileWithAi() {
             </p>
             <ul>
               <li v-for="r in a.recurring" :key="r.key">
-                <NuxtLink :to="`/comercio/${encodeURIComponent(r.key)}`" class="row-line pressable hover:bg-elevated/50 -mx-2 rounded-lg px-2">
+                <NuxtLink :to="`/comercio/${encodeURIComponent(r.key)}`" class="row-line pressable hover:bg-elevated/50 -mx-2 rounded-lg px-2" :class="{ 'morph-on': morph === `payee:${r.key}` && !inTop(r.key) }">
                   <span class="flex min-w-0 items-center gap-2.5">
-                    <UIcon :name="catOf(r.category)?.icon || 'i-lucide-repeat'" class="size-4 shrink-0 text-muted" />
+                    <UIcon :name="catOf(r.category)?.icon || 'i-lucide-repeat'" class="morph-avatar size-4 shrink-0 text-muted" />
                     <span class="min-w-0">
-                      <span class="block truncate">{{ r.payee }}</span>
+                      <span class="morph-title block truncate">{{ r.payee }}</span>
                       <span class="block text-xs text-muted">{{ EVERY[r.every] }} · {{ t('próximo hacia el {date}', { date: shortDate(`${r.next}T12:00:00`) }) }}</span>
                     </span>
                   </span>
@@ -479,16 +486,16 @@ async function fileWithAi() {
             </p>
             <ul class="mt-4 divide-y divide-default">
               <li v-for="i in sheet.data.items.slice(0, shown)" :key="i.id">
-                <NuxtLink :to="`/movimiento/${i.id}`" class="pressable -mx-2 flex items-center gap-3 rounded-lg px-2 py-2.5 text-sm hover:bg-elevated/50">
-                  <span class="grid size-8 shrink-0 place-items-center rounded-lg bg-elevated text-toned">
+                <NuxtLink :to="`/movimiento/${i.id}`" class="pressable -mx-2 flex items-center gap-3 rounded-lg px-2 py-2.5 text-sm hover:bg-elevated/50" :class="{ 'morph-on': morph === `txn:${i.id}` }">
+                  <span class="morph-avatar grid size-8 shrink-0 place-items-center rounded-lg bg-elevated text-toned">
                     <UIcon :name="catOf(i.category)?.icon || (i.amount > 0 ? 'i-lucide-arrow-down-left' : 'i-lucide-arrow-up-right')" class="size-4" />
                   </span>
                   <span class="min-w-0 flex-1">
-                    <span class="block truncate font-medium text-highlighted">{{ i.counterparty || i.description }}</span>
+                    <span class="morph-title block truncate font-medium text-highlighted">{{ i.counterparty || i.description }}</span>
                     <span class="block truncate text-xs text-muted">{{ shortDate(`${i.bookingDate}T12:00:00`) }} · {{ catLabel(i.category) }} · {{ accountName(i.account) }}</span>
                   </span>
                   <span class="num shrink-0 text-end font-medium" :class="i.amount > 0 ? 'text-success' : 'text-highlighted'">
-                    {{ fmtMoney(i.amount, i.currency, true) }}
+                    <span class="morph-amount">{{ fmtMoney(i.amount, i.currency, true) }}</span>
                     <span v-if="i.currency !== 'EUR'" class="block text-xs font-normal text-muted">≈ {{ fmtMoney(i.eur, 'EUR', true) }}</span>
                   </span>
                 </NuxtLink>
