@@ -298,9 +298,10 @@ struct WorkDocsView: View {
         .disabled(busy || model.workDocs.count >= 20)
       }
     }
-    .fileImporter(isPresented: $picking, allowedContentTypes: [.pdf, .plainText]) { result in
-      guard case .success(let url) = result else { return }
-      Task { busy = true; await model.addWorkDoc(url, kind: kind); busy = false }
+    .fileImporter(isPresented: $picking, allowedContentTypes: [.pdf, .plainText], allowsMultipleSelection: true) { result in
+      guard case .success(let urls) = result else { return }
+      // Several at once (a contract and its annexes): one after another, each under its own file name.
+      Task { busy = true; for url in urls { await model.addWorkDoc(url, kind: kind) }; busy = false }
     }
     .task { await model.loadWorkDocs() }
   }
