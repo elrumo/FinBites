@@ -5,10 +5,11 @@ import FinanceUI
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// "Importar extracto" (StatementImport.vue): a bank's CSV, Norma 43 or (with a server) PDF, read and shown first,
-/// then stored by sending the same file again. Movements already in the account are skipped. Offline, the file waits
-/// and is imported when the server answers again (UploadQueue.swift); a PDF for an investment account is a broker's,
-/// read by BrokerImport.
+/// "Importar extracto" (StatementImport.vue): a bank's CSV, Norma 43 or (with a server) PDF statements, one or several
+/// at once (a bank that exports a month at a time), each read and shown first, then stored by sending the same file
+/// again, all into one account. Movements already in the account are skipped. Offline, the files wait and are imported
+/// when the server answers again (UploadQueue.swift); PDFs for an investment account are a broker's, read by
+/// BrokerImport.
 struct ImportSheet: View {
   /// The account it goes into; nil lets the person choose (or make a new one).
   let account: String?
@@ -16,39 +17,64 @@ struct ImportSheet: View {
   var preset: ImportRequest?
   @Environment(AppModel.self) private var model
   @Environment(\.dismiss) private var dismiss
-  @State private var file: (name: String, data: Data)?
+  @State private var files: [Item] = []
+  @State private var selected: UUID?
   @State private var picking = false
   @State private var target = "new"
   @State private var name = ""
   @State private var type = AccountType.checking
   @State private var currency = "EUR"
   @State private var institution = ""
-  @State private var mapping: CsvMapping?
-  @State private var pick: String?
-  @State private var preview: ImportPreview?
   @State private var error: String?
   @State private var busy = false
-  /// The server didn't answer the preview: importing queues the file.
-  @State private var offline = false
+  @State private var readers = Readers()
 
-  /// A PDF for an investment account: a broker's or stock plan's statement, not a bank's.
-  var brokerFile: Bool {
-    file?.data.starts(with: Data("%PDF-".utf8)) == true && model.store.accounts.first { $0.id == target }?.type == .brokerage
+  /// One file: its own columns (CSV) and account inside it (Norma 43), read on its own. `seq` keeps only its latest
+  /// reading; `account`, the one that reading counted the movements already there in.
+  struct Item: Identifiable {
+    let id = UUID()
+    var name: String
+    var data: Data
+    var mapping: CsvMapping?
+    var pick: String?
+    var preview: ImportPreview?
+    var error: String?
+    var reading = true
+    /// The server didn't answer its preview: importing queues it.
+    var away = false
+    var seq = 0
+    var account: String?
+    var pdf: Bool { data.starts(with: Data("%PDF-".utf8)) }
+  }
+  /// Waiting to be read, and how many are being read: three at a time (a PDF can take the server's AI a minute).
+  final class Readers { var queue: [UUID] = []; var running = 0 }
+  /// A reading each, and each again when the account changes: the server allows 120 an hour.
+  static let most = 20
+
+  /// The one whose preview shows: the one tapped, else the first.
+  var current: Item? { files.first { $0.id == selected } ?? files.first }
+  var offline: Bool { files.contains { $0.away } }
+  /// Queued, every file would make its own new account: the first one can't make it for the rest.
+  var stuck: Bool { offline && target == "new" && files.count > 1 }
+  var total: Int { files.reduce(0) { $0 + ($1.preview?.count ?? 0) } }
+
+  /// PDFs for an investment account: a broker's or stock plan's statements, not a bank's.
+  var brokerFiles: Bool {
+    !files.isEmpty && files.allSatisfy(\.pdf) && model.store.accounts.first { $0.id == target }?.type == .brokerage
   }
 
-  var request: ImportRequest? {
-    guard let file else { return nil }
-    var r = ImportRequest(data: file.data, fileName: file.name)
-    r.account = target
+  func request(_ f: Item, into account: String? = nil) -> ImportRequest {
+    var r = ImportRequest(data: f.data, fileName: f.name)
+    r.account = account ?? target
     r.name = name; r.type = type; r.currency = currency; r.institution = institution
-    r.mapping = mapping; r.pick = pick
+    r.mapping = f.mapping; r.pick = f.pick
     return r
   }
 
   var body: some View {
-    if brokerFile, let file {
+    if brokerFiles {
       BrokerImport(portfolios: model.store.accounts.filter { $0.type == .brokerage && !$0.archived }.map { ($0.id, $0.shownName) },
-                   initial: [("file", file.name, "application/pdf", file.data)], account: target)
+                   initial: files.map { ("file", $0.name, "application/pdf", $0.data) }, account: target)
     } else {
       sheet
     }
@@ -59,14 +85,15 @@ struct ImportSheet: View {
       Form {
         Section {
           Button { picking = true } label: {
-            Label(file?.name ?? String(localized: "Elegir el fichero"), systemImage: "doc")
+            Label(files.count == 1 ? files[0].name : files.isEmpty ? String(localized: "Elegir los ficheros") : String(localized: "Añadir más ficheros"),
+                  systemImage: files.count > 1 ? "doc.on.doc" : "doc")
           }
           Picker("Cuenta", selection: $target) {
             Text("Una cuenta nueva").tag("new")
             ForEach(model.store.accounts.filter { !$0.archived }) { Text($0.shownName).tag($0.id) }
           }
           if target == "new" {
-            TextField("Nombre", text: $name, prompt: Text(preview?.statement?.name ?? String(localized: "Cuenta importada")))
+            TextField("Nombre", text: $name, prompt: Text(current?.preview?.statement?.name ?? String(localized: "Cuenta importada")))
             TextField("Banco", text: $institution, prompt: Text("Opcional"))
             Picker("Tipo de cuenta", selection: $type) { ForEach(AccountType.allCases, id: \.self) { Text(loc($0.label)).tag($0) } }
             LabeledContent("Divisa") { TextField("Divisa", text: $currency).multilineTextAlignment(.trailing) }
@@ -78,12 +105,32 @@ struct ImportSheet: View {
         }
         if offline {
           Section {
-            Label("Sin conexión con tu servidor. Pulsa «Importar» y lo importará en cuanto vuelva, sin vista previa.", systemImage: "wifi.slash")
+            Label(stuck ? "Sin conexión, varios ficheros solo pueden ir a una cuenta que ya exista."
+                        : "Sin conexión con tu servidor. Pulsa «Importar» y lo importará en cuanto vuelva, sin vista previa.",
+                  systemImage: "wifi.slash")
               .foregroundStyle(.secondary)
           }
         }
         if let error { Section { Text(error).foregroundStyle(.red) } }
-        if let p = preview { PreviewSection(p: p, mapping: $mapping, pick: $pick) }
+        // Several: each file and how its reading went; the one tapped shows below.
+        if files.count > 1 {
+          Section("Ficheros") {
+            ForEach(files) { f in
+              Button { selected = f.id } label: { FileRow(f: f, chosen: f.id == current?.id) }
+                .buttonStyle(.plain)
+                .swipeActions { Button("Quitar", systemImage: "trash", role: .destructive) { remove(f.id) } }
+                .contextMenu { Button("Quitar", systemImage: "trash", role: .destructive) { remove(f.id) } }
+            }
+          }
+        }
+        if let f = current {
+          if files.count == 1, let e = f.error { Section { Text(e).foregroundStyle(.red) } }
+          if let p = f.preview {
+            PreviewSection(p: p,
+                           mapping: Binding(get: { f.mapping }, set: { m in update(f.id) { $0.mapping = m }; read(f.id) }),
+                           pick: Binding(get: { f.pick }, set: { m in update(f.id) { $0.pick = m }; read(f.id) }))
+          }
+        }
         PendingUploads()
       }
       .formStyle(.grouped)
@@ -94,69 +141,134 @@ struct ImportSheet: View {
       .toolbar {
         ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { dismiss() } }
         ToolbarItem(placement: .confirmationAction) {
-          Button(preview.map { String(localized: "Importar \($0.count)") } ?? String(localized: "Importar")) { commit() }
-            .disabled(busy || (!offline && (preview?.count ?? 0) == 0))
+          Button(total > 0 ? String(localized: "Importar \(total)") : String(localized: "Importar")) { commit() }
+            .disabled(busy || files.contains { $0.reading } || stuck || (!offline && total == 0))
         }
       }
       .overlay { if busy { ProgressView() } }
-      .fileImporter(isPresented: $picking, allowedContentTypes: [.commaSeparatedText, .tabSeparatedText, .plainText, .pdf, .data]) { result in
-        guard case .success(let url) = result else { return }
-        let ok = url.startAccessingSecurityScopedResource()
-        defer { if ok { url.stopAccessingSecurityScopedResource() } }
-        if let data = try? Data(contentsOf: url) { file = (url.lastPathComponent, data); mapping = nil; pick = nil }
+      .fileImporter(isPresented: $picking, allowedContentTypes: [.commaSeparatedText, .tabSeparatedText, .plainText, .pdf, .data],
+                    allowsMultipleSelection: true) { result in
+        guard case .success(let urls) = result else { return }
+        add(urls.compactMap { url -> (String, Data)? in
+          let ok = url.startAccessingSecurityScopedResource()
+          defer { if ok { url.stopAccessingSecurityScopedResource() } }
+          return (try? Data(contentsOf: url)).map { (url.lastPathComponent, $0) }
+        })
       }
-      .task(id: "\(file?.name ?? "")|\(target)|\(mapping.map { $0.json.stringify() } ?? "")|\(pick ?? "")") { await read() }
+      // The account they go into: how many are already there changes, so each is read again (one waiting reads for it).
+      .onChange(of: target) { _, t in
+        for f in files where f.account != t && !readers.queue.contains(f.id) { read(f.id) }
+      }
       .onAppear {
+        // The account first, so the files are read for it.
         target = account ?? model.store.accounts.first { !$0.archived && $0.provider == "manual" }?.id ?? "new"
         if let p = preset {
-          file = (p.fileName, p.data)
           target = p.account; name = p.name; type = p.type; institution = p.institution
           if !p.currency.isEmpty { currency = p.currency }
+          add([(p.fileName, p.data)])
         }
-        if file == nil { picking = true }
+        if files.isEmpty { picking = true }
       }
     }
     .frame(minWidth: 420, minHeight: 560)
   }
 
-  func read() async {
-    guard let request, !brokerFile else { return }
-    busy = true
-    defer { busy = false }
-    do {
-      let p = try await model.store.previewImport(request)
-      preview = p
-      error = nil
-      offline = false
-      if mapping == nil, let m = p.mapping { mapping = m }
-      if target == "new", currency == "EUR", let c = p.statement?.currency { currency = c }
-    } catch let e as APIError where e == .offline && model.store is ServerStore {
-      preview = nil
-      offline = true
-      error = nil
-    } catch {
-      preview = nil
-      offline = false
-      self.error = error.localizedDescription
+  func update(_ id: UUID, _ change: (inout Item) -> Void) {
+    if let i = files.firstIndex(where: { $0.id == id }) { change(&files[i]) }
+  }
+
+  func add(_ chosen: [(String, Data)]) {
+    guard !busy else { return } // importing: the list is the one being stored
+    let fresh = chosen.filter { c in !files.contains { $0.name == c.0 && $0.data == c.1 } }
+    let room = max(0, Self.most - files.count)
+    if fresh.count > room { model.toast = Toast(text: String(localized: "Hasta 20 ficheros cada vez."), isError: true) }
+    let items = fresh.prefix(room).map { Item(name: $0.0, data: $0.1) }
+    files += items
+    if let first = items.first { selected = first.id }
+    for i in items { read(i.id) }
+  }
+
+  func remove(_ id: UUID) {
+    files.removeAll { $0.id == id } // a reading on its way finds nothing to fill
+    readers.queue.removeAll { $0 == id }
+  }
+
+  /// To be read (again) with what it has now; a reading already on its way is dropped when it answers.
+  func read(_ id: UUID) {
+    update(id) { $0.reading = true }
+    if !readers.queue.contains(id) { readers.queue.append(id) }
+    pump()
+  }
+
+  func pump() {
+    guard !brokerFiles else { return } // BrokerImport reads them
+    while readers.running < 3, !readers.queue.isEmpty {
+      let id = readers.queue.removeFirst()
+      guard let i = files.firstIndex(where: { $0.id == id }) else { continue }
+      files[i].seq += 1
+      files[i].account = target
+      let n = files[i].seq, r = request(files[i])
+      readers.running += 1
+      Task {
+        await readNow(id, n, r)
+        readers.running -= 1
+        pump()
+      }
     }
   }
 
+  func readNow(_ id: UUID, _ n: Int, _ r: ImportRequest) async {
+    var preview: ImportPreview?, problem: String?, away = false
+    do {
+      preview = try await model.store.previewImport(r)
+    } catch let e as APIError where e == .offline && model.store is ServerStore {
+      away = true
+    } catch {
+      problem = error.localizedDescription
+    }
+    guard let i = files.firstIndex(where: { $0.id == id }), files[i].seq == n else { return }
+    files[i].preview = preview
+    files[i].error = problem
+    files[i].away = away
+    if files[i].mapping == nil { files[i].mapping = preview?.mapping }
+    files[i].reading = readers.queue.contains(id)
+    if target == "new", currency == "EUR", let c = preview?.statement?.currency { currency = c }
+  }
+
+  /// Each in turn, into the account chosen: into a new one, the first makes it and the rest go into it. One that fails
+  /// stays, with why; the rest are stored. Offline, the ones the server didn't read wait for it.
   func commit() {
-    guard let request else { return }
     busy = true
+    error = nil
     Task {
-      do {
-        if offline { try await queue(request) } else {
-          let out = try await model.store.commitImport(request)
-          model.toast = Toast(text: out.inserted > 0 ? String(localized: "\(out.inserted) movimientos nuevos") : String(localized: "Ya estaban todos"))
+      var into = target
+      let several = files.count > 1
+      var stored = 0, inserted = 0, queued = false, failed = false
+      for f in files where f.away || (f.preview?.count ?? 0) > 0 {
+        let r = request(f, into: into)
+        do {
+          if f.away {
+            try await queue(r)
+            queued = true
+          } else {
+            let out = try await model.store.commitImport(r)
+            stored += 1
+            inserted += out.inserted
+            if into == "new", let id = out.account?.id { into = id }
+          }
+          remove(f.id)
+        } catch let e as APIError where e == .offline && model.store is ServerStore && (into != "new" || !several) {
+          do { try await queue(r); queued = true; remove(f.id) } catch { update(f.id) { $0.error = error.localizedDescription }; failed = true }
+        } catch {
+          update(f.id) { $0.error = error.localizedDescription }
+          failed = true
         }
-        dismiss()
-      } catch let e as APIError where e == .offline && model.store is ServerStore {
-        do { try await queue(request); dismiss() } catch { self.error = error.localizedDescription }
-      } catch {
-        self.error = error.localizedDescription
       }
       busy = false
+      if stored > 0, !queued {
+        model.toast = Toast(text: inserted > 0 ? String(localized: "\(inserted) movimientos nuevos") : String(localized: "Ya estaban todos"))
+      }
+      if !failed { dismiss() } else if into != target { target = into } // the rest into the account the first one made
     }
   }
 
@@ -164,6 +276,44 @@ struct ImportSheet: View {
     guard let s = model.store as? ServerStore else { throw APIError.offline }
     try await s.queue(.statement, fileName: r.fileName, data: r.data, fields: r.fields)
     model.toast = Toast(text: String(localized: "Sin conexión: se importará en cuanto vuelva"))
+  }
+}
+
+/// A file of several: its name, and how its reading went.
+private struct FileRow: View {
+  let f: ImportSheet.Item
+  let chosen: Bool
+  var body: some View {
+    HStack {
+      VStack(alignment: .leading, spacing: 2) {
+        Text(verbatim: f.name).lineLimit(1)
+        Group {
+          if f.reading {
+            Text("Leyendo…")
+          } else if let e = f.error {
+            Text(e).foregroundStyle(.red)
+          } else if f.away {
+            Text("Esperando conexión")
+          } else if let p = f.preview, p.count > 0 {
+            HStack(spacing: 4) {
+              Text("\(p.count) movimientos")
+              if p.duplicates > 0 {
+                Text(verbatim: "·")
+                Text("\(p.duplicates) ya estaban")
+              }
+            }
+          } else {
+            Text("No hay movimientos en el fichero")
+          }
+        }
+        .font(.caption)
+        .foregroundStyle(.secondary)
+        .lineLimit(1)
+      }
+      Spacer()
+      if chosen { Image(systemName: "checkmark").foregroundStyle(.tint) }
+    }
+    .contentShape(Rectangle())
   }
 }
 

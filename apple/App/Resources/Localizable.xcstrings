@@ -6573,6 +6573,40 @@
         }
       }
     },
+    "Añadir más ficheros" : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afegeix més fitxers"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add more files"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gehitu fitxategi gehiago"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Engadir máis ficheiros"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apondre mès fichèrs"
+          }
+        }
+      }
+    },
     "Añadir tarjeta" : {
       "localizations" : {
         "ca" : {
@@ -15342,6 +15376,40 @@
         }
       }
     },
+    "Elegir los ficheros" : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tria els fitxers"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose the files"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aukeratu fitxategiak"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escoller os ficheiros"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Causir es fichèrs"
+          }
+        }
+      }
+    },
     "Elegir tablero" : {
       "localizations" : {
         "ca" : {
@@ -18767,6 +18835,40 @@
         }
       }
     },
+    "Ficheros" : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fitxers"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Files"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fitxategiak"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ficheiros"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fichèrs"
+          }
+        }
+      }
+    },
     "Filtrar" : {
       "localizations" : {
         "ca" : {
@@ -19899,6 +20001,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "As cargat fòrça PDF en pòc temps. Demora un moment e torna-ac a ensajar."
+          }
+        }
+      }
+    },
+    "Hasta 20 ficheros cada vez." : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fins a 20 fitxers cada vegada."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Up to 20 files at a time."
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gehienez 20 fitxategi aldi bakoitzean."
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ata 20 ficheiros de cada vez."
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enquia 20 fichèrs cada còp."
           }
         }
       }
@@ -34448,6 +34584,40 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "Sin conexión, varios ficheros solo pueden ir a una cuenta que ya exista." : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sense connexió, diversos fitxers només poden anar a un compte que ja existeixi."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Offline, several files can only go into an account that already exists."
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Konexiorik gabe, hainbat fitxategi lehendik dagoen kontu batera bakarrik joan daitezke."
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sen conexión, varios ficheiros só poden ir a unha conta que xa exista."
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sense connexion, diuèrsi fichèrs solament pòden anar a un compde que ja existís."
           }
         }
       }

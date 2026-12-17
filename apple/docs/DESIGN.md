@@ -523,8 +523,10 @@ Footers:
   payee's page gathers every payee with the same contact or website. Ajustes › Contactos: «Guardar en tu servidor»
   (on by default: a contact's name and a 96 px photo go to the server, so the web shows them) and «Emparejar con tus
   contactos» (a contact whose name words are all in the payee's, and only one). The site's footer credits Logo.dev.
-- **Importar extracto:** a sheet: the file, the account (or a new one), then the preview (format, period, what's
-  already there, warnings, the columns of a CSV, the account of a Norma 43 file, the first movements) and "Importar N".
+- **Importar extracto:** a sheet: the files (one or several, up to 20, each read on its own), the account (or a new
+  one) they all go into, then the preview of the one picked in their list (format, period, what's already there,
+  warnings, the columns of a CSV, the account of a Norma 43 file, the first movements) and "Importar N". Into a new
+  account, the first file makes it and the rest go into it; offline, several files only go into one that exists.
 - **Análisis** and **Inversiones** show what the server works out (`/api/analysis`, `/api/investments`); on the
   device they say a server does it. Inversiones connects Trade Republic and reads a broker's PDFs through the server.
 
