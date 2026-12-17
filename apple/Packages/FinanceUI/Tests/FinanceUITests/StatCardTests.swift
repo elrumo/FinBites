@@ -38,3 +38,19 @@ import Testing
   #expect(c.formatted(48355.21) == "48.355\u{00A0}€")
   #expect(AIChartSpec(#"{"index":"x","data":[],"categories":[]}"#) == nil)
 }
+
+/// Figures in an answer's table get the app's format and their currency; years, counts and text stay as written.
+@Test func tableFigures() {
+  let t = MarkdownTable(["Año", "Nóminas", "Variable (incentivos, bonus)", "En USD", "Tipo"], [
+    ["2024", "12", "18838.36", "$1,234.5", "19,6 %"],
+    ["2025", "14", "6.946,57 €", "-200 USD", "—"],
+    ["**Total**", "26", "**25784.93**", "", "n/d"],
+  ])
+  #expect(t.columns == [.text, .number, .money("EUR"), .money("USD"), .percent])
+  #expect((0..<5).map { t.display(0, $0) } == ["2024", "12", "18.838,36\u{00A0}€", "1234,50\u{00A0}US$", "19,60 %"])
+  #expect(t.display(1, 2) == "6946,57\u{00A0}€" && t.display(1, 3) == "-200,00\u{00A0}US$" && t.display(1, 4) == "—")
+  #expect(t.display(2, 2) == "**25.784,93\u{00A0}€**" && t.total(2) && !t.total(0))
+  #expect(Figure("1.500")?.value == 1500 && Figure("0.125")?.value == 0.125 && Figure("1.234.567,8")?.value == 1234567.8)
+  #expect(Figure("Q1 2024") == nil && Figure("RSU 12")?.currency == nil)
+  #expect(MarkdownTable(["Concepto", "Importe"], [["ESPP", "120"]]).columns == [.text, .money("EUR")])
+}

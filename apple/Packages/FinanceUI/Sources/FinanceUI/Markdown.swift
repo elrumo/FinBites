@@ -41,17 +41,7 @@ public struct MarkdownView: View {
         }
       }
     case .table(let head, let rows):
-      ScrollView(.horizontal) {
-        Grid(alignment: .leading, horizontalSpacing: 14, verticalSpacing: 6) {
-          GridRow { ForEach(Array(head.enumerated()), id: \.offset) { Text(inline($1)).font(.subheadline.weight(.semibold)) } }
-          Divider()
-          ForEach(Array(rows.enumerated()), id: \.offset) { _, r in
-            GridRow { ForEach(Array(r.enumerated()), id: \.offset) { Text(inline($1)).font(.subheadline).monospacedDigit() } }
-          }
-        }
-        .padding(.vertical, 4)
-      }
-      .scrollIndicators(.hidden)
+      TableBlockView(table: MarkdownTable(head, rows))
     case .code(let lang, let code):
       if lang == "chart" {
         AIChartView(code: code, streaming: streaming)
@@ -68,8 +58,157 @@ public struct MarkdownView: View {
     }
   }
 
-  func inline(_ s: String) -> AttributedString {
-    (try? AttributedString(markdown: s, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace))) ?? AttributedString(s)
+  func inline(_ s: String) -> AttributedString { inlineMarkdown(s) }
+}
+
+func inlineMarkdown(_ s: String) -> AttributedString {
+  (try? AttributedString(markdown: s, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace))) ?? AttributedString(s)
+}
+
+extension View {
+  /// The frame around a table or a chart in an answer.
+  func answerPanel() -> some View {
+    background(.fill.quinary, in: .rect(cornerRadius: 14))
+      .overlay { RoundedRectangle(cornerRadius: 14).strokeBorder(.separator, lineWidth: 0.5) }
+  }
+}
+
+/// A figure the AI wrote in a table cell ("18838.36", "18.838,36 €", "**-1,234.5 USD**", "19,6 %"), read so the app
+/// writes it again its own way.
+struct Figure: Equatable {
+  var value: Double
+  /// The ISO code the cell names ("€" → EUR), if any.
+  var currency: String?
+  var percent: Bool
+  /// Emphasis around it (`**`), put back around the new text.
+  var wrap: String
+
+  init?(_ cell: String) {
+    var s = Substring(cell.trimmingCharacters(in: .whitespaces))
+    let wrap = String(s.prefix { $0 == "*" || $0 == "_" })
+    guard s.count > wrap.count * 2, s.hasSuffix(wrap) else { return nil }
+    s = s.dropFirst(wrap.count).dropLast(wrap.count)
+    let t = s.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: "−", with: "-")
+    guard let m = t.wholeMatch(of: #/(?<pre>US\$|[€$£¥]|[A-Z]{3})?\s*(?<sign>[-+]?)\s*(?<pre2>US\$|[€$£¥])?\s*(?<num>\d(?:[\d.,\s]*\d)?)\s*(?<post>%|US\$|[€$£¥]|[A-Z]{3})?/#),
+          let v = Self.number(m.num) else { return nil }
+    let marks = [m.pre, m.pre2, m.post].compactMap { $0.map(String.init) }
+    value = m.sign == "-" ? -v : v
+    percent = marks.contains("%")
+    currency = marks.lazy.compactMap(Self.code).first
+    self.wrap = wrap
+  }
+
+  /// A symbol or an ISO code → its code; nil for other capitals ("RSU", "IVA").
+  static func code(_ s: String) -> String? {
+    ["€": "EUR", "$": "USD", "US$": "USD", "£": "GBP", "¥": "JPY"][s] ?? (isoCodes.contains(s) ? s : nil)
+  }
+  static let isoCodes = Set(Locale.Currency.isoCurrencies.map(\.identifier))
+
+  /// "18838.36", "18.838,36", "1,234.5", "1.500" (thousands: a lone separator before exactly three digits).
+  static func number(_ raw: Substring) -> Double? {
+    let t = String(raw.filter { !$0.isWhitespace })
+    let seps = t.filter { $0 == "." || $0 == "," }
+    var decimal = seps.last
+    if let d = decimal, Set(seps).count == 1,
+       seps.count > 1 || (t.count - 1 - t.distance(from: t.startIndex, to: t.lastIndex(of: d)!) == 3 && !t.hasPrefix("0")) {
+      decimal = nil
+    }
+    return Double(t.compactMap { $0 == decimal ? "." : $0 == "." || $0 == "," ? nil : String($0) }.joined())
+  }
+}
+
+/// A Markdown table with its columns read: figures right-aligned and written the app's way, amounts with their
+/// currency (euros, as the assistant is told to answer, unless the cell or its header names another).
+struct MarkdownTable {
+  enum Column: Equatable { case text, money(String), number, percent }
+  let head: [String], rows: [[String]], columns: [Column]
+
+  init(_ head: [String], _ rows: [[String]]) {
+    let rows = rows.map { r in head.indices.map { $0 < r.count ? r[$0] : "" } }
+    self.head = head
+    self.rows = rows
+    columns = head.indices.map { c in Self.column(head[c], first: c == 0, rows.map { $0[c] }) }
+  }
+
+  /// ponytail: a column of figures is money unless its header says it counts or it's the first (a year, a month);
+  /// the header's words are the only hint, so a count with an unknown name gets "€".
+  static func column(_ header: String, first: Bool, _ cells: [String]) -> Column {
+    let filled = cells.filter { $0.contains(where: \.isNumber) }  // "—" and "n/d" don't count
+    let figures = filled.compactMap(Figure.init)
+    guard !figures.isEmpty, figures.count * 2 >= filled.count else { return .text }
+    let h = header.lowercased()
+    if h.contains("%") || figures.contains(where: \.percent) { return .percent }
+    let named = figures.lazy.compactMap(\.currency).first
+      ?? header.firstMatch(of: #/US\$|[€$£¥]|\b[A-Z]{3}\b/#).flatMap { Figure.code(String($0.output)) }
+    if let named { return .money(named) }
+    if first { return .text }
+    if h.contains(#/\b(importe|valor|value|amount|precio|price|coste|cost|saldo|balance)/#) { return .money("EUR") }
+    if h.contains(#/\b(nº|n\.º|núm|número|number|cantidad|count|nóminas|payslips|acciones|shares|títulos|unidades|units|días|days|meses|months|años|years|veces|times|operaciones|movimientos|transactions)\b/#) {
+      return .number
+    }
+    return .money("EUR")
+  }
+
+  /// The cell as shown: its figure rewritten for its column, or the text as written.
+  func display(_ r: Int, _ c: Int) -> String {
+    let cell = rows[r][c]
+    guard columns[c] != .text, let f = Figure(cell) else { return cell }
+    let s: String = switch columns[c] {
+    case .percent: pct(f.value)
+    case .number: esNumber(f.value, min: 0, max: 2)
+    case .money(let named):
+      safeInt(toMinor(f.value, f.currency ?? named)).map { fmtMoney($0, f.currency ?? named) } ?? cell
+    case .text: cell
+    }
+    return f.wrap + s + f.wrap
+  }
+
+  func numeric(_ c: Int) -> Bool { columns[c] != .text }
+  /// A "Total" row is drawn in bold.
+  func total(_ r: Int) -> Bool {
+    rows[r].first.map { $0.trimmingCharacters(in: CharacterSet(charactersIn: "*_ ")).lowercased().hasPrefix("total") } ?? false
+  }
+}
+
+struct TableBlockView: View {
+  let table: MarkdownTable
+
+  var body: some View {
+    // As wide as the answer when it fits (labels take the room, figures line up on the right); scrolls when not.
+    ViewThatFits(in: .horizontal) {
+      grid(fill: true)
+      ScrollView(.horizontal) { grid(fill: false) }.scrollIndicators(.hidden)
+    }
+    .answerPanel()
+  }
+
+  func grid(fill: Bool) -> some View {
+    Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 0) {
+      GridRow {
+        ForEach(table.head.indices, id: \.self) { c in
+          cell(table.head[c], c, fill).font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
+            .gridColumnAlignment(table.numeric(c) ? .trailing : .leading)
+        }
+      }
+      ForEach(table.rows.indices, id: \.self) { r in
+        Divider()
+        GridRow {
+          ForEach(table.head.indices, id: \.self) { c in
+            cell(table.display(r, c), c, fill).font(.subheadline).fontWeight(table.total(r) ? .semibold : nil)
+          }
+        }
+      }
+    }
+    .padding(.horizontal, 14)
+  }
+
+  func cell(_ s: String, _ c: Int, _ fill: Bool) -> some View {
+    Text(inlineMarkdown(s))
+      .monospacedDigit()
+      .lineLimit(table.numeric(c) ? 1 : nil)
+      .multilineTextAlignment(table.numeric(c) ? .trailing : .leading)
+      .frame(maxWidth: fill && c == 0 ? .infinity : nil, alignment: table.numeric(c) ? .trailing : .leading)
+      .padding(.vertical, 8)
   }
 }
 
@@ -203,56 +342,111 @@ public struct AIChartView: View {
 
   public var body: some View {
     if let c = AIChartSpec(code) {
-      VStack(alignment: .leading, spacing: 8) {
-        if !c.title.isEmpty { Text(c.title).font(.headline) }
-        chart(c).frame(height: 240)
+      VStack(alignment: .leading, spacing: 12) {
+        if !c.title.isEmpty { Text(c.title).font(.subheadline.weight(.semibold)) }
+        if c.type == "donut" { donut(c) } else { chart(c).frame(height: 220) }
       }
+      .padding(14)
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .answerPanel()
       .accessibilityElement(children: .combine)
       .accessibilityLabel(c.title.isEmpty ? String(localized: "Gráfico") : c.title)
       .accessibilityValue(c.rows.map { r in "\(r.x): " + c.categories.compactMap { k in r.values[k.key].map { "\(k.label) \(c.formatted($0))" } }.joined(separator: ", ") }.joined(separator: "; "))
     } else if streaming {
-      RoundedRectangle(cornerRadius: 12).fill(.quaternary.opacity(0.5)).frame(height: 240)
+      RoundedRectangle(cornerRadius: 14).fill(.quaternary.opacity(0.5)).frame(height: 260)
     } else {
       Text("No se pudo dibujar este gráfico.").font(.footnote).foregroundStyle(.secondary)
     }
   }
 
-  static let palette: [Color] = [.chart1, .chart2, .chart3, .chart4, .chart5, .chart6]
+  static let palette: [Color] = [.chart1, .chart2, .chart3, .chart4, .chart5, .chart6, .chart7, .chart8, .chart9, .chart10]
 
   @ViewBuilder func chart(_ c: AIChartSpec) -> some View {
     let points = c.rows.flatMap { r in c.categories.compactMap { k in r.values[k.key].map { (x: r.x, label: k.label, v: $0) } } }
     let labels = c.categories.map(\.label)
-    if c.type == "donut" {
-      let k = c.categories[0]
-      Chart(c.rows, id: \.x) { r in
-        SectorMark(angle: .value(k.label, r.values[k.key] ?? 0), innerRadius: .ratio(0.6), angularInset: 1)
-          .foregroundStyle(by: .value(c.index, r.x))
-      }
-      .chartForegroundStyleScale(range: Self.palette)
-    } else {
-      Chart(points, id: \.x) { p in
+    // One series of a few bars: each bar says its amount, and the axis goes.
+    let labelled = c.type == "bar" && labels.count == 1 && points.count <= 8
+    let top = points.map(\.v).max() ?? 0
+    Chart {
+      ForEach(Array(points.enumerated()), id: \.offset) { _, p in
         switch c.type {
         case "line":
-          LineMark(x: .value(c.index, p.x), y: .value("Valor", p.v)).foregroundStyle(by: .value("Serie", p.label)).symbol(by: .value("Serie", p.label))
+          LineMark(x: .value(c.index, p.x), y: .value("Valor", p.v))
+            .foregroundStyle(by: .value("Serie", p.label)).symbol(by: .value("Serie", p.label))
+            .interpolationMethod(.monotone).lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
         case "area":
           AreaMark(x: .value(c.index, p.x), y: .value("Valor", p.v), stacking: c.stacked ? .standard : .unstacked)
-            .foregroundStyle(by: .value("Serie", p.label)).opacity(c.stacked ? 1 : 0.5)
+            .foregroundStyle(by: .value("Serie", p.label)).opacity(c.stacked ? 0.9 : 0.45).interpolationMethod(.monotone)
         default:
-          if c.stacked {
-            BarMark(x: .value(c.index, p.x), y: .value("Valor", p.v)).foregroundStyle(by: .value("Serie", p.label))
-          } else {
-            BarMark(x: .value(c.index, p.x), y: .value("Valor", p.v)).foregroundStyle(by: .value("Serie", p.label)).position(by: .value("Serie", p.label))
+          BarMark(x: .value(c.index, p.x), y: .value("Valor", p.v), width: .ratio(labels.count > 1 && !c.stacked ? 0.8 : 0.6))
+            .cornerRadius(5)
+            .foregroundStyle(by: .value("Serie", p.label))
+            .position(by: .value("Serie", c.stacked ? "" : p.label))
+            .annotation(position: p.v < 0 ? .bottom : .top, spacing: 4) {
+              if labelled {
+                Text(c.formatted(p.v)).font(.caption2.weight(.semibold)).monospacedDigit().foregroundStyle(.secondary)
+              }
+            }
+        }
+      }
+      // Room above the tallest bar for its label.
+      if labelled, top > 0 {
+        RuleMark(y: .value("Valor", top * 1.18)).foregroundStyle(.clear).accessibilityHidden(true)
+      }
+    }
+    .chartForegroundStyleScale(domain: labels, range: labels.indices.map { Self.palette[$0 % Self.palette.count] })
+    .chartYAxis {
+      AxisMarks(position: .leading, values: .automatic(desiredCount: 4)) { v in
+        AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5, dash: [3, 3]))
+        if !hidden, let d = v.as(Double.self) { AxisValueLabel(c.formatted(d)) }
+      }
+    }
+    .chartYAxis(labelled ? .hidden : .automatic)
+    .chartXAxis { AxisMarks { _ in AxisValueLabel() } }
+    .chartLegend(position: .top, alignment: .leading)
+    .chartLegend(labels.count > 1 ? .visible : .hidden)
+  }
+
+  /// A ring of the parts with their sum inside, and a legend that says each part's amount and share.
+  @ViewBuilder func donut(_ c: AIChartSpec) -> some View {
+    let k = c.categories[0]
+    let parts = c.rows.compactMap { r in r.values[k.key].flatMap { $0 > 0 ? (x: r.x, v: $0) : nil } }
+    let total = parts.reduce(0) { $0 + $1.v }
+    let color = { (i: Int) in Self.palette[i % Self.palette.count] }
+    Chart(Array(parts.enumerated()), id: \.offset) { i, p in
+      SectorMark(angle: .value(k.label, p.v), innerRadius: .ratio(0.62), angularInset: 1.5)
+        .cornerRadius(4)
+        .foregroundStyle(color(i))
+    }
+    .chartLegend(.hidden)
+    .chartBackground { proxy in
+      GeometryReader { geo in
+        if c.format != "pct", let frame = proxy.plotFrame {
+          let r = geo[frame]
+          VStack(spacing: 2) {
+            Text("Total").font(.caption).foregroundStyle(.secondary)
+            Text(c.formatted(total)).font(.headline).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
+          }
+          .frame(width: r.width * 0.55)
+          .position(x: r.midX, y: r.midY)
+        }
+      }
+    }
+    .frame(height: 200)
+    VStack(spacing: 8) {
+      ForEach(Array(parts.enumerated()), id: \.offset) { i, p in
+        HStack(spacing: 8) {
+          Circle().fill(color(i)).frame(width: 8, height: 8)
+          Text(p.x).lineLimit(1)
+          Spacer(minLength: 8)
+          Text(c.formatted(p.v)).monospacedDigit()
+          if c.format != "pct", total > 0 {
+            Text(esNumber(p.v / total * 100, min: 0, max: 1) + "\u{00A0}%").monospacedDigit().foregroundStyle(.secondary)
+              .frame(minWidth: 44, alignment: .trailing)
           }
         }
+        .font(.subheadline)
       }
-      .chartForegroundStyleScale(domain: labels, range: Array(Self.palette.prefix(max(labels.count, 1))))
-      .chartYAxis {
-        AxisMarks { v in
-          AxisGridLine()
-          if !hidden, let d = v.as(Double.self) { AxisValueLabel(c.formatted(d)) }
-        }
-      }
-      .chartLegend(labels.count > 1 ? .visible : .hidden)
     }
   }
 }
