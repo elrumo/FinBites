@@ -30,10 +30,12 @@ public struct AskInput: Sendable {
   /// nil, "dashboard" or "widget" (Tableros).
   public var mode: String?
   public var today: Date
+  /// The person's work documents with their text, for buscar_documentos.
+  public var docs: [WorkDoc]
   public init(who: String, messages: [AIMessage], payslips: [Payslip], profiles: [TaxProfile], memories: [Memory] = [],
-              company: Quote? = nil, mode: String? = nil, today: Date = Date()) {
+              company: Quote? = nil, mode: String? = nil, today: Date = Date(), docs: [WorkDoc] = []) {
     self.who = who; self.messages = messages; self.payslips = payslips; self.profiles = profiles; self.memories = memories
-    self.company = company; self.mode = mode; self.today = today
+    self.company = company; self.mode = mode; self.today = today; self.docs = docs
   }
 }
 
@@ -73,10 +75,14 @@ public func ask(_ input: AskInput, on engine: any AIEngine, tools: AskTools) -> 
           try await e.ask(input, ToolRunner(input, tools, points: 30, emit: emit), emit: emit)
         #endif
         default:
-          // ponytail: PCC gets the full prompt without tools until it runs AskOnDevice's tools.
+          // ponytail: PCC gets the full prompt without tools until it runs AskOnDevice's tools; from the work documents,
+          // the passages that match the question, since it can't search them.
           let system = AskPrompts.system(who: input.who, payslips: input.payslips, company: input.company, profiles: input.profiles,
                                          memories: input.memories, mode: input.mode, today: input.today)
-          for try await e in engine.stream(AIRequest(system: system.joined(separator: "\n\n") + AppLanguage.rule, messages: input.messages, maxTokens: 8192)) {
+          let found = WorkDocs.search(input.docs, input.messages.last?.content ?? "")
+          let passages = found.isEmpty ? "" : "\n\nFRAGMENTOS DE SUS DOCUMENTOS DEL TRABAJO (los que más tienen que ver con su pregunta):\n"
+            + found.map { "[\($0.doc)]\n\($0.text)" }.joined(separator: "\n\n")
+          for try await e in engine.stream(AIRequest(system: system.joined(separator: "\n\n") + passages + AppLanguage.rule, messages: input.messages, maxTokens: 8192)) {
             switch e {
             case .token(let t): emit(.token(t))
             case .reasoning(let t): emit(.reasoning(t))
@@ -141,6 +147,7 @@ actor ToolRunner {
         return ms
       }
     // The device's (AI.md, "On AppleOnDevice").
+    case "buscar_documentos": return WorkDocs.run(input.docs, a)
     case "resumen_anual": return resumen(a)
     case "nominas": return nominas(a)
     case "conceptos": return conceptos(a)
@@ -304,10 +311,10 @@ extension CustomEndpoint {
     guard !model.isEmpty else { throw AIError.failed(String(localized: "Elige un modelo en Ajustes")) }
     let anthropic = config.provider == .anthropic
     let system = AskPrompts.system(who: input.who, payslips: input.payslips, company: input.company, profiles: input.profiles,
-                                   memories: input.memories, mode: input.mode, today: input.today)
+                                   memories: input.memories, docs: input.docs, mode: input.mode, today: input.today)
       + [AppLanguage.rule.trimmingCharacters(in: .newlines)].filter { !$0.isEmpty }
     let turns: [JSONValue] = input.messages.map { ["role": .string($0.role), "content": .string($0.content)] }
-    var tools = AITools.all
+    var tools = AITools.all + (input.docs.isEmpty ? [] : [WorkDocs.tool])
     var after: [JSONValue] = []
     // Prompt caching (litellm.ts): the first system part is the one to cache.
     let ephemeral: JSONValue = ["type": "ephemeral"]

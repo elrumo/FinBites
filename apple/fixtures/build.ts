@@ -16,6 +16,13 @@ import * as memories from '../../shared/utils/memories'
 import { demoPayslips } from '../../shared/utils/demo'
 import { LANGUAGES, languageRule, type Lang } from '../../shared/utils/i18n'
 import { moneyFixtures, statementFixtures } from './money'
+import * as workdocs from '../../shared/utils/workdocs'
+
+/** Made-up work documents for the assistant's buscar_documentos and its prompt. */
+const WORK_DOCS: workdocs.WorkDoc[] = [
+  { id: 'c', kind: 'convenio', name: 'Convenio de oficinas', text: 'CAPÍTULO V. Jornada y vacaciones\n\nArtículo 25. Vacaciones. El personal disfrutará de 23 días laborables de vacaciones retribuidas al año.\n\nArtículo 26. Permisos retribuidos. Quince días naturales por matrimonio; dos días por nacimiento de un familiar.\n\nArtículo 31. Plus de transporte. Se abonará un plus de transporte de 120 euros mensuales en once pagas.' },
+  { id: 'k', kind: 'contrato', name: 'Contrato', text: 'Contrato indefinido. Jornada completa de 40 horas semanales.\nSalario bruto anual de 45.000 euros en 14 pagas, con las extraordinarias prorrateadas.' }
+]
 
 const { annual, byPeriod, byYear, category, cats, check, checked, clean, eur, pct, periodLabel, periodsLabel, readingFor, round, sameSlip, tagOf, taxcalc } = payroll
 type Payslip = payroll.Payslip
@@ -24,12 +31,13 @@ type Item = payroll.Item
 /** The server's modules read shared/utils through Nitro's auto-imports: here they're globals, like there. */
 async function serverModules() {
   Object.assign(globalThis, payroll, renta, rentaLaw, cards, trends, shares, dashboards, memories, { createError: (o: any) => Object.assign(new Error(o.statusMessage), o) })
-  const [payslips, cardsAi, rentaAi, ask, market, memoryAi] = await Promise.all([
+  const [payslips, cardsAi, rentaAi, ask, market, memoryAi, concepts, docsAi] = await Promise.all([
     import('../../server/utils/payslips'), import('../../server/utils/cards'), import('../../server/utils/renta'),
-    import('../../server/utils/askPrompt'), import('../../server/utils/market'), import('../../server/utils/memories')
+    import('../../server/utils/askPrompt'), import('../../server/utils/market'), import('../../server/utils/memories'),
+    import('../../server/utils/concepts'), import('../../server/utils/workdocs')
   ])
   Object.assign(globalThis, payslips, cardsAi, rentaAi, market, memoryAi)
-  return { payslips, cardsAi, rentaAi, ask, market, memoryAi }
+  return { payslips, cardsAi, rentaAi, ask, market, memoryAi, concepts, docsAi }
 }
 
 /** The day the prompts are rendered on (they say what day it is). */
@@ -129,7 +137,7 @@ export const encode = (v: unknown) => JSON.stringify(v, (_, x) => typeof x === '
 
 /** Every fixture file: name → content. */
 export async function fixtures(): Promise<Record<string, unknown>> {
-  const { payslips: P, cardsAi, rentaAi, ask, market, memoryAi } = await serverModules()
+  const { payslips: P, cardsAi, rentaAi, ask, market, memoryAi, concepts: conceptsAi, docsAi } = await serverModules()
   const ps = inputPayslips()
   const ms = inputMemories()
   const profiles = inputProfiles()
@@ -306,7 +314,20 @@ export async function fixtures(): Promise<Record<string, unknown>> {
       systemWithMemories: ask.askSystem({ who: 'Ana', payslips: demo, profiles, company: quote, memories: ms, today: TODAY }),
       systemDashboard: ask.askSystem({ who: 'Ana', payslips: demo, profiles: [], mode: 'dashboard', today: TODAY }),
       /** payroll.json's payslips: one to review and two with a pension plan, which the demo's don't have. */
-      payslipsText: ask.payslipsText(ps)
+      payslipsText: ask.payslipsText(ps),
+      systemWithDocs: ask.askSystem({ who: 'Ana', payslips: demo, profiles, docs: WORK_DOCS, today: TODAY })
+    },
+    concepts: (() => {
+      const list = conceptsAi.conceptsOf(ps)
+      const answers = ['{"0":"Tu sueldo fijo.","1":"  ","3":7}', 'Aquí tienes: {"1":"' + 'x'.repeat(400) + '"} ¿algo más?', 'sin JSON']
+      return { system: conceptsAi.CONCEPTS_PROMPT, list, request: conceptsAi.conceptsRequest(list), read: answers.map(a => [a, conceptsAi.readConcepts(a, list)]) }
+    })(),
+    docs: {
+      docs: WORK_DOCS, prompt: workdocs.docsPrompt(WORK_DOCS), empty: workdocs.docsPrompt([]),
+      passages: [workdocs.passages(WORK_DOCS[0]!.text, 120), workdocs.passages(WORK_DOCS[1]!.text), workdocs.passages('a\nb', 1)],
+      search: ['¿Cuántos días de vacaciones tengo?', 'plus transporte', 'jornada', 'helicóptero', '', 'Permisos RETRIBUIDOS por matrimonio'].map(q => [q, workdocs.searchDocs(WORK_DOCS, q)]),
+      tool: { name: docsAi.docsTool([]).name, description: docsAi.docsTool([]).description, parameters: docsAi.docsTool([]).parameters },
+      run: await Promise.all(['vacaciones', 'nada de nada'].map(async q => ({ args: { consulta: q }, output: await run(docsAi.docsTool(WORK_DOCS.map((d, i) => ({ ...d, id: `d${i}` }))), { consulta: q }) })))
     },
     /** The assistant's tools, as the model sees them (name, description, JSON-schema parameters). */
     tools: [...market.marketTools, rentaAi.normativaTool, rentaAi.rentaTool([], async () => {}), memoryAi.memoryTool(async () => [])].map(({ name, description, parameters }) => ({ name, description, parameters })),
@@ -348,7 +369,8 @@ export async function fixtures(): Promise<Record<string, unknown>> {
  * functions and checked against prompts.json. Paths are relative to apple/.
  */
 export async function resources(): Promise<Record<string, unknown>> {
-  const { payslips: P, cardsAi, rentaAi, ask, market, memoryAi } = await serverModules()
+  const { payslips: P, cardsAi, rentaAi, ask, market, memoryAi, concepts, docsAi } = await serverModules()
+  const docs = docsAi.docsTool([])
   return {
     'Packages/FinanceCore/Sources/FinanceCore/Resources/laws.json': rentaLaw.LAWS.map(l => ({ ...l, text: rentaLaw.lawText(l) })),
     'Packages/FinanceAI/Sources/FinanceAI/Resources/prompts.json': {
@@ -361,7 +383,10 @@ export async function resources(): Promise<Record<string, unknown>> {
       askModes: ask.ASK_MODES,
       // What the assistant's, cards' and wizard's prompts add so the AI writes in the app's language ('' in Spanish).
       languageRules: Object.fromEntries(Object.keys(LANGUAGES).map(l => [l, languageRule(l as Lang)])),
-      tools: [...market.marketTools, rentaAi.normativaTool, rentaAi.rentaTool([], async () => {}), memoryAi.memoryTool(async () => [])].map(({ name, description, parameters }) => ({ name, description, parameters }))
+      tools: [...market.marketTools, rentaAi.normativaTool, rentaAi.rentaTool([], async () => {}), memoryAi.memoryTool(async () => [])].map(({ name, description, parameters }) => ({ name, description, parameters })),
+      // Only when the person has work documents: buscar_documentos and what the prompt says about them.
+      docsTool: { name: docs.name, description: docs.description, parameters: docs.parameters },
+      conceptsSystem: concepts.CONCEPTS_PROMPT
     }
   }
 }

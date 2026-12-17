@@ -14,6 +14,8 @@ public struct ImportRequest: Sendable {
   public var name = ""
   public var type: AccountType = .checking
   public var currency = ""
+  /// A new account's bank, if said.
+  public var institution = ""
   /// A CSV's columns, as the user chose them; nil = guessed.
   public var mapping: CsvMapping?
   /// A Norma 43 file's account (its last four digits).
@@ -21,9 +23,9 @@ public struct ImportRequest: Sendable {
 
   public init(data: Data, fileName: String) { self.data = data; self.fileName = fileName }
 
-  var fields: [(String, String)] {
+  public var fields: [(String, String)] {
     var f = [("account", account)]
-    if account == "new" { f += [("name", name), ("type", type.rawValue), ("currency", currency)] }
+    if account == "new" { f += [("name", name), ("type", type.rawValue), ("currency", currency)] + (institution.isEmpty ? [] : [("institution", institution)]) }
     if let mapping { f.append(("mapping", mapping.json.stringify())) }
     if let pick { f.append(("pick", pick)) }
     return f
@@ -196,6 +198,7 @@ public struct MoneyBook: Sendable, Equatable {
                              "currency": .string(r.currency.isEmpty ? n43?.currency ?? s.rows[0].currency : r.currency)]
       var a = try patched(Account(id: newId(), name: ""), try cleanAccount(body, partial: false))
       a.mask = n43?.mask
+      if !r.institution.isEmpty { a.institution = Institution(name: String(r.institution.prefix(80))) }
       return a
     }()
     let since = dayNumber(from).map { dayString($0 - 7) } ?? from

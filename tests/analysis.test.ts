@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { analyse, cardPayers, cleanRules, guessCategory, matchPayslips, merchantKey, ownTransfers, planCategories, shiftMonth } from '../shared/utils/analysis'
+import { analyse, analysisItems, cardIssuers, cardPayers, cleanRules, guessCategory, isUser, matchPayslips, merchantKey, ownTransfers, payeeHistory, planCategories, recurringView, shiftMonth, stepDay } from '../shared/utils/analysis'
 import type { Txn } from '../shared/utils/money'
 import type { Payslip } from '../shared/utils/payroll'
 
@@ -172,4 +172,82 @@ test('analyse: with real portfolios, buying and moving money to invest is saving
   expect(planCategories(mine, { today: '2026-12-16', portfolios }).changes.has(ts[2]!.id)).toBe(false)
   // Without the links the old behaviour: buys anywhere are saving.
   expect(analyse([ts[3]!], { today: '2026-12-16', period: '2026-11' }).summary.saving).toBe(100100)
+})
+
+test('isUser: the first name and another of the user\'s names, as whole words; never a one-word name', () => {
+  const me = isUser('Elias Ruiz Monserrat')
+  expect(me({ counterparty: 'ELIAS RUIZ MONSERRAT', description: '' })).toBe(true)
+  expect(me({ counterparty: 'Ruiz Monserrat, Elias', description: '' })).toBe(true)
+  expect(me({ counterparty: 'Pedro Ruiz Monserrat', description: '' })).toBe(false) // a relative
+  expect(me({ counterparty: 'Eliasruiz Shop', description: '' })).toBe(false)
+  expect(me({ counterparty: '', description: 'Transferencia a Elias Ruiz' })).toBe(true)
+  expect(me({ counterparty: '', description: 'Compra ELIAS RUIZ MERCADONA' })).toBe(false) // not a transfer: a card's text with the holder
+  expect(isUser('Elias')({ counterparty: 'Elias', description: '' })).toBe(false)
+})
+
+test('moving money: to the user by name and paying a card in the app is «Entre tus cuentas», not spending', () => {
+  const accounts = [
+    { id: 'n26', type: 'checking' as const, name: 'Cuenta', institution: { name: 'N26' } },
+    { id: 'amex', type: 'card' as const, name: 'Platinum', institution: { name: 'American Express' } },
+    { id: 'n26card', type: 'card' as const, name: 'Tarjeta N26', institution: { name: 'N26' } }
+  ]
+  const ts = [
+    tx({ bookingDate: '2026-09-01', amount: -2000, account: 'amex', counterparty: 'Mercadona' }), // the card's data starts
+    tx({ bookingDate: '2026-09-05', amount: -30000, account: 'n26', counterparty: 'AMERICAN EXPRESS EUROPE SA' }), // pays August: not in the app
+    tx({ bookingDate: '2026-10-05', amount: -31000, account: 'n26', counterparty: 'AMERICAN EXPRESS EUROPE SA' }),
+    tx({ bookingDate: '2026-10-07', amount: -500000, account: 'n26', counterparty: 'Elias Ruiz Monserrat' }),
+    tx({ bookingDate: '2026-10-09', amount: 100000, account: 'n26', counterparty: 'ELIAS RUIZ MONSERRAT' }),
+    tx({ bookingDate: '2026-09-01', amount: -100, account: 'n26card', counterparty: 'Bar' }),
+    tx({ bookingDate: '2026-10-10', amount: -4000, account: 'n26', counterparty: 'N26 GMBH', description: 'Cuota' }), // the bank's own fee, not a card
+    tx({ bookingDate: '2026-10-11', amount: -6000, account: 'n26', counterparty: 'N26', description: 'Liquidacion tarjeta credito' })
+  ]
+  expect(cardIssuers(accounts, ts).map(i => [i.account, i.since, i.strict])).toEqual([['amex', '2026-09-21', false], ['n26card', '2026-09-21', true]])
+  const { changes } = planCategories(ts, { today: '2026-12-16', userName: 'Elias Ruiz Monserrat', accounts })
+  expect(ts.map(t => changes.get(t.id) ?? null)).toEqual(['supermercado', null, 'transferencias', 'transferencias', 'transferencias', 'restaurantes', null, 'transferencias'])
+  // Without the card in the app, its charge is spending.
+  expect(planCategories(ts, { today: '2026-12-16', accounts: accounts.filter(a => a.id !== 'amex') }).changes.get(ts[2]!.id)).toBeUndefined()
+
+  const a = analyse(ts, { today: '2026-12-16', period: '2026-10', userName: 'Elias Ruiz Monserrat', accounts })
+  expect(a.summary).toMatchObject({ spending: 4000, income: 0, moved: 31000 + 500000 + 6000 })
+  expect(a.summary.moves.map(m => [m.payee, m.amount])).toEqual([['Elias Ruiz Monserrat', 500000], ['AMERICAN EXPRESS EUROPE SA', 31000], ['N26', 6000]])
+  const moved = analysisItems(ts, { today: '2026-12-16', period: '2026-10', userName: 'Elias Ruiz Monserrat', accounts }, { bucket: 'moved' })
+  expect(moved.total).toBe(537000)
+  expect(moved.items.map(t => t.id)).toEqual([ts[7]!.id, ts[3]!.id, ts[2]!.id])
+  const fees = analysisItems(ts, { today: '2026-12-16', period: '2026-10', userName: 'Elias Ruiz Monserrat', accounts }, { bucket: 'spending', category: '-' })
+  expect(fees.items.map(t => [t.id, t.bucket, t.eur])).toEqual([[ts[6]!.id, 'spending', -4000]])
+})
+
+test('payeeHistory: totals, month by month, its rhythm and the next charge', () => {
+  const ts = ['2026-08-28', '2026-09-28', '2026-10-28', '2026-11-28'].map((d, i) => tx({ bookingDate: d, amount: -(55000 + i * 100), counterparty: 'Marcos Sanchez Bueno' }))
+  ts.push(tx({ bookingDate: '2026-10-02', amount: 2000, counterparty: 'Marcos Sanchez Bueno' }))
+  const h = payeeHistory(ts, '2026-12-16')!
+  expect(h).toMatchObject({ key: 'marcos sanchez', payee: 'Marcos Sanchez Bueno', count: 5, out: 220600, in: 2000, dir: 'out', average: 55150, thisYear: 220600, first: '2026-08-28', last: '2026-11-28', every: 'month', active: true })
+  expect(h.next).toEqual({ date: '2026-12-29', amount: 55200 })
+  expect(h.yearly).toBe(55200 * 12)
+  expect(h.months.map(m => [m.month, m.out, m.in, m.count])).toEqual([['2026-08', 55000, 0, 1], ['2026-09', 55100, 0, 1], ['2026-10', 55200, 2000, 2], ['2026-11', 55300, 0, 1], ['2026-12', 0, 0, 0]])
+  expect(h.weeks).toBeUndefined()
+  expect(h.ids[0]).toBe(ts[3]!.id)
+  // Weekly: week by week too.
+  const coffee = Array.from({ length: 10 }, (_, i) => tx({ bookingDate: `2026-${i < 4 ? '10' : '11'}-${String(1 + (i % 4) * 7).padStart(2, '0')}`, amount: -250, counterparty: 'Cafe Pepe' }))
+  const w = payeeHistory(coffee, '2026-12-16')!
+  expect(w.weeks?.length).toBe(26)
+  expect(w.weeks!.at(-1)!.week).toBe('2026-12-14')
+  expect(w.weeks!.reduce((n, x) => n + x.count, 0)).toBe(10)
+  expect(payeeHistory([], '2026-12-16')).toBeUndefined()
+})
+
+test('recurring: found by rhythm, marked by the user (and unmarked), the next 90 days and month by month', () => {
+  const ts = ['2026-09-05', '2026-10-05', '2026-11-05', '2026-12-05'].map(d => tx({ bookingDate: d, amount: -1299, counterparty: 'NETFLIX.COM' }))
+  ts.push(tx({ bookingDate: '2026-12-10', amount: -4500, counterparty: 'Gimnasio Sol' }), tx({ bookingDate: '2026-12-11', amount: -900, counterparty: 'Bar Pepe' }))
+  const found = recurringView(ts, { today: '2026-12-16' })
+  expect(found.items.map(r => [r.payee, r.source])).toEqual([['NETFLIX.COM', 'auto']])
+  // The gym was paid once: the user says it's monthly; Netflix isn't recurring for them.
+  const v = recurringView(ts, { today: '2026-12-16', recurring: { 'gimnasio sol': 'month', netflix: null } })
+  expect(v.items.map(r => [r.payee, r.every, r.next, r.monthly, r.source])).toEqual([['Gimnasio Sol', 'month', '2027-01-10', 4500, 'user']])
+  expect(v.upcoming.map(u => u.date)).toEqual(['2027-01-10', '2027-02-10', '2027-03-10'])
+  expect(v.monthly).toBe(4500)
+  expect(v.months.at(-1)).toEqual({ month: '2026-12', total: 4500, count: 1 })
+  expect(v.years).toEqual([{ year: '2026', total: 4500, count: 1 }])
+  expect(v.past.map(p => p.payee)).toEqual(['Gimnasio Sol'])
+  expect([stepDay('2026-01-31', 'month'), stepDay('2026-01-31', 'month', 2), stepDay('2026-11-30', 'quarter'), stepDay('2026-12-28', 'week')]).toEqual(['2026-02-28', '2026-03-31', '2027-02-28', '2027-01-04'])
 })

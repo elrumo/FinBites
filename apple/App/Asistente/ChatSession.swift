@@ -1,3 +1,4 @@
+import FinanceAI
 import FinanceCore
 import FinanceServer
 import Foundation
@@ -10,6 +11,9 @@ final class ChatSession {
   var streaming = false
   var error: String?
   var model = ""
+  /// This conversation's AI, picked under the question box (nil: the one chosen in Ajustes), and the server's model.
+  var engine: EngineID?
+  var serverModel: String?
   @ObservationIgnored private var task: Task<Void, Never>?
   @ObservationIgnored weak var app: AppModel?
 
@@ -23,7 +27,7 @@ final class ChatSession {
     do { chat = try await app.store.chat(id); error = nil } catch { app.toast = Toast(text: (error as? APIError)?.message ?? error.localizedDescription, isError: true) }
   }
 
-  func new() { stop(); chat = Chat(); error = nil }
+  func new() { stop(); chat = Chat(); error = nil; engine = nil; serverModel = nil }
 
   func send(_ text: String, files: [ChatFile] = []) {
     guard !streaming, !(text.isEmpty && files.isEmpty) else { return }
@@ -58,7 +62,7 @@ final class ChatSession {
     let turns = Array(chat.messages.dropLast())
     task = Task {
       do {
-        for try await e in app.ask(turns) {
+        for try await e in app.ask(turns, engine: engine, model: serverModel) {
           switch e {
           case .token(let t): chat.messages[i].content += t
           case .reasoning(let t): appendReasoning(i, t)

@@ -22,12 +22,13 @@ enum AppTab: String, Hashable {
 
 /// What the «Añadir» menu opens, from any screen (RootView presents it).
 enum AddSheet: Identifiable {
-  /// Importar extracto, into that account (nil: chosen in the sheet).
-  case statement(account: String?)
+  /// Importar extracto, into that account (nil: chosen in the sheet); `preset`, a file shared from another app with
+  /// what was chosen there.
+  case statement(account: String?, preset: ImportRequest? = nil)
   case bank, account
   var id: String {
     switch self {
-    case .statement(let a): "statement-\(a ?? "")"
+    case .statement(let a, let p): "statement-\(a ?? "")-\(p?.fileName ?? "")"
     case .bank: "bank"
     case .account: "account"
     }
@@ -89,6 +90,19 @@ final class AppModel {
   var discount: Double? { memoryValue(store.memories, .esppDiscount) }
   /// Tus acciones' lots: every payslip's ESPP and RSU, at the discount and the quote (useShares).
   var lots: [Lot] { FinanceCore.lots(store.payslips, quote, discount ?? 0) }
+  /// The user's own categories (Payee.swift): the server's, or iCloud's key-value store on the device.
+  var userCategories: [TxnCategory] = []
+  /// What each payslip concept is (`+Salario Base` → its description), in the app's language: Concepts.swift.
+  var conceptNotes: [String: String] = [:]
+  @ObservationIgnored var conceptsAsked = false
+  /// The work documents (on the server, without their text; on the device, whole): Concepts.swift.
+  var workDocs: [WorkDoc] = []
+  /// Who each payee is (Profiles.swift): the server's profiles by payee key, what it can do with them, and what's kept
+  /// only on this device (every profile without a server; a contact kept off the server).
+  var payeeProfiles: [String: PayeeProfile] = [:]
+  var profileSupport = ProfileSupport()
+  var localProfiles: [String: PayeeProfile] = [:]
+  @ObservationIgnored var profilesNamed = false
   /// MemoryQuestions put off with «Ahora no», until the app opens again.
   var questionsLater: Set<MemoryKey> = []
   private(set) var quoteLoading = false
@@ -229,6 +243,7 @@ final class AppModel {
     let s = ServerStore(client: APIClient(base: a.base, token: token), user: a.user,
                         cache: ServerStore.cacheURL(base: a.base, userId: a.user.objectId))
     s.onUnauthorized = { [weak self] in self?.needsSignIn = true }
+    s.onUploaded = { [weak self] text, failed in self?.toast = Toast(text: text, isError: failed) }
     return s
   }
 

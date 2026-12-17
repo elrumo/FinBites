@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { ACCOUNT_TYPES, TXN_CATEGORIES, accountInEuros, fmtMoney, shownName, type Account } from '../../shared/utils/money'
-import type { Analysis } from '../../shared/utils/analysis'
+import { payeeKey, type Analysis } from '../../shared/utils/analysis'
 import type { Connection } from '~/composables/useAccounts'
 
 // Inicio (apple/docs/DESIGN.md, "Inicio"): how your money is today, and where to go to act. Each block summarises a
 // section and links to it; a block with nothing to say isn't shown. Amounts: accounts and movements in cents
 // (fmtMoney), payslips in euros (eur).
 const { t, month, period, shortDate } = useI18n()
+const profiles = useProfiles()
 useHead({ title: `${t('Inicio')} · FinBites` })
 const { data: acc } = useAccounts()
 const { data: payslips, all } = usePayslips()
@@ -267,11 +268,9 @@ const askIt = () => navigateTo({ path: '/asistente', query: question.value.trim(
         <HomeCard v-if="hasAccounts && latest.length" :title="t('Últimos movimientos')" to="/movimientos" :more="t('Ver todos')" :class="upcoming.length ? 'lg:col-span-2' : 'lg:col-span-3'">
           <ul class="-mx-2">
             <li v-for="m in latest" :key="m.id" class="flex items-center gap-3 rounded-lg px-2 py-2">
-              <span class="grid size-9 shrink-0 place-items-center rounded-xl bg-elevated text-toned">
-                <UIcon :name="catOf(m.category)?.icon || (m.amount > 0 ? 'i-lucide-arrow-down-left' : 'i-lucide-arrow-up-right')" class="size-4" aria-hidden="true" />
-              </span>
+              <PayeeAvatar :profile="profiles.of(payeeKey(m))" :icon="catOf(m.category)?.icon || (m.amount > 0 ? 'i-lucide-arrow-down-left' : 'i-lucide-arrow-up-right')" />
               <span class="min-w-0 flex-1">
-                <span class="block truncate text-sm font-medium text-highlighted">{{ m.counterparty || m.description }}</span>
+                <span class="block truncate text-sm font-medium text-highlighted">{{ profiles.of(payeeKey(m))?.name || m.counterparty || m.description }}</span>
                 <span class="block truncate text-xs text-muted">{{ shortDate(`${m.bookingDate}T12:00:00`) }} · {{ t(catOf(m.category)?.label || 'Sin categoría') }} · {{ nameOf(m.account) }}</span>
               </span>
               <span class="num shrink-0 text-sm font-semibold" :class="m.amount > 0 ? 'text-success' : 'text-highlighted'">{{ fmtMoney(m.amount, m.currency, true) }}</span>
@@ -280,7 +279,7 @@ const askIt = () => navigateTo({ path: '/asistente', query: question.value.trim(
         </HomeCard>
 
         <!-- Próximos pagos -->
-        <HomeCard v-if="upcoming.length" :title="t('Próximos pagos')" :hint="t('{amount} al mes en pagos periódicos', { amount: fmtMoney(monthly) })" :to="{ path: '/analisis', hash: '#recurring' }" :more="t('Ver todos')" :class="{ 'lg:col-span-3': !hasAccounts || !latest.length }">
+        <HomeCard v-if="upcoming.length" :title="t('Próximos pagos')" :hint="t('{amount} al mes en pagos periódicos', { amount: fmtMoney(monthly) })" to="/periodicos" :more="t('Ver todos')" :class="{ 'lg:col-span-3': !hasAccounts || !latest.length }">
           <ul class="-mx-2">
             <li v-for="r in upcoming" :key="r.key" class="flex items-center gap-3 rounded-lg px-2 py-2">
               <span class="grid size-9 shrink-0 place-items-center rounded-xl bg-elevated text-toned">

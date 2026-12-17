@@ -133,3 +133,53 @@ import Testing
     }
   }
 }
+
+/// analysis.ts's payee helpers (Payees.swift) and money.ts's own categories, against money.json.
+@Suite struct PayeeTests {
+  let fx = fixture("money")
+  func txn(_ v: JSONValue, kind: String = "payment", amount: Double = -1) -> Txn {
+    decode(["id": "x", "account": "a", "externalId": "x", "kind": .string(kind), "status": "booked", "amount": .number(amount), "currency": "EUR",
+            "bookingDate": "2026-01-01", "description": v["description"] ?? "", "counterparty": v["counterparty"] ?? "", "tags": [], "note": ""])
+  }
+
+  @Test func payees() {
+    for c in fx["payees"]!.array! {
+      let t = txn(c[0]!)
+      #expect([payeeOf(t), merchantKey(t), payeeKey(t)] == [c[1]!.string!, c[2]!.string!, c[3]!.string!], "\(c[0]!)")
+    }
+  }
+
+  @Test func rhythm() {
+    for c in fx["cadence"]!.array! {
+      let rs = c[0]!.array!.map { (date: $0["date"]!.string!, amount: $0["amount"]!.number!) }
+      let got = cadence(rs, today: "2026-12-16")
+      guard let want = c[1], want != .null else { #expect(got == nil, "\(c[0]!)"); continue }
+      #expect(got?.every.rawValue == want["every"]?.string && got?.perMonth == want["perMonth"]?.number && got?.gap == want["gap"]?.number
+        && got?.amount == want["amount"]?.number && got?.active == want["active"]?.bool && got?.next == want["next"]?.string, "\(c[0]!)")
+      #expect(got?.change?.from == want["change"]?["from"]?.number && got?.change?.to == want["change"]?["to"]?.number)
+    }
+  }
+
+  @Test func history() throws {
+    for c in fx["payeeHistory"]!.array! {
+      let ts: [Txn] = decode(c["ts"])
+      let got = payeeHistory(ts, today: "2026-12-16")
+      let json = try got.map { try JSONValue.parse(JSONEncoder().encode($0)) } ?? .null
+      expectSame(json, c["output"], "\(ts.map(\.id))")
+    }
+  }
+
+  @Test func buckets() {
+    for c in fx["bucketOf"]!.array! {
+      let t = txn([:], kind: c[0]!.string!, amount: c[1]!.number!)
+      #expect(bucketOf(t, c[2]!.string).rawValue == c[3]!.string!, "\(c)")
+    }
+  }
+
+  @Test func userCategories() {
+    for c in fx["categoryId"]!.array! { #expect(categoryId(c[0]!.string!) == c[1]!.string!, "\(c[0]!)") }
+    for c in fx["cleanCategories"]!.array! {
+      #expect(cleanCategories(c[0]).map { [$0.id, $0.label, $0.icon] } == c[1]!.array!.map { [$0["id"]!.string!, $0["label"]!.string!, $0["icon"]!.string!] }, "\(c[0]!)")
+    }
+  }
+}

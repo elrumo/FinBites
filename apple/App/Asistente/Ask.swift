@@ -7,17 +7,19 @@ import Foundation
 extension AppModel {
   /// The conversation (the last 20 turns) → the answer: the server's `ask` with its AI chosen, else this device's
   /// engine through `FinanceAI.ask`, which runs the web's tools for your own AI and the compact set on device.
-  /// `mode`: "dashboard" or "widget" for Tableros.
-  func ask(_ turns: [ChatTurn], mode: String? = nil) -> AsyncThrowingStream<AskEvent, Error> {
+  /// `mode`: "dashboard" or "widget" for Tableros. `engine`, `model`: the conversation's own choice of AI (and of the
+  /// server's model), else the one in Ajustes.
+  func ask(_ turns: [ChatTurn], mode: String? = nil, engine: EngineID? = nil, model: String? = nil) -> AsyncThrowingStream<AskEvent, Error> {
     let messages = Array(turns.suffix(20))
-    if ai.primary == .server, let s = server {
-      return serverAsk(s, messages, mode: mode)
+    if (engine ?? ai.primary) == .server, let s = server {
+      return serverAsk(s, messages, mode: mode, model: model)
     }
     let input = AskInput(who: account?.user.name ?? "", messages: messages.map { AIMessage(role: $0.role, content: Self.withFiles($0)) },
-                         payslips: store.payslips, profiles: store.profiles, memories: store.memories, company: quote, mode: mode)
+                         payslips: store.payslips, profiles: store.profiles, memories: store.memories, company: quote, mode: mode,
+                         docs: docsForDeviceAI)
     let size = estimateTokens(AskPrompts.system(who: input.who, payslips: input.payslips, company: input.company, profiles: input.profiles,
                                                 memories: input.memories, mode: mode).joined() + input.messages.map(\.content).joined())
-    let router = router(preferring: nil)
+    let router = router(preferring: engine)
     let tools = askTools
     return AsyncThrowingStream { c in
       let task = Task {
@@ -65,8 +67,8 @@ extension AppModel {
       .filter { !$0.isEmpty }.joined(separator: "\n\n")
   }
 
-  private func serverAsk(_ s: ServerStore, _ turns: [ChatTurn], mode: String?) -> AsyncThrowingStream<AskEvent, Error> {
-    let body: JSONValue = ["messages": .array(turns.map(\.json)), "mode": mode.map(JSONValue.string),
+  private func serverAsk(_ s: ServerStore, _ turns: [ChatTurn], mode: String?, model: String?) -> AsyncThrowingStream<AskEvent, Error> {
+    let body: JSONValue = ["messages": .array(turns.map(\.json)), "mode": mode.map(JSONValue.string), "model": model.map(JSONValue.string),
                            "ticker": settings.ticker.map(JSONValue.string)]
     let client = s.client
     return AsyncThrowingStream { c in

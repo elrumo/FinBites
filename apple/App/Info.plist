@@ -28,6 +28,8 @@
 	<string>group.$(FB_BUNDLE_ID)</string>
 	<key>FBBugsinkDSN</key>
 	<string>$(FB_BUGSINK_DSN)</string>
+	<key>FBLogoDevKey</key>
+	<string>$(FB_LOGODEV_PUBLIC_KEY)</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>LSApplicationCategoryType</key>
@@ -39,6 +41,8 @@
 	</dict>
 	<key>NSCameraUsageDescription</key>
 	<string>Para escanear tus nóminas en papel.</string>
+	<key>NSContactsUsageDescription</key>
+	<string>Para poner la foto y el nombre de tus contactos a las personas de tus movimientos.</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>Para bloquear FinBites con Face ID.</string>
 	<key>NSLocalNetworkUsageDescription</key>

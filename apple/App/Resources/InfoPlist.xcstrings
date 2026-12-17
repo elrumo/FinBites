@@ -43,6 +43,48 @@
         }
       }
     },
+    "NSContactsUsageDescription" : {
+      "comment" : "Contacts permission prompt",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per posar la foto i el nom dels teus contactes a les persones dels teus moviments."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To give the people in your transactions your contacts’ photos and names."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para poner la foto y el nombre de tus contactos a las personas de tus movimientos."
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zure kontaktuen argazkia eta izena zure mugimenduetako pertsonei jartzeko."
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para poñerlles a foto e o nome dos teus contactos ás persoas dos teus movementos."
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per metre la fòto e lo nom de vòstres contactes a las personas de vòstres moviments."
+          }
+        }
+      }
+    },
     "NSFaceIDUsageDescription" : {
       "comment" : "Face ID permission prompt",
       "extractionState" : "manual",

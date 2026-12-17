@@ -12,7 +12,9 @@ const props = withDefaults(defineProps<{
   side?: boolean
   /** Extra classes for the footer, e.g. 'justify-between'. */
   footer?: string
-}>(), { dismissible: true, width: 'sm:max-w-lg', footer: '', side: false })
+  /** Opened from inside another sheet: on phones, a drawer on top of that one's (the page behind isn't scaled twice). */
+  nested?: boolean
+}>(), { dismissible: true, width: 'sm:max-w-lg', footer: '', side: false, nested: false })
 const open = defineModel<boolean>('open', { default: false })
 const mobile = useIsMobile()
 </script>
@@ -24,8 +26,9 @@ const mobile = useIsMobile()
     :title="title"
     :description="description"
     :dismissible="dismissible"
-    should-scale-background
-    set-background-color-on-scale
+    :nested="nested"
+    :should-scale-background="!nested"
+    :set-background-color-on-scale="!nested"
     :ui="{ content: 'rounded-t-[1.75rem] ring-0 shadow-(--app-raised-shadow) max-h-[92dvh]' }"
   >
     <template #content>

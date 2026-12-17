@@ -2,14 +2,15 @@
 // and the tests on fixtures:
 // - who a movement is with (merchantKey) and its category when nobody chose one: the user's rules ("all of Mercadona
 //   is Compras"), then guessCategory's list of payees well known in Spain;
-// - money moving between two of the user's own accounts (ownTransfers): neither income nor spending;
+// - money moving between two of the user's own accounts (ownTransfers), to themself by name (isUser) or to pay a card
+//   that's in the app (cardIssuers): neither income nor spending, but «Entre tus cuentas»;
 // - each payslip's deposit in the bank (matchPayslips);
 // - a linked portfolio's buys, sells and dividends against its cash account's movements (investments.ts mirrors): the
 //   cash account's side is filed as investment or income, the portfolio's never counts (it's the same money);
 // - recurring charges and subscriptions (recurringCharges);
 // - each month's in, out, saved and where it went, and what stands out (analyse).
 // Amounts are integer cents in euros: other currencies at today's rate, and without one they're left out and named.
-import { fmtMoney, inEuros, type DayRates, type Txn } from './money'
+import { fmtMoney, inEuros, type Account, type DayRates, type Txn } from './money'
 import { mirrors } from './investments'
 import { sum, type Payslip } from './payroll'
 
@@ -34,6 +35,12 @@ const NOISE = new Set(['compra', 'compras', 'pago', 'pagos', 'cargo', 'abono', '
 export function merchantKey(t: Pick<Txn, 'counterparty' | 'description'>) {
   return plain(payeeOf(t)).replace(/[^a-z0-9&+ ]+/g, ' ').split(/\s+/).filter(w => w.length > 1 && !/\d/.test(w) && !NOISE.has(w)).slice(0, 2).join(' ')
 }
+
+/** A payee's key for its page and its history: merchantKey, else the payee as written (one with only numbers). */
+export const payeeKey = (t: Pick<Txn, 'counterparty' | 'description'>) => merchantKey(t) || payeeOf(t)
+
+/** The words of a text, lowercase and without accents, split at anything but a letter or a digit. */
+const tokens = (s = '') => new Set(plain(s).split(/[^a-z0-9]+/).filter(Boolean))
 
 // Payees well known in Spain, by category, in order: the first that matches wins, so «Uber Eats» is a restaurant
 // before «Uber» is transport, «Amazon Prime» a subscription before «Amazon» is shopping and «Repsol Luz» a bill
@@ -122,6 +129,53 @@ const REFUND = words('devolucion*', 'reembolso*', 'refund*', 'anulacion*', 'abon
 /** Money into a card that says it's the card being paid (not a shop's refund): never income, even before the charge
  *  in the account that pays it shows up. */
 export const cardRepaid = (t: Txn, cards: Set<string>) => t.amount > 0 && cards.has(t.account) && REPAID.test(textOf(t)) && !REFUND.test(textOf(t))
+
+/**
+ * Money to or from the user themself by name, when the other account isn't in the app (a transfer to their account
+ * at another bank): their first name and another of their names, as whole words, in who it's with (or, when the bank
+ * names no one, in a text that says it's a transfer). Never with a name of one word: too many people share it.
+ */
+export function isUser(userName = '') {
+  const me = [...tokens(userName)].filter(w => w.length > 2)
+  const named = (s: string) => {
+    const ws = tokens(s)
+    return ws.has(me[0]!) && me.slice(1).some(w => ws.has(w))
+  }
+  return (t: Pick<Txn, 'counterparty' | 'description'>) => me.length >= 2 && (named(t.counterparty) || (!t.counterparty?.trim() && TRANSFER.test(textOf(t)) && named(t.description)))
+}
+
+/** Words that don't say which issuer a card is from. */
+const NOT_ISSUER = new Set([...NOISE, 'bank', 'banco', 'banca', 'card', 'cards', 'credit', 'credito', 'debito', 'debit', 'cuenta', 'account', 'visa', 'mastercard', 'classic', 'gold', 'platinum', 'oro', 'premium', 'the', 'and', 'europe', 'espana', 'spain', 'plc', 'personal', 'business', 'empresa'])
+const CARD_TEXT = words('tarjeta*', 'card*', 'visa', 'mastercard', 'amex')
+export type CardIssuer = { account: string, names: string[][], since: string, strict: boolean }
+
+/**
+ * The cards in the app that have movements of their own, each with the words a bank writes its issuer with
+ * («American Express», «Amex»): its institution's, else its name's. A payment from another account to one of them is
+ * money moving to the card, whose own movements are the spending, from 20 days after the card's first movement (the
+ * charge before that pays purchases the app doesn't have). `strict`: the user banks there too, so the payment has to
+ * say it's for a card. ponytail: 20 days fits a monthly statement charged within weeks.
+ */
+export function cardIssuers(accounts: Pick<Account, 'id' | 'type' | 'name' | 'customName' | 'institution'>[], ts: Pick<Txn, 'account' | 'bookingDate'>[]): CardIssuer[] {
+  const first = new Map<string, string>()
+  for (const t of ts) if (t.bookingDate < (first.get(t.account) ?? '9999')) first.set(t.account, t.bookingDate)
+  const named = (s?: string) => [...tokens(s)].filter(w => w.length > 2 && !NOT_ISSUER.has(w) && !/^\d+$/.test(w))
+  const banks = new Set(accounts.filter(a => a.type !== 'card').flatMap(a => named(a.institution?.name)))
+  return accounts.flatMap((a) => {
+    const since = first.get(a.id)
+    const ws = named(a.institution?.name).length ? named(a.institution?.name) : named(a.customName || a.name)
+    if (a.type !== 'card' || !since || !ws.length) return []
+    const amex = ws.includes('amex') || (ws.includes('american') && ws.includes('express'))
+    return [{ account: a.id, names: amex ? [['amex'], ['american', 'express']] : [ws], since: isoDay(dayNum(since) + 20), strict: ws.every(w => banks.has(w)) }]
+  })
+}
+
+/** A payment from another account to a card in the app (cardIssuers) → that card's id. */
+function paysCard(t: Txn, issuers: CardIssuer[]) {
+  if (t.amount >= 0 || issuers.some(i => i.account === t.account)) return undefined
+  const ws = tokens(`${t.counterparty} ${t.description}`)
+  return issuers.find(i => t.bookingDate >= i.since && i.names.some(n => n.every(w => ws.has(w))) && (!i.strict || REPAID.test(textOf(t)) || CARD_TEXT.test(textOf(t))))?.account
+}
 
 /** Each card seen paid from another account (pairs from ownTransfers) → that account and the day it paid last. */
 export function cardPayers(pairs: Map<string, Txn>, cards: Set<string>) {
@@ -225,14 +279,15 @@ export function cleanRules(x: unknown): CategoryRule[] {
 }
 
 /** `portfolios`: each portfolio linked to a cash account → that account (investments.ts portfolioLinks); `cards`:
- *  the ids of the user's cards and loans (money.ts owes). */
-export type PlanOptions = { rules?: CategoryRule[], payslips?: Payslip[], userName?: string, today: string, portfolios?: Map<string, string>, cards?: Set<string> }
+ *  the ids of the user's cards and loans (money.ts owes); `accounts`: the user's accounts, for the cards' issuers. */
+export type PlanOptions = { rules?: CategoryRule[], recurring?: RecurringRules, payslips?: Payslip[], userName?: string, today: string, portfolios?: Map<string, string>, cards?: Set<string>, accounts?: Pick<Account, 'id' | 'type' | 'name' | 'customName' | 'institution'>[] }
 
 /**
  * The category each movement nobody filed by hand should have, in this order: a linked portfolio's event it is the
- * cash side of (a buy is inversion, a dividend ingresos), the user's rule for its payee, an own transfer, a payslip's
- * deposit (ingresos), its kind, a known payee. Nothing found: what it has stays (an AI's pick, say). → only the ones
- * that change, plus what was found on the way. A linked portfolio's own movements pair with nothing: they're mirrors.
+ * cash side of (a buy is inversion, a dividend ingresos), the user's rule for its payee, an own transfer (paired, to
+ * the user by name or paying a card in the app), a payslip's deposit (ingresos), its kind, a known payee. Nothing
+ * found: what it has stays (an AI's pick, say). → only the ones that change, plus what was found on the way. A linked
+ * portfolio's own movements pair with nothing: they're mirrors.
  */
 export function planCategories(ts: Txn[], o: PlanOptions) {
   const rules = new Map((o.rules || []).map(r => [r.key, r.category]))
@@ -240,12 +295,16 @@ export function planCategories(ts: Txn[], o: PlanOptions) {
   const cash = ts.filter(t => !o.portfolios?.has(t.account) && !mirrored.has(t.id))
   const cards = o.cards || new Set<string>()
   const pairs = ownTransfers(cash, o.userName, cards)
-  const pay = matchPayslips(o.payslips || [], cash.filter(t => !pairs.has(t.id) && !cardRepaid(t, cards)), o.today)
+  const issuers = cardIssuers(o.accounts || [], ts)
+  const user = isUser(o.userName)
+  // Unpaired, to the user by name or paying a card in the app: not a shop's, not a Bizum, not filed elsewhere by hand.
+  const moving = (t: Txn) => !mirrored.has(t.id) && !BIZUM.test(textOf(t)) && PAIRABLE.has(guessCategory({ ...t, kind: 'payment' })) && (user(t) || !!paysCard(t, issuers))
+  const pay = matchPayslips(o.payslips || [], cash.filter(t => !pairs.has(t.id) && !cardRepaid(t, cards) && !moving(t)), o.today)
   const changes = new Map<string, string>()
   for (const t of ts) {
     if (t.categorySource === 'user') continue
     const event = mirrored.get(t.id)
-    const want = (event && BY_KIND[event.kind]) || (rules.get(merchantKey(t)) ?? (pairs.has(t.id) || cardRepaid(t, cards) ? 'transferencias' : pay.salaryDeposits.has(t.id) ? 'ingresos' : guessCategory(t)))
+    const want = (event && BY_KIND[event.kind]) || (rules.get(merchantKey(t)) ?? (pairs.has(t.id) || cardRepaid(t, cards) || moving(t) ? 'transferencias' : pay.salaryDeposits.has(t.id) ? 'ingresos' : guessCategory(t)))
     if (want && want !== t.category) changes.set(t.id, want)
   }
   return { changes, pairs, pay, mirrored }
@@ -258,45 +317,200 @@ export type Recurring = {
   amount: number, monthly: number, count: number, last: string, next: string, first: string
   /** The last charge changed from the one before, which was as the one before it. */
   change?: { from: number, to: number }
+  /** Found by its rhythm, or said by the user. */
+  source: 'auto' | 'user'
+}
+/**
+ * The user's say on what's recurring, by payee (merchantKey): how often for one they marked, null for one found that
+ * isn't. On their Parse user (`recurring`).
+ */
+export type RecurringRules = Record<string, Every | null>
+export function cleanRecurringRules(x: unknown): RecurringRules {
+  const out: RecurringRules = {}
+  if (!x || typeof x !== 'object' || Array.isArray(x)) return out
+  for (const [k, v] of Object.entries(x).slice(0, 300)) {
+    if (k.trim() && k.length <= 80 && (v === null || EVERY.some(([e]) => e === v))) out[k] = v as Every | null
+  }
+  return out
+}
+/** `n` intervals after a day; months keep the day of the month (31 → the month's last). */
+export function stepDay(d: string, every: Every, n = 1) {
+  if (every === 'week') return isoDay(dayNum(d) + 7 * n)
+  const months = n * (every === 'month' ? 1 : every === 'quarter' ? 3 : 12)
+  const [y, m, day] = d.split('-').map(Number) as [number, number, number]
+  const first = new Date(Date.UTC(y, m - 1 + months, 1))
+  const last = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0)).getUTCDate()
+  return isoDay(Math.floor(first.getTime() / DAY) + Math.min(day, last) - 1)
 }
 const EVERY = [['week', 6, 8, 52 / 12, 4], ['month', 26, 35, 1, 3], ['quarter', 84, 97, 1 / 3, 3], ['year', 350, 380, 1 / 12, 2]] as const
+export type Every = (typeof EVERY)[number][0]
+
+/**
+ * How often charges come (oldest first, one a day, positive amounts): at a steady interval (weekly, monthly, quarterly
+ * or yearly) for about the same amount. `active`: still coming (the last within 1.6 intervals); `next`: when the next
+ * one should come. Undefined: no steady rhythm.
+ */
+export function cadence(rs: { date: string, amount: number }[], today: string) {
+  if (rs.length < 2) return undefined
+  const gaps = rs.slice(1).map((r, i) => dayNum(r.date) - dayNum(rs[i]!.date))
+  const gap = median(gaps)
+  const every = EVERY.find(([, lo, hi]) => gap >= lo && gap <= hi)
+  if (!every || rs.length < every[4]) return undefined
+  const amounts = rs.map(r => r.amount)
+  const steady = (xs: number[], m: number, by: number) => xs.filter(x => Math.abs(x - m) <= m * by).length >= Math.ceil(xs.length * 0.7)
+  if (!steady(gaps, gap, 0.25) || !steady(amounts, median(amounts), 0.2)) return undefined
+  const last = rs.at(-1)!.date
+  const [amount, before, earlier] = [amounts.at(-1)!, amounts.at(-2)!, amounts.at(-3) ?? amounts.at(-2)!]
+  return {
+    every: every[0], perMonth: every[3], gap, amount, active: dayNum(today) - dayNum(last) <= gap * 1.6, next: isoDay(dayNum(last) + Math.round(gap)),
+    // A price that held and then moved (a subscription going up), not a bill that's different every month.
+    ...(Math.abs(amount - before) > before * 0.01 && Math.abs(before - earlier) <= earlier * 0.01 && { change: { from: before, to: amount } })
+  }
+}
+
+/** One a day, oldest first: what cadence reads. */
+const daily = <T extends { t: Pick<Txn, 'bookingDate'> }>(list: T[]) => list.sort((a, b) => a.t.bookingDate.localeCompare(b.t.bookingDate)).filter((r, i, a) => i === 0 || r.t.bookingDate !== a[i - 1]!.t.bookingDate)
 
 /**
  * Charges that come back: one payee, at a steady interval (weekly, monthly, quarterly or yearly), for about the same
- * amount, still coming (the last within 1.6 intervals). Most expensive a month first.
+ * amount, still coming (the last within 1.6 intervals); and those the user said are (`rules`, any money out, the next
+ * one a step after the last, from today on), less those they said aren't. Most expensive a month first.
  */
-export function recurringCharges(rows: TxnRow[], today: string): Recurring[] {
+export function recurringCharges(rows: TxnRow[], today: string, rules: RecurringRules = {}): Recurring[] {
   const groups = new Map<string, TxnRow[]>()
-  for (const r of rows) if (r.bucket === 'spending' && r.eur < 0 && r.key) groups.set(r.key, [...(groups.get(r.key) || []), r])
+  for (const r of rows) if (r.eur < 0 && r.key && (r.bucket === 'spending' || rules[r.key])) groups.set(r.key, [...(groups.get(r.key) || []), r])
   const out: Recurring[] = []
   for (const [key, list] of groups) {
-    const rs = list.sort((a, b) => a.t.bookingDate.localeCompare(b.t.bookingDate)).filter((r, i, a) => i === 0 || r.t.bookingDate !== a[i - 1]!.t.bookingDate)
-    if (rs.length < 2) continue
-    const gaps = rs.slice(1).map((r, i) => dayNum(r.t.bookingDate) - dayNum(rs[i]!.t.bookingDate))
-    const gap = median(gaps)
-    const every = EVERY.find(([, lo, hi]) => gap >= lo && gap <= hi)
-    if (!every || rs.length < every[4]) continue
-    const amounts = rs.map(r => -r.eur)
-    const mid = median(amounts)
-    const steady = (xs: number[], m: number, by: number) => xs.filter(x => Math.abs(x - m) <= m * by).length >= Math.ceil(xs.length * 0.7)
-    if (!steady(gaps, gap, 0.25) || !steady(amounts, mid, 0.2)) continue
+    if (rules[key] === null) continue
+    const rs = daily(list)
+    const c = cadence(rs.map(r => ({ date: r.t.bookingDate, amount: -r.eur })), today)
     const last = rs.at(-1)!
-    if (dayNum(today) - dayNum(last.t.bookingDate) > gap * 1.6) continue
-    const [amount, before, earlier] = [amounts.at(-1)!, amounts.at(-2)!, amounts.at(-3) ?? amounts.at(-2)!]
+    const mine = rules[key]
+    if (!mine && !c?.active) continue
+    let next = c?.next ?? last.t.bookingDate
+    if (mine) { next = stepDay(last.t.bookingDate, mine); for (let n = 2; next < today; n++) next = stepDay(last.t.bookingDate, mine, n) }
+    const every = mine ?? c!.every
+    const amount = -last.eur
     out.push({
-      key, payee: payeeOf(last.t), category: last.cat, every: every[0], amount, monthly: Math.round(amount * every[3]), count: rs.length,
-      first: rs[0]!.t.bookingDate, last: last.t.bookingDate, next: isoDay(dayNum(last.t.bookingDate) + Math.round(gap)),
-      // A price that held and then moved (a subscription going up), not a bill that's different every month.
-      ...(Math.abs(amount - before) > before * 0.01 && Math.abs(before - earlier) <= earlier * 0.01 && { change: { from: before, to: amount } })
+      key, payee: payeeOf(last.t), category: last.cat, every, amount, monthly: Math.round(amount * EVERY.find(([e]) => e === every)![3]), count: rs.length,
+      first: rs[0]!.t.bookingDate, last: last.t.bookingDate, next, ...(c?.change && { change: c.change }), source: mine ? 'user' : 'auto'
     })
   }
   return out.sort((a, b) => b.monthly - a.monthly)
 }
 
+/**
+ * The recurring payments page: each one, what they cost a month and a year, the ones coming in the next 90 days (each
+ * repeat, from a few days late on), what they cost month by month (the last 24) and year by year, and the year's
+ * charges, for the calendar. Euro cents, positive; the months from the first with a charge.
+ */
+export function recurringView(ts: Txn[], o: AnalysisOptions) {
+  const { rows, recurring } = analysisRows(ts, o)
+  const keys = new Set(recurring.map(r => r.key))
+  const charges = rows.filter(r => keys.has(r.key) && r.eur < 0)
+  const now = o.today.slice(0, 7)
+  const months = Array.from({ length: 24 }, (_, i) => ({ month: shiftMonth(now, i - 23), total: 0, count: 0 }))
+  const byMonth = new Map(months.map(m => [m.month, m]))
+  const years = new Map<string, { year: string, total: number, count: number }>()
+  for (const r of charges) {
+    const m = byMonth.get(r.t.bookingDate.slice(0, 7))
+    if (m) { m.total -= r.eur; m.count++ }
+    const y = years.get(r.t.bookingDate.slice(0, 4)) ?? { year: r.t.bookingDate.slice(0, 4), total: 0, count: 0 }
+    y.total -= r.eur
+    y.count++
+    years.set(y.year, y)
+  }
+  const from = isoDay(dayNum(o.today) - 3), until = isoDay(dayNum(o.today) + 90)
+  const upcoming = recurring.flatMap((r) => {
+    const out: { date: string, key: string, payee: string, amount: number }[] = []
+    for (let n = 0, d = r.next; d <= until && out.length < 60; d = stepDay(r.next, r.every, ++n)) if (d >= from) out.push({ date: d, key: r.key, payee: r.payee, amount: r.amount })
+    return out
+  }).sort((a, b) => a.date.localeCompare(b.date) || b.amount - a.amount)
+  const since = isoDay(dayNum(o.today) - 366)
+  return {
+    items: recurring, monthly: sum(recurring, r => r.monthly), upcoming, months: months.slice(Math.max(0, months.findIndex(m => m.count))),
+    years: [...years.values()].sort((a, b) => a.year.localeCompare(b.year)),
+    past: charges.filter(r => r.t.bookingDate >= since).map(r => ({ date: r.t.bookingDate, key: r.key, payee: payeeOf(r.t), amount: -r.eur, id: r.t.id }))
+      .sort((a, b) => b.date.localeCompare(a.date))
+  }
+}
+
+// ---- A payee's history ----
+const monday = (d: string) => { const n = dayNum(d); return isoDay(n - ((n + 3) % 7)) }
+export type PayeeHistory = {
+  key: string, payee: string, category?: string, currency: string, count: number
+  /** Money to them and from them, positive minor units of `currency`. */
+  out: number, in: number
+  /** The way most of the money goes; `average`, `thisYear` and `next` are of that way. */
+  dir: 'out' | 'in', average: number, thisYear: number, first: string, last: string
+  /** Each month from the first (up to 36 back) to today's; each week of the last 26 when they're weekly or frequent. */
+  months: { month: string, out: number, in: number, count: number }[]
+  weeks?: { week: string, out: number, in: number, count: number }[]
+  /** Their rhythm, if steady; `next` (the median of the last three) and `yearly` while it still comes. */
+  every?: Every, active?: boolean, next?: { date: string, amount: number }, yearly?: number
+  /** Newest first. */
+  ids: string[]
+}
+
+/**
+ * One payee's movements (those with the same payeeKey) → what the payee page shows: totals, month by month (and week
+ * by week), how often they come and the next one. In the currency of the newest; ponytail: others are left out (a
+ * payee paid in two currencies is rare).
+ */
+export function payeeHistory(ts: Txn[], today: string): PayeeHistory | undefined {
+  const newest = [...ts].sort((a, b) => a.bookingDate !== b.bookingDate ? (a.bookingDate < b.bookingDate ? 1 : -1) : a.id === b.id ? 0 : a.id < b.id ? 1 : -1)
+  const head = newest[0]
+  if (!head) return undefined
+  const list = newest.filter(t => t.currency === head.currency)
+  const out = sum(list.filter(t => t.amount < 0), t => -t.amount)
+  const into = sum(list.filter(t => t.amount > 0), t => t.amount)
+  const dir = out >= into ? 'out' : 'in'
+  const main = list.filter(t => dir === 'out' ? t.amount < 0 : t.amount > 0)
+  const size = (t: Txn) => Math.abs(t.amount)
+  const first = list.at(-1)!.bookingDate
+  const now = today.slice(0, 7)
+  const months: PayeeHistory['months'] = []
+  for (let m = first.slice(0, 7) > shiftMonth(now, -35) ? first.slice(0, 7) : shiftMonth(now, -35); m <= now; m = shiftMonth(m, 1)) months.push({ month: m, out: 0, in: 0, count: 0 })
+  const at = new Map(months.map(m => [m.month, m]))
+  for (const t of list) {
+    const m = at.get(t.bookingDate.slice(0, 7))
+    if (!m) continue
+    m.count++
+    if (t.amount < 0) m.out -= t.amount
+    else m.in += t.amount
+  }
+  const c = cadence(daily(main.map(t => ({ t }))).map(r => ({ date: r.t.bookingDate, amount: size(r.t) })), today)
+  const span = Math.max(1, dayNum(today) - dayNum(first))
+  let weeks: PayeeHistory['weeks']
+  if (c?.every === 'week' || (main.length >= 8 && span / main.length < 14)) {
+    weeks = []
+    const start = dayNum(monday(today)) - 25 * 7
+    for (let w = 0; w < 26; w++) weeks.push({ week: isoDay(start + w * 7), out: 0, in: 0, count: 0 })
+    for (const t of list) {
+      const w = weeks[Math.floor((dayNum(t.bookingDate) - start) / 7)]
+      if (!w) continue
+      w.count++
+      if (t.amount < 0) w.out -= t.amount
+      else w.in += t.amount
+    }
+  }
+  const lastThree = main.slice(0, 3).map(size)
+  return {
+    key: payeeKey(head), payee: payeeOf(head), category: head.category || undefined, currency: head.currency, count: list.length,
+    out, in: into, dir, average: Math.round(sum(main, size) / Math.max(1, main.length)),
+    thisYear: sum(main.filter(t => t.bookingDate.startsWith(today.slice(0, 4))), size), first, last: head.bookingDate,
+    months, ...(weeks && { weeks }),
+    ...(c && { every: c.every, active: c.active }),
+    ...(c?.active && { next: { date: c.next, amount: Math.round(median(lastThree)) }, yearly: Math.round(median(lastThree) * c.perMonth * 12) }),
+    ids: list.map(t => t.id)
+  }
+}
+
 // ---- Months, periods and what stands out ----
 /** transfer: own money moving (not counted); saving: put into savings or investments; income; spending (refunds net it). */
 export type Bucket = 'income' | 'spending' | 'saving' | 'transfer'
-export type TxnRow = { t: Txn, cat?: string, key: string, eur: number, bucket: Bucket }
+/** `trade`: a buy or sell inside a savings or investment account, a transfer that isn't money moving between accounts. */
+export type TxnRow = { t: Txn, cat?: string, key: string, eur: number, bucket: Bucket, trade?: boolean }
 
 export function bucketOf(t: Pick<Txn, 'kind' | 'amount'>, cat?: string): Bucket {
   if (t.kind === 'transfer' || cat === 'transferencias') return 'transfer'
@@ -313,13 +527,26 @@ export type PeriodSummary = FlowTotals & {
   categories: { id: string, amount: number, count: number }[]
   merchants: { key: string, payee: string, category?: string, amount: number, count: number }[]
   biggest: { id: string, date: string, payee: string, amount: number, category?: string }[]
+  /** «Entre tus cuentas»: what went out of one of the user's accounts to another (or to them, or to a card in the
+   *  app), positive, and to whom, biggest first. Not income, spending or saving. */
+  moved: number
+  moves: { key: string, payee: string, amount: number, count: number }[]
 }
 
 function summarise(rows: TxnRow[], fixed: Set<string>): PeriodSummary {
   const s = { income: 0, spending: 0, saving: 0, fixed: 0, count: rows.length }
   const cats = new Map<string, { id: string, amount: number, count: number }>()
   const shops = new Map<string, PeriodSummary['merchants'][number]>()
+  const moves = new Map<string, PeriodSummary['moves'][number]>()
+  let moved = 0
   for (const r of rows) {
+    if (moving(r)) {
+      moved -= r.eur
+      const k = r.key || payeeOf(r.t)
+      const m = moves.get(k) ?? moves.set(k, { key: k, payee: payeeOf(r.t), amount: 0, count: 0 }).get(k)!
+      m.amount -= r.eur
+      m.count++
+    }
     if (r.bucket === 'income') s.income += r.eur
     else if (r.bucket === 'saving') s.saving -= r.eur
     else if (r.bucket === 'spending') {
@@ -339,9 +566,14 @@ function summarise(rows: TxnRow[], fixed: Set<string>): PeriodSummary {
     categories: [...cats.values()].filter(c => c.amount > 0).sort((a, b) => b.amount - a.amount),
     merchants: [...shops.values()].filter(m => m.amount > 0).sort((a, b) => b.amount - a.amount).slice(0, 15),
     biggest: rows.filter(r => r.bucket === 'spending' && r.eur < 0).sort((a, b) => a.eur - b.eur).slice(0, 5)
-      .map(r => ({ id: r.t.id, date: r.t.bookingDate, payee: payeeOf(r.t), amount: -r.eur, category: r.cat }))
+      .map(r => ({ id: r.t.id, date: r.t.bookingDate, payee: payeeOf(r.t), amount: -r.eur, category: r.cat })),
+    moved,
+    moves: [...moves.values()].sort((a, b) => b.amount - a.amount).slice(0, 15)
   }
 }
+
+/** Money out of one of the user's accounts to another of theirs (not a trade inside a savings account). */
+const moving = (r: TxnRow) => r.bucket === 'transfer' && !r.trade && r.eur < 0
 
 export type Insight = {
   /** A dictionary key (Spanish) and its values: `period` is 'YYYY-MM', `date` a day, `category` an id; the page words them. */
@@ -349,8 +581,10 @@ export type Insight = {
   tone: 'success' | 'warning' | 'error' | 'info' | 'neutral', icon: string, to?: string
 }
 
-/** 'YYYY-MM' (a month), 'YYYY' (a year) or '12m' (the last twelve months) → its first and last day. */
+/** 'YYYY-MM' (a month), 'YYYY' (a year), '12m' (the last twelve months) or 'all' (everything, with no usual to
+ *  compare with) → its first and last day. */
 export function periodRange(id: string, today: string): { id: string, from: string, to: string, months: number } {
+  if (id === 'all') return { id, from: '0000-01-01', to: today, months: 0 }
   if (/^\d{4}-\d{2}$/.test(id)) return { id, from: `${id}-01`, to: monthEnd(id), months: 1 }
   if (/^\d{4}$/.test(id)) return { id, from: `${id}-01-01`, to: `${id}-12-31`, months: 12 }
   return { id: '12m', from: `${shiftMonth(today.slice(0, 7), -11)}-01`, to: today, months: 12 }
@@ -366,12 +600,8 @@ export function periodRange(id: string, today: string): { id: string, from: stri
 export type AnalysisOptions = PlanOptions & { rates?: DayRates, period?: string, skip?: Set<string>, savings?: Set<string> }
 const fmtPct = (x: number) => `${Math.round(Math.abs(x))} %`
 
-/**
- * Everything the Análisis page shows for a period: its totals by category and payee against the user's usual (the
- * average of the 3 months before, or of the 12 before a year), the months around it, recurring charges, payslips
- * matched to deposits and what stands out (insights).
- */
-export function analyse(ts: Txn[], o: AnalysisOptions) {
+/** Every movement that counts, in euros, with its category (the stored one, or the one it should have) and bucket. */
+function analysisRows(ts: Txn[], o: AnalysisOptions) {
   const { changes, pay, pairs, mirrored } = planCategories(ts, o)
   const saved = (t: Txn) => o.savings && !o.savings.has(t.account) && o.savings.has(pairs.get(t.id)?.account ?? '')
   // A trade in a savings or investment account (or paid from one): the money was counted as saved when it went in.
@@ -384,10 +614,35 @@ export function analyse(ts: Txn[], o: AnalysisOptions) {
     if (eur === undefined) { missing.add(t.currency); continue }
     const cat = changes.get(t.id) ?? (t.category || undefined)
     const bucket = cat === 'transferencias' && saved(t) ? 'saving' : trade(t) ? 'transfer' : bucketOf(t, cat)
-    rows.push({ t, cat, key: merchantKey(t), eur, bucket })
+    rows.push({ t, cat, key: merchantKey(t), eur, bucket, ...(trade(t) && { trade: true }) })
   }
-  const recurring = recurringCharges(rows, o.today)
-  const fixed = new Set(recurring.map(r => r.key))
+  const recurring = recurringCharges(rows, o.today, o.recurring)
+  return { rows, changes, pay, missing, recurring, fixed: new Set(recurring.map(r => r.key)) }
+}
+
+/** What one of Análisis's figures is made of: `bucket` (income, spending, saving, fixed or moved), optionally one
+ *  category ('-': none) or payee key, in the period → its movements, newest first, each with its category, bucket and euros. */
+export type ItemsFilter = { bucket?: 'income' | 'spending' | 'saving' | 'fixed' | 'moved', category?: string, key?: string }
+export function analysisItems(ts: Txn[], o: AnalysisOptions, f: ItemsFilter) {
+  const { rows, fixed } = analysisRows(ts, o)
+  const period = periodRange(o.period || o.today.slice(0, 7), o.today)
+  const fits = (r: TxnRow) => f.bucket === 'moved' ? moving(r) : f.bucket === 'fixed' ? r.bucket === 'spending' && fixed.has(r.key) : !f.bucket || r.bucket === f.bucket
+  const list = rows.filter(r => r.t.bookingDate >= period.from && r.t.bookingDate <= period.to && fits(r)
+    && (f.category === undefined || (r.cat || '-') === f.category) && (f.key === undefined || (r.key || payeeOf(r.t)) === f.key))
+  list.sort((a, b) => a.t.bookingDate !== b.t.bookingDate ? (a.t.bookingDate < b.t.bookingDate ? 1 : -1) : a.t.id < b.t.id ? 1 : -1)
+  return {
+    period, total: -sum(list, r => r.eur) * (f.bucket === 'income' ? -1 : 1),
+    items: list.map(r => ({ ...r.t, category: r.cat, eur: r.eur, bucket: r.bucket }))
+  }
+}
+
+/**
+ * Everything the Análisis page shows for a period: its totals by category and payee against the user's usual (the
+ * average of the 3 months before, or of the 12 before a year), the months around it, recurring charges, payslips
+ * matched to deposits and what stands out (insights).
+ */
+export function analyse(ts: Txn[], o: AnalysisOptions) {
+  const { rows, changes, pay, missing, recurring, fixed } = analysisRows(ts, o)
   const first = rows.reduce((d, r) => r.t.bookingDate < d ? r.t.bookingDate : d, o.today).slice(0, 7)
   const now = o.today.slice(0, 7)
   const period = periodRange(o.period || now, o.today)
@@ -480,7 +735,7 @@ export function analyse(ts: Txn[], o: AnalysisOptions) {
 
   return {
     period, base, summary, insights, recurring, pay: { matches: pay.matches, next: pay.next, salaryLike: pay.salaryLike.map(t => ({ id: t.id, date: t.bookingDate, amount: t.amount, payee: payeeOf(t) })) },
-    months: months.filter(m => m.month <= period.to.slice(0, 7)).slice(-24),
+    months: months.filter(m => m.month <= period.to.slice(0, 7)).slice(period.id === 'all' ? 0 : -24),
     first, uncategorised: rows.filter(r => !r.cat && r.bucket === 'spending').length, missing: [...missing], unsaved: changes.size
   }
 }

@@ -7,7 +7,8 @@ import UIKit
 import AppKit
 #endif
 
-/// Above an answer (AssistantSteps.vue): the data it was given, its reasoning, and each tool call with what came back.
+/// Above an answer (AssistantSteps.vue): the data it was given, its reasoning, and each tool call with what came back,
+/// all in one group, collapsed: its label says how many sources and lookups, and what it's doing while it works.
 struct StepsView: View {
   let steps: [JSONValue]
   let thinking: Bool
@@ -15,21 +16,48 @@ struct StepsView: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: 6) {
-      ForEach(Array(steps.enumerated()), id: \.offset) { _, s in
-        switch s["type"]?.string {
-        case "context": context(s)
-        case "reasoning":
-          DisclosureGroup { Text(s["text"]?.string ?? "").font(.caption).foregroundStyle(.secondary).textSelection(.enabled) }
-            label: { Label("Razonamiento", systemImage: "brain").font(.caption) }
-        case "tool": tool(s)
-        default: EmptyView()
-        }
+      if !steps.isEmpty {
+        DisclosureGroup {
+          VStack(alignment: .leading, spacing: 6) {
+            ForEach(Array(steps.enumerated()), id: \.offset) { _, s in
+              switch s["type"]?.string {
+              case "context": context(s)
+              case "reasoning":
+                DisclosureGroup { Text(s["text"]?.string ?? "").font(.caption).foregroundStyle(.secondary).textSelection(.enabled) }
+                  label: { Label("Razonamiento", systemImage: "brain").font(.caption) }
+              case "tool": tool(s)
+              default: EmptyView()
+              }
+            }
+          }
+          .padding(.top, 4)
+        } label: { summary }
       }
-      if thinking {
+      if thinking, running == nil {
         HStack(spacing: 6) { ProgressView().controlSize(.mini); Text("Pensando…").font(.caption).foregroundStyle(.secondary) }
       }
     }
     .foregroundStyle(.secondary)
+  }
+
+  private var tools: [JSONValue] { steps.filter { $0["type"]?.string == "tool" } }
+  /// The lookup under way, if any.
+  private var running: JSONValue? { tools.last { $0["result"] == nil || $0["result"]?.isNull == true } }
+
+  /// «Tus 65 nóminas · 12 consultas», or the lookup under way.
+  private var summary: some View {
+    HStack(spacing: 6) {
+      if let r = running {
+        ProgressView().controlSize(.mini)
+        Text(Self.title(r["name"]?.string ?? "", r["args"] ?? [:])).lineLimit(1)
+      } else {
+        Image(systemName: tools.isEmpty ? "doc.on.doc" : "wrench.and.screwdriver")
+        let slips = steps.first { $0["type"]?.string == "context" }?["payslips"]?.array?.count
+        Text([slips.map { String(localized: "Tus \($0) nóminas") }, tools.isEmpty ? nil : String(localized: "\(tools.count) consultas")]
+          .compactMap { $0 }.joined(separator: " · "))
+      }
+    }
+    .font(.caption)
   }
 
   func context(_ s: JSONValue) -> some View {
@@ -58,7 +86,8 @@ struct StepsView: View {
   }
 
   static let icons = ["cotizacion": "chart.xyaxis.line", "buscar_valor": "magnifyingglass", "guardar_renta": "square.and.arrow.down",
-                      "normativa_renta": "scalemass", "guardar_memoria": "brain"]
+                      "normativa_renta": "scalemass", "guardar_memoria": "brain", "buscar_documentos": "doc.text.magnifyingglass",
+                      "resumen_anual": "calendar", "nominas": "doc.on.doc", "conceptos": "list.bullet.rectangle", "renta": "building.columns"]
 
   func tool(_ s: JSONValue) -> some View {
     let name = s["name"]?.string ?? "", a = s["args"] ?? [:], r = s["result"].flatMap { $0.isNull ? nil : $0 }
@@ -88,6 +117,13 @@ struct StepsView: View {
     case "buscar_valor": return String(localized: "Búsqueda de «\(a["texto"]?.string ?? "")»")
     case "guardar_renta": return String(localized: "Datos de tu renta \(a["ejercicio"].map(jsString) ?? "")")
     case "normativa_renta": return String(localized: "Normativa IRPF \(a["ejercicio"].map(jsString) ?? "")")
+    case "buscar_documentos": return String(localized: "Tus documentos: «\(a["consulta"]?.string ?? "")»")
+    case "resumen_anual": return String(localized: "Resumen de \(a["año"].map(jsString) ?? "")")
+    case "nominas":
+      let y = a["año"].map(jsString) ?? ""
+      return a["mes"].map { String(localized: "Nómina de \(jsString($0))/\(y)") } ?? String(localized: "Nóminas de \(y)")
+    case "conceptos": return a["texto"]?.string.map { String(localized: "Conceptos «\($0)» de \(a["año"].map(jsString) ?? "")") } ?? String(localized: "Conceptos de \(a["año"].map(jsString) ?? "")")
+    case "renta": return String(localized: "Tu renta \(a["año"].map(jsString) ?? "")")
     case "guardar_memoria":
       return a["borrar"]?.bool == true ? String(localized: "Olvidar un dato") : String(localized: "Recordar «\(a["texto"]?.string ?? a["valor"].map(jsString) ?? "")»")
     default: return name
@@ -102,6 +138,7 @@ struct StepsView: View {
     case "guardar_renta": return String(localized: "guardados", comment: "Tus datos de la renta, guardados")
     case "guardar_memoria": return r["borrado"]?.bool == true ? String(localized: "quitado de tu memoria") : String(localized: "guardado en tu memoria")
     case "normativa_renta": return String(localized: "\(r["fuentes"]?.array?.count ?? 0) fuentes oficiales")
+    case "buscar_documentos": return String(localized: "\(r["resultados"]?.array?.count ?? 0) fragmentos")
     default: return ""
     }
   }

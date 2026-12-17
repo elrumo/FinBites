@@ -60,6 +60,8 @@ struct AjustesView: View {
 
       if model.storage == .server, !model.isDemo { CuentaSection() }
 
+      ContactsSection()
+
       Section {
         AIChoice()
           .listRowInsets(EdgeInsets())

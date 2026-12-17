@@ -426,7 +426,30 @@ The answer is Markdown with two fenced kinds (DESIGN.md has the views):
 
 `AssistantSteps` shows what the model looked up. It has the same titles as the web: "Cotización de X", "Búsqueda de
 «t»", "Datos de tu renta Y", "Normativa IRPF Y". Store them with the conversation; unfinished ones become
-"Interrumpida".
+"Interrumpida". All the steps of one answer are one group, closed: its label is the step running (with a spinner) or
+what was looked up ("Tus 3 nóminas · 2 consultas"); opening it lists each step.
+
+### The engine of one conversation
+
+The line under the input ("Private Cloud Compute") is a menu of the engines that are ready, the usual one first; for
+the server, its models (`/api/native/v1/models?for=ask`). The choice is the conversation's (`ChatSession.engine`,
+`.serverModel`), not Ajustes', and a new conversation starts with the usual one again.
+
+### Work documents
+
+The person's contract, convenio and pay or benefits documents (`WorkDocsView`, from a payslip): their text only, ids
+taken out (`WorkDocs.clean`, `redactIds`). With a server they're stored there (`/api/native/v1/workdocs`, read here with
+PDFKit) and only the server's AI uses them; on the device they're a file in Application Support, and the device's
+engines get them: `buscar_documentos` for the user's own AI and Apple's on-device model, and for Private Cloud
+Compute (no tools) the passages that best match the question, in the prompt.
+
+### Payslip concepts
+
+What each concept of the payslips is, in one sentence (`ConceptPrompts`, the server's `CONCEPTS_PROMPT`): written once
+per language. With the server's AI, `POST /api/native/v1/payslips/concepts` writes and keeps them; otherwise the
+device's engine writes them (`AITask.card`, 30 at a time, the open payslip's first) and they're kept in UserDefaults.
+Each line of a payslip shows its description; tapping it opens `ConceptSheet` (its chart, totals and "Preguntar a la
+IA", which opens a new conversation with the question).
 
 ## Renta wizard
 

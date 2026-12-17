@@ -13,6 +13,8 @@ public struct APIError: Error, LocalizedError, Sendable, Equatable {
   public var isUnauthorized: Bool { status == 401 }
   /// Not reachable at all.
   public static let offline = APIError(status: 0, message: String(localized: "No se pudo conectar con el servidor"))
+  /// Reachable, but no answer in time (a PDF the server's AI takes long to read): not "offline", trying again won't help soon.
+  public static let timedOut = APIError(status: 504, message: String(localized: "El servidor tardó demasiado en responder: prueba otra vez en un rato"))
 }
 
 /// `GET /api/native/info`.
@@ -123,6 +125,8 @@ public actor APIClient {
     let boundary = "fb-\(UUID().uuidString)"
     req.setValue("multipart/form-data; boundary=\(boundary)", forHTTPHeaderField: "Content-Type")
     req.httpBody = Self.multipart(boundary: boundary, fields: fields, files: files)
+    // A PDF read by the server's AI (and read again when it doesn't add up) takes minutes, not 60 s.
+    req.timeoutInterval = 600
     let (data, res) = try await perform(req)
     try check(res, data)
     return (try? JSONValue.parse(data)) ?? .null
@@ -220,7 +224,8 @@ public actor APIClient {
   }
 
   private func perform(_ req: URLRequest) async throws -> (Data, URLResponse) {
-    do { return try await session.data(for: req) } catch let e as URLError where e.code == .cancelled { throw CancellationError() } catch { throw APIError.offline }
+    do { return try await session.data(for: req) } catch let e as URLError where e.code == .cancelled { throw CancellationError() }
+    catch let e as URLError where e.code == .timedOut { throw APIError.timedOut } catch { throw APIError.offline }
   }
 
   private func check(_ res: URLResponse, _ data: Data) throws {

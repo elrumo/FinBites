@@ -71,7 +71,7 @@ struct RootView: View {
     .onChange(of: compact, initial: true) { _, c in model.compact = c }
     .sheet(item: $model.adding) { sheet in
       switch sheet {
-      case .statement(let account): ImportSheet(account: account)
+      case .statement(let account, let preset): ImportSheet(account: account, preset: preset)
       case .bank: BankPicker { openURL($0) }
       case .account: AccountEditor(account: nil)
       }
@@ -117,6 +117,7 @@ struct RootView: View {
       }
     }
     .onChange(of: model.snapshot, initial: true) { _, s in model.publish(s) }
+    .onChange(of: model.shareContext, initial: true) { _, c in ShareContext.save(c) }
     .environment(\.vueRenderer, vueRenderer)
     .task(id: model.isDemo ? [] : model.store.payslips.map(\.id)) { await model.indexPayslips() }
   }

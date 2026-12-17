@@ -74,6 +74,9 @@ targets:
         UIBackgroundModes: [remote-notification]
         NSCameraUsageDescription: Para escanear tus nóminas en papel.
         NSFaceIDUsageDescription: Para bloquear FinBites con Face ID.
+        NSContactsUsageDescription: Para poner la foto y el nombre de tus contactos a las personas de tus movimientos.
+        # logo.dev's publishable key, for the logos of the businesses without a server (with one, it comes from it).
+        FBLogoDevKey: $(FB_LOGODEV_PUBLIC_KEY)
         NSLocalNetworkUsageDescription: Para conectarte a tu servidor de FinBites en tu red.
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
@@ -138,4 +141,4 @@ targets:
           NSExtensionPointIdentifier: com.apple.share-services
           NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ShareViewController
           NSExtensionAttributes:
-            NSExtensionActivationRule: SUBQUERY(extensionItems, $item, SUBQUERY($item.attachments, $a, ANY $a.registeredTypeIdentifiers UTI-CONFORMS-TO "com.adobe.pdf").@count >= 1).@count >= 1
+            NSExtensionActivationRule: SUBQUERY(extensionItems, $item, SUBQUERY($item.attachments, $a, ANY $a.registeredTypeIdentifiers UTI-CONFORMS-TO "com.adobe.pdf" OR ANY $a.registeredTypeIdentifiers UTI-CONFORMS-TO "public.delimited-values-text").@count >= 1).@count >= 1

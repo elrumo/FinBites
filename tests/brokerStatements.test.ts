@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 import answers from './fixtures/investments/n26-answers.json'
-import { holdingsOf, mergeReadings, positionsFrom, readBrokerAnswer, redactAccounts } from '../shared/utils/brokerStatements'
+import { holdingsOf, mergeReadings, num, positionsFrom, readBrokerAnswer, redactAccounts } from '../shared/utils/brokerStatements'
 import { flowsComplete } from '../shared/utils/investments'
 
 const confirmation = readBrokerAnswer(answers.confirmation)
@@ -109,4 +109,38 @@ test('readBrokerAnswer: a stock plan\'s year-end statement, by ticker, with its 
   expect(positions.map(p => [p.quantity, p.vests])).toEqual([[18, undefined], [4, '2026-03-01'], [4, '2026-09-01'], [1.5, undefined]])
   const held = holdingsOf(positions, { asOf: '2026-01-15', source: 'statement', pricedAt: '2026-01-15T00:00:00.000Z' })
   expect(held.map(h => [h.isin, h.symbol, h.vests, h.price])).toEqual([['ACME', 'ACME', undefined, 26000], ['ACME', 'ACME', '2026-03-01', 25000], ['ACME', 'ACME', '2026-09-01', 25000], ['US4592001014', 'IBM', undefined, 29000]])
+})
+
+test('readBrokerAnswer: a plan holdings statement\'s purchase lots are one position; euro values of dollar shares are set aside', () => {
+  // As a model reads Computershare's: every ESPP purchase and reinvested dividend a lot, priced at the day's USD price,
+  // valued in EUR, with a «favourable tax treatment» date that isn't a vesting one.
+  const lot = (quantity: number, value: number, cost: number) => ({ isin: '', symbol: 'IBM', name: 'IBM Common Stock', quantity, price: 296.21, value, valueCurrency: 'EUR', costBasis: cost, vests: null, currency: 'USD' })
+  const answer = JSON.stringify({
+    broker: 'Computershare · ESPP', statementDate: '2025-12-31', totalValue: '1 440.00', totalCurrency: 'EUR',
+    holdings: [lot(1.65136, 416.41, 426.58), lot(2.494, 628.9, 548.22), { ...lot(0.685, 172.73, 85.1), costBasis: null }],
+    transactions: [
+      { kind: 'dividend', date: '2025-12-10', symbol: 'IBM', name: 'IBM Common Stock', amount: 198.13, taxes: 36.72, fees: 10, currency: 'USD' },
+      { kind: 'dividend', date: '2025-09-10', symbol: 'IBM', amount: '177.00', taxes: 55.89, currency: 'USD' }
+    ]
+  })
+  const r = readBrokerAnswer(answer)
+  expect(r.problems).toEqual([])
+  expect(r.totalValue).toBeUndefined() // in euros, the shares in dollars
+  expect(r.positions).toEqual([{ isin: 'IBM', symbol: 'IBM', name: 'IBM Common Stock', quantity: 4.83036, price: 29621, value: undefined, currency: 'USD' }]) // a lot's cost unknown: no average
+  expect(r.transactions.map(t => [t.kind, t.bookingDate, t.amount])).toEqual([['dividend', '2025-12-10', 19813], ['dividend', '2025-09-10', 17700]])
+  // With every lot's cost, the average over all of them; lots read at their purchase price are sent back.
+  const costed = readBrokerAnswer(answer.replace('"costBasis":null', '"costBasis":85.1'))
+  expect(costed.positions[0]!.avgCost).toBe(Math.round((42658 + 54822 + 8510) / 4.83036 * 1e4) / 1e4)
+  const purchase = readBrokerAnswer(answer.replace('"price":296.21', '"price":303.9'))
+  expect(purchase.problems).toEqual(['Los 3 lotes de IBM tienen precios distintos: da en price el precio de mercado a la fecha del extracto, el mismo en todos'])
+  // A total in the shares' currency is still checked against them.
+  const usd = JSON.parse(answer)
+  usd.holdings = usd.holdings.map((h: any) => ({ ...h, value: Math.round(h.quantity * h.price * 100) / 100, valueCurrency: 'USD' }))
+  expect(readBrokerAnswer(JSON.stringify({ ...usd, totalValue: 1430.81, totalCurrency: 'USD' })).problems).toEqual([])
+  expect(readBrokerAnswer(JSON.stringify({ ...usd, totalValue: 1000, totalCurrency: 'USD' })).problems[0]).toStartWith('Las posiciones suman 1430.8')
+})
+
+test('num: numbers as statements write them', () => {
+  expect(['37 776.78', '37776,78', '37.776,78', '37,776.78', '1.234.567', '2.494', '0,685', 12.5, 'n/a'].map(num))
+    .toEqual([37776.78, 37776.78, 37776.78, 37776.78, 1234567, 2.494, 0.685, 12.5, NaN])
 })

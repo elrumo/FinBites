@@ -5,5 +5,5 @@ export default defineEventHandler(async (event) => {
   const body = await readBody<{ messages?: ChatMessage[], model?: string }>(event).catch(() => ({} as any))
   const renta = { profiles: await listProfiles(user.objectId), save: (p: TaxProfile) => saveProfile(user.objectId, p) }
   const memories = { list: await readMemories(user.objectId), apply: (c: MemoryChange) => changeMemories(user.objectId, c) }
-  return askStream(event, user.name || user.email, await listPayslips(user.objectId), body, undefined, renta, memories)
+  return askStream(event, user.name || user.email, await listPayslips(user.objectId), body, undefined, renta, memories, await listDocs(user.objectId, true))
 })

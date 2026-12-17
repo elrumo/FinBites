@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { TXN_CATEGORIES, fmtMoney } from '../../shared/utils/money'
+import { fmtMoney, shownName, type Txn } from '../../shared/utils/money'
 import type { Analysis, Insight, Recurring } from '../../shared/utils/analysis'
 
 // Análisis: where a month's (or a year's) money went against the usual, what stands out, months in and out,
 // categories month by month, the biggest payees and charges, recurring charges, and each payslip against its deposit.
-// The server works it out (server/utils/analysis.ts); the period lives in the URL (?period=YYYY-MM, YYYY or 12m).
+// The server works it out (server/utils/analysis.ts); the period lives in the URL (?period=YYYY-MM, YYYY, 12m or all).
+// Each figure, category and «Entre tus cuentas» payee opens what it's made of (/api/analysis/items) in a sheet.
 const { t, period: periodName, shortMonth, shortDate } = useI18n()
 useHead({ title: `${t('Análisis')} · FinBites` })
 const route = useRoute()
@@ -25,11 +26,14 @@ const periods = computed(() => {
   return [
     ...months.map(m => ({ value: m, label: monthLabel(m) })),
     { value: '12m', label: t('Últimos 12 meses') },
-    ...[...new Set(months.map(m => m.slice(0, 4)))].map(y => ({ value: y, label: y }))
+    ...[...new Set(months.map(m => m.slice(0, 4)))].map(y => ({ value: y, label: y })),
+    { value: 'all', label: t('Todos los datos') }
   ]
 })
 const p = computed(() => a.value?.period)
 const isMonth = computed(() => p.value?.months === 1)
+const all = computed(() => p.value?.id === 'all')
+const periodLabel = computed(() => periods.value.find(x => x.value === p.value?.id)?.label ?? p.value?.id ?? '')
 const step = (by: number) => p.value && setPeriod(shiftMonth(p.value.id, by))
 
 // Categories: their names in the language and one colour each, the same in every chart.
@@ -37,9 +41,10 @@ const COLORS: Record<string, string> = {
   vivienda: 'var(--chart-1)', supermercado: 'var(--chart-2)', transporte: 'var(--chart-3)', compras: 'var(--chart-4)', restaurantes: 'var(--chart-6)',
   ocio: 'var(--chart-7)', salud: 'var(--chart-8)', viajes: 'var(--chart-9)', suscripciones: 'var(--chart-10)', impuestos: 'var(--chart-5)'
 }
-const colorOf = (id: string) => COLORS[id] || 'var(--ui-border-accented)'
-const catOf = (id?: string) => TXN_CATEGORIES.find(c => c.id === id)
-const catLabel = (id?: string) => t(catOf(id)?.label || 'Sin categoría')
+// The user's own categories take the colours the app's don't use, in the order they were made.
+const { own, find: catOf, label: catLabel } = useCategories()
+const OWN_COLORS = ['var(--ui-color-primary-300)', 'var(--ui-color-info-400)', 'var(--ui-color-warning-600)', 'var(--ui-color-error-300)', 'var(--ui-color-secondary-300)']
+const colorOf = (id: string) => COLORS[id] || (own.value.some(c => c.id === id) ? OWN_COLORS[own.value.findIndex(c => c.id === id) % OWN_COLORS.length]! : 'var(--ui-border-accented)')
 const money = (c: number) => fmtMoney(c)
 const whole = (c: number) => eur0(c / 100)
 // Against the usual: «+12 %», and as StatCard shows a change, «+12 % vs lo habitual».
@@ -48,7 +53,7 @@ const vs = (now: number, usual?: number) => usual && usual > 0 ? `${change(now, 
 const NuxtLink = resolveComponent('NuxtLink')
 
 // Movimientos, narrowed to the period (and a category or a payee).
-const movs = (q: Record<string, string>) => ({ path: '/movimientos', query: { from: p.value!.from, to: p.value!.to, ...q } })
+const movs = (q: Record<string, string>) => ({ path: '/movimientos', query: { ...(!all.value && { from: p.value!.from, to: p.value!.to }), ...q } })
 const linkOf = (to?: string) => !to ? undefined : to.startsWith('cat:') ? movs({ category: to.slice(4) === '-' ? '' : to.slice(4) }) : to.startsWith('q:') ? movs({ q: to.slice(2) }) : to.startsWith('#') ? { query: route.query, hash: to } : to
 const say = (i: Insight) => {
   const x: Record<string, string | number> = { ...i.params }
@@ -65,10 +70,48 @@ const kept = computed(() => s.value ? s.value.income - s.value.spending : 0)
 const running = computed(() => p.value?.id === thisMonth)
 const usual = computed(() => running.value ? undefined : a.value?.base)
 
-// Months in and out (the last 12 up to the period); a bar opens its month.
-const last12 = computed(() => a.value?.months.slice(-12) ?? [])
+// The figures at the top; each but «Te queda» opens its movements.
+type Bucket = 'income' | 'spending' | 'fixed' | 'saving' | 'moved'
+const cards = computed(() => {
+  const x = s.value!
+  return [
+    { bucket: 'income', label: t('Entradas'), icon: 'i-lucide-arrow-down-left', value: whole(x.income), hint: vs(x.income, usual.value?.income) || (running.value ? t('En lo que va de mes') : t('Nóminas y otros cobros')) },
+    { bucket: 'spending', label: t('Gastos'), icon: 'i-lucide-arrow-up-right', value: whole(x.spending), hint: vs(x.spending, usual.value?.spending) },
+    { bucket: 'fixed', label: t('Gastos fijos'), icon: 'i-lucide-repeat', value: whole(x.fixed), hint: t('Recibos y suscripciones que se repiten') },
+    {
+      label: t('Te queda'), icon: 'i-lucide-scale', value: whole(kept.value), tone: kept.value < 0 && !running.value ? 'error' as const : undefined,
+      hint: running.value && a.value!.pay.next ? t('Tu nómina debería llegar hacia el {date}', { date: shortDate(`${a.value!.pay.next}T12:00:00`) }) : x.income > 0 && kept.value >= 0 ? t('El {pct} de lo que entró', { pct: `${Math.round(kept.value / x.income * 100)} %` }) : undefined
+    },
+    { bucket: 'saving', label: t('Ahorro e inversión'), icon: 'i-lucide-piggy-bank', value: whole(x.saving), hint: t('Lo que has apartado a otras cuentas') },
+    { bucket: 'moved', label: t('Entre tus cuentas'), icon: 'i-lucide-arrow-left-right', value: whole(x.moved), hint: t('Ni gasto ni ingreso: tu dinero de una cuenta a otra') }
+  ] as { bucket?: Bucket, label: string, icon: string, value: string, hint?: string, tone?: 'error' }[]
+})
+
+// What a figure is made of, in a sheet: its movements in the period (and in one category, or with one payee).
+type Item = Txn & { bucket: string, eur: number }
+// shallowRef: the latest request is told apart by identity (a deep ref would hand back a proxy).
+const sheet = shallowRef<{ title: string, query: Record<string, string>, data?: { total: number, count: number, items: Item[] } } | null>(null)
+const shown = ref(100)
+async function openItems(title: string, query: { bucket: Bucket, category?: string, key?: string }) {
+  const mine = { title, query: { period: p.value!.id, ...query } }
+  sheet.value = mine
+  shown.value = 100
+  try {
+    const data = await $fetch<{ total: number, count: number, items: Item[] }>('/api/analysis/items', { query: mine.query })
+    if (sheet.value === mine) sheet.value = { ...mine, data }
+  } catch (e) {
+    if (sheet.value === mine) sheet.value = null
+    toast.add({ title: errorText(e), color: 'error', icon: 'i-lucide-circle-alert' })
+  }
+}
+const { byId } = useAccounts()
+const accountName = (id: string) => byId.value.get(id) ? shownName(byId.value.get(id)!) : ''
+
+// Months in and out (the last 12 up to the period, or every one); a bar opens its month. With many months, the chart
+// thins its labels itself (TanStack Charts) so they don't overlap.
+const last12 = computed(() => (all.value ? a.value?.months : a.value?.months.slice(-12)) ?? [])
 const flows = computed(() => last12.value.map(m => ({ x: short(m.month), income: m.income / 100, spending: m.spending / 100 })))
-const FLOWS = [{ key: 'income', label: t('Entradas'), color: 'var(--chart-1)' }, { key: 'spending', label: t('Gastos'), color: 'var(--chart-2)' }]
+const FLOWS = [{ key: 'income' as const, label: t('Entradas'), color: 'var(--chart-1)' }, { key: 'spending' as const, label: t('Gastos'), color: 'var(--chart-2)' }]
 const openMonth = (pt: { datum: { x: string } } | null) => {
   const m = pt && last12.value.find(r => short(r.month) === pt.datum.x)
   if (m) setPeriod(m.month)
@@ -81,7 +124,7 @@ const top = computed(() => {
   return [...total].filter(([, v]) => v > 0).sort((x, y) => y[1] - x[1]).slice(0, 6).map(([c]) => c)
 })
 const keyOf = (c: string) => c === '-' ? 'none' : c
-const byCategory = computed(() => last12.value.map(m => ({
+const byCategory = computed(() => last12.value.map((m): Record<string, string | number> => ({
   x: short(m.month),
   ...Object.fromEntries(top.value.map(c => [keyOf(c), Math.max(0, (m.categories[c] || 0) / 100)])),
   rest: Math.max(0, (m.spending - top.value.reduce((n, c) => n + (m.categories[c] || 0), 0)) / 100)
@@ -152,19 +195,19 @@ async function fileWithAi() {
         <UButton :label="t('Ir a Cuentas')" to="/cuentas" icon="i-lucide-wallet" class="mt-5" />
       </section>
       <template v-else-if="a && s && p">
-        <div class="grid-stats shrink-0">
-          <StatCard :label="t('Entradas')" icon="i-lucide-arrow-down-left" :value="whole(s.income)" :hint="vs(s.income, usual?.income) || (running ? t('En lo que va de mes') : t('Nóminas y otros cobros'))" class="rise" />
-          <StatCard :label="t('Gastos')" icon="i-lucide-arrow-up-right" :value="whole(s.spending)" :hint="vs(s.spending, usual?.spending) || t('Fijos: {amount}', { amount: whole(s.fixed) })" class="rise" style="--i: 1" />
-          <StatCard
-            :label="t('Te queda')"
-            icon="i-lucide-scale"
-            :value="whole(kept)"
-            :tone="kept < 0 && !running ? 'error' : undefined"
-            :hint="running && a.pay.next ? t('Tu nómina debería llegar hacia el {date}', { date: shortDate(`${a.pay.next}T12:00:00`) }) : s.income > 0 && kept >= 0 ? t('El {pct} de lo que entró', { pct: `${Math.round(kept / s.income * 100)} %` }) : undefined"
-            class="rise"
-            style="--i: 2"
-          />
-          <StatCard :label="t('Ahorro e inversión')" icon="i-lucide-piggy-bank" :value="whole(s.saving)" :hint="t('Lo que has apartado a otras cuentas')" class="rise" style="--i: 3" />
+        <div class="grid shrink-0 grid-cols-2 gap-3 sm:grid-cols-3 2xl:grid-cols-6">
+          <component
+            :is="c.bucket ? 'button' : 'div'"
+            v-for="(c, n) in cards"
+            :key="c.label"
+            :type="c.bucket ? 'button' : undefined"
+            class="rise min-w-0 rounded-xl text-start"
+            :class="{ 'pressable focus-visible:outline-2 focus-visible:outline-primary': c.bucket }"
+            :style="{ '--i': n }"
+            @click="c.bucket && openItems(c.label, { bucket: c.bucket })"
+          >
+            <StatCard :label="c.label" :icon="c.icon" :value="c.value" :hint="c.hint" :tone="c.tone" class="h-full" :class="{ 'transition-colors hover:bg-elevated/40': c.bucket }" />
+          </component>
         </div>
 
         <p v-if="a.missing.length" class="-mt-2 shrink-0 text-xs text-muted">
@@ -194,7 +237,7 @@ async function fileWithAi() {
                 {{ t('A dónde va') }}
               </h2>
               <p class="card-hint">
-                {{ t('Tus gastos de {period}, por categoría.', { period: periods.find(x => x.value === p!.id)?.label ?? p.id }) }}
+                {{ all ? t('Todos tus gastos, por categoría.') : t('Tus gastos de {period}, por categoría.', { period: periodLabel }) }}
               </p>
             </template>
             <p v-if="!donut.length" class="py-10 text-center text-sm text-muted">
@@ -215,13 +258,13 @@ async function fileWithAi() {
               </UChart>
               <ul class="mt-4">
                 <li v-for="c in s.categories" :key="c.id">
-                  <NuxtLink :to="movs({ category: c.id === '-' ? '' : c.id })" class="row-line pressable hover:bg-elevated/50 -mx-2 rounded-lg px-2">
+                  <button type="button" class="row-line pressable hover:bg-elevated/50 -mx-2 w-[calc(100%+1rem)] rounded-lg px-2 text-start" @click="openItems(catLabel(c.id), { bucket: 'spending', category: c.id })">
                     <span class="flex min-w-0 items-center gap-2.5"><i class="dot" :style="{ background: colorOf(c.id) }" /><span class="truncate">{{ catLabel(c.id) }}</span></span>
                     <span class="num shrink-0">
                       <span v-if="usual?.categories[c.id]" class="mr-2 text-xs" :class="c.amount > usual.categories[c.id]! * 1.1 ? 'text-warning' : 'text-muted'">{{ change(c.amount, usual.categories[c.id]!) }}</span>
                       <span class="font-medium text-highlighted">{{ whole(c.amount) }}</span>
                     </span>
-                  </NuxtLink>
+                  </button>
                 </li>
               </ul>
             </template>
@@ -302,7 +345,7 @@ async function fileWithAi() {
             </p>
             <ul>
               <li v-for="m in s.merchants.slice(0, 10)" :key="m.key">
-                <NuxtLink :to="movs({ q: m.payee })" class="row-line pressable hover:bg-elevated/50 -mx-2 rounded-lg px-2">
+                <NuxtLink :to="`/comercio/${encodeURIComponent(m.key)}`" class="row-line pressable hover:bg-elevated/50 -mx-2 rounded-lg px-2">
                   <span class="flex min-w-0 items-center gap-2.5">
                     <UIcon :name="catOf(m.category)?.icon || 'i-lucide-circle-dashed'" class="size-4 shrink-0 text-muted" />
                     <span class="truncate">{{ m.payee }}</span>
@@ -317,9 +360,11 @@ async function fileWithAi() {
                 {{ t('Los mayores gastos') }}
               </h3>
               <ul class="mt-1">
-                <li v-for="b in s.biggest" :key="b.id" class="row-line">
-                  <span class="min-w-0 truncate">{{ b.payee }} <span class="text-xs text-muted">· {{ shortDate(`${b.date}T12:00:00`) }}</span></span>
-                  <span class="num shrink-0 font-medium text-highlighted">{{ money(b.amount) }}</span>
+                <li v-for="b in s.biggest" :key="b.id">
+                  <NuxtLink :to="`/movimiento/${b.id}`" class="row-line pressable hover:bg-elevated/50 -mx-2 rounded-lg px-2">
+                    <span class="min-w-0 truncate">{{ b.payee }} <span class="text-xs text-muted">· {{ shortDate(`${b.date}T12:00:00`) }}</span></span>
+                    <span class="num shrink-0 font-medium text-highlighted">{{ money(b.amount) }}</span>
+                  </NuxtLink>
                 </li>
               </ul>
             </template>
@@ -327,9 +372,12 @@ async function fileWithAi() {
 
           <UCard id="recurring">
             <template #header>
-              <h2 class="card-title">
-                {{ t('Pagos recurrentes y suscripciones') }}
-              </h2>
+              <div class="flex items-start justify-between gap-2">
+                <h2 class="card-title">
+                  {{ t('Pagos recurrentes y suscripciones') }}
+                </h2>
+                <UButton :label="t('Ver todos')" to="/periodicos" trailing-icon="i-lucide-chevron-right" variant="link" size="sm" class="-my-1 shrink-0 px-0" />
+              </div>
               <p class="card-hint">
                 {{ a.recurring.length ? t('{monthly} al mes, {yearly} al año.', { monthly: money(recurringMonthly), yearly: whole(recurringMonthly * 12) }) : t('Los que vuelven cada semana, mes, trimestre o año por un importe parecido.') }}
               </p>
@@ -339,7 +387,7 @@ async function fileWithAi() {
             </p>
             <ul>
               <li v-for="r in a.recurring" :key="r.key">
-                <NuxtLink :to="{ path: '/movimientos', query: { q: r.payee } }" class="row-line pressable hover:bg-elevated/50 -mx-2 rounded-lg px-2">
+                <NuxtLink :to="`/comercio/${encodeURIComponent(r.key)}`" class="row-line pressable hover:bg-elevated/50 -mx-2 rounded-lg px-2">
                   <span class="flex min-w-0 items-center gap-2.5">
                     <UIcon :name="catOf(r.category)?.icon || 'i-lucide-repeat'" class="size-4 shrink-0 text-muted" />
                     <span class="min-w-0">
@@ -356,6 +404,29 @@ async function fileWithAi() {
             </ul>
           </UCard>
         </div>
+
+        <UCard v-if="s.moves.length" id="moved">
+          <template #header>
+            <h2 class="card-title">
+              {{ t('Entre tus cuentas') }}
+            </h2>
+            <p class="card-hint">
+              {{ t('Lo que pasa de una cuenta tuya a otra, a ti mismo o a pagar tus tarjetas: no cuenta como gasto ni como ingreso.') }}
+            </p>
+          </template>
+          <ul>
+            <li v-for="m in s.moves" :key="m.key">
+              <button type="button" class="row-line pressable hover:bg-elevated/50 -mx-2 w-[calc(100%+1rem)] rounded-lg px-2 text-start" @click="openItems(m.payee, { bucket: 'moved', key: m.key })">
+                <span class="flex min-w-0 items-center gap-2.5">
+                  <UIcon name="i-lucide-arrow-left-right" class="size-4 shrink-0 text-muted" />
+                  <span class="truncate">{{ m.payee }}</span>
+                  <span v-if="m.count > 1" class="shrink-0 text-xs text-muted">×{{ m.count }}</span>
+                </span>
+                <span class="num shrink-0 font-medium text-highlighted">{{ money(m.amount) }}</span>
+              </button>
+            </li>
+          </ul>
+        </UCard>
 
         <UCard v-if="a.pay.matches.length || a.pay.salaryLike.length" id="pay" :ui="{ body: 'p-0 sm:p-0' }">
           <template #header>
@@ -390,6 +461,46 @@ async function fileWithAi() {
           </ul>
         </UCard>
       </template>
+
+      <AppSheet :open="!!sheet" side :title="sheet?.title" :description="periodLabel" width="sm:max-w-lg" @update:open="v => { if (!v) sheet = null }">
+        <template #body>
+          <div v-if="!sheet?.data" class="grid place-items-center py-16">
+            <UIcon name="i-lucide-loader-circle" class="size-6 animate-spin text-muted" />
+          </div>
+          <template v-else>
+            <p class="num display text-3xl text-highlighted">
+              {{ money(sheet.data.total) }}
+            </p>
+            <p class="mt-1 text-sm text-muted">
+              {{ t('{n} movimientos', { n: sheet.data.count }) }}
+            </p>
+            <p v-if="!sheet.data.items.length" class="py-10 text-center text-sm text-muted">
+              {{ t('Sin movimientos en este periodo.') }}
+            </p>
+            <ul class="mt-4 divide-y divide-default">
+              <li v-for="i in sheet.data.items.slice(0, shown)" :key="i.id">
+                <NuxtLink :to="`/movimiento/${i.id}`" class="pressable -mx-2 flex items-center gap-3 rounded-lg px-2 py-2.5 text-sm hover:bg-elevated/50">
+                  <span class="grid size-8 shrink-0 place-items-center rounded-lg bg-elevated text-toned">
+                    <UIcon :name="catOf(i.category)?.icon || (i.amount > 0 ? 'i-lucide-arrow-down-left' : 'i-lucide-arrow-up-right')" class="size-4" />
+                  </span>
+                  <span class="min-w-0 flex-1">
+                    <span class="block truncate font-medium text-highlighted">{{ i.counterparty || i.description }}</span>
+                    <span class="block truncate text-xs text-muted">{{ shortDate(`${i.bookingDate}T12:00:00`) }} · {{ catLabel(i.category) }} · {{ accountName(i.account) }}</span>
+                  </span>
+                  <span class="num shrink-0 text-end font-medium" :class="i.amount > 0 ? 'text-success' : 'text-highlighted'">
+                    {{ fmtMoney(i.amount, i.currency, true) }}
+                    <span v-if="i.currency !== 'EUR'" class="block text-xs font-normal text-muted">≈ {{ fmtMoney(i.eur, 'EUR', true) }}</span>
+                  </span>
+                </NuxtLink>
+              </li>
+            </ul>
+            <UButton v-if="sheet.data.items.length > shown" :label="t('Ver más ({n})', { n: sheet.data.items.length - shown })" color="neutral" variant="outline" size="sm" class="mt-3" @click="shown += 100" />
+            <p v-if="sheet.data.count > sheet.data.items.length" class="mt-3 text-xs text-muted">
+              {{ t('Los {n} más recientes.', { n: sheet.data.items.length }) }}
+            </p>
+          </template>
+        </template>
+      </AppSheet>
     </template>
   </UDashboardPanel>
 </template>

@@ -91,10 +91,38 @@ let utc: Calendar = { var c = Calendar(identifier: .gregorian); c.timeZone = Tim
     parts(AskPrompts.system(who: "Ana", payslips: demo, company: quote, profiles: profiles, memories: memories, today: today, calendar: utc),
           "systemWithMemories")
     parts(AskPrompts.system(who: "Ana", payslips: demo, profiles: [], mode: "dashboard", today: today, calendar: utc), "systemDashboard")
+    let docs: [WorkDoc] = decode(fx["docs"]!["docs"])
+    parts(AskPrompts.system(who: "Ana", payslips: demo, profiles: profiles, docs: docs, today: today, calendar: utc), "systemWithDocs")
     #expect(AskPrompts.lotsTable([]) == "lots: []")
     let text = AskPrompts.payslipsText(payslips)
     same(text.legend, a["payslipsText"]?["legend"]?.string, "payslipsText.legend")
     same(text.payslips, a["payslipsText"]?["payslips"]?.string, "payslipsText.payslips")
+  }
+
+  @Test func workDocs() {
+    let d = fx["docs"]!
+    let docs: [WorkDoc] = decode(d["docs"])
+    same(WorkDocs.prompt(docs), d["prompt"]!.string, "prompt")
+    same(WorkDocs.prompt([]), d["empty"]!.string, "empty")
+    let cut = [WorkDocs.passages(docs[0].text, size: 120), WorkDocs.passages(docs[1].text), WorkDocs.passages("a\nb", size: 1)]
+    #expect(cut == d["passages"]!.array!.map { $0.array!.map { $0.string! } })
+    for c in d["search"]!.array! {
+      let got = WorkDocs.search(docs, c[0]!.string!).map { ["doc": JSONValue.string($0.doc), "kind": .string($0.kind.rawValue), "text": .string($0.text)] as JSONValue }
+      #expect(JSONValue.array(got) == c[1]!, "search \(c[0]!.string!)")
+    }
+    #expect(WorkDocs.tool.json == ["name": d["tool"]!["name"]!, "description": d["tool"]!["description"]!, "parameters": d["tool"]!["parameters"]!])
+    for r in d["run"]!.array! { #expect(WorkDocs.run(docs, r["args"]!) == r["output"]!) }
+  }
+
+  @Test func concepts() {
+    let c = fx["concepts"]!
+    same(ConceptPrompts.system, c["system"]!.string, "system")
+    let list = ConceptPrompts.concepts(payslips)
+    #expect(list.map { ["concept": JSONValue.string($0.concept), "sign": .string($0.sign), "tag": .string($0.tag)] as JSONValue } == c["list"]!.array!)
+    same(ConceptPrompts.request(list), c["request"]!.string, "request")
+    for r in c["read"]!.array! {
+      #expect(ConceptPrompts.read(r[0]!.string!, list) == Dictionary(uniqueKeysWithValues: r[1]!.object!.map { ($0.key, $0.value.string!) }))
+    }
   }
 
   @Test func memory() {

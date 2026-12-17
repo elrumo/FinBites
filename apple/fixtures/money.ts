@@ -1,6 +1,7 @@
 // Parity fixtures for money.ts and statements.ts (build.ts writes them as money.json and statements.json): amounts,
 // keys, merging, sums, net worth, euros at a day's rate, what people type, and Norma 43 and CSV files as banks write
 // them. Every account, name and movement here is made up.
+import * as analysis from '../../shared/utils/analysis'
 import * as money from '../../shared/utils/money'
 import * as statements from '../../shared/utils/statements'
 
@@ -96,7 +97,38 @@ export function moneyFixtures(tryIt: TryIt) {
     cleanTxnEdit: [
       { category: '  Ocio ', note: 'Con Luis', tags: [' viaje ', 'viaje', '', 7, null, 'x'.repeat(40)] }, { category: null }, { note: null, kind: 'transfer' },
       { kind: 'gift' }, { tags: 'viaje' }, {}, null, { tags: Array.from({ length: 25 }, (_, i) => `t${i}`) }, { category: 'X'.repeat(50) }
-    ].map(x => [x, tryIt(() => money.cleanTxnEdit(x))])
+    ].map(x => [x, tryIt(() => money.cleanTxnEdit(x))]),
+    ...payeeFixtures()
+  }
+}
+
+/** analysis.ts's payee helpers the device ports (Payees.swift), and money.ts's own categories. */
+function payeeFixtures() {
+  const today = '2026-12-16'
+  const named = [
+    { counterparty: 'MERCADONA, S.A.', description: '' }, { counterparty: '', description: 'COMPRA TARJ. 5402XXXX MERCADONA VALENCIA' },
+    { counterparty: '  Pago en AMAZON*2B3C  ', description: '' }, { counterparty: '', description: '12345 6789' }, { counterparty: '', description: '' },
+    { counterparty: 'Café Señorío del Ñu & Co', description: '' }, { counterparty: 'İSTANBUL KEBAB', description: '' }, { counterparty: 'x'.repeat(100), description: '' }
+  ]
+  const monthly = ['2026-08-28', '2026-09-28', '2026-10-28', '2026-11-28'].map((d, i) => txn(`m${i}`, { bookingDate: d, amount: -(55_000 + i * 100), counterparty: 'Marcos Sanchez Bueno' }))
+  const coffee = Array.from({ length: 10 }, (_, i) => txn(`c${i}`, { bookingDate: `2026-${i < 4 ? '10' : '11'}-${String(1 + (i % 4) * 7).padStart(2, '0')}`, amount: -250, counterparty: 'Cafe Pepe' }))
+  const netflix = ['2026-07-05', '2026-08-05', '2026-09-05', '2026-10-05', '2026-11-05', '2026-12-05'].map((d, i) => txn(`n${i}`, { bookingDate: d, amount: i < 4 ? -1_299 : -1_399, counterparty: 'NETFLIX.COM' }))
+  const salary = ['2025-11-27', '2025-12-26', '2026-01-28'].map((d, i) => txn(`s${i}`, { bookingDate: d, amount: 250_000, counterparty: 'ACME SL', category: 'ingresos' }))
+  const rhythm = (list: { bookingDate: string, amount: number }[]) => list.map(t => ({ date: t.bookingDate, amount: Math.abs(t.amount) }))
+  return {
+    payees: named.map(t => [t, analysis.payeeOf(t), analysis.merchantKey(t), analysis.payeeKey(t)]),
+    cadence: [rhythm(monthly), rhythm(netflix), rhythm(salary), rhythm(coffee.slice(0, 4)), [{ date: '2026-01-01', amount: 10 }], rhythm(monthly.slice(0, 2))]
+      .map(rs => [rs, analysis.cadence(rs, today) ?? null]),
+    payeeHistory: [monthly, [...monthly, txn('r1', { bookingDate: '2026-10-02', amount: 2_000, counterparty: 'Marcos Sanchez Bueno' })], coffee, netflix, salary,
+      [txn('u1', { currency: 'USD', amount: -500 }), txn('e1', { bookingDate: '2026-11-01' })], []]
+      .map(ts => ({ ts, output: analysis.payeeHistory(ts, today) ?? null })),
+    bucketOf: [txn('b1'), txn('b2', { amount: 100 }), txn('b3', { kind: 'transfer' }), txn('b4', { kind: 'buy' }), txn('b5', { kind: 'interest', amount: 5 }),
+      txn('b6', { kind: 'dividend' }), txn('b7', { amount: 100, category: 'compras' })]
+      .flatMap(t => [undefined, 'transferencias', 'ahorro', 'ingresos', 'ocio', 'mascotas'].map(c => [t.kind, t.amount, c ?? null, analysis.bucketOf(t, c)])),
+    categoryId: ['Mascotas y Veterinário!', '  --Ñu--  ', 'x'.repeat(60), 'a-'.repeat(25), '!!', 'Ocio'].map(l => [l, money.categoryId(l)]),
+    cleanCategories: [[{ label: ' Mascotas ' }, { label: 'mascotas' }, { label: 'Ocio' }, { label: 'Ñu', icon: 'i-lucide-dog' }, { label: '!!' },
+      { label: 'Gym', icon: 'bad icon' }, null, { label: 7 }, { label: '  dos   espacios ' }], 'no', null, Array.from({ length: 60 }, (_, i) => ({ label: `c${i}` }))]
+      .map(x => [x, money.cleanCategories(x)])
   }
 }
 

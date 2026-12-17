@@ -1795,5 +1795,1981 @@
         }
       }
     ]
+  ],
+  "payees": [
+    [
+      {
+        "counterparty": "MERCADONA, S.A.",
+        "description": ""
+      },
+      "MERCADONA, S.A.",
+      "mercadona",
+      "mercadona"
+    ],
+    [
+      {
+        "counterparty": "",
+        "description": "COMPRA TARJ. 5402XXXX MERCADONA VALENCIA"
+      },
+      "COMPRA TARJ. 5402XXXX MERCADONA VALENCIA",
+      "mercadona valencia",
+      "mercadona valencia"
+    ],
+    [
+      {
+        "counterparty": "  Pago en AMAZON*2B3C  ",
+        "description": ""
+      },
+      "Pago en AMAZON*2B3C",
+      "amazon",
+      "amazon"
+    ],
+    [
+      {
+        "counterparty": "",
+        "description": "12345 6789"
+      },
+      "12345 6789",
+      "",
+      "12345 6789"
+    ],
+    [
+      {
+        "counterparty": "",
+        "description": ""
+      },
+      "",
+      "",
+      ""
+    ],
+    [
+      {
+        "counterparty": "Café Señorío del Ñu & Co",
+        "description": ""
+      },
+      "Café Señorío del Ñu & Co",
+      "cafe senorio",
+      "cafe senorio"
+    ],
+    [
+      {
+        "counterparty": "İSTANBUL KEBAB",
+        "description": ""
+      },
+      "İSTANBUL KEBAB",
+      "istanbul kebab",
+      "istanbul kebab"
+    ],
+    [
+      {
+        "counterparty": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "description": ""
+      },
+      "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    ]
+  ],
+  "cadence": [
+    [
+      [
+        {
+          "date": "2026-08-28",
+          "amount": 55000
+        },
+        {
+          "date": "2026-09-28",
+          "amount": 55100
+        },
+        {
+          "date": "2026-10-28",
+          "amount": 55200
+        },
+        {
+          "date": "2026-11-28",
+          "amount": 55300
+        }
+      ],
+      {
+        "every": "month",
+        "perMonth": 1,
+        "gap": 31,
+        "amount": 55300,
+        "active": true,
+        "next": "2026-12-29"
+      }
+    ],
+    [
+      [
+        {
+          "date": "2026-07-05",
+          "amount": 1299
+        },
+        {
+          "date": "2026-08-05",
+          "amount": 1299
+        },
+        {
+          "date": "2026-09-05",
+          "amount": 1299
+        },
+        {
+          "date": "2026-10-05",
+          "amount": 1299
+        },
+        {
+          "date": "2026-11-05",
+          "amount": 1399
+        },
+        {
+          "date": "2026-12-05",
+          "amount": 1399
+        }
+      ],
+      {
+        "every": "month",
+        "perMonth": 1,
+        "gap": 31,
+        "amount": 1399,
+        "active": true,
+        "next": "2027-01-05"
+      }
+    ],
+    [
+      [
+        {
+          "date": "2025-11-27",
+          "amount": 250000
+        },
+        {
+          "date": "2025-12-26",
+          "amount": 250000
+        },
+        {
+          "date": "2026-01-28",
+          "amount": 250000
+        }
+      ],
+      {
+        "every": "month",
+        "perMonth": 1,
+        "gap": 31,
+        "amount": 250000,
+        "active": false,
+        "next": "2026-02-28"
+      }
+    ],
+    [
+      [
+        {
+          "date": "2026-10-01",
+          "amount": 250
+        },
+        {
+          "date": "2026-10-08",
+          "amount": 250
+        },
+        {
+          "date": "2026-10-15",
+          "amount": 250
+        },
+        {
+          "date": "2026-10-22",
+          "amount": 250
+        }
+      ],
+      {
+        "every": "week",
+        "perMonth": 4.333333333333333,
+        "gap": 7,
+        "amount": 250,
+        "active": false,
+        "next": "2026-10-29"
+      }
+    ],
+    [
+      [
+        {
+          "date": "2026-01-01",
+          "amount": 10
+        }
+      ],
+      null
+    ],
+    [
+      [
+        {
+          "date": "2026-08-28",
+          "amount": 55000
+        },
+        {
+          "date": "2026-09-28",
+          "amount": 55100
+        }
+      ],
+      null
+    ]
+  ],
+  "payeeHistory": [
+    {
+      "ts": [
+        {
+          "id": "m0",
+          "account": "a1",
+          "externalId": "m0",
+          "kind": "payment",
+          "status": "booked",
+          "amount": -55000,
+          "currency": "EUR",
+          "bookingDate": "2026-08-28",
+          "description": "Compra",
+          "counterparty": "Marcos Sanchez Bueno",
+          "tags": [],
+          "note": ""
+        },
+        {
+          "id": "m1",
+          "account": "a1",
+          "externalId": "m1",
+          "kind": "payment",
+          "status": "booked",
+          "amount": -55100,
+          "currency": "EUR",
+          "bookingDate": "2026-09-28",
+          "description": "Compra",
+          "counterparty": "Marcos Sanchez Bueno",
+          "tags": [],
+          "note": ""
+        },
+        {
+          "id": "m2",
+          "account": "a1",
+          "externalId": "m2",
+          "kind": "payment",
+          "status": "booked",
+          "amount": -55200,
+          "currency": "EUR",
+          "bookingDate": "2026-10-28",
+          "description": "Compra",
+          "counterparty": "Marcos Sanchez Bueno",
+          "tags": [],
+          "note": ""
+        },
+        {
+          "id": "m3",
+          "account": "a1",
+          "externalId": "m3",
+          "kind": "payment",
+          "status": "booked",
+          "amount": -55300,
+          "currency": "EUR",
+          "bookingDate": "2026-11-28",
+          "description": "Compra",
+          "counterparty": "Marcos Sanchez Bueno",
+          "tags": [],
+          "note": ""
+        }
+      ],
+      "output": {
+        "key": "marcos sanchez",
+        "payee": "Marcos Sanchez Bueno",
+        "currency": "EUR",
+        "count": 4,
+        "out": 220600,
+        "in": 0,
+        "dir": "out",
+        "average": 55150,
+        "thisYear": 220600,
+        "first": "2026-08-28",
+        "last": "2026-11-28",
+        "months": [
+          {
+            "month": "2026-08",
+            "out": 55000,
+            "in": 0,
+            "count": 1
+          },
+          {
+            "month": "2026-09",
+            "out": 55100,
+            "in": 0,
+            "count": 1
+          },
+          {
+            "month": "2026-10",
+            "out": 55200,
+            "in": 0,
+            "count": 1
+          },
+          {
+            "month": "2026-11",
+            "out": 55300,
+            "in": 0,
+            "count": 1
+          },
+          {
+            "month": "2026-12",
+            "out": 0,
+            "in": 0,
+            "count": 0
+          }
+        ],
+        "every": "month",
+        "active": true,
+        "next": {
+          "date": "2026-12-29",
+          "amount": 55200
+        },
+        "yearly": 662400,
+        "ids": [
+          "m3",
+          "m2",
+          "m1",
+          "m0"
+        ]
+      }
+    },
+    {
+      "ts": [
+        {
+          "id": "m0",
+          "account": "a1",
+          "externalId": "m0",
+          "kind": "payment",
+          "status": "booked",
+          "amount": -55000,
+          "currency": "EUR",
+          "bookingDate": "2026-08-28",
+          "description": "Compra",
+          "counterparty": "Marcos Sanchez Bueno",
+          "tags": [],
+          "note": ""
+        },
+        {
+          "id": "m1",
+          "account": "a1",
+          "externalId": "m1",
+          "kind": "payment",
+          "status": "booked",
+          "amount": -55100,
+          "currency": "EUR",
+          "bookingDate": "2026-09-28",
+          "description": "Compra",
+          "counterparty": "Marcos Sanchez Bueno",
+          "tags": [],
+          "note": ""
+        },
+        {
+          "id": "m2",
+          "account": "a1",
+          "externalId": "m2",
+          "kind": "payment",
+          "status": "booked",
+          "amount": -55200,
+          "currency": "EUR",
+          "bookingDate": "2026-10-28",
+          "description": "Compra",
+          "counterparty": "Marcos Sanchez Bueno",
+          "tags": [],
+          "note": ""
+        },
+        {
+          "id": "m3",
+          "account": "a1",
+          "externalId": "m3",
+          "kind": "payment",
+          "status": "booked",
+          "amount": -55300,
+          "currency": "EUR",
+          "bookingDate": "2026-11-28",
+          "description": "Compra",
+          "counterparty": "Marcos Sanchez Bueno",
+          "tags": [],
+          "note": ""
+        },
+        {
+          "id": "r1",
+          "account": "a1",
+          "externalId": "r1",
+          "kind": "payment",
+          "status": "booked",
+          "amount": 2000,
+          "currency": "EUR",
+          "bookingDate": "2026-10-02",
+          "description": "Compra",
+          "counterparty": "Marcos Sanchez Bueno",
+          "tags": [],
+          "note": ""
+        }
+      ],
+      "output": {
+        "key": "marcos sanchez",
+        "payee": "Marcos Sanchez Bueno",
+        "currency": "EUR",
+        "count": 5,
+        "out": 220600,
+        "in": 2000,
+        "dir": "out",
+        "average": 55150,
+        "thisYear": 220600,
+        "first": "2026-08-28",
+        "last": "2026-11-28",
+        "months": [
+          {
+            "month": "2026-08",
+            "out": 55000,
+            "in": 0,
+            "count": 1
+          },
+          {
+            "month": "2026-09",
+            "out": 55100,
+            "in": 0,
+            "count": 1
+          },
+          {
+            "month": "2026-10",
+            "out": 55200,
+            "in": 2000,
+            "count": 2
+          },
+          {
+            "month": "2026-11",
+            "out": 55300,
+            "in": 0,
+            "count": 1
+          },
+          {
+            "month": "2026-12",
+            "out": 0,
+            "in": 0,
+            "count": 0
+          }
+        ],
+        "every": "month",
+        "active": true,
+        "next": {
+          "date": "2026-12-29",
+          "amount": 55200
+        },
+        "yearly": 662400,
+        "ids": [
+          "m3",
+          "m2",
+          "r1",
+          "m1",
+          "m0"
+        ]
+      }
+    },
+    {
+      "ts": [
+        {
+          "id": "c0",
+          "account": "a1",
+          "externalId": "c0",
+          "kind": "payment",
+          "status": "booked",
+          "amount": -250,
+          "currency": "EUR",
+          "bookingDate": "2026-10-01",
+          "description": "Compra",
+          "counterparty": "Cafe Pepe",
+          "tags": [],
+          "note": ""
+        },
+        {
+          "id": "c1",
+          "account": "a1",
+          "externalId": "c1",
+          "kind": "payment",
+          "status": "booked",
+          "amount": -250,
+          "currency": "EUR",
+          "bookingDate": "2026-10-08",
+          "description": "Compra",
+          "counterparty": "Cafe Pepe",
+          "tags": [],
+          "note": ""
+        },
+        {
+          "id": "c2",
+          "account": "a1",
+          "externalId": "c2",
+          "kind": "payment",
+          "status": "booked",
+          "amount": -250,
+          "currency": "EUR",
+          "bookingDate": "2026-10-15",
+          "description": "Compra",
+          "counterparty": "Cafe Pepe",
+          "tags": [],
+          "note": ""
+        },
+        {
+          "id": "c3",
+          "account": "a1",
+          "externalId": "c3",
+          "kind": "payment",
+          "status": "booked",
+          "amount": -250,
+          "currency": "EUR",
+          "bookingDate": "2026-10-22",
+          "description": "Compra",
+          "counterparty": "Cafe Pepe",
+          "tags": [],
+          "note": ""
+        },
+        {
+          "id": "c4",
+          "account": "a1",
+          "externalId": "c4",
+          "kind": "payment",
+          "status": "booked",
+          "amount": -250,
+          "currency": "EUR",
+          "bookingDate": "2026-11-01",
+          "description": "Compra",
+          "counterparty": "Cafe Pepe",
+          "tags": [],
+          "note": ""
+        },
+        {
+          "id": "c5",
+          "account": "a1",
+          "externalId": "c5",
+          "kind": "payment",
+          "status": "booked",
+          "amount": -250,
+          "currency": "EUR",
+          "bookingDate": "2026-11-08",
+          "description": "Compra",
+          "counterparty": "Cafe Pepe",
+          "tags": [],
+          "note": ""
+        },
+        {
+          "id": "c6",
+          "account": "a1",
+          "externalId": "c6",
+          "kind": "payment",
+          "status": "booked",
+          "amount": -250,
+          "currency": "EUR",
+          "bookingDate": "2026-11-15",
+          "description": "Compra",
+          "counterparty": "Cafe Pepe",
+          "tags": [],
+          "note": ""
+        },
+        {
+          "id": "c7",
+          "account": "a1",
+          "externalId": "c7",
+          "kind": "payment",
+          "status": "booked",
+          "amount": -250,
+          "currency": "EUR",
+          "bookingDate": "2026-11-22",
+          "description": "Compra",
+          "counterparty": "Cafe Pepe",
+          "tags": [],
+          "note": ""
+        },
+        {
+          "id": "c8",
+          "account": "a1",
+          "externalId": "c8",
+          "kind": "payment",
+          "status": "booked",
+          "amount": -250,
+          "currency": "EUR",
+          "bookingDate": "2026-11-01",
+          "description": "Compra",
+          "counterparty": "Cafe Pepe",
+          "tags": [],
+          "note": ""
+        },
+        {
+          "id": "c9",
+          "account": "a1",
+          "externalId": "c9",
+          "kind": "payment",
+          "status": "booked",
+          "amount": -250,
+          "currency": "EUR",
+          "bookingDate": "2026-11-08",
+          "description": "Compra",
+          "counterparty": "Cafe Pepe",
+          "tags": [],
+          "note": ""
+        }
+      ],
+      "output": {
+        "key": "cafe pepe",
+        "payee": "Cafe Pepe",
+        "currency": "EUR",
+        "count": 10,
+        "out": 2500,
+        "in": 0,
+        "dir": "out",
+        "average": 250,
+        "thisYear": 2500,
+        "first": "2026-10-01",
+        "last": "2026-11-22",
+        "months": [
+          {
+            "month": "2026-10",
+            "out": 1000,
+            "in": 0,
+            "count": 4
+          },
+          {
+            "month": "2026-11",
+            "out": 1500,
+            "in": 0,
+            "count": 6
+          },
+          {
+            "month": "2026-12",
+            "out": 0,
+            "in": 0,
+            "count": 0
+          }
+        ],
+        "weeks": [
+          {
+            "week": "2026-06-22",
+            "out": 0,
+            "in": 0,
+            "count": 0
+          },
+          {
+            "week": "2026-06-29",
+            "out": 0,
+            "in": 0,
+            "count": 0
+          },
+          {
+            "week": "2026-07-06",
+            "out": 0,
+            "in": 0,
+            "count": 0
+          },
+          {
+            "week": "2026-07-13",
+            "out": 0,
+            "in": 0,
+            "count": 0
+          },
+          {
+            "week": "2026-07-20",
+            "out": 0,
+            "in": 0,
+            "count": 0
+          },
+          {
+            "week": "2026-07-27",
+            "out": 0,
+            "in": 0,
+            "count": 0
+          },
+          {
+            "week": "2026-08-03",
+            "out": 0,
+            "in": 0,
+            "count": 0
+          },
+          {
+            "week": "2026-08-10",
+            "out": 0,
+            "in": 0,
+            "count": 0
+          },
+          {
+            "week": "2026-08-17",
+            "out": 0,
+            "in": 0,
+            "count": 0
+          },
+          {
+            "week": "2026-08-24",
+            "out": 0,
+            "in": 0,
+            "count": 0
+          },
+          {
+            "week": "2026-08-31",
+            "out": 0,
+            "in": 0,
+            "count": 0
+          },
+          {
+            "week": "2026-09-07",
+            "out": 0,
+            "in": 0,
+            "count": 0
+          },
+          {
+            "week": "2026-09-14",
+            "out": 0,
+            "in": 0,
+            "count": 0
+          },
+          {
+            "week": "2026-09-21",
+            "out": 0,
+            "in": 0,
+            "count": 0
+          },
+          {
+            "week": "2026-09-28",
+            "out": 250,
+            "in": 0,
+            "count": 1
+          },
+          {
+            "week": "2026-10-05",
+            "out": 250,
+            "in": 0,
+            "count": 1
+          },
+          {
+            "week": "2026-10-12",
+            "out": 250,
+            "in": 0,
+            "count": 1
+          },
+          {
+            "week": "2026-10-19",
+            "out": 250,
+            "in": 0,
+            "count": 1
+          },
+          {
+            "week": "2026-10-26",
+            "out": 500,
+            "in": 0,
+            "count": 2
+          },
+          {
+            "week": "2026-11-02",
+            "out": 500,
+            "in": 0,
+            "count": 2
+          },
+          {
+            "week": "2026-11-09",
+            "out": 250,
+            "in": 0,
+            "count": 1
+          },
+          {
+            "week": "2026-11-16",
+            "out": 250,
+            "in": 0,
+            "count": 1
+          },
+          {
+            "week": "2026-11-23",
+            "out": 0,
+            "in": 0,
+            "count": 0
+          },
+          {
+            "week": "2026-11-30",
+            "out": 0,
+            "in": 0,
+            "count": 0
+          },
+          {
+            "week": "2026-12-07",
+            "out": 0,
+            "in": 0,
+            "count": 0
+          },
+          {
+            "week": "2026-12-14",
+            "out": 0,
+            "in": 0,
+            "count": 0
+          }
+        ],
+        "every": "week",
+        "active": false,
+        "ids": [
+          "c7",
+          "c6",
+          "c9",
+          "c5",
+          "c8",
+          "c4",
+          "c3",
+          "c2",
+          "c1",
+          "c0"
+        ]
+      }
+    },
+    {
+      "ts": [
+        {
+          "id": "n0",
+          "account": "a1",
+          "externalId": "n0",
+          "kind": "payment",
+          "status": "booked",
+          "amount": -1299,
+          "currency": "EUR",
+          "bookingDate": "2026-07-05",
+          "description": "Compra",
+          "counterparty": "NETFLIX.COM",
+          "tags": [],
+          "note": ""
+        },
+        {
+          "id": "n1",
+          "account": "a1",
+          "externalId": "n1",
+          "kind": "payment",
+          "status": "booked",
+          "amount": -1299,
+          "currency": "EUR",
+          "bookingDate": "2026-08-05",
+          "description": "Compra",
+          "counterparty": "NETFLIX.COM",
+          "tags": [],
+          "note": ""
+        },
+        {
+          "id": "n2",
+          "account": "a1",
+          "externalId": "n2",
+          "kind": "payment",
+          "status": "booked",
+          "amount": -1299,
+          "currency": "EUR",
+          "bookingDate": "2026-09-05",
+          "description": "Compra",
+          "counterparty": "NETFLIX.COM",
+          "tags": [],
+          "note": ""
+        },
+        {
+          "id": "n3",
+          "account": "a1",
+          "externalId": "n3",
+          "kind": "payment",
+          "status": "booked",
+          "amount": -1299,
+          "currency": "EUR",
+          "bookingDate": "2026-10-05",
+          "description": "Compra",
+          "counterparty": "NETFLIX.COM",
+          "tags": [],
+          "note": ""
+        },
+        {
+          "id": "n4",
+          "account": "a1",
+          "externalId": "n4",
+          "kind": "payment",
+          "status": "booked",
+          "amount": -1399,
+          "currency": "EUR",
+          "bookingDate": "2026-11-05",
+          "description": "Compra",
+          "counterparty": "NETFLIX.COM",
+          "tags": [],
+          "note": ""
+        },
+        {
+          "id": "n5",
+          "account": "a1",
+          "externalId": "n5",
+          "kind": "payment",
+          "status": "booked",
+          "amount": -1399,
+          "currency": "EUR",
+          "bookingDate": "2026-12-05",
+          "description": "Compra",
+          "counterparty": "NETFLIX.COM",
+          "tags": [],
+          "note": ""
+        }
+      ],
+      "output": {
+        "key": "netflix",
+        "payee": "NETFLIX.COM",
+        "currency": "EUR",
+        "count": 6,
+        "out": 7994,
+        "in": 0,
+        "dir": "out",
+        "average": 1332,
+        "thisYear": 7994,
+        "first": "2026-07-05",
+        "last": "2026-12-05",
+        "months": [
+          {
+            "month": "2026-07",
+            "out": 1299,
+            "in": 0,
+            "count": 1
+          },
+          {
+            "month": "2026-08",
+            "out": 1299,
+            "in": 0,
+            "count": 1
+          },
+          {
+            "month": "2026-09",
+            "out": 1299,
+            "in": 0,
+            "count": 1
+          },
+          {
+            "month": "2026-10",
+            "out": 1299,
+            "in": 0,
+            "count": 1
+          },
+          {
+            "month": "2026-11",
+            "out": 1399,
+            "in": 0,
+            "count": 1
+          },
+          {
+            "month": "2026-12",
+            "out": 1399,
+            "in": 0,
+            "count": 1
+          }
+        ],
+        "every": "month",
+        "active": true,
+        "next": {
+          "date": "2027-01-05",
+          "amount": 1399
+        },
+        "yearly": 16788,
+        "ids": [
+          "n5",
+          "n4",
+          "n3",
+          "n2",
+          "n1",
+          "n0"
+        ]
+      }
+    },
+    {
+      "ts": [
+        {
+          "id": "s0",
+          "account": "a1",
+          "externalId": "s0",
+          "kind": "payment",
+          "status": "booked",
+          "amount": 250000,
+          "currency": "EUR",
+          "bookingDate": "2025-11-27",
+          "description": "Compra",
+          "counterparty": "ACME SL",
+          "tags": [],
+          "note": "",
+          "category": "ingresos"
+        },
+        {
+          "id": "s1",
+          "account": "a1",
+          "externalId": "s1",
+          "kind": "payment",
+          "status": "booked",
+          "amount": 250000,
+          "currency": "EUR",
+          "bookingDate": "2025-12-26",
+          "description": "Compra",
+          "counterparty": "ACME SL",
+          "tags": [],
+          "note": "",
+          "category": "ingresos"
+        },
+        {
+          "id": "s2",
+          "account": "a1",
+          "externalId": "s2",
+          "kind": "payment",
+          "status": "booked",
+          "amount": 250000,
+          "currency": "EUR",
+          "bookingDate": "2026-01-28",
+          "description": "Compra",
+          "counterparty": "ACME SL",
+          "tags": [],
+          "note": "",
+          "category": "ingresos"
+        }
+      ],
+      "output": {
+        "key": "acme",
+        "payee": "ACME SL",
+        "category": "ingresos",
+        "currency": "EUR",
+        "count": 3,
+        "out": 0,
+        "in": 750000,
+        "dir": "in",
+        "average": 250000,
+        "thisYear": 250000,
+        "first": "2025-11-27",
+        "last": "2026-01-28",
+        "months": [
+          {
+            "month": "2025-11",
+            "out": 0,
+            "in": 250000,
+            "count": 1
+          },
+          {
+            "month": "2025-12",
+            "out": 0,
+            "in": 250000,
+            "count": 1
+          },
+          {
+            "month": "2026-01",
+            "out": 0,
+            "in": 250000,
+            "count": 1
+          },
+          {
+            "month": "2026-02",
+            "out": 0,
+            "in": 0,
+            "count": 0
+          },
+          {
+            "month": "2026-03",
+            "out": 0,
+            "in": 0,
+            "count": 0
+          },
+          {
+            "month": "2026-04",
+            "out": 0,
+            "in": 0,
+            "count": 0
+          },
+          {
+            "month": "2026-05",
+            "out": 0,
+            "in": 0,
+            "count": 0
+          },
+          {
+            "month": "2026-06",
+            "out": 0,
+            "in": 0,
+            "count": 0
+          },
+          {
+            "month": "2026-07",
+            "out": 0,
+            "in": 0,
+            "count": 0
+          },
+          {
+            "month": "2026-08",
+            "out": 0,
+            "in": 0,
+            "count": 0
+          },
+          {
+            "month": "2026-09",
+            "out": 0,
+            "in": 0,
+            "count": 0
+          },
+          {
+            "month": "2026-10",
+            "out": 0,
+            "in": 0,
+            "count": 0
+          },
+          {
+            "month": "2026-11",
+            "out": 0,
+            "in": 0,
+            "count": 0
+          },
+          {
+            "month": "2026-12",
+            "out": 0,
+            "in": 0,
+            "count": 0
+          }
+        ],
+        "every": "month",
+        "active": false,
+        "ids": [
+          "s2",
+          "s1",
+          "s0"
+        ]
+      }
+    },
+    {
+      "ts": [
+        {
+          "id": "u1",
+          "account": "a1",
+          "externalId": "u1",
+          "kind": "payment",
+          "status": "booked",
+          "amount": -500,
+          "currency": "USD",
+          "bookingDate": "2026-11-03",
+          "description": "Compra",
+          "counterparty": "",
+          "tags": [],
+          "note": ""
+        },
+        {
+          "id": "e1",
+          "account": "a1",
+          "externalId": "e1",
+          "kind": "payment",
+          "status": "booked",
+          "amount": -1000,
+          "currency": "EUR",
+          "bookingDate": "2026-11-01",
+          "description": "Compra",
+          "counterparty": "",
+          "tags": [],
+          "note": ""
+        }
+      ],
+      "output": {
+        "key": "Compra",
+        "payee": "Compra",
+        "currency": "USD",
+        "count": 1,
+        "out": 500,
+        "in": 0,
+        "dir": "out",
+        "average": 500,
+        "thisYear": 500,
+        "first": "2026-11-03",
+        "last": "2026-11-03",
+        "months": [
+          {
+            "month": "2026-11",
+            "out": 500,
+            "in": 0,
+            "count": 1
+          },
+          {
+            "month": "2026-12",
+            "out": 0,
+            "in": 0,
+            "count": 0
+          }
+        ],
+        "ids": [
+          "u1"
+        ]
+      }
+    },
+    {
+      "ts": [],
+      "output": null
+    }
+  ],
+  "bucketOf": [
+    [
+      "payment",
+      -1000,
+      null,
+      "spending"
+    ],
+    [
+      "payment",
+      -1000,
+      "transferencias",
+      "transfer"
+    ],
+    [
+      "payment",
+      -1000,
+      "ahorro",
+      "saving"
+    ],
+    [
+      "payment",
+      -1000,
+      "ingresos",
+      "income"
+    ],
+    [
+      "payment",
+      -1000,
+      "ocio",
+      "spending"
+    ],
+    [
+      "payment",
+      -1000,
+      "mascotas",
+      "spending"
+    ],
+    [
+      "payment",
+      100,
+      null,
+      "income"
+    ],
+    [
+      "payment",
+      100,
+      "transferencias",
+      "transfer"
+    ],
+    [
+      "payment",
+      100,
+      "ahorro",
+      "saving"
+    ],
+    [
+      "payment",
+      100,
+      "ingresos",
+      "income"
+    ],
+    [
+      "payment",
+      100,
+      "ocio",
+      "spending"
+    ],
+    [
+      "payment",
+      100,
+      "mascotas",
+      "spending"
+    ],
+    [
+      "transfer",
+      -1000,
+      null,
+      "transfer"
+    ],
+    [
+      "transfer",
+      -1000,
+      "transferencias",
+      "transfer"
+    ],
+    [
+      "transfer",
+      -1000,
+      "ahorro",
+      "transfer"
+    ],
+    [
+      "transfer",
+      -1000,
+      "ingresos",
+      "transfer"
+    ],
+    [
+      "transfer",
+      -1000,
+      "ocio",
+      "transfer"
+    ],
+    [
+      "transfer",
+      -1000,
+      "mascotas",
+      "transfer"
+    ],
+    [
+      "buy",
+      -1000,
+      null,
+      "saving"
+    ],
+    [
+      "buy",
+      -1000,
+      "transferencias",
+      "transfer"
+    ],
+    [
+      "buy",
+      -1000,
+      "ahorro",
+      "saving"
+    ],
+    [
+      "buy",
+      -1000,
+      "ingresos",
+      "saving"
+    ],
+    [
+      "buy",
+      -1000,
+      "ocio",
+      "saving"
+    ],
+    [
+      "buy",
+      -1000,
+      "mascotas",
+      "saving"
+    ],
+    [
+      "interest",
+      5,
+      null,
+      "income"
+    ],
+    [
+      "interest",
+      5,
+      "transferencias",
+      "transfer"
+    ],
+    [
+      "interest",
+      5,
+      "ahorro",
+      "saving"
+    ],
+    [
+      "interest",
+      5,
+      "ingresos",
+      "income"
+    ],
+    [
+      "interest",
+      5,
+      "ocio",
+      "income"
+    ],
+    [
+      "interest",
+      5,
+      "mascotas",
+      "income"
+    ],
+    [
+      "dividend",
+      -1000,
+      null,
+      "income"
+    ],
+    [
+      "dividend",
+      -1000,
+      "transferencias",
+      "transfer"
+    ],
+    [
+      "dividend",
+      -1000,
+      "ahorro",
+      "saving"
+    ],
+    [
+      "dividend",
+      -1000,
+      "ingresos",
+      "income"
+    ],
+    [
+      "dividend",
+      -1000,
+      "ocio",
+      "income"
+    ],
+    [
+      "dividend",
+      -1000,
+      "mascotas",
+      "income"
+    ],
+    [
+      "payment",
+      100,
+      null,
+      "income"
+    ],
+    [
+      "payment",
+      100,
+      "transferencias",
+      "transfer"
+    ],
+    [
+      "payment",
+      100,
+      "ahorro",
+      "saving"
+    ],
+    [
+      "payment",
+      100,
+      "ingresos",
+      "income"
+    ],
+    [
+      "payment",
+      100,
+      "ocio",
+      "spending"
+    ],
+    [
+      "payment",
+      100,
+      "mascotas",
+      "spending"
+    ]
+  ],
+  "categoryId": [
+    [
+      "Mascotas y Veterinário!",
+      "mascotas-y-veterinario"
+    ],
+    [
+      "  --Ñu--  ",
+      "nu"
+    ],
+    [
+      "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    ],
+    [
+      "a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-",
+      "a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a"
+    ],
+    [
+      "!!",
+      ""
+    ],
+    [
+      "Ocio",
+      "ocio"
+    ]
+  ],
+  "cleanCategories": [
+    [
+      [
+        {
+          "label": " Mascotas "
+        },
+        {
+          "label": "mascotas"
+        },
+        {
+          "label": "Ocio"
+        },
+        {
+          "label": "Ñu",
+          "icon": "i-lucide-dog"
+        },
+        {
+          "label": "!!"
+        },
+        {
+          "label": "Gym",
+          "icon": "bad icon"
+        },
+        null,
+        {
+          "label": 7
+        },
+        {
+          "label": "  dos   espacios "
+        }
+      ],
+      [
+        {
+          "id": "mascotas",
+          "label": "Mascotas",
+          "icon": "i-lucide-tag"
+        },
+        {
+          "id": "nu",
+          "label": "Ñu",
+          "icon": "i-lucide-dog"
+        },
+        {
+          "id": "gym",
+          "label": "Gym",
+          "icon": "i-lucide-tag"
+        },
+        {
+          "id": "7",
+          "label": "7",
+          "icon": "i-lucide-tag"
+        },
+        {
+          "id": "dos-espacios",
+          "label": "dos espacios",
+          "icon": "i-lucide-tag"
+        }
+      ]
+    ],
+    [
+      "no",
+      []
+    ],
+    [
+      null,
+      []
+    ],
+    [
+      [
+        {
+          "label": "c0"
+        },
+        {
+          "label": "c1"
+        },
+        {
+          "label": "c2"
+        },
+        {
+          "label": "c3"
+        },
+        {
+          "label": "c4"
+        },
+        {
+          "label": "c5"
+        },
+        {
+          "label": "c6"
+        },
+        {
+          "label": "c7"
+        },
+        {
+          "label": "c8"
+        },
+        {
+          "label": "c9"
+        },
+        {
+          "label": "c10"
+        },
+        {
+          "label": "c11"
+        },
+        {
+          "label": "c12"
+        },
+        {
+          "label": "c13"
+        },
+        {
+          "label": "c14"
+        },
+        {
+          "label": "c15"
+        },
+        {
+          "label": "c16"
+        },
+        {
+          "label": "c17"
+        },
+        {
+          "label": "c18"
+        },
+        {
+          "label": "c19"
+        },
+        {
+          "label": "c20"
+        },
+        {
+          "label": "c21"
+        },
+        {
+          "label": "c22"
+        },
+        {
+          "label": "c23"
+        },
+        {
+          "label": "c24"
+        },
+        {
+          "label": "c25"
+        },
+        {
+          "label": "c26"
+        },
+        {
+          "label": "c27"
+        },
+        {
+          "label": "c28"
+        },
+        {
+          "label": "c29"
+        },
+        {
+          "label": "c30"
+        },
+        {
+          "label": "c31"
+        },
+        {
+          "label": "c32"
+        },
+        {
+          "label": "c33"
+        },
+        {
+          "label": "c34"
+        },
+        {
+          "label": "c35"
+        },
+        {
+          "label": "c36"
+        },
+        {
+          "label": "c37"
+        },
+        {
+          "label": "c38"
+        },
+        {
+          "label": "c39"
+        },
+        {
+          "label": "c40"
+        },
+        {
+          "label": "c41"
+        },
+        {
+          "label": "c42"
+        },
+        {
+          "label": "c43"
+        },
+        {
+          "label": "c44"
+        },
+        {
+          "label": "c45"
+        },
+        {
+          "label": "c46"
+        },
+        {
+          "label": "c47"
+        },
+        {
+          "label": "c48"
+        },
+        {
+          "label": "c49"
+        },
+        {
+          "label": "c50"
+        },
+        {
+          "label": "c51"
+        },
+        {
+          "label": "c52"
+        },
+        {
+          "label": "c53"
+        },
+        {
+          "label": "c54"
+        },
+        {
+          "label": "c55"
+        },
+        {
+          "label": "c56"
+        },
+        {
+          "label": "c57"
+        },
+        {
+          "label": "c58"
+        },
+        {
+          "label": "c59"
+        }
+      ],
+      [
+        {
+          "id": "c0",
+          "label": "c0",
+          "icon": "i-lucide-tag"
+        },
+        {
+          "id": "c1",
+          "label": "c1",
+          "icon": "i-lucide-tag"
+        },
+        {
+          "id": "c2",
+          "label": "c2",
+          "icon": "i-lucide-tag"
+        },
+        {
+          "id": "c3",
+          "label": "c3",
+          "icon": "i-lucide-tag"
+        },
+        {
+          "id": "c4",
+          "label": "c4",
+          "icon": "i-lucide-tag"
+        },
+        {
+          "id": "c5",
+          "label": "c5",
+          "icon": "i-lucide-tag"
+        },
+        {
+          "id": "c6",
+          "label": "c6",
+          "icon": "i-lucide-tag"
+        },
+        {
+          "id": "c7",
+          "label": "c7",
+          "icon": "i-lucide-tag"
+        },
+        {
+          "id": "c8",
+          "label": "c8",
+          "icon": "i-lucide-tag"
+        },
+        {
+          "id": "c9",
+          "label": "c9",
+          "icon": "i-lucide-tag"
+        },
+        {
+          "id": "c10",
+          "label": "c10",
+          "icon": "i-lucide-tag"
+        },
+        {
+          "id": "c11",
+          "label": "c11",
+          "icon": "i-lucide-tag"
+        },
+        {
+          "id": "c12",
+          "label": "c12",
+          "icon": "i-lucide-tag"
+        },
+        {
+          "id": "c13",
+          "label": "c13",
+          "icon": "i-lucide-tag"
+        },
+        {
+          "id": "c14",
+          "label": "c14",
+          "icon": "i-lucide-tag"
+        },
+        {
+          "id": "c15",
+          "label": "c15",
+          "icon": "i-lucide-tag"
+        },
+        {
+          "id": "c16",
+          "label": "c16",
+          "icon": "i-lucide-tag"
+        },
+        {
+          "id": "c17",
+          "label": "c17",
+          "icon": "i-lucide-tag"
+        },
+        {
+          "id": "c18",
+          "label": "c18",
+          "icon": "i-lucide-tag"
+        },
+        {
+          "id": "c19",
+          "label": "c19",
+          "icon": "i-lucide-tag"
+        },
+        {
+          "id": "c20",
+          "label": "c20",
+          "icon": "i-lucide-tag"
+        },
+        {
+          "id": "c21",
+          "label": "c21",
+          "icon": "i-lucide-tag"
+        },
+        {
+          "id": "c22",
+          "label": "c22",
+          "icon": "i-lucide-tag"
+        },
+        {
+          "id": "c23",
+          "label": "c23",
+          "icon": "i-lucide-tag"
+        },
+        {
+          "id": "c24",
+          "label": "c24",
+          "icon": "i-lucide-tag"
+        },
+        {
+          "id": "c25",
+          "label": "c25",
+          "icon": "i-lucide-tag"
+        },
+        {
+          "id": "c26",
+          "label": "c26",
+          "icon": "i-lucide-tag"
+        },
+        {
+          "id": "c27",
+          "label": "c27",
+          "icon": "i-lucide-tag"
+        },
+        {
+          "id": "c28",
+          "label": "c28",
+          "icon": "i-lucide-tag"
+        },
+        {
+          "id": "c29",
+          "label": "c29",
+          "icon": "i-lucide-tag"
+        },
+        {
+          "id": "c30",
+          "label": "c30",
+          "icon": "i-lucide-tag"
+        },
+        {
+          "id": "c31",
+          "label": "c31",
+          "icon": "i-lucide-tag"
+        },
+        {
+          "id": "c32",
+          "label": "c32",
+          "icon": "i-lucide-tag"
+        },
+        {
+          "id": "c33",
+          "label": "c33",
+          "icon": "i-lucide-tag"
+        },
+        {
+          "id": "c34",
+          "label": "c34",
+          "icon": "i-lucide-tag"
+        },
+        {
+          "id": "c35",
+          "label": "c35",
+          "icon": "i-lucide-tag"
+        },
+        {
+          "id": "c36",
+          "label": "c36",
+          "icon": "i-lucide-tag"
+        },
+        {
+          "id": "c37",
+          "label": "c37",
+          "icon": "i-lucide-tag"
+        },
+        {
+          "id": "c38",
+          "label": "c38",
+          "icon": "i-lucide-tag"
+        },
+        {
+          "id": "c39",
+          "label": "c39",
+          "icon": "i-lucide-tag"
+        },
+        {
+          "id": "c40",
+          "label": "c40",
+          "icon": "i-lucide-tag"
+        },
+        {
+          "id": "c41",
+          "label": "c41",
+          "icon": "i-lucide-tag"
+        },
+        {
+          "id": "c42",
+          "label": "c42",
+          "icon": "i-lucide-tag"
+        },
+        {
+          "id": "c43",
+          "label": "c43",
+          "icon": "i-lucide-tag"
+        },
+        {
+          "id": "c44",
+          "label": "c44",
+          "icon": "i-lucide-tag"
+        },
+        {
+          "id": "c45",
+          "label": "c45",
+          "icon": "i-lucide-tag"
+        },
+        {
+          "id": "c46",
+          "label": "c46",
+          "icon": "i-lucide-tag"
+        },
+        {
+          "id": "c47",
+          "label": "c47",
+          "icon": "i-lucide-tag"
+        },
+        {
+          "id": "c48",
+          "label": "c48",
+          "icon": "i-lucide-tag"
+        },
+        {
+          "id": "c49",
+          "label": "c49",
+          "icon": "i-lucide-tag"
+        }
+      ]
+    ]
   ]
 }

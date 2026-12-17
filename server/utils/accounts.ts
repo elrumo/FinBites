@@ -1,4 +1,5 @@
 import { createError } from 'h3'
+import { bucketOf } from '../../shared/utils/analysis'
 import { cleanAccount, foreign, inEuros, inOut, inOutEuros, mergeTransactions, type Account, type Incoming, type Txn } from '../../shared/utils/money'
 
 // Accounts and their movements in Parse: `Account`, `Transaction` and `BalanceSnapshot` (a balance the bank or a
@@ -153,19 +154,25 @@ export function readTxnQuery(q: Record<string, any>, accountIds: string[]): TxnQ
   }
 }
 
-/** One page of movements, newest first, with how many match and what they add up to. */
+/**
+ * One page of movements, newest first, with how many match and what they add up to: money in and out without what
+ * moved between the user's own accounts (filed Transferencias or a transfer: shared/utils/analysis.ts bucketOf), which
+ * `moved` adds up apart.
+ */
 export async function queryTxns(userId: string, f: TxnQuery, skip = 0, limit = 100) {
   const w = where({ ...txnWhere(f), owner: owner(userId) })
   const [page, sums] = await Promise.all([
     parseRequest<{ results: any[], count: number }>(`/classes/Transaction?where=${w}&order=-bookingDate,-createdAt&skip=${skip}&limit=${limit}&count=1`, { master: true }),
     // ponytail: the sums read up to 10 000 matching amounts; use Parse's /aggregate if someone filters more than that.
-    parseRequest<{ results: Pick<Txn, 'amount' | 'currency' | 'original' | 'bookingDate'>[] }>(`/classes/Transaction?where=${w}&keys=amount,currency,original,bookingDate&limit=10000`, { master: true })
+    parseRequest<{ results: Pick<Txn, 'amount' | 'currency' | 'original' | 'bookingDate' | 'kind' | 'category'>[] }>(`/classes/Transaction?where=${w}&keys=amount,currency,original,bookingDate,kind,category&limit=10000`, { master: true })
   ])
   // Movements in other currencies, in euros at their own day's rate (or the euros the bank says they cost).
   const other = sums.results.filter(t => foreign(t.currency))
   const rates = await eurHistory(other.map(t => t.currency), other.reduce((d, t) => t.bookingDate < d ? t.bookingDate : d, new Date().toISOString().slice(0, 10)))
   const items = page.results.map(toTxn).map(t => t.currency === 'EUR' ? t : { ...t, eur: inEuros(t, rates) })
-  return { items, total: page.count, sums: inOut(sums.results), eur: inOutEuros(sums.results, rates) }
+  const moving = sums.results.filter(t => bucketOf(t, t.category || undefined) === 'transfer')
+  const counted = sums.results.filter(t => !moving.includes(t))
+  return { items, total: page.count, sums: inOut(counted), eur: inOutEuros(counted, rates), moved: { ...inOutEuros(moving, rates), count: moving.length } }
 }
 
 /** Every matching movement (exports). */

@@ -305,6 +305,27 @@ later ops that target the local id.
 - With "La IA de tu servidor" the PDF can't be read offline: the upload sheet says "Sin conexión: se leerá cuando
   vuelvas a tener conexión" and keeps it queued.
 
+**Statements, broker PDFs and work documents offline** (`UploadQueue.swift`): when the server doesn't answer the
+import's preview, "Importar" queues the file as a `PendingUpload` (in the meta file; the bytes in
+`<cache>.uploads/<id>`), and so does every such file shared from another app (below). A queued file is tried at once
+and with each sync, after the outbox: a statement to `/api/imports/commit` with the fields chosen (a new account's
+`name`, `type`, `currency` and `institution`), a broker PDF to its preview then commit (`account`, `name`), a work
+document's JSON (`{ kind, name, text }`, its text read here) to `POST /api/native/v1/workdocs`. Offline or signed
+out, they wait; a 5xx is tried 3 times; a refusal drops the file. Each result is a toast, and the import sheets list
+what's waiting ("Por importar"). Uploads wait up to 10 minutes for an answer (a PDF read by the server's AI); a
+timeout is its own error, not "offline".
+
+**Files shared from other apps** (the Share extension): the extension never uses the network. Up to 20 PDFs or
+CSVs, each with what it is (Nómina, a bank or card statement, a broker's or share plan's statement, a work document)
+and where it goes (an account, or a new one with its name, bank, type and currency; a work document's kind) chosen
+there, from the accounts the app lists for it (`share.json` in the App Group, `ShareContext`, written whenever they
+change). Each file is left in the App Group's `Inbox` as `<id>_<name>` with its choices in `<id>.share.json`
+(`ShareManifest`, written first). When the app comes to the front, `takeInbox` files them: payslips to the upload
+sheet, the rest to `PendingUpload` with a server. On the device (no server) a statement opens "Importar extracto"
+with the file and its choices, one at a time (the next waits in the inbox), and a work document is kept here; the
+extension doesn't offer what needs a server (a PDF statement, a broker's PDF). A file without a manifest is a payslip,
+as before.
+
 ### Conflicts
 
 Every op that edits an existing payslip, chat or dashboard sends `baseUpdatedAt`. On 409 the server returns its copy

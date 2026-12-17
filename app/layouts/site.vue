@@ -63,6 +63,7 @@ const items = computed<NavigationMenuItem[]>(() => [
         <UButton :to="LEGAL.privacy" :label="t('Privacidad')" color="neutral" variant="link" />
         <UButton :to="LEGAL.terms" :label="t('Términos')" color="neutral" variant="link" />
         <UButton to="/self-hosting" :label="t('Autoalojar')" color="neutral" variant="link" />
+        <UButton to="https://logo.dev" target="_blank" :label="t('Logos de Logo.dev')" color="neutral" variant="link" />
         <UButton :to="TESTFLIGHT_URL" target="_blank" :label="t('Beta en TestFlight')" icon="i-lucide-apple" color="neutral" variant="link" />
         <UButton :to="GITHUB_URL" target="_blank" :label="t('GitHub')" icon="i-lucide-github" color="neutral" variant="link" />
       </template>

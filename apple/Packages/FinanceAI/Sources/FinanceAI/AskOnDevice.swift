@@ -21,18 +21,19 @@ extension AppleOnDevice {
   /// said, a new session gets only a summary of it (its last two turns, cut) and the question.
   func answer(_ input: AskInput, _ question: String, earlier: ArraySlice<AIMessage>, mode: String?, _ runner: ToolRunner,
               emit: @Sendable (AskEvent) -> Void) async throws {
+    let docs = input.docs.isEmpty ? "" : "\n\nSus documentos del trabajo (\(input.docs.map(\.name).joined(separator: ", "))): búscalos con buscar_documentos antes de responder sobre su contrato, su convenio o sus derechos, y di de cuál sale."
     let system = Self.instructions(AskPrompts.compactSystem(who: input.who, payslips: input.payslips, company: input.company,
-                                                         profiles: input.profiles, memories: input.memories, mode: mode, today: input.today), speaks: Self.speaksAppLanguage)
+                                                         profiles: input.profiles, memories: input.memories, mode: mode, today: input.today) + docs, speaks: Self.speaksAppLanguage)
     let talk = { (turns: ArraySlice<AIMessage>, cut: Int) in
       turns.map { "\($0.role == "user" ? "Usuario" : "Tú"): \(jsSlice($0.content, cut))" }.joined(separator: "\n")
     }
     let prompt = earlier.isEmpty ? question : "La conversación hasta ahora:\n\(talk(earlier.suffix(6), 1_000))\n\nSu pregunta ahora: \(question)"
     var said = false
     do {
-      try await stream(LanguageModelSession(model: .default, tools: Self.tools(runner), instructions: system), prompt, emit: emit, said: &said)
+      try await stream(LanguageModelSession(model: .default, tools: Self.tools(runner, docs: !input.docs.isEmpty), instructions: system), prompt, emit: emit, said: &said)
     } catch AIError.tooBig where !said && !earlier.isEmpty {
       let summary = "\n\nRESUMEN DE LA CONVERSACIÓN HASTA AHORA:\n" + talk(earlier.suffix(2), 300)
-      try await stream(LanguageModelSession(model: .default, tools: Self.tools(runner), instructions: system + summary), question,
+      try await stream(LanguageModelSession(model: .default, tools: Self.tools(runner, docs: !input.docs.isEmpty), instructions: system + summary), question,
                        emit: emit, said: &said)
     }
   }
@@ -68,9 +69,10 @@ extension AppleOnDevice {
     }
   }
 
-  /// Five tools, said briefly: each definition costs context (about 600 tokens for the five).
-  static func tools(_ r: ToolRunner) -> [any Tool] {
-    [
+  /// Five tools, said briefly: each definition costs context (about 600 tokens for the five); a sixth when there are
+  /// work documents.
+  static func tools(_ r: ToolRunner, docs: Bool = false) -> [any Tool] {
+    (docs ? [DeviceTool<DocsArgs>(name: "buscar_documentos", description: "Busca en su contrato, convenio y documentos del trabajo.", runner: r)] : []) + [
       DeviceTool<YearArgs>(name: "resumen_anual", description: "Las cifras de un año y su renta estimada.", runner: r),
       DeviceTool<PayslipsArgs>(name: "nominas", description: "Las nóminas de un año, una fila por mes con bruto, neto e IRPF; con mes, esa con sus conceptos.", runner: r),
       DeviceTool<ConceptsArgs>(name: "conceptos", description: "Los conceptos de las nóminas de un año, sumados; texto los filtra.", runner: r),
@@ -92,6 +94,10 @@ struct DeviceTool<Arguments: Generable>: Tool {
 }
 
 @Generable struct YearArgs { var año: Int }
+
+@Generable struct DocsArgs {
+  @Guide(description: "Las palabras que usaría el documento, p. ej. vacaciones días") var consulta: String
+}
 
 @Generable struct PayslipsArgs {
   var año: Int

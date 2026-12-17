@@ -113,7 +113,7 @@ public enum AskPrompts {
   /// change when the assistant saves), then today's date, the company's shares when there's a quote and, for a
   /// dashboard (`mode`), the shape of its answer. Where a provider takes one text, join them with a blank line.
   public static func system(who: String, payslips: [Payslip], company: Quote? = nil, profiles: [TaxProfile],
-                            memories: [Memory] = [], mode: String? = nil, today: Date = Date(),
+                            memories: [Memory] = [], docs: [WorkDoc] = [], mode: String? = nil, today: Date = Date(),
                             calendar: Calendar = .current) -> [String] {
     let (legend, slips) = payslipsText(payslips)
     let discount = memoryValue(memories, .esppDiscount)
@@ -122,7 +122,7 @@ public enum AskPrompts {
     let modeText = mode.flatMap { modes[$0] }.map { "\n\n\($0)" } ?? ""
     return [
       systemText(who: who, years: yearsTable(payslips, profiles: profiles), legend: legend, payslips: slips, today: today, calendar: calendar),
-      "\(MemoryPrompts.list(memories))\n\n\(RentaPrompts.profiles(profiles))",
+      "\(MemoryPrompts.list(memories))\n\n\(RentaPrompts.profiles(profiles))\(docs.isEmpty ? "" : "\n\n\(WorkDocs.prompt(docs))")",
       "Hoy es \(day(today)).\n\(shares)\(modeText)",
     ]
   }
@@ -231,7 +231,7 @@ GRÁFICOS: cuando un gráfico explique mejor la respuesta, dibújalo con un bloq
 ```chart
 {"type":"bar","title":"Bruto por año","index":"año","categories":[{"key":"bruto","label":"Bruto"}],"format":"eur","data":[{"año":"…","bruto":…}]}
 ```
-type: bar, line, area o donut (index = cada parte, una categoría). format: eur, pct o num. Números sin formato. No dibujes un solo dato. Sin componentes vue. El ejemplo no lleva sus datos: rellénalo con los de la tabla.
+type: bar, line, area o donut (index = cada parte, una categoría). format: eur, pct o num. Números sin formato. No dibujes un solo dato. Sin componentes vue. El ejemplo no lleva sus datos: rellénalo con los de la tabla o tus herramientas. Si te piden un gráfico, dibújalo siempre así: nunca digas que no puedes.
 
 AÑOS CON NÓMINAS: \(all.isEmpty ? "ninguno todavía" : all)
 LOS ÚLTIMOS (euros; renta = estimación, > 0 a devolver, < 0 a pagar):

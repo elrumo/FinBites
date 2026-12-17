@@ -32,7 +32,7 @@ public final class ServerStore: FinanceStore {
 
   var context: ModelContext { container.mainContext }
   /// `since`, cards, memories and the user, next to the store (`<name>.meta.json`); nil in memory.
-  @ObservationIgnored private let meta: URL?
+  @ObservationIgnored let meta: URL?
   @ObservationIgnored private var since: String?
   @ObservationIgnored private var running: Task<Void, Never>?
   @ObservationIgnored var outbox: [OutboxOp] = []
@@ -44,6 +44,11 @@ public final class ServerStore: FinanceStore {
   /// A refused write: the next sync is a full one, to get the server's copy back (an incremental one wouldn't resend it).
   @ObservationIgnored var needsFullSync = false
   @ObservationIgnored private var monitor: NWPathMonitor?
+  /// Statements and broker PDFs to import once the server is reachable (UploadQueue.swift).
+  public internal(set) var uploads: [PendingUpload] = []
+  @ObservationIgnored var sendingUploads = false
+  /// What became of a queued upload, for the app to say: the text, and whether it failed.
+  @ObservationIgnored public var onUploaded: (@MainActor (String, Bool) -> Void)?
 
   /// One cache per server account: `Application Support/financeBites/servers/<sha256(baseURL + userId)>.store`.
   public static func cacheURL(base: URL, userId: String) -> URL {
@@ -85,14 +90,14 @@ public final class ServerStore: FinanceStore {
       let monitor = NWPathMonitor()
       monitor.pathUpdateHandler = { [weak self] path in
         guard path.status == .satisfied else { return }
-        Task { @MainActor in if let self, !self.outbox.isEmpty { await self.refresh() } }
+        Task { @MainActor in if let self, !self.outbox.isEmpty || !self.uploads.isEmpty { await self.refresh() } }
       }
       monitor.start(queue: .main)
       self.monitor = monitor
     }
   }
 
-  public var pending: Int { outbox.count }
+  public var pending: Int { outbox.count + uploads.count }
 
   // MARK: Reading
 
@@ -115,6 +120,7 @@ public final class ServerStore: FinanceStore {
     dashboards = (j["dashboards"]?.array ?? []).map(Self.dashboard)
     if let u = j["user"], u["objectId"]?.string == user.objectId { user = ServerUser(u) }
     outbox = (j["outbox"]?.array ?? []).compactMap(OutboxOp.init)
+    uploads = (j["uploads"]?.array ?? []).compactMap(PendingUpload.init)
     for (id, v) in j["conflicts"]?.object ?? JSONObject() {
       if let p = try? JSONDecoder().decode(Payslip.self, from: Data(v.stringify().utf8)) { conflicts[id] = p }
     }
@@ -138,6 +144,7 @@ public final class ServerStore: FinanceStore {
       "dashboards": .array(dashboards.map { d in ["id": .string(d.id), "title": .string(d.title), "widgets": .array(d.widgets.map(\.json)), "updatedAt": d.updatedAt.map(JSONValue.string)] }),
       "user": ["objectId": .string(user.objectId), "email": .string(user.email), "username": .string(user.username), "name": .string(user.name)],
       "outbox": .array(outbox.map(\.json)),
+      "uploads": .array(uploads.map(\.json)),
       "conflicts": .object(JSONObject(conflicts.map { ($0.key, $0.value.json) })),
     ]
     try? Data(j.stringify().utf8).write(to: meta, options: .atomic)
@@ -156,6 +163,7 @@ public final class ServerStore: FinanceStore {
 
   private func sync() async {
     await flush()
+    await sendUploads()
     if !outbox.isEmpty { return } // offline, or signed out: `flush` set the status
     if needsFullSync { since = nil; needsFullSync = false }
     status = .syncing

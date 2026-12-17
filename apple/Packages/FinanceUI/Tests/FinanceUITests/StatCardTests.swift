@@ -37,6 +37,12 @@ import Testing
   #expect(c.rows.map(\.x) == ["2023", "2024"] && c.rows[1].values["bruto"] == 74416.85)
   #expect(c.formatted(48355.21) == "48.355\u{00A0}€")
   #expect(AIChartSpec(#"{"index":"x","data":[],"categories":[]}"#) == nil)
+  // What small models write instead: no categories or index (read from the rows), or Chart.js.
+  let bare = try #require(AIChartSpec(#"{"type":"line","data":[{"año":"2024","base":30000,"puesto":2000},{"año":"2025","base":31000,"puesto":2100}]}"#))
+  #expect(bare.index == "año" && bare.categories.map(\.key) == ["base", "puesto"] && bare.rows[1].values["puesto"] == 2100)
+  let cjs = try #require(AIChartSpec(#"{"type":"bar","data":{"labels":["2024","2025"],"datasets":[{"label":"Base","data":[30000,31000]},{"label":"Puesto","data":[2000,2100]}]}}"#))
+  #expect(cjs.rows.map(\.x) == ["2024", "2025"] && cjs.categories.map(\.label) == ["Base", "Puesto"] && cjs.rows[0].values["Puesto"] == 2000)
+  #expect(AIChartSpec(#"{"data":[{"año":"2024"}]}"#) == nil)
 }
 
 /// Figures in an answer's table get the app's format and their currency; years, counts and text stay as written.

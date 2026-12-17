@@ -225,4 +225,35 @@ final class StubProtocol: URLProtocol, @unchecked Sendable {
                             local: [t("user", "a"), t("assistant", "b"), t("user", "l"), t("assistant", "m")])
     #expect(merged.map { $0["content"]?.string } == ["a", "b", "s", "l", "m"])
   }
+
+  // MARK: Files to upload
+
+  @Test func sharedWorkDocWaitsOfflineAndIsSentLater() async throws {
+    let url = URL.temporaryDirectory.appending(path: "fb-server-\(UUID().uuidString)/s.store")
+    defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
+    let config = URLSessionConfiguration.ephemeral
+    config.protocolClasses = [StubProtocol.self]
+    let client = APIClient(base: URL(string: "https://nominas.test")!, token: "r:abc", session: URLSession(configuration: config))
+    let body: JSONValue = ["kind": "convenio", "name": "Convenio", "text": "Artículo 1"]
+    StubProtocol.offline = true
+    do {
+      let s = ServerStore(client: client, user: ServerUser(["objectId": "u1"]), cache: url)
+      try await s.queue(.workdoc, fileName: "convenio.pdf", data: Data(body.stringify().utf8), fields: [])
+      for _ in 0..<200 where s.uploads.first?.attempts == 0 { try await Task.sleep(for: .milliseconds(10)) }
+      // Tried at once (and maybe again by the network monitor), kept.
+      #expect(s.uploads.map(\.kind) == [.workdoc] && (s.uploads.first?.attempts ?? 0) >= 1)
+    }
+    // The app opened again: it's still there, and goes with the next sync.
+    let again = ServerStore(client: client, user: ServerUser(["objectId": "u1"]), cache: url)
+    #expect(again.uploads.map(\.fileName) == ["convenio.pdf"] && again.uploads.first?.kind == .workdoc)
+    StubProtocol.offline = false
+    let a1 = syncAnswer(changed: [], ids: [], time: "2026-12-15T10:00:00.000Z")
+    StubProtocol.handler = { r in r.url!.path().hasSuffix("/workdocs") ? (200, ["id": "d1"]) : (200, a1) }
+    var said: [String] = []
+    again.onUploaded = { text, failed in if !failed { said.append(text) } }
+    await again.refresh()
+    #expect(again.uploads.isEmpty && said.count == 1)
+    #expect(sent().contains("POST /api/native/v1/workdocs"))
+    #expect(StubProtocol.bodies.compactMap { $0?["kind"]?.string } == ["convenio"])
+  }
 }

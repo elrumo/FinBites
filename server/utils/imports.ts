@@ -138,14 +138,14 @@ export async function alreadyThere(userId: string, s: Statement) {
 
 /**
  * Store a statement's movements in an account (or a new one: field `account` = 'new', with `name`, `type`,
- * `currency`), one import at a time per account. A Norma 43 statement also brings the balance it ends with.
+ * `currency` and `institution`, the bank's name), one import at a time per account. A Norma 43 statement also brings the balance it ends with.
  */
 export async function commitStatement(userId: string, s: Statement) {
   if (!s.rows.length) throw createError({ statusCode: 422, statusMessage: s.problems[0] || 'No hay movimientos en el fichero' })
   const n43 = s.statement
   const account: Account = s.target ?? await newAccount(userId, cleanAccount({
     name: s.field('name') || n43?.name || 'Cuenta importada', type: s.field('type') || 'checking', currency: s.field('currency') || n43?.currency || s.rows[0]!.currency
-  }), n43 ? { mask: n43.mask } : {})
+  }), { ...(n43 && { mask: n43.mask }), ...(s.field('institution').trim() && { institution: { name: s.field('institution').trim().slice(0, 80) } }) })
   return lockedOr409(`account:${account.id}`, 5 * 60_000, async () => {
     const importId = randomUUID()
     const counts = await saveIncoming(userId, account.id, s.rows, s.from, { importId })

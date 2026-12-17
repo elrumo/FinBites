@@ -5,8 +5,8 @@ import QuickLook
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// One payslip (PayslipDetail.vue): the net, whether it adds up, its lines, the cumulative figures and what the
-/// company pays on top.
+/// One payslip (PayslipDetail.vue): the net, whether it adds up, where the gross goes, its lines (each opens what it
+/// is and how it changed: Concepts.swift), the cumulative figures and what the company pays on top.
 struct PayslipDetail: View {
   let p: Payslip
   @Environment(AppModel.self) private var model
@@ -16,6 +16,7 @@ struct PayslipDetail: View {
   @State private var rereading = false
   @State private var pickingPDF = false
   @State private var comparing: Payslip?
+  @State private var concept: ConceptSheet?
 
   func showPDF() { Task { await model.run { pdf = try await model.store.pdf(for: p.id) } } }
 
@@ -37,6 +38,21 @@ struct PayslipDetail: View {
             }
           }
           if let k = p.kind, k != "Ordinaria" { Text(kindName(k)).font(.caption).foregroundStyle(.secondary) }
+        }
+        if p.gross > 0 && p.ded >= 0 {
+          // Where the gross goes: what you get, and what's taken.
+          VStack(alignment: .leading, spacing: 6) {
+            GeometryReader { g in
+              HStack(spacing: 2) {
+                Rectangle().fill(Color.green.gradient).frame(width: g.size.width * min(1, max(0, p.net / p.gross)))
+                Rectangle().fill(Color.orange.opacity(0.7))
+              }
+            }
+            .frame(height: 10).clipShape(.capsule)
+            Text("Te llega el \(pct(p.net / p.gross * 100)) del bruto; el resto son impuestos, cotizaciones y otros descuentos.")
+              .font(.caption).foregroundStyle(.secondary)
+          }
+          .privateAmount()
         }
         FlexStack {
           tile("Bruto", eur(p.gross))
@@ -67,13 +83,20 @@ struct PayslipDetail: View {
           } icon: { Image(systemName: "exclamationmark.triangle").foregroundStyle(.orange) }
         }
       }
-      Section("Devengos") {
-        ForEach(Array(earnings.enumerated()), id: \.offset) { _, x in line(Text(x.concept), x.earning) }
+      Section {
+        ForEach(Array(earnings.enumerated()), id: \.offset) { _, x in item(x, "+") }
         line(Text("Total devengado"), p.gross, bold: true)
-      }
+      } header: { Text("Devengos") } footer: { Text("Toca un concepto para ver qué es y cómo ha cambiado.") }
       Section("Deducciones") {
-        ForEach(Array(deductions.enumerated()), id: \.offset) { _, x in line(Text(x.concept), x.deduction, minus: true) }
+        ForEach(Array(deductions.enumerated()), id: \.offset) { _, x in item(x, "-") }
         line(Text("Total deducciones"), p.ded, bold: true, minus: true)
+      }
+      Section {
+        NavigationLink { WorkDocsView() } label: {
+          Label("Contrato, convenio y otros documentos", systemImage: "doc.text.magnifyingglass")
+        }
+      } footer: {
+        Text("Súbelos y la IA los tendrá en cuenta al explicarte tu nómina y tus derechos.")
       }
       Section { line(Text("Líquido"), p.net, bold: true) }
       let facts: [(LocalizedStringKey, Double)] = [("Base de cotización", p.ssbase), ("Cotización acumulada", p.ssacc), ("Base IRPF acumulada", p.taxbaseacc),
@@ -98,6 +121,8 @@ struct PayslipDetail: View {
     .navigationBarTitleDisplayMode(.inline)
     #endif
     .sheet(item: $comparing) { theirs in ConflictSheet(mine: p, theirs: theirs) }
+    .sheet(item: $concept) { $0 }
+    .task(id: p.id) { await model.describeConcepts(first: p) }
     .toolbar {
       ToolbarItem {
         Menu {
@@ -164,6 +189,21 @@ struct PayslipDetail: View {
     }
     .frame(maxWidth: .infinity, alignment: .leading)
     .accessibilityElement(children: .combine)
+  }
+
+  /// A concept of the payslip with what it is (the AI's line, when there's one), opening its sheet.
+  func item(_ x: PayslipItem, _ sign: String) -> some View {
+    Button { concept = ConceptSheet(concept: x.concept, sign: sign) } label: {
+      VStack(alignment: .leading, spacing: 2) {
+        line(Text(x.concept), sign == "+" ? x.earning : x.deduction, minus: sign == "-")
+        if let note = model.conceptNotes[sign + x.concept] {
+          Text(note).font(.caption).foregroundStyle(.secondary).lineLimit(2).multilineTextAlignment(.leading)
+        }
+      }
+      .contentShape(.rect)
+    }
+    .buttonStyle(.plain)
+    .accessibilityHint("Ver qué es y cómo ha cambiado")
   }
 
   /// `label`: `Text(concept)` for what the payslip says, a key for the app's own words.

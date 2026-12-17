@@ -23,10 +23,14 @@ export function useAccounts() {
 /** What a movement filter looks like in the URL (the movements page reads and writes it). */
 export type TxnFilters = { account?: string, from?: string, to?: string, q?: string, dir?: 'in' | 'out', status?: 'pending', category?: string }
 
-/** `eur`: in and out in euros, other currencies at each movement's day's rate (`converted`; `missing`: none to be had). */
+/**
+ * `eur`: in and out in euros, other currencies at each movement's day's rate (`converted`; `missing`: none to be had),
+ * without the money moved between the user's own accounts, which `moved` adds up apart (out negative).
+ */
 export type TxnPage = {
   items: Txn[], total: number, sums: Record<string, { in: number, out: number }>
   eur?: { in: number, out: number, converted: string[], missing: string[] }
+  moved?: { in: number, out: number, count: number, converted: string[], missing: string[] }
 }
 
 /** An error from $fetch → the server's message for a toast; without one, `fallback` (translated) or useAuth's. */

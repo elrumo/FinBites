@@ -3,7 +3,8 @@ import FinanceServer
 import Foundation
 
 /// One write waiting for the server (DATA_AND_SYNC.md, "The outbox"). Kept in the meta file, in order.
-/// ponytail: PDF uploads aren't queued; offline they fail with "No se pudo conectar con el servidor".
+/// Files aren't ops: payslip PDFs go through the app's upload queue (Uploads.swift), and statements, broker PDFs and
+/// work documents through PendingUpload (UploadQueue.swift).
 struct OutboxOp: Equatable, Sendable {
   enum Kind: String, Sendable { case updatePayslip, deletePayslip, putRenta, putCards, putChat, deleteChat, putDashboard, deleteDashboard }
   var seq: Int

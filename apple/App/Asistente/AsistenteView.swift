@@ -213,7 +213,8 @@ private struct PromptBar: View {
         }
       }
       .padding(.horizontal, 10).padding(.vertical, 4)
-      .glassEffect(.regular.interactive(), in: .capsule)
+      // A fixed radius, so a question of several lines is a rounded box, not a stretched pill.
+      .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 22))
       EngineLine()
     }
     .padding(.horizontal)
@@ -250,22 +251,80 @@ private struct PromptBar: View {
   }
 }
 
+/// The AI that answers this conversation, as a menu: tap it to pick another engine (and, on the server, its model)
+/// for this conversation only. A new conversation starts with the one chosen in Ajustes.
 private struct EngineLine: View {
   @Environment(AppModel.self) private var model
-  @State private var name = ""
+  @State private var options: [(id: EngineID, name: String)] = []
+  @State private var serverModels: [String] = []
+
+  private var session: ChatSession { model.chatSession }
+  private var current: EngineID? { session.engine ?? options.first?.id }
+
   var body: some View {
-    Text(name).font(.caption2).foregroundStyle(.secondary)
-      .task(id: model.ai) {
-        if model.ai.primary == .server { name = String(localized: "La IA de tu servidor"); return }
-        let e = await model.router(preferring: nil).engines(for: .ask).first
-        // The on-device model is small: it reads the data well but often gets sums and comparisons wrong.
-        #if os(macOS)
-        let onDevice = String(localized: "Apple Intelligence · en tu Mac · comprueba sus cuentas")
-        #else
-        let onDevice = String(localized: "Apple Intelligence · en tu iPhone · comprueba sus cuentas")
-        #endif
-        name = e.map { $0.id == .appleOnDevice ? onDevice : $0.displayName } ?? String(localized: "Elige una IA en Ajustes")
+    Menu {
+      ForEach(options, id: \.id) { o in
+        if o.id == .server, serverModels.count > 1 {
+          Menu(o.name) {
+            Button { pick(.server, nil) } label: { check(current == .server && session.serverModel == nil, String(localized: "El de siempre")) }
+            ForEach(serverModels, id: \.self) { m in
+              Button { pick(.server, m) } label: { check(current == .server && session.serverModel == m, m) }
+            }
+          }
+        } else {
+          Button { pick(o.id, nil) } label: { check(current == o.id, o.name) }
+        }
       }
+      Divider()
+      Text("Solo para esta conversación")
+    } label: {
+      HStack(spacing: 3) {
+        Text(label)
+        if options.count > 1 || serverModels.count > 1 { Image(systemName: "chevron.up.chevron.down").imageScale(.small) }
+      }
+      .font(.caption2).foregroundStyle(.secondary)
+      .contentShape(.rect)
+    }
+    .menuStyle(.button).buttonStyle(.plain)
+    .disabled(options.count < 2 && serverModels.count < 2)
+    .accessibilityLabel(Text("IA: \(label)"))
+    .task(id: model.ai) { await load() }
+  }
+
+  private var label: String {
+    guard let id = current, let name = options.first(where: { $0.id == id })?.name else { return String(localized: "Elige una IA en Ajustes") }
+    if id == .server, let m = session.serverModel { return "\(name) · \(m)" }
+    return name
+  }
+
+  @ViewBuilder private func check(_ on: Bool, _ text: String) -> some View {
+    if on { Label(text, systemImage: "checkmark") } else { Text(text) }
+  }
+
+  private func pick(_ id: EngineID, _ m: String?) {
+    session.engine = id
+    session.serverModel = m
+  }
+
+  /// The engines this device can use now, the usual one first.
+  private func load() async {
+    // The on-device model is small: it reads the data well but often gets sums and comparisons wrong.
+    #if os(macOS)
+    let onDevice = String(localized: "Apple Intelligence · en tu Mac · comprueba sus cuentas")
+    #else
+    let onDevice = String(localized: "Apple Intelligence · en tu iPhone · comprueba sus cuentas")
+    #endif
+    var list: [(id: EngineID, name: String)] = []
+    let first = model.ai.primary == .server ? .server : await model.router(preferring: nil).engines(for: .ask).first?.id
+    for (id, e) in model.engines.sorted(by: { $0.key.rawValue < $1.key.rawValue }) where await e.availability() == .ready {
+      let name = id == .server ? String(localized: "La IA de tu servidor") : id == .appleOnDevice ? onDevice : e.displayName
+      if id == first { list.insert((id, name), at: 0) } else { list.append((id, name)) }
+    }
+    options = list
+    if let s = model.server, list.contains(where: { $0.id == .server }),
+       case .array(let ms)? = try? await s.web("GET", "/api/native/v1/models?for=ask") {
+      serverModels = ms.compactMap(\.string)
+    }
   }
 }
 

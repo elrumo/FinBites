@@ -1,3 +1,4 @@
+import { docsPrompt, type WorkDoc } from '../../shared/utils/workdocs'
 import { encode } from '@toon-format/toon'
 import { annual, byPeriod, byYear, round, tagOf, taxcalc, type Item, type Payslip, type Tag } from '../../shared/utils/payroll'
 import { withProfile, type TaxProfile } from '../../shared/utils/renta'
@@ -125,7 +126,7 @@ export function lotsTable(ls: Lot[]) {
  * company's shares when there's a ticker and, for a dashboard, the shape of its answer. Joined with blank lines, it's
  * one text.
  */
-export function askSystem(c: { who: string, payslips: Payslip[], company?: Quote, profiles: TaxProfile[], memories?: Memory[], mode?: unknown, today?: Date }): ChatPart[] {
+export function askSystem(c: { who: string, payslips: Payslip[], company?: Quote, profiles: TaxProfile[], memories?: Memory[], docs?: Pick<WorkDoc, 'kind' | 'name'>[], mode?: unknown, today?: Date }): ChatPart[] {
   const today = c.today ?? new Date()
   const memories = c.memories ?? []
   const { legend, payslips } = payslipsText(c.payslips)
@@ -165,7 +166,7 @@ Total: ${JSON.stringify(rounded(holding(owned)))}`
 
   return [
     { type: 'text', text: stable, cache: true },
-    { type: 'text', text: `${memoryList(memories)}\n\n${rentaProfiles(c.profiles)}` },
+    { type: 'text', text: `${memoryList(memories)}\n\n${rentaProfiles(c.profiles)}${c.docs?.length ? `\n\n${docsPrompt(c.docs)}` : ''}` },
     { type: 'text', text: live }
   ]
 }

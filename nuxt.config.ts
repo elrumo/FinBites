@@ -11,7 +11,7 @@ export default defineNuxtConfig({
   // Lite renders in the browser: the data is there, not on the server.
   ssr: !lite,
   ignore: lite
-    ? ['app/pages/{login,signup,account,setup,welcome,self-hosting,sueldo}.vue', 'app/layouts/site.vue', 'app/middleware/auth.global.ts', 'app/plugins/auth.ts', 'app/pages/{cuentas,movimientos,analisis,inversiones}.vue', 'app/components/{TradeRepublicConnect,BrokerImport}.vue', 'app/pages/legal/**', 'server/api/{auth,payslips,chats,renta,dashboards,cards,memories,accounts,transactions,imports,banking,investments,legal}/**', 'server/routes/banking/**', 'server/plugins/bankSync.ts', 'server/api/native/v1/**', 'server/api/{ask.post,models.get,analysis.get}.ts']
+    ? ['app/pages/{login,signup,account,setup,welcome,self-hosting,sueldo}.vue', 'app/layouts/site.vue', 'app/middleware/auth.global.ts', 'app/plugins/auth.ts', 'app/pages/{cuentas,movimientos,analisis,inversiones,periodicos}.vue', 'app/pages/{movimiento,comercio}/**', 'app/components/{TradeRepublicConnect,BrokerImport}.vue', 'app/pages/legal/**', 'server/api/{auth,payslips,chats,renta,dashboards,cards,memories,accounts,transactions,imports,banking,investments,legal,analysis,categories,payees,workdocs,recurring,profiles}/**', 'server/routes/banking/**', 'server/plugins/bankSync.ts', 'server/api/native/v1/**', 'server/api/{ask.post,models.get,analysis.get}.ts']
     : ['app/pages/ajustes.vue', 'server/api/lite/**', 'server/routes/auth/**'],
   modules: ['@nuxt/ui', '@comark/vue', '@vite-pwa/nuxt'],
   css: ['@fontsource-variable/geist', '~/assets/css/main.css'],

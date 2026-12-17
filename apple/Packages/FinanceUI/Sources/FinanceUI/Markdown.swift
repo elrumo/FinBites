@@ -305,8 +305,27 @@ public struct AIChartSpec: Equatable {
   public static func == (a: Self, b: Self) -> Bool { a.type == b.type && a.title == b.title && a.rows.count == b.rows.count }
 
   public init?(_ code: String) {
-    guard let j = try? JSONValue.parse(code), let index = j["index"]?.string, let data = j["data"]?.array,
-          let cats = j["categories"]?.array, !cats.isEmpty else { return nil }
+    guard var j = try? JSONValue.parse(code) else { return nil }
+    // Small models (Apple Intelligence) often write Chart.js ({labels, datasets: [{label, data}]}) or leave out
+    // `index` or `categories`: read those as the web's shape, the index from the first text field and the
+    // categories from the numeric ones.
+    if j["data"]?.array == nil, let labels = (j["labels"] ?? j["data"]?["labels"])?.array, let sets = (j["datasets"] ?? j["data"]?["datasets"])?.array {
+      let names = sets.enumerated().map { $1["label"]?.string ?? "Serie \($0 + 1)" }
+      let rows: [JSONValue] = labels.enumerated().map { i, l in
+        var o = JSONObject()
+        o["x"] = .string(l.string ?? jsString(l))
+        for (k, set) in sets.enumerated() { if let v = set["data"]?.array, i < v.count { o[names[k]] = v[i] } }
+        return .object(o)
+      }
+      j = .object(JSONObject([("type", j["type"] ?? .null), ("title", j["title"] ?? j["options"]?["plugins"]?["title"]?["text"] ?? .null),
+                              ("index", "x"), ("format", j["format"] ?? .null), ("data", .array(rows)),
+                              ("categories", .array(names.map { .string($0) }))]))
+    }
+    guard let data = j["data"]?.array, let first = data.first?.object else { return nil }
+    let index = j["index"]?.string ?? first.first { $0.value.string != nil }?.key
+    let cats = j["categories"]?.array.flatMap { $0.isEmpty ? nil : $0 }
+      ?? first.filter { $0.key != index && $0.value.number != nil }.map { .string($0.key) }
+    guard let index, !cats.isEmpty else { return nil }
     self.index = index
     type = ["bar", "line", "area", "donut"].contains(j["type"]?.string ?? "") ? j["type"]!.string! : "bar"
     title = j["title"]?.string ?? ""

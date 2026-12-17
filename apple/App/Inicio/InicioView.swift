@@ -11,6 +11,7 @@ struct InicioView: View {
   @Environment(\.isCompact) private var compact
   @Environment(\.openURL) private var openURL
   @State private var analysis: JSONValue?
+  @State private var showRecurring = false
 
   static var thisMonth: String { String(isoString(.now).prefix(7)) }
   var server: ServerStore? { model.store as? ServerStore }
@@ -62,7 +63,8 @@ struct InicioView: View {
         await model.loadBankLive()
         await loadAnalysis()
       }
-      .task(id: server != nil) { await loadAnalysis() }
+      .task(id: server != nil) { await loadAnalysis(); await model.loadProfiles() }
+      .navigationDestination(isPresented: $showRecurring) { RecurringView() }
     }
   }
 
@@ -205,11 +207,11 @@ struct InicioView: View {
       .sorted { ($0["next"]?.string ?? "") < ($1["next"]?.string ?? "") }
     if !soon.isEmpty {
       let monthly = all.reduce(0) { $0 + Int($1["monthly"]?.number ?? 0) }
-      HomeCard(title: String(localized: "Próximos pagos"), link: ("Ver todos", { model.tab = .analisis })) {
+      HomeCard(title: String(localized: "Próximos pagos"), link: ("Ver todos", { showRecurring = true })) {
         ForEach(Array(soon.prefix(5).enumerated()), id: \.offset) { _, r in
           FlexStack {
             VStack(alignment: .leading, spacing: 2) {
-              Text(verbatim: r["payee"]?.string ?? "").font(.body.weight(.medium)).lineLimit(1)
+              Text(verbatim: model.payeeName(key: r["key"]?.string ?? "", r["payee"]?.string ?? "")).font(.body.weight(.medium)).lineLimit(1)
               Text(when(r["next"]?.string ?? "", today: today)).font(.footnote).foregroundStyle(.secondary)
             }
             Spacer(minLength: 8)
@@ -221,16 +223,6 @@ struct InicioView: View {
     }
   }
 
-  /// Hoy, Mañana, «En 3 días» within a week; the date after that.
-  func when(_ day: String, today: String) -> String {
-    guard let d = dayNumber(day), let t = dayNumber(today) else { return day }
-    switch d - t {
-    case 0: return String(localized: "Hoy")
-    case 1: return String(localized: "Mañana")
-    case 2...7: return String(localized: "En \(d - t) días")
-    default: return shortDay(day)
-    }
-  }
 
   // MARK: 5. Últimos movimientos
 

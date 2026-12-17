@@ -7,6 +7,8 @@ const UBadge = resolveComponent('UBadge')
 const UIcon = resolveComponent('UIcon')
 const { data, list, year } = usePayslips()
 const route = useRoute()
+// Lite keeps payslips in the browser only: no server for work documents.
+const { lite } = useRuntimeConfig().public
 
 const selected = computed(() => data.value.find(p => p.id === route.query.id))
 const open = computed({ get: () => !!selected.value, set: v => { if (!v) navigateTo({ query: {} }, { replace: true }) } })
@@ -14,7 +16,7 @@ watch(selected, (p) => { if (p) year.value = p.year }, { immediate: true })
 
 const columns: TableColumn<Payslip>[] = [
   {
-    id: 'period', header: t('Periodo'), footer: () => t('Total {year}', { year: year.value }),
+    id: 'period', header: t('Periodo'), footer: () => t('Total {year}', { year: year.value ?? '' }),
     cell: ({ row: { original: p } }) => h('div', { class: 'flex items-center gap-3' }, [
       h('span', { class: 'grid size-9 shrink-0 place-items-center rounded-lg bg-elevated text-[0.6875rem] font-semibold uppercase tracking-wide text-toned' }, shortMonth(p.month)),
       h('div', [
@@ -59,7 +61,7 @@ const exportItems: DropdownMenuItem[] = [
 <template>
   <UDashboardPanel id="payslips">
     <template #header>
-      <AppNavbar section="sueldo" :title="t('Nóminas')" :description="data.length ? t('Tus nóminas de {year}. Abre una para ver sus conceptos.', { year }) : undefined">
+      <AppNavbar section="sueldo" :title="t('Nóminas')" :description="data.length ? t('Tus nóminas de {year}. Abre una para ver sus conceptos.', { year: year ?? '' }) : undefined">
         <UDropdownMenu v-if="data.length" :items="exportItems">
           <UButton icon="i-lucide-download" :label="t('Exportar')" color="neutral" variant="ghost" class="hit" :ui="{ label: 'max-sm:sr-only' }" />
         </UDropdownMenu>
@@ -130,6 +132,7 @@ const exportItems: DropdownMenuItem[] = [
           <UTable :data="list" :columns="columns" class="text-sm" :ui="{ tr: 'cursor-pointer' }" @select="(_e: Event, row: any) => openSlip(row.original.id)" />
         </UCard>
       </template>
+      <WorkDocs v-if="!lite" class="shrink-0" />
 
       <AppSheet v-model:open="open" side :title="selected ? t('Nómina de {period}', { period: period(selected) }) : ''" width="sm:max-w-xl">
         <template #body>

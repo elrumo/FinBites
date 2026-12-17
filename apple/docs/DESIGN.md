@@ -290,7 +290,7 @@ phones; two columns on wide screens, the first two side by side):
    deposits that look like pay without a payslip
    («Subir nóminas»); price rises in recurring payments. Nothing to review: the card isn't shown.
 4. **Próximos pagos** — recurring payments due in the next 30 days, soonest first (payee, «en 3 días» / the date,
-   amount), and «{monthly} al mes en pagos periódicos». «Ver todos ›» opens Análisis at its recurring list.
+   amount), and «{monthly} al mes en pagos periódicos». «Ver todos ›» opens Pagos periódicos.
 5. **Últimos movimientos** — the latest six, as Movimientos shows them. «Ver todos ›».
 6. **Cuentas** — up to six accounts by size, with their balances. «Ver todas ›».
 7. **Tu sueldo** — the latest payslip (month, net, «de {gross} brutos»), the year's net so far and the share kept.
@@ -489,7 +489,14 @@ Footers:
   Borrar (manual accounts). The + menu: Añadir una cuenta, Importar extracto and, with a server that has Enable
   Banking, Conectar un banco (the bank's login opens in the browser; read-only).
 - **Movimientos:** by month, `.searchable` over concept, payee and note, a filter menu (account, in or out,
-  category), the totals of what's shown. A movement opens its editor: category, kind, note, tags.
+  category), the totals of what's shown (money between the user's own accounts apart, «Entre tus cuentas»). A
+  movement opens its page (`TxnDetailView`: its editor, how it got its category, its payee's history); a long press
+  has Categoría (with «Nueva categoría…»), its payee's page and «Seleccionar varios», to file many at once.
+- **Pagos periódicos** (`RecurringView`, `periodicos.vue`, from Inicio's «Próximos pagos» and Análisis): what they
+  cost a month and a year, the next 90 days', month by month or year by year, and every one (a long press, or the web's
+  menu: how often, «No es un pago periódico», «Como lo detecta la app»). «Calendario»: a month, a dot on the days a
+  recurring payment went out or is due; a day lists what's due and what went out, and any payment there can be marked
+  as recurring (`GET/PUT /api/recurring`). The user's say is kept by payee (`merchantKey`) on their user.
 - **Importar extracto:** a sheet: the file, the account (or a new one), then the preview (format, period, what's
   already there, warnings, the columns of a CSV, the account of a Norma 43 file, the first movements) and "Importar N".
 - **Análisis** and **Inversiones** show what the server works out (`/api/analysis`, `/api/investments`); on the
@@ -655,7 +662,7 @@ Symbols 7 for availability on iOS/macOS 26.
 
 | Feature | iPhone | iPad | Mac |
 |---|---|---|---|
-| Add PDFs | `.fileImporter`, Files, the share sheet (Share Extension, M9), VisionKit scan | same, plus drag & drop anywhere | ⌘O, drag & drop onto the window or the Dock icon, Services |
+| Add PDFs | `.fileImporter`, Files, the share sheet (Share Extension: several PDFs or CSVs, each a payslip, statement, broker statement or work document, with its account; DATA_AND_SYNC.md), VisionKit scan | same, plus drag & drop anywhere | ⌘O, drag & drop onto the window or the Dock icon, Services |
 | View PDF | Quick Look | Quick Look | Quick Look (Space), or the default app |
 | Shortcuts | — | hardware keyboard (below) | menus (below) |
 | Windows | one | multiple scenes | multiple windows; payslip windows |

@@ -112,6 +112,27 @@ export const TXN_CATEGORIES: { id: string, label: string, icon: string }[] = [
   { id: 'otros', label: 'Otros', icon: 'i-lucide-circle-dashed' }
 ]
 
+/** A category the user made («Mascotas»): spending, like the others but Ingresos, Transferencias, Ahorro and Inversión. */
+export type UserCategory = { id: string, label: string, icon: string }
+
+/** A category's id from its name: «Mascotas y veterinario» → 'mascotas-y-veterinario'. */
+export const categoryId = (label: string) => label.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40).replace(/-+$/, '')
+
+/**
+ * The user's own categories as sent or stored → the ones kept: a name (up to 40 characters), its id from the name and
+ * a Lucide icon (`i-lucide-tag` by default). Not one the app has already, nor the same twice; up to 50.
+ */
+export function cleanCategories(x: unknown): UserCategory[] {
+  const out = new Map<string, UserCategory>()
+  for (const c of Array.isArray(x) ? x : []) {
+    const label = String(c?.label ?? '').trim().replace(/\s+/g, ' ').slice(0, 40)
+    const id = categoryId(label)
+    const icon = typeof c?.icon === 'string' && /^i-lucide-[a-z0-9-]{1,40}$/.test(c.icon) ? c.icon : 'i-lucide-tag'
+    if (id && !TXN_CATEGORIES.some(k => k.id === id) && !out.has(id)) out.set(id, { id, label, icon })
+  }
+  return [...out.values()].slice(0, 50)
+}
+
 const CURRENCY = /^[A-Z]{3}$/
 /** Digits after the decimal point in a currency's amounts (EUR 2, JPY 0); 2 for one Intl doesn't know. */
 export function exponent(currency: string) {

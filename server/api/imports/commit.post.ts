@@ -1,4 +1,5 @@
-// Store a statement's movements: multipart `file`, `account` (an id, or 'new' with `name`, `type`, `currency`),
+// Store a statement's movements: multipart `file`, `account` (an id, or 'new' with `name`, `type`, `currency` and
+// optionally `institution`, its bank's name),
 // `mapping` (JSON, CSV only: the columns chosen in the preview), `pick` (Norma 43 with several accounts: its last 4
 // digits). Importing the same statement twice adds nothing the second time.
 export default defineEventHandler(async (event) => {

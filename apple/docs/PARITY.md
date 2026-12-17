@@ -229,6 +229,12 @@ the four 2024 edge payslips.
 the day's rate, `cleanAccount` and `cleanTxnEdit`; then CSV (separator, columns, presets) and Norma 43, and
 `statementText` (UTF-8 or Windows-1252). Reading a PDF statement stays on the server.
 
+`Payees.swift` (analysis.ts, fixture `money.json` › `payees`): who a movement is with (`payeeOf`, `payeeKey`), its
+bucket (`bucketOf`: income, spending, saving or money moving between the user's own accounts), how often a payee
+repeats (`cadence`), its history month by month and week by week with the next payment (`payeeHistory`), and the
+user's own categories (`categoryId`, `cleanCategories`). The rest of the analysis (`analyse`, `analysisItems`) stays on
+the server.
+
 ## Prompt parity (fixture `prompts.json`)
 
 The AI side (`FinanceAI`, see AI.md) builds the same prompts as the server when it talks to the user's own AI.
@@ -244,6 +250,9 @@ must match `prompts.json` exactly for the fixture inputs, rendered on `today = 2
 | `memoryRules()`, `memoryList(ms)`, `memoryContext(ms)` (memories.ts) | `MemoryPrompts.rules`, `.list(_:)`, `.context(_:)` | `memory.*` |
 | `askSystem({ who, payslips, company?, profiles, mode?, today })` (three text parts, the first `cache: true`), `askSummaries` | `AskPrompts.system(…)` | `ask.*` |
 | `normativa_renta` and `guardar_renta` tools | `RentaTools` | `normativa`, `guardarRenta` |
+| `askSystem({ …, docs })`: the work documents' part (`docsPrompt`, shared/utils/workdocs.ts) | `AskPrompts.system(…, docs:)` | `ask.systemWithDocs` |
+| `passages`, `searchDocs`, `docsPrompt`, `buscar_documentos` (`docsTool`, server/utils/workdocs.ts) | `WorkDocs.passages`, `.search`, `.prompt`, `.tool`, `.run` | `docs.*` |
+| `CONCEPTS_PROMPT`, `conceptsOf`, `conceptsRequest`, `readConcepts` (server/utils/concepts.ts) | `ConceptPrompts.system`, `.concepts`, `.request`, `.read` | `concepts.*` |
 
 `askSystem` (server/utils/askPrompt.ts) writes the payslips as labelled lines (`payslipsText`), the yearly summaries a
 field per line (`yearsTable`) and the company's share lots as a [TOON](https://toonformat.dev) table (`lotsTable`:

@@ -6,7 +6,8 @@ const { data, refresh } = usePayslips()
 const api = usePayslipApi()
 const models = useModels('payslips')
 const toast = useToast()
-const { t, period } = useI18n()
+const { t, period, shortMonth } = useI18n()
+const { lite } = useRuntimeConfig().public
 
 const ordered = computed(() => [...data.value].sort(byPeriod))
 const idx = computed(() => ordered.value.findIndex(x => x.id === props.p.id))
@@ -63,6 +64,46 @@ function replacePdf(e: Event) {
   if (!file) return
   run(() => api.replacePdf(props.p.id, file, models.value[0]), props.p.hasPdf ? t('PDF reemplazado') : t('PDF añadido'))
 }
+// A concept, pressed: what it is (written once by the server's AI and kept: POST /api/payslips/concepts, by sign and
+// name), what it came to in every payslip, and a question about it for the Asistente. Lite has no server to ask.
+type Notes = { descriptions: Record<string, string>, missing: number }
+const { data: notes } = useFetch<Notes>('/api/payslips/concepts', { key: 'payslip-concepts', method: 'POST', body: {}, server: false, immediate: !lite, default: () => ({ descriptions: {}, missing: 0 }) })
+const { data: info } = useFetch<{ ai: { server: boolean } }>('/api/native/info', { key: 'server-info', server: false, immediate: !lite })
+const canExplain = computed(() => !lite && !!info.value?.ai.server)
+const concept = ref<{ name: string, sign: '+' | '-' } | null>(null)
+const note = computed(() => concept.value ? notes.value.descriptions[`${concept.value.sign}${concept.value.name}`] : undefined)
+const explaining = ref(false)
+async function explain() {
+  explaining.value = true
+  try {
+    notes.value = await $fetch<Notes>('/api/payslips/concepts', { method: 'POST', body: { ai: true } })
+    if (!note.value) toast.add({ title: t('La IA no ha sabido explicarlo: pregúntaselo al Asistente.'), color: 'warning', icon: 'i-lucide-circle-alert' })
+  } catch (e) {
+    toast.add({ title: errorMessage(e), color: 'error', icon: 'i-lucide-circle-alert' })
+  } finally {
+    explaining.value = false
+  }
+}
+// What it came to each month with payslips (with that month's extra pay), oldest first.
+const history = computed(() => {
+  const c = concept.value
+  const months = new Map<string, { x: string, year: number, value: number }>()
+  if (c) {
+    for (const q of ordered.value) {
+      const k = `${q.year}-${q.month}`
+      const row = months.get(k) ?? months.set(k, { x: `${shortMonth(q.month)} ${String(q.year).slice(2)}`, year: q.year, value: 0 }).get(k)!
+      for (const i of q.items) if (i[0] === c.name) row.value += c.sign === '+' ? i[1] : i[2]
+    }
+  }
+  return [...months.values()]
+})
+const conceptFacts = computed(() => [
+  [t('En {year}', { year: props.p.year }), eur(sum(history.value.filter(h => h.year === props.p.year), h => h.value))],
+  [t('En total'), eur(sum(history.value, h => h.value))],
+  [t('Meses'), String(history.value.filter(h => h.value).length)]
+])
+const askAbout = () => navigateTo({ path: '/asistente', query: { q: t('Explícame el concepto «{concept}» de mi nómina: qué es, de dónde sale y cómo ha cambiado.', { concept: concept.value!.name }) } })
+
 const pdfItems = computed<DropdownMenuItem[]>(() => [
   { label: t('Abrir'), icon: 'i-lucide-external-link', to: pdfUrl.value, target: '_blank', external: true },
   { label: t('Descargar'), icon: 'i-lucide-download', onSelect: () => Object.assign(document.createElement('a'), { href: pdfUrl.value, download: props.p.fileName || `nomina-${props.p.year}-${props.p.month}.pdf` }).click() },
@@ -154,16 +195,20 @@ const pdfItems = computed<DropdownMenuItem[]>(() => [
         <span>{{ t('Devengos') }}</span><span class="num">{{ eur(p.gross) }}</span>
       </h3>
       <ul class="px-4">
-        <li v-for="([label, v], i) in earnings" :key="`e${i}`" class="row-line">
-          <span class="min-w-0 text-default">{{ label }}</span><span class="num text-highlighted">{{ eur(v) }}</span>
+        <li v-for="([label, v], i) in earnings" :key="`e${i}`" class="border-b border-default last:border-0">
+          <button type="button" class="pressable -mx-2 flex w-[calc(100%+1rem)] items-center justify-between gap-3 rounded-lg px-2 py-2.5 text-start text-sm hover:bg-elevated/50" @click="concept = { name: label, sign: '+' }">
+            <span class="min-w-0 text-default">{{ label }}</span><span class="num text-highlighted">{{ eur(v) }}</span>
+          </button>
         </li>
       </ul>
       <h3 class="eyebrow flex justify-between border-t border-default bg-elevated/50 px-4 py-2">
         <span>{{ t('Deducciones') }}</span><span class="num">{{ less(p.ded) }}</span>
       </h3>
       <ul class="px-4">
-        <li v-for="([label, v], i) in deductions" :key="`d${i}`" class="row-line">
-          <span class="min-w-0 text-default">{{ label }}</span><span class="num text-muted">{{ less(v) }}</span>
+        <li v-for="([label, v], i) in deductions" :key="`d${i}`" class="border-b border-default last:border-0">
+          <button type="button" class="pressable -mx-2 flex w-[calc(100%+1rem)] items-center justify-between gap-3 rounded-lg px-2 py-2.5 text-start text-sm hover:bg-elevated/50" @click="concept = { name: label, sign: '-' }">
+            <span class="min-w-0 text-default">{{ label }}</span><span class="num text-muted">{{ less(v) }}</span>
+          </button>
         </li>
       </ul>
       <p class="flex items-center justify-between gap-3 border-t border-default bg-success/8 px-4 py-3 text-sm font-semibold text-highlighted">
@@ -192,5 +237,54 @@ const pdfItems = computed<DropdownMenuItem[]>(() => [
         </div>
       </section>
     </div>
+
+    <AppSheet :open="!!concept" nested :title="concept?.name" :description="concept?.sign === '+' ? t('Devengo') : t('Deducción')" @update:open="v => { if (!v) concept = null }">
+      <template #body>
+        <div v-if="concept" class="space-y-5">
+          <div class="flex items-start gap-3 rounded-xl bg-elevated/50 px-4 py-3 text-sm">
+            <UIcon name="i-lucide-sparkles" class="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
+            <p v-if="note" class="text-default">
+              {{ note }}
+            </p>
+            <div v-else class="min-w-0 flex-1 space-y-2">
+              <p class="text-muted">
+                {{ canExplain ? t('Aún no hay una explicación de este concepto.') : t('Pregunta al Asistente qué es y por qué cambia.') }}
+              </p>
+              <UButton v-if="canExplain" :label="t('Explicar con IA')" icon="i-lucide-sparkles" size="sm" variant="soft" :loading="explaining" @click="explain" />
+            </div>
+          </div>
+          <dl class="grid grid-cols-3 gap-2 text-sm">
+            <div v-for="[label, v] in conceptFacts" :key="label" class="rounded-lg bg-elevated/60 px-3 py-2.5">
+              <dt class="text-xs text-muted">
+                {{ label }}
+              </dt>
+              <dd class="num mt-0.5 font-medium text-highlighted">
+                {{ v }}
+              </dd>
+            </div>
+          </dl>
+          <div>
+            <h3 class="eyebrow">
+              {{ t('En cada nómina') }}
+            </h3>
+            <UChart
+              type="bar"
+              :data="history"
+              index="x"
+              :categories="[{ key: 'value', label: concept.name, color: concept.sign === '+' ? 'var(--chart-1)' : 'var(--chart-2)' }]"
+              :legend="false"
+              :format="eur0"
+              :height="200"
+              :aria-label="`${concept.name}: ${t('Mes a mes')}`"
+              class="mt-2"
+            />
+          </div>
+        </div>
+      </template>
+      <template #footer>
+        <UButton :label="t('Cerrar')" color="neutral" variant="ghost" @click="concept = null" />
+        <UButton :label="t('Preguntar a la IA')" icon="i-lucide-message-circle" @click="askAbout" />
+      </template>
+    </AppSheet>
   </div>
 </template>

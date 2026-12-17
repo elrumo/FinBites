@@ -1,6 +1,8 @@
 import AppIntents
 import CoreSpotlight
+import FinanceAI
 import FinanceCore
+import FinanceData
 import Foundation
 import SwiftUI
 import WidgetKit
@@ -19,14 +21,81 @@ extension AppModel {
     WidgetCenter.shared.reloadAllTimelines()
   }
 
-  /// PDFs the Share extension left in the inbox go to the upload queue.
+  /// What the Share extension may offer (ShareContext): the accounts, and whether there's a server.
+  var shareContext: ShareContext {
+    ShareContext(server: store is ServerStore, accounts: isDemo ? [] : store.accounts.filter { !$0.archived }.map {
+      .init(id: $0.id, name: $0.shownName, type: $0.type.rawValue, institution: $0.institution?.name, currency: $0.currency)
+    })
+  }
+
+  /// Files the Share extension left in the inbox, each where its manifest says (ShareManifest; none: a payslip).
+  /// Payslips go to the upload queue; with a server, statements, broker PDFs and work documents go to its upload queue
+  /// (UploadQueue.swift: sent now, or when it answers again). On the device a statement opens Importar extracto, one at
+  /// a time (the next waits in the inbox for the next visit), and a work document is kept here.
   func takeInbox() {
-    guard let inbox = Snapshot.inbox, let urls = try? FileManager.default.contentsOfDirectory(at: inbox, includingPropertiesForKeys: nil), !urls.isEmpty else { return }
-    let files = urls.compactMap { u in (try? Data(contentsOf: u)).map { (name: String(u.lastPathComponent.drop { $0 != "_" }.dropFirst()), data: $0) } }
-    urls.forEach { try? FileManager.default.removeItem(at: $0) }
-    guard !files.isEmpty else { return }
-    uploads.add(files)
-    uploads.showSheet = true
+    guard let inbox = Snapshot.inbox, let urls = try? FileManager.default.contentsOfDirectory(at: inbox, includingPropertiesForKeys: nil) else { return }
+    var payslips: [(name: String, data: Data)] = []
+    var queued = 0
+    let server = store as? ServerStore
+    for u in urls.sorted(by: { $0.lastPathComponent < $1.lastPathComponent }) where !u.lastPathComponent.hasSuffix(".share.json") {
+      let manifest = ShareManifest.url(for: u)
+      let m = (try? Data(contentsOf: manifest)).flatMap { try? JSONDecoder().decode(ShareManifest.self, from: $0) }
+      guard let data = try? Data(contentsOf: u) else { continue }
+      let name = String(u.lastPathComponent.drop { $0 != "_" }.dropFirst())
+      let pdf = data.starts(with: Data("%PDF-".utf8))
+      func taken() { try? FileManager.default.removeItem(at: u); try? FileManager.default.removeItem(at: manifest) }
+      func send(_ kind: PendingUpload.Kind, _ body: Data, _ fields: [(String, String)]) {
+        guard let server else { return }
+        queued += 1
+        Task {
+          do { try await server.queue(kind, fileName: name, data: body, fields: fields) } catch {
+            toast = Toast(text: String(localized: "No se pudo guardar «\(name)»: \(error.localizedDescription)"), isError: true)
+          }
+        }
+      }
+      switch m?.kind ?? .payslip {
+      case .payslip:
+        payslips.append((name, data))
+      case .statement:
+        var r = ImportRequest(data: data, fileName: name)
+        r.account = m?.account ?? "new"
+        r.name = m?.name ?? ""
+        r.type = m?.type.flatMap { AccountType(rawValue: $0) } ?? .checking
+        r.currency = m?.currency ?? ""
+        r.institution = m?.institution ?? ""
+        if server != nil {
+          send(.statement, data, r.fields)
+        } else if adding == nil {
+          adding = .statement(account: nil, preset: r)
+        } else {
+          continue
+        }
+      case .broker:
+        guard server != nil else {
+          toast = Toast(text: String(localized: "Para leer «\(name)» hace falta un servidor de FinBites"), isError: true)
+          break
+        }
+        send(.broker, data, [("account", m?.account ?? "new"), ("name", m?.name ?? "")])
+      case .workdoc:
+        let kind = m?.docKind.flatMap { DocKind(rawValue: $0) } ?? .otro
+        let title = String((name as NSString).deletingPathExtension.prefix(120))
+        if server != nil {
+          guard let text = Self.workDocText(data, pdf: pdf) else { toast = Toast(text: Self.noDocText, isError: true); break }
+          let body: JSONValue = ["kind": .string(kind.rawValue), "name": .string(title), "text": .string(text)]
+          send(.workdoc, Data(body.stringify().utf8), [])
+        } else {
+          Task { await addWorkDoc(name: title, data: data, pdf: pdf, kind: kind) }
+        }
+      }
+      taken()
+    }
+    if queued > 0 {
+      toast = Toast(text: String(localized: "\(queued) archivos recibidos: se suben ahora o en cuanto tu servidor responda"))
+    }
+    if !payslips.isEmpty {
+      uploads.add(payslips)
+      uploads.showSheet = true
+    }
   }
 }
 

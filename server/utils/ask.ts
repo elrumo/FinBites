@@ -1,3 +1,4 @@
+import type { WorkDoc } from '../../shared/utils/workdocs'
 import { createError, getCookie, getHeader, type H3Event } from 'h3'
 import { recentFiles } from '../../shared/utils/chat'
 import { langOf, languageRule } from '../../shared/utils/i18n'
@@ -40,7 +41,8 @@ type Memories = { list: Memory[], apply?: (c: MemoryChange) => Promise<Memory[]>
 /** The language the AI writes in for this request (shared/utils/i18n.ts). */
 export const requestLang = (event: H3Event) => langOf(getCookie(event, 'lang'), getHeader(event, 'accept-language'))
 
-export function askStream(event: H3Event, who: string, ps: Payslip[], body: { messages?: unknown, model?: string, mode?: string, ticker?: unknown }, ai?: UserAi, renta: Renta = { profiles: [] }, memories: Memories = { list: [] }) {
+/** `docs`: the user's work documents, with their text (workdocs.ts), for buscar_documentos. */
+export function askStream(event: H3Event, who: string, ps: Payslip[], body: { messages?: unknown, model?: string, mode?: string, ticker?: unknown }, ai?: UserAi, renta: Renta = { profiles: [] }, memories: Memories = { list: [] }, docs: WorkDoc[] = []) {
   const turns = askTurns(body?.messages)
   if (turns.at(-1)?.role !== 'user') throw createError({ statusCode: 400, statusMessage: 'Escribe una pregunta' })
   // The web app keeps the ticker in a cookie; the native app sends it with the question.
@@ -48,7 +50,7 @@ export function askStream(event: H3Event, who: string, ps: Payslip[], body: { me
 
   return sseStream(event, async (send, signal) => {
     const company = ticker ? await quote(ticker).catch(() => undefined) : undefined
-    const system = askSystem({ who, payslips: ps, company, profiles: renta.profiles, memories: memories.list, mode: body?.mode })
+    const system = askSystem({ who, payslips: ps, company, profiles: renta.profiles, memories: memories.list, docs, mode: body?.mode })
     const rule = languageRule(requestLang(event))
     if (rule) system.push({ type: 'text', text: rule.trim() })
     let kept = memories.list
@@ -63,7 +65,7 @@ export function askStream(event: H3Event, who: string, ps: Payslip[], body: { me
     const brief = (v: unknown) => JSON.parse(JSON.stringify(v ?? null, (_, x) => Array.isArray(x) && x.length > 20 ? `${x.length} elementos` : typeof x === 'string' && x.length > 2000 ? `${x.length} caracteres` : x))
     const onTool = (call: ToolEvent) => send('tool', { ...call, result: call.result === undefined ? undefined : brief(call.result) })
     const onReasoning = (delta: string) => send('reasoning', { delta })
-    for await (const delta of llmStream([{ role: 'system', content: system }, ...turns], { model: body.model, signal, ai, tools: [...marketTools, normativaTool, rentaTool(renta.profiles, async (p) => { await renta.save?.(p); send('renta', p) }), remember], onTool, onReasoning })) send('token', { delta })
+    for await (const delta of llmStream([{ role: 'system', content: system }, ...turns], { model: body.model, signal, ai, tools: [...marketTools, normativaTool, rentaTool(renta.profiles, async (p) => { await renta.save?.(p); send('renta', p) }), remember, ...(docs.length ? [docsTool(docs)] : [])], onTool, onReasoning })) send('token', { delta })
     send('done', { model: ai ? body.model : resolveModel(body.model) })
   })
 }

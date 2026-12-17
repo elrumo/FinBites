@@ -3,7 +3,9 @@
 // "Purchase" / "Sell order", "Confirmación de orden"), a quarterly statement of the securities account (the only list of
 // holdings) and dividend notices. Spanish or English, DD.MM.YYYY, decimal commas. Employee stock plans (EquatePlus,
 // Morgan Stanley's StockPlan Connect) give statements too: shares by ticker rather than ISIN, what they cost (an ESPP's
-// discounted price, an RSU's value when it vested) and the RSUs still to vest, one position per vesting day.
+// discounted price, an RSU's value when it vested) and the RSUs still to vest, one position per vesting day. Some
+// (Computershare's plan holdings statement) list every purchase lot of the same share, priced in dollars and valued in
+// euros: the lots are one position, and a figure in another currency than its price is set aside, not compared.
 //
 // What a model answers is data to check, never trusted: every ISIN's check digit, every trade's units × price against
 // its amount, every position's value, the positions against the statement's total. Pure, so it's tested on sanitised
@@ -34,7 +36,19 @@ const KINDS: TxnKind[] = ['buy', 'sell', 'dividend', 'interest', 'fee', 'tax']
 const KIND_LABEL: Record<string, string> = { buy: 'Compra', sell: 'Venta', dividend: 'Dividendo', interest: 'Intereses', fee: 'Comisión', tax: 'Impuesto' }
 /** Within max(2 cents, 0.5 %): brokers round each line. */
 const near = (a: number, b: number, pct = 0.005) => Math.abs(a - b) <= Math.max(2, Math.abs(b) * pct)
-const num = (v: unknown) => typeof v === 'number' ? v : typeof v === 'string' && v.trim() ? Number(v.replace(',', '.')) : NaN
+/**
+ * A number as a model may write it: 37776.78, "37 776.78", "1.234,56" or "1,234.56": the last separator is the decimal
+ * one, unless it repeats ("1.234.567"). A lone one is decimal, as JSON's ("2.494" units, "0,685").
+ */
+export const num = (v: unknown) => {
+  if (typeof v === 'number') return v
+  const s = typeof v === 'string' ? v.replace(/[\s\u00a0\u202f']/g, '') : ''
+  if (!/^[-+]?[\d.,]+$/.test(s)) return NaN
+  const dec = Math.max(s.lastIndexOf(','), s.lastIndexOf('.'))
+  if (dec < 0) return Number(s)
+  if (s.indexOf(s[dec]!) !== dec) return Number(s.replace(/[.,]/g, ''))
+  return Number(`${s.slice(0, dec).replace(/[.,]/g, '')}.${s.slice(dec + 1)}`)
+}
 const TICKER = /^[A-Z0-9][A-Z0-9.-]{0,11}$/
 /** A position's key: its ISIN and, for units still to vest, the day (one per tranche). */
 export const positionKey = (p: Pick<Position, 'isin' | 'vests'>) => `${p.isin}|${p.vests ?? ''}`
@@ -60,7 +74,8 @@ export function readBrokerAnswer(answer: string): Reading {
     const currency = cur(h?.currency)
     const quantity = units(num(h?.quantity))
     const price = h?.price == null ? undefined : unitPrice(num(h.price), currency)
-    const value = h?.value == null ? undefined : toMinor(num(h.value), currency)
+    // A value in another currency (shares priced in dollars, valued in euros) can't be checked against the price: left out.
+    const value = h?.value == null || (h?.valueCurrency && cur(h.valueCurrency) !== currency) ? undefined : toMinor(num(h.value), currency)
     const cost = h?.costBasis == null ? undefined : toMinor(num(h.costBasis), currency)
     const vests = h?.vests == null ? undefined : String(h.vests)
     const label = `Posición ${i + 1} (${isin || ticker || 'sin ISIN'})`
@@ -79,9 +94,12 @@ export function readBrokerAnswer(answer: string): Reading {
       ...(cost !== undefined && { avgCost: Math.round(cost / quantity * 1e4) / 1e4 }), ...(vests && { vests })
     })
   }
+  merge(positions, problems)
   const statementDate = DAY.test(String(j?.statementDate)) ? String(j.statementDate) : undefined
   if (positions.length && !statementDate) problems.push('Hay posiciones pero no la fecha a la que se refieren (statementDate)')
-  const totalValue = j?.totalValue == null ? undefined : toMinor(num(j.totalValue), cur(positions[0]?.currency))
+  // A total in another currency than the positions' (a dollar plan's euro total) isn't compared, nor kept.
+  const sameCurrency = !j?.totalCurrency || cur(j.totalCurrency) === cur(positions[0]?.currency)
+  const totalValue = j?.totalValue == null || !sameCurrency ? undefined : toMinor(num(j.totalValue), cur(positions[0]?.currency))
   const sumOf = (ps: Position[]) => ps.reduce((s, p) => s + (p.value ?? worth(p.quantity, p.price ?? 0)), 0)
   // The total is the vested positions' (the prompt asks for that); a statement whose total takes in the unvested too is fine.
   const vested = sumOf(positions.filter(p => !p.vests)), all = sumOf(positions)
@@ -125,6 +143,34 @@ export function readBrokerAnswer(answer: string): Reading {
   }
   if (!positions.length && !rows.length && !problems.length) problems.push('No hay posiciones ni operaciones en el documento')
   return { broker, statementDate: positions.length ? statementDate : undefined, totalValue: positions.length && !Number.isNaN(totalValue) ? totalValue : undefined, positions, transactions: keyTrades(rows), problems }
+}
+
+/**
+ * The lots of one security (and vesting day) as one position, in place: units added up, the value and the cost when
+ * every lot has them, the price when they agree. Lots priced differently were given their purchase price, not the
+ * statement's: said, so the retry asks for the market price.
+ */
+function merge(positions: Position[], problems: string[]) {
+  const byKey = new Map<string, Position[]>()
+  for (const p of positions) byKey.set(positionKey(p), [...(byKey.get(positionKey(p)) ?? []), p])
+  const out: Position[] = []
+  for (const lots of byKey.values()) {
+    const [first] = lots
+    if (lots.length === 1) { out.push(first!); continue }
+    const quantity = units(lots.reduce((n, p) => n + p.quantity, 0))
+    const all = <K extends keyof Position>(k: K) => lots.every(p => p[k] !== undefined)
+    const prices = new Set(lots.map(p => p.price))
+    if (prices.size > 1) problems.push(`Los ${lots.length} lotes de ${first!.isin} tienen precios distintos: da en price el precio de mercado a la fecha del extracto, el mismo en todos`)
+    const value = all('value') ? lots.reduce((n, p) => n + p.value!, 0) : undefined
+    const cost = all('avgCost') ? lots.reduce((n, p) => n + p.avgCost! * p.quantity, 0) : undefined
+    out.push({
+      ...first!, quantity, value,
+      price: prices.size === 1 ? first!.price : value !== undefined ? Math.round(value / quantity * 1e4) / 1e4 : lots.at(-1)!.price,
+      avgCost: cost === undefined ? undefined : Math.round(cost / quantity * 1e4) / 1e4
+    })
+    if (out.at(-1)!.avgCost === undefined) delete out.at(-1)!.avgCost
+  }
+  positions.splice(0, positions.length, ...out)
 }
 
 /** Movements keyed by day, kind, ISIN and amount (and which of the same, that day): one order however it was read. */

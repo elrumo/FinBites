@@ -164,11 +164,17 @@ integer minor units with a currency; `+` is money in, `−` is money out, and li
 | `POST /api/accounts` | `cleanAccount` fields | `Account` (manual) |
 | `PUT /api/accounts/:id` | `cleanAccount` fields (partial) | `Account` |
 | `DELETE /api/accounts/:id` | | 200; 409 for a connected account |
-| `GET /api/transactions?page&account&from&to&q&status&kind&category` | | `{ items, total, sums, eur }` |
+| `GET /api/transactions?page&account&from&to&q&status&kind&category` | | `{ items, total, sums, eur, moved }`: `sums` and `eur` leave out money moved between the user's own accounts (filed `transferencias`, or a transfer), which `moved` (`{ in, out, count }`, euros) adds up apart |
+| `GET /api/transactions/:id` | | `{ txn, pair, payee, txns }`: the movement, the other side when it's money moving between the user's accounts (or `null`), its payee's `PayeeHistory` and their movements, newest first (≤ 200) |
+| `GET /api/payees/:key` | | `{ payee, txns }` for a `payeeKey` (URL-encoded); 404 when no movement has it |
+| `GET /api/categories` · `PUT /api/categories` | `[{ label, icon? }]` | `[UserCategory]` as stored: the user's own categories, `{ id, label, icon }`, id from the name (`categoryId`), never one of `TXN_CATEGORIES`, ≤ 50 |
 | `PUT /api/transactions` | `{ ids, category?, note?, tags?, kind?, similar? }` | `{ updated, similar? }`; the edit is the user's (`categorySource: "user"`) |
 | `POST /api/imports/preview` | multipart: `file`, `account` (id or `new` + `name`, `type`, `currency`), `mapping?`, `pick?` | `{ format, header, mapping, accounts, statement, count, from, to, problems, duplicates, rows }` |
 | `POST /api/imports/commit` | the same | `{ inserted, updated, removed, skipped, account }` |
-| `GET /api/analysis?period=YYYY-MM\|YYYY\|12m` | | the web's `analyse` output |
+| `GET /api/analysis?period=YYYY-MM\|YYYY\|12m\|all` | | the web's `analyse` output, plus `categories` (the user's own). `summary.moved` and `summary.moves` are «Entre tus cuentas»: money that went to another of the user's accounts, to them by name, or to a card that's in the app; never income or spending. `all` has no usual (`base: null`) and every month |
+| `GET /api/recurring` | | `{ items, monthly, upcoming, months, years, past, rules }`: the recurring payments, found (`source: 'auto'`) and marked by the user (`'user'`), most a month first; `monthly` their sum (euro cents); `upcoming` each due one in the next 90 days `{ date, key, payee, amount }`; `months` the last 24 and `years` every one `{ total, count }`; `past` the last year's charges; `rules` the user's say by payee key (`every`, or `null`: not recurring) |
+| `PUT /api/recurring` | `{ key, every }` | `every`: `week`, `month`, `quarter` or `year` (recurring), `null` (it isn't) or `auto` (as the app finds it); `key` a payee's `merchantKey`. → `GET /api/recurring`'s answer. 400 for anything else |
+| `GET /api/analysis/items?period&bucket&category&key` | | `{ period, total, count, items }`: what one figure is made of. `bucket`: `income`, `spending`, `saving`, `fixed` or `moved`; `category`: an id, `-` for none; `key`: a payee's. Items are `Txn` plus `bucket` and `eur`, newest first (≤ 2000) |
 | `GET /api/investments` | | `{ portfolios, totals, allocation, history, missing, connections, cashAccounts, can }` |
 | `POST /api/investments/holdings` | `{ account: id \| 'new', name?, security, quantity, avgCost?, vests? }` | `{ account }` |
 | `PUT /api/investments/holdings/:id` | `{ quantity, avgCost?, vests? }` (only a hand-typed one) | `{ ok }` |
@@ -235,6 +241,28 @@ rate, ssbase, ssacc, taxbaseacc, taxacc, pensionMonthly`) plus `baseUpdatedAt`, 
 on. It's used by the payslip editor and by "Volver a leer" done on the device (download the PDF, read it, PUT it).
 
 **Reparse on the server** streams like the upload when asked to.
+
+**Payslip concepts, explained.** `POST /api/native/v1/payslips/concepts` with `{ ai?: true, model? }` →
+`{ descriptions, missing }`: a sentence for each concept of the account's payslips, by `"+Salario Base"` (earning) or
+`"-Retención I.R.P.F."` (deduction), in the request's language. Without `ai` only those kept on the server; with it
+the server's AI writes the missing ones (up to 80 a call) and keeps them (503 without server AI). With Apple
+Intelligence or the user's own AI, the app asks its AI with `CONCEPTS_PROMPT` (prompts.json) and keeps them on the
+device.
+
+## Work documents
+
+The person's contract, pay and benefits and collective agreement, as text, for the assistant to look things up in
+(`buscar_documentos`, which the server's `ask` gets when there are documents). `kind` is one of `contrato`,
+`retribucion`, `convenio`, `otro`. IBANs and ids are taken out before it's stored.
+
+| Method and path | Body | Answer |
+|---|---|---|
+| `GET /api/native/v1/workdocs` | | `[{ id, kind, name, chars, createdAt }]`, oldest first, without their text |
+| `POST /api/native/v1/workdocs` | `{ kind, name, text }` (read on the device with PDFKit), or multipart `file` (PDF ≤ 20 MB), `kind`, `name` | the stored document, `text: ""`; 400 with no text (a scan); 409 past 20 |
+| `DELETE /api/native/v1/workdocs/:id` | | `{ ok: true }` |
+
+On the device (no server) the documents stay in the app's Application Support folder and FinanceCore's `searchDocs`
+answers `buscar_documentos` (PARITY.md).
 
 ## Renta, cards, memories, conversations, dashboards
 

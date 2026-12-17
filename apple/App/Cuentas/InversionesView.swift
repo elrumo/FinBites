@@ -1,5 +1,6 @@
 import FinanceCore
 import FinanceData
+import FinanceServer
 import FinanceUI
 import SwiftUI
 import UniformTypeIdentifiers
@@ -397,11 +398,16 @@ private struct TradeRepublicLogin: View {
 /// A broker's PDFs (N26's statements and trade confirmations, a stock plan's statements: EquatePlus, Morgan Stanley),
 /// read by the server's AI and shown first (whose they are, what's vested and what isn't yet, what it cost); then saved
 /// into a portfolio by the preview's sealed token, without reading them again.
-private struct BrokerImport: View {
+struct BrokerImport: View {
   let portfolios: [(id: String, name: String)]
+  /// Files already chosen (ImportSheet, for an investment account) and the portfolio they go into.
+  var initial: [(String, String, String, Data)] = []
+  var account: String?
   @Environment(AppModel.self) private var model
   @Environment(\.dismiss) private var dismiss
-  @State private var picking = true
+  @State private var picking = false
+  /// The server didn't answer: importing queues these files (UploadQueue.swift).
+  @State private var offline: [(String, String, String, Data)] = []
   @State private var preview: JSONValue?
   @State private var target = "new"
   @State private var name = ""
@@ -420,6 +426,14 @@ private struct BrokerImport: View {
             if let d = p["duplicates"]?.number, d > 0 { Text("\(Int(d)) ya estaban: no se repiten.").foregroundStyle(.secondary) }
             ForEach((p["problems"]?.array ?? []).compactMap(\.string).prefix(6), id: \.self) { Text(verbatim: $0).font(.footnote) }
           }
+        }
+        if !offline.isEmpty {
+          Section {
+            Label("Sin conexión con tu servidor. Pulsa «Importar» y leerá los PDF en cuanto vuelva.", systemImage: "wifi.slash")
+              .foregroundStyle(.secondary)
+          }
+        }
+        if preview != nil || !offline.isEmpty {
           Section {
             Picker("Cartera", selection: $target) {
               Text("Una cartera nueva").tag("new")
@@ -427,16 +441,18 @@ private struct BrokerImport: View {
             }
             if target == "new" { TextField("Nombre", text: $name) }
           }
-        } else if !busy {
+        }
+        if preview == nil && offline.isEmpty && !busy {
           Button("Elegir los PDF") { picking = true }
         }
         if let error { Section { Text(error).foregroundStyle(.red) } }
+        PendingUploads()
       }
       .formStyle(.grouped)
       .navigationTitle("Importar PDF del bróker")
       .toolbar {
         ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { dismiss() } }
-        ToolbarItem(placement: .confirmationAction) { Button("Importar") { commit() }.disabled(busy || preview == nil) }
+        ToolbarItem(placement: .confirmationAction) { Button("Importar") { commit() }.disabled(busy || (preview == nil && offline.isEmpty)) }
       }
       .overlay { if busy { ProgressView("Leyendo los PDF…") } }
       .fileImporter(isPresented: $picking, allowedContentTypes: [.pdf], allowsMultipleSelection: true) { result in
@@ -447,6 +463,10 @@ private struct BrokerImport: View {
           return (try? Data(contentsOf: url)).map { ("file", url.lastPathComponent, "application/pdf", $0) }
         }
         read(files)
+      }
+      .onAppear {
+        if let account { target = account }
+        if initial.isEmpty { picking = true } else { read(initial) }
       }
     }
     .frame(minWidth: 400, minHeight: 420)
@@ -460,18 +480,33 @@ private struct BrokerImport: View {
         let p = try await server.web(upload: "/api/investments/import/preview", files: files)
         preview = p
         error = nil
+        offline = []
         // The portfolio named as the documents' broker and plan, else like their broker, else a new one named after it.
         let full = p["broker"]?.string?.lowercased()
         let broker = (p["broker"]?.string ?? "N26").components(separatedBy: "·")[0].trimmingCharacters(in: .whitespaces).lowercased()
-        target = portfolios.first { $0.name.lowercased() == full }?.id ?? portfolios.first { $0.name.lowercased().contains(broker) }?.id ?? "new"
+        target = account ?? portfolios.first { $0.name.lowercased() == full }?.id ?? portfolios.first { $0.name.lowercased().contains(broker) }?.id ?? "new"
         if name.isEmpty { name = p["broker"]?.string ?? "N26" }
+      } catch let e as APIError where e == .offline {
+        offline = files
+        error = nil
       } catch { self.error = error.localizedDescription }
       busy = false
     }
   }
 
   func commit() {
-    guard let server = model.store as? ServerStore, let token = preview?["token"] else { return }
+    guard let server = model.store as? ServerStore else { return }
+    if !offline.isEmpty {
+      Task {
+        do {
+          for f in offline { try await server.queue(.broker, fileName: f.1, data: f.3, fields: [("account", target), ("name", name)]) }
+          model.toast = Toast(text: String(localized: "Sin conexión: se importará en cuanto vuelva"))
+          dismiss()
+        } catch { self.error = error.localizedDescription }
+      }
+      return
+    }
+    guard let token = preview?["token"] else { return }
     busy = true
     Task {
       do {
