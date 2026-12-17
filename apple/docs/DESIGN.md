@@ -61,46 +61,75 @@ same value in light and dark:
 
 ### Navigation
 
-One `TabView` with `.tabViewStyle(.sidebarAdaptable)`. It's a tab bar on iPhone and a sidebar on iPad and Mac.
+FinBites is laid out like the personal finance apps people already know (Monarch, Copilot, Emma, a bank's own app):
+a home that says how your money is today, then the places you go from it. The web and the native apps share the
+same sections and words; each platform shows them its own way.
+
+| Section | Web | SF Symbol | What it is |
+|---|---|---|---|
+| **Inicio** | `/` | `house` | Today: net worth, this month, what needs you, upcoming payments, latest movements, accounts, your pay, your tax return |
+| **Cuentas** | `/cuentas` | `wallet.bifold` | Banks, cards, cash, portfolios and what they add up to |
+| **Movimientos** | `/movimientos` | `arrow.left.arrow.right` | Everything in and out |
+| **Análisis** | `/analisis` | `chart.bar` | Where the money goes, month by month; recurring payments; payslips against deposits |
+| **Inversiones** | `/inversiones` | `chart.xyaxis.line` | Portfolios, what they're worth and what they've made |
+| **Sueldo** | `/sueldo` | `banknote` | The payslip dashboard (what used to be «Resumen»), with **Nóminas** and **Desglose** under it |
+| **Renta** | `/renta` | `building.columns` | The tax return estimate |
+| **Asistente** | `/asistente` | `sparkles` | Ask about your money, with **Tableros** under it |
+
+Sidebar groups (web, iPad, Mac): «Tu dinero» (Inicio, Cuentas, Movimientos, Análisis, Inversiones), «Sueldo e
+impuestos» (Sueldo, Nóminas, Desglose, Renta on iPad/Mac; Sueldo and Renta on the web, where Nóminas and Desglose are
+tabs at the top of Sueldo) and «Con IA» (Asistente, Tableros; on the web Tableros is a tab at the top of Asistente).
+Ajustes is in the account menu at the bottom of the sidebar (the web, iPad), the Settings scene (Mac, ⌘,) or the
+account button (iPhone).
+
+**iPhone tab bar:** Inicio · Movimientos · Análisis · Sueldo · Asistente.
+- Cuentas and Inversiones are pushed from Inicio (its «Patrimonio» and «Cuentas» sections, «Ver todas ›»).
+- Nóminas, Desglose and Renta are pushed from Sueldo (rows at its top: «Nóminas de 2026 ›», «Desglose ›», «Renta 2026 ›»),
+  and Renta also from Inicio's «Tu renta» card.
+- Tableros is pushed from Asistente (a toolbar button, `square.grid.2x2`).
+- Settings open from the account button (`person.crop.circle`, top leading on Inicio, top trailing elsewhere) as a
+  sheet, like the App Store's. In demo mode it gets a dot.
+
+**Phone web tab bar:** Inicio · Movimientos · Análisis · Sueldo · Más (Cuentas, Inversiones, Renta, Asistente,
+Tableros, Ajustes and the preferences). The lite web image, which has payslips only: Inicio (the payslip dashboard) ·
+Nóminas · Renta · Asistente · Más.
+
+**Adding things.** One «Añadir» menu everywhere (the sidebar's main button on the web; `plus` in the toolbar natively):
+Subir nóminas, Importar extracto, Conectar un banco (when the server can), Añadir una cuenta. ⌘O still uploads
+payslips on the Mac. On the web, ⌘K opens a command palette with every section and these actions.
 
 ```swift
 TabView(selection: $model.tab) {
-  Tab("Resumen", systemImage: "chart.pie", value: .resumen) { ResumenView() }
-  Tab("Nóminas", systemImage: "doc.text", value: .nominas) { NominasView() }
-  Tab("Renta", systemImage: "building.columns", value: .renta) { RentaView() }
-  Tab("Asistente", systemImage: "sparkles", value: .asistente) { AsistenteView() }
-  Tab("Tableros", systemImage: "square.grid.2x2", value: .tableros) { TablerosView() }
-  Tab("Desglose", systemImage: "list.bullet.rectangle", value: .desglose) { DesgloseView() }
-    .defaultVisibility(.hidden, for: .tabBar)                    // iPhone: reached from Resumen
-  Tab(value: .buscar, role: .search) { BuscarView() }            // payslips, concepts, conversations
-  TabSection("Conversaciones") {                                 // iPad/Mac sidebar, like the web's ChatList
-    ForEach(model.store.chats) { c in
-      Tab(c.title, systemImage: "bubble.left", value: .chat(c.id)) { AsistenteView(chat: c.id) }
-    }
+  TabSection("Tu dinero") {
+    Tab("Inicio", systemImage: "house", value: AppTab.inicio) { InicioView() }
+    Tab("Cuentas", systemImage: "wallet.bifold", value: AppTab.cuentas) { CuentasView() }        // iPad/Mac only
+    Tab("Movimientos", systemImage: "arrow.left.arrow.right", value: AppTab.movimientos) { MovimientosView() }
+    Tab("Análisis", systemImage: "chart.bar", value: AppTab.analisis) { AnalisisView() }
+    Tab("Inversiones", systemImage: "chart.xyaxis.line", value: AppTab.inversiones) { InversionesView() } // iPad/Mac only
   }
-  .defaultVisibility(.hidden, for: .tabBar)
+  TabSection("Sueldo e impuestos") {
+    Tab("Sueldo", systemImage: "banknote", value: AppTab.sueldo) { SueldoView() }
+    Tab("Nóminas", systemImage: "doc.text", value: AppTab.nominas) { NominasView() }                // iPad/Mac only
+    Tab("Desglose", systemImage: "list.bullet.rectangle", value: AppTab.desglose) { DesgloseView() } // iPad/Mac only
+    Tab("Renta", systemImage: "building.columns", value: AppTab.renta) { RentaView() }               // iPad/Mac only
+  }
+  TabSection("Con IA") {
+    Tab("Asistente", systemImage: "sparkles", value: AppTab.asistente) { AsistenteView() }
+    Tab("Tableros", systemImage: "square.grid.2x2", value: AppTab.tableros) { TablerosView() }      // iPad/Mac only
+  }
+  Tab(value: AppTab.buscar, role: .search) { BuscarView() }                                          // iPad/Mac only
 }
+.tabViewStyle(.sidebarAdaptable)
 .tabBarMinimizeBehavior(.onScrollDown)
-.tabViewBottomAccessory(isEnabled: model.uploads.isActive) { UploadAccessory() }   // "Leyendo nóminas… 2/5"
+.tabViewBottomAccessory(isEnabled: model.uploads.busy) { UploadAccessory() }   // "Leyendo nóminas… 2/5"
 ```
 
-- **iPhone.** The tab bar shows Resumen, Nóminas, Renta, Asistente and Tableros, plus the separate search tab.
-  Desglose is a row at the end of Resumen ("Desglose de 2026 ›"). So are Cuentas, Movimientos, Análisis and
-  Inversiones (`MoneyLinks`, the web's "Más"), also under the empty state when there are no payslips. Settings open from a toolbar button on every tab
-  (`person.crop.circle`, top trailing) as a sheet, like the App Store's account button. In demo mode the button gets
-  a dot.
-- **iPad.** A sidebar with sections "Tu dinero" (Resumen, Nóminas, Desglose), "Bancos e inversiones" (Cuentas,
-  Movimientos, Análisis, Inversiones), "Impuestos" (Renta), "Con IA"
-  (Asistente, Tableros) and "Conversaciones". The web groups them the same way. Use `TabSection` for each, and
-  `.tabViewSidebarBottomBar` for the account button and the upload button.
-- **Mac.** The same sidebar. Settings is a `Settings` scene (⌘,), not a tab.
 - **Upload progress.** While PDFs are being read, the tab view's **bottom accessory** shows "Leyendo nóminas… 2/5"
-  with a small progress ring; tapping it opens the upload sheet. This replaces the web's sidebar status. On the Mac,
-  put it in the sidebar's bottom bar.
+  with a small progress ring; tapping it opens the upload sheet. On the Mac, put it in the sidebar's bottom bar.
 
 ### The year
 
-The selected year is shared by Resumen, Nóminas, Desglose and Renta (`AppModel.year`). As on the web:
+The selected year is shared by Sueldo, Nóminas, Desglose and Renta (`AppModel.year`). As on the web:
 
 - it defaults to the newest year with payslips;
 - it moves to the newest if the chosen year has none;
@@ -243,7 +272,39 @@ The web's AiForm has the same fields and texts.
 
 Each section lists what the web has (`app/pages/…`) and how it's built natively.
 
-### Resumen (`index.vue`)
+### Inicio (`index.vue`, `HomePanel.vue`)
+
+The home. It answers «¿cómo voy?» in one screen, then sends you where to act. Every block is a card with a title, at
+most a few rows, and a «Ver …» link to its section; a block with nothing to say isn't shown. Order (one column on
+phones; two columns on wide screens, the first two side by side):
+
+1. **Patrimonio** — the net worth (`netWorth.total`) in large type, «Tienes {assets} · Debes {debts}» under it, and
+   «{n} cuentas · Ver cuentas ›». Without accounts, a setup card instead: «Todo tu dinero, en un sitio» with
+   Conectar un banco / Importar un extracto / Añadir una cuenta.
+2. **Este mes** — the month's name; Entradas, Gastos and Te queda (Entradas − Gastos) from `/api/analysis`
+   (this month); a bar of the spending against the usual month («Llevas {spent} de unos {usual} al mes»), and «Tu
+   nómina debería llegar hacia el {date}» when there's a date. «Ver análisis ›».
+3. **Para revisar** — only when something needs the person, one row each with the action as a button:
+   bank permissions expired, failing or ending within 7 days («Renovar»); spending without a category («Clasificar»);
+   a payslip whose deposit doesn't match or is missing («Ver»); deposits that look like pay without a payslip
+   («Subir nóminas»); price rises in recurring payments. Nothing to review: the card isn't shown.
+4. **Próximos pagos** — recurring payments due in the next 30 days, soonest first (payee, «en 3 días» / the date,
+   amount), and «{monthly} al mes en pagos periódicos». «Ver todos ›» opens Análisis at its recurring list.
+5. **Últimos movimientos** — the latest six, as Movimientos shows them. «Ver todos ›».
+6. **Cuentas** — up to six accounts by size, with their balances. «Ver todas ›».
+7. **Tu sueldo** — the latest payslip (month, net, «de {gross} brutos»), the year's net so far and the share kept.
+   «Ver sueldo ›». Without payslips: «Sube tus nóminas y FinBites te enseña tu sueldo, tus impuestos y tu renta.»
+   with «Subir nóminas».
+8. **Tu renta {year}** — the estimate (a devolver in green / a pagar in red) and «Ver renta ›».
+9. **Pregunta a FinBites** — a question field with a sparkle, «¿Cuánto me devolverá la renta?» as its
+   placeholder; sending it opens the Asistente with that question asked in a new conversation (the web: `/asistente?q=`).
+   The assistant knows the payslips, the renta and the rules, not the movements, so the copy doesn't promise more.
+
+With no accounts and no payslips at all, Inicio is one welcome card with the three ways in (Conectar un banco,
+Importar un extracto, Subir nóminas) and «Ver una demo». On the device (no server), Este mes, Para revisar and
+Próximos pagos use what the device can work out from its own movements, or are left out.
+
+### Sueldo (`sueldo.vue`, `PaySummary.vue`; it was «Resumen» at `/`)
 
 A `ScrollView` with a `LazyVStack` of sections. On iPad and Mac it's laid out in columns with
 `ViewThatFits` / `Grid`.
@@ -306,7 +367,7 @@ answer is the `esppDiscount` memory. The upload sheet shows the same questions o
      selected year. Tapping a row selects the year.
    - On Mac and iPad, a `Table` with the web's columns: Año, Nóminas, Bruto salarial, Atribuido al año, Líquido, IRPF
      retenido, Seg. Social, ESPP, Renta estimada.
-7. **iPhone only:** a final row "Desglose de 2026 ›" that pushes Desglose.
+7. **iPhone only:** rows at the top push Nóminas, Desglose and Renta of the year.
 
 ### Nóminas (`nominas.vue`, `PayslipDetail.vue`)
 
@@ -601,7 +662,7 @@ Symbols 7 for availability on iOS/macOS 26.
 
 - File: Subir nóminas… ⌘O, Importar copia JSON… ⇧⌘O, Exportar › CSV / JSON, Nueva conversación ⌘N, Nuevo tablero
   ⇧⌘N.
-- View: Ocultar cifras ⇧⌘H, Ejercicio anterior ⌘[, Ejercicio siguiente ⌘], Resumen ⌘1 … Tableros ⌘5.
+- View: Ocultar cifras ⇧⌘H, Ejercicio anterior ⌘[, Ejercicio siguiente ⌘], Inicio ⌘1, Movimientos ⌘2, Análisis ⌘3, Sueldo ⌘4, Asistente ⌘5.
 - Payslip: Anterior ⌘↑, Siguiente ⌘↓, Releer ⌘R, Mostrar PDF ⌘Y.
 
 The same `.keyboardShortcut`s work on iPad.

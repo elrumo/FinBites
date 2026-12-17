@@ -176,7 +176,7 @@ const SUGGESTIONS = [
 <template>
   <UDashboardPanel id="dashboards" :ui="{ body: 'max-lg:pb-6' }">
     <template #header>
-      <AppNavbar :title="t('Tableros')" :description="t('Paneles a tu medida, montados por la IA con tus datos')" :years="false">
+      <AppNavbar section="ia" :title="t('Tableros')" :description="t('Paneles a tu medida, montados por la IA con tus datos')" :years="false">
         <USelect v-if="boards.length" v-model="selected" :items="boards" icon="i-lucide-layout-grid" :aria-label="t('Tablero')" class="w-48 max-sm:w-32" />
         <UButton icon="i-lucide-square-pen" :label="t('Nuevo')" color="neutral" variant="ghost" class="hit" :ui="{ label: 'max-sm:sr-only' }" :disabled="!data.length" @click="create({ title: NEW, widgets: [] })" />
         <UDropdownMenu v-if="board" :items="[[{ label: t('Eliminar tablero'), icon: 'i-lucide-trash-2', color: 'error', onSelect: () => { confirming = true } }]]">

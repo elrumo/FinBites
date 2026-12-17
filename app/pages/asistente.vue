@@ -115,6 +115,13 @@ function reload() {
 
 await open(String(route.query.c || '')) // on the server too, so the page renders the conversation
 watch(() => route.query.c, c => open(String(c || '')))
+// A question asked elsewhere (Inicio's «Pregunta a FinBites»): ?q=, asked in a new conversation.
+onMounted(() => {
+  const q = route.query.q
+  if (typeof q !== 'string' || !q.trim() || route.query.c) return
+  router.replace({ query: {} })
+  ask(q)
+})
 
 const now = new Date()
 const SUGGESTIONS = [
@@ -143,7 +150,7 @@ async function removeChat(id: string) {
 <template>
   <UDashboardPanel id="assistant" :ui="{ body: 'max-lg:pb-6' }">
     <template #header>
-      <AppNavbar :title="t('Asistente')" :description="t('Pregunta en tus palabras: conoce tus nóminas y la normativa')" :years="false">
+      <AppNavbar section="ia" :title="t('Asistente')" :description="t('Pregunta en tus palabras: conoce tu sueldo, tu renta y la normativa')" :years="false">
         <UButton icon="i-lucide-history" color="neutral" variant="ghost" class="hit lg:hidden" :aria-label="t('Conversaciones y modelo')" @click="history = true" />
         <UButton v-if="chat.messages.length" icon="i-lucide-square-pen" :label="t('Nueva')" color="neutral" variant="ghost" class="hit" :ui="{ label: 'max-sm:sr-only' }" @click="fresh" />
         <ModelSelect v-model="model" class="w-48 max-lg:hidden" />

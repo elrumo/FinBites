@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { DropdownMenuItem, NavigationMenuItem } from '@nuxt/ui'
+import type { DropdownMenuItem } from '@nuxt/ui'
 
 const { t } = useI18n()
 const { user, logout } = useAuth()
@@ -76,28 +76,28 @@ const listeners = {
 onMounted(() => Object.entries(listeners).forEach(([type, f]) => window.addEventListener(type, f as EventListener)))
 onBeforeUnmount(() => Object.entries(listeners).forEach(([type, f]) => window.removeEventListener(type, f as EventListener)))
 
-// The sections, grouped by what they're for. Phones get the same ones in the tab bar (AppTabBar).
-const nav: NavigationMenuItem[][] = [
-  [
-    { label: t('Tu dinero'), type: 'label' },
-    { label: t('Resumen'), icon: 'i-lucide-house', to: '/' },
-    // Lite has no accounts or movements (yet): its data is payslips in this browser.
-    ...(lite ? [] : [{ label: t('Cuentas'), icon: 'i-lucide-wallet', to: '/cuentas' }, { label: t('Movimientos'), icon: 'i-lucide-arrow-left-right', to: '/movimientos' }, { label: t('Análisis'), icon: 'i-lucide-chart-column', to: '/analisis' }, { label: t('Inversiones'), icon: 'i-lucide-chart-candlestick', to: '/inversiones' }]),
-    { label: t('Nóminas'), icon: 'i-lucide-receipt-text', to: '/nominas' },
-    { label: t('Desglose'), icon: 'i-lucide-chart-pie', to: '/desglose' }
-  ],
-  [
-    { label: t('Impuestos'), type: 'label' },
-    { label: t('Renta'), icon: 'i-lucide-landmark', to: '/renta' }
-  ],
-  [
-    { label: t('Con IA'), type: 'label' },
-    { label: t('Asistente'), icon: 'i-lucide-sparkles', to: '/asistente' },
-    { label: t('Tableros'), icon: 'i-lucide-layout-grid', to: '/tableros' }
-  ],
-  // Lite: the AI and the data in this browser; full: the account (and the server, for admins).
-  [{ label: t('Ajustes'), icon: 'i-lucide-settings', to: lite ? '/ajustes' : '/account' }]
-]
+// The sections (useNav): the sidebar here, the tab bar on phones (AppTabBar), ⌘K everywhere.
+const { s: sections, sidebar } = useNav()
+const { add, items: addItems, banking } = useAdd()
+
+// «Añadir» from anywhere: the account sheets live here, so the menu works on every page (Cuentas has its own too).
+const accountsData = lite ? undefined : useAccounts()
+watch(() => accountsData?.data.value.banking, (b) => { banking.value = Boolean(b) }, { immediate: true })
+const addOpen = (what: AddWhat) => computed({ get: () => add.value === what, set: (v) => { add.value = v ? what : null } })
+const importOpen = addOpen('import')
+const bankOpen = addOpen('bank')
+const accountOpen = addOpen('account')
+const refreshAccounts = () => accountsData?.refresh()
+
+// ⌘K: every section and action, and (with accounts) a search through the movements.
+const searchTerm = ref('')
+const groups = computed(() => [
+  ...(!lite && searchTerm.value.trim()
+    ? [{ id: 'search', ignoreFilter: true, items: [{ label: t('Buscar «{q}» en movimientos', { q: searchTerm.value.trim() }), icon: 'i-lucide-search', to: { path: '/movimientos', query: { q: searchTerm.value.trim() } } }] }]
+    : []),
+  { id: 'go', label: t('Ir a'), items: (lite ? ['inicio', 'nominas', 'desglose', 'renta', 'asistente', 'tableros', 'ajustes'] as const : Object.keys(sections) as (keyof typeof sections)[]).map(k => ({ label: sections[k].label, description: sections[k].hint, icon: sections[k].icon, to: sections[k].to })) },
+  { id: 'actions', label: t('Acciones|comandos'), items: [...addItems.value, { label: t('Nueva conversación'), icon: 'i-lucide-message-circle-plus', to: '/asistente' }] }
+])
 
 const menu = computed<DropdownMenuItem[][]>(() => {
   const theme: DropdownMenuItem = {
@@ -130,20 +130,36 @@ const menu = computed<DropdownMenuItem[][]>(() => {
       </template>
 
       <template #default="{ collapsed }">
-        <UButton
-          icon="i-lucide-upload"
-          :label="collapsed ? undefined : uploadStatus ? t('Leyendo nóminas… {status}', { status: uploadStatus }) : t('Subir nóminas')"
-          :square="collapsed"
-          :loading="!!uploadStatus"
-          :aria-label="uploadStatus ? t('Leyendo nóminas, {status} listas', { status: uploadStatus }) : t('Subir nóminas')"
-          size="lg"
-          block
-          class="mb-3 shadow-sm"
-          @click="uploading = true"
-        />
+        <div class="mb-3 flex gap-1.5" :class="{ 'flex-col': collapsed }">
+          <UDropdownMenu v-if="!lite" :items="addItems" :content="{ align: 'start' }" :ui="{ content: 'w-80' }">
+            <UButton
+              icon="i-lucide-plus"
+              :label="collapsed ? undefined : uploadStatus ? t('Leyendo nóminas… {status}', { status: uploadStatus }) : t('Añadir')"
+              :square="collapsed"
+              :loading="!!uploadStatus"
+              :aria-label="t('Añadir')"
+              size="lg"
+              block
+              class="shadow-sm"
+            />
+          </UDropdownMenu>
+          <UButton
+            v-else
+            icon="i-lucide-upload"
+            :label="collapsed ? undefined : uploadStatus ? t('Leyendo nóminas… {status}', { status: uploadStatus }) : t('Subir nóminas')"
+            :square="collapsed"
+            :loading="!!uploadStatus"
+            :aria-label="uploadStatus ? t('Leyendo nóminas, {status} listas', { status: uploadStatus }) : t('Subir nóminas')"
+            size="lg"
+            block
+            class="shadow-sm"
+            @click="uploading = true"
+          />
+          <UDashboardSearchButton :collapsed="true" :label="t('Buscar')" :aria-label="t('Buscar')" color="neutral" variant="outline" size="lg" class="shrink-0 justify-center" :class="collapsed ? 'w-full' : ''" />
+        </div>
         <UNavigationMenu
           :collapsed="collapsed"
-          :items="nav"
+          :items="sidebar"
           orientation="vertical"
           tooltip
           :ui="{
@@ -191,6 +207,12 @@ const menu = computed<DropdownMenuItem[][]>(() => {
     <AppTabBar />
 
     <UploadModal v-model:open="uploading" />
+    <UDashboardSearch v-model:search-term="searchTerm" :groups="groups" :placeholder="t('Busca una sección, una acción o un movimiento…')" />
+    <template v-if="!lite">
+      <StatementImport v-model:open="importOpen" :accounts="accountsData!.accounts.value" @done="refreshAccounts" />
+      <BankConnect v-if="banking" v-model:open="bankOpen" />
+      <AccountForm v-model:open="accountOpen" @saved="refreshAccounts" />
+    </template>
 
     <UAlert
       v-if="update"

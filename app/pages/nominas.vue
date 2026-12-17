@@ -59,7 +59,7 @@ const exportItems: DropdownMenuItem[] = [
 <template>
   <UDashboardPanel id="payslips">
     <template #header>
-      <AppNavbar :title="t('Nóminas')" :description="data.length ? t('Tus nóminas de {year}. Abre una para ver sus conceptos.', { year }) : undefined">
+      <AppNavbar section="sueldo" :title="t('Nóminas')" :description="data.length ? t('Tus nóminas de {year}. Abre una para ver sus conceptos.', { year }) : undefined">
         <UDropdownMenu v-if="data.length" :items="exportItems">
           <UButton icon="i-lucide-download" :label="t('Exportar')" color="neutral" variant="ghost" class="hit" :ui="{ label: 'max-sm:sr-only' }" />
         </UDropdownMenu>

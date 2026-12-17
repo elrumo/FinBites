@@ -1,38 +1,19 @@
 <script setup lang="ts">
 // Phones and small tablets: the app's sections in a tab bar under the thumb, as native apps have them, and «Más»
-// for the rest (Desglose, Tableros, settings, privacy, appearance). Larger screens have the sidebar instead.
+// for the rest (useNav). Larger screens have the sidebar instead.
 const route = useRoute()
 const { t } = useI18n()
-const { user, logout } = useAuth()
+const { logout } = useAuth()
 const { lite } = useRuntimeConfig().public
 const demo = lite ? useDemo() : undefined
-const uploading = useState('upload', () => false)
+const { tabs: TABS, more: MORE } = useNav()
+const { items: addItems } = useAdd()
 const uploadStatus = useState('upload-status', () => '')
 const more = ref(false)
 
-const TABS = [
-  { label: t('Resumen'), icon: 'i-lucide-house', to: '/' },
-  { label: t('Nóminas'), icon: 'i-lucide-receipt-text', to: '/nominas' },
-  { label: t('Renta'), icon: 'i-lucide-landmark', to: '/renta' },
-  { label: t('Asistente'), icon: 'i-lucide-sparkles', to: '/asistente' }
-]
-const active = (to: string) => to === '/' ? route.path === '/' : route.path.startsWith(to)
-const MORE = computed(() => [
-  ...(lite ? [] : [
-    { label: t('Cuentas'), hint: t('Tus bancos, tarjetas e inversiones'), icon: 'i-lucide-wallet', to: '/cuentas' },
-    { label: t('Movimientos'), hint: t('Todo lo que entra y sale'), icon: 'i-lucide-arrow-left-right', to: '/movimientos' },
-    { label: t('Análisis'), hint: t('A dónde va tu dinero, mes a mes'), icon: 'i-lucide-chart-column', to: '/analisis' },
-    { label: t('Inversiones'), hint: t('Tus carteras, lo que valen y lo que han dado'), icon: 'i-lucide-chart-candlestick', to: '/inversiones' }
-  ]),
-  { label: t('Desglose'), hint: t('Cada concepto del año y tus acciones'), icon: 'i-lucide-chart-pie', to: '/desglose' },
-  { label: t('Tableros'), hint: t('Paneles a medida que monta la IA'), icon: 'i-lucide-layout-grid', to: '/tableros' },
-  lite
-    ? { label: t('Ajustes'), hint: t('Tu IA y tus datos en este navegador'), icon: 'i-lucide-settings', to: '/ajustes' }
-    : { label: t('Ajustes'), hint: user.value?.email || t('Tu cuenta y contraseña'), icon: 'i-lucide-settings', to: '/account' }
-])
-const moreActive = computed(() => MORE.value.some(m => active(m.to)))
+const active = (to: string, also: string[] = []) => [to, ...also].some(p => p === '/' ? route.path === '/' : route.path.startsWith(p))
+const moreActive = computed(() => MORE.some(m => active(m.to)))
 const go = (to: string) => { more.value = false; navigateTo(to) }
-const upload = () => { more.value = false; uploading.value = true }
 watch(() => route.path, () => { more.value = false })
 </script>
 
@@ -45,7 +26,7 @@ watch(() => route.path, () => { more.value = false })
       <li v-for="tab in TABS" :key="tab.to">
         <NuxtLink
           :to="tab.to"
-          :aria-current="active(tab.to) ? 'page' : undefined"
+          :aria-current="active(tab.to, tab.also) ? 'page' : undefined"
           class="group flex h-full flex-col items-center justify-center gap-0.5 rounded-xl text-[0.6875rem] font-medium text-muted outline-primary focus-visible:outline-2 aria-[current=page]:text-highlighted"
         >
           <span class="grid h-7 w-12 place-items-center rounded-full transition-colors duration-200 group-aria-[current=page]:bg-primary/12 group-aria-[current=page]:text-primary">
@@ -75,15 +56,17 @@ watch(() => route.path, () => { more.value = false })
   <AppSheet v-model:open="more" :title="t('Más')">
     <template #body>
       <div class="space-y-5">
-        <UButton
-          icon="i-lucide-upload"
-          :label="uploadStatus ? t('Leyendo nóminas… {status}', { status: uploadStatus }) : t('Subir nóminas')"
-          :loading="!!uploadStatus"
-          size="xl"
-          block
-          class="rounded-xl"
-          @click="upload"
-        />
+        <!-- Everything that adds data, as on the sidebar's «Añadir». -->
+        <ul class="grid gap-2" :class="addItems.length > 1 ? 'grid-cols-2' : 'grid-cols-1'">
+          <li v-for="a in addItems" :key="a.label">
+            <button type="button" class="pressable flex size-full flex-col items-start gap-2 rounded-xl bg-elevated/60 p-3 text-start ring ring-default active:bg-elevated" @click="more = false; a.onSelect()">
+              <span class="grid size-8 place-items-center rounded-lg bg-primary/10 text-primary">
+                <UIcon :name="a.icon" class="size-4" aria-hidden="true" />
+              </span>
+              <span class="text-sm font-medium leading-tight text-highlighted">{{ a.label === t('Subir nóminas') && uploadStatus ? t('Leyendo nóminas… {status}', { status: uploadStatus }) : a.label }}</span>
+            </button>
+          </li>
+        </ul>
 
         <UAlert
           v-if="demo?.on.value"

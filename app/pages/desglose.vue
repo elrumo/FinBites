@@ -51,7 +51,7 @@ const columns: TableColumn<Row>[] = [
 <template>
   <UDashboardPanel id="breakdown">
     <template #header>
-      <AppNavbar :title="t('Desglose')" :description="a ? t('Lo que cobras en acciones, lo que paga tu empresa y cada concepto de {year}', { year: a.year }) : undefined" />
+      <AppNavbar section="sueldo" :title="t('Desglose')" :description="a ? t('Lo que cobras en acciones, lo que paga tu empresa y cada concepto de {year}', { year: a.year }) : undefined" />
     </template>
 
     <template #body>

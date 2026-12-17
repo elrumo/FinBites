@@ -151,5 +151,22 @@
   "{n} operaciones": {
     "one": "{n} operación",
     "other": "{n} operaciones"
+  },
+  "Acciones|comandos": "Acciones",
+  "En {n} días": {
+    "one": "En {n} día",
+    "other": "En {n} días"
+  },
+  "El permiso para leer {bank} caduca en {n} días.": {
+    "one": "El permiso para leer {bank} caduca en {n} día.",
+    "other": "El permiso para leer {bank} caduca en {n} días."
+  },
+  "{n} nóminas no cuadran: revisa sus conceptos.": {
+    "one": "{n} nómina no cuadra: revisa sus conceptos.",
+    "other": "{n} nóminas no cuadran: revisa sus conceptos."
+  },
+  "{n} cuentas": {
+    "one": "{n} cuenta",
+    "other": "{n} cuentas"
   }
 }
