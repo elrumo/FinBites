@@ -1762,5 +1762,10 @@
   "Deshacer importación": "Desegin inportazioa",
   "Editar importación": "Editatu inportazioa",
   "Importación deshecha": "Inportazioa desegin da",
-  "Cambia lo que quieras: al importar de nuevo, sustituye a lo que importaste.": "Aldatu nahi duzuna: berriro inportatzean, lehen inportatu zenuena ordezten du."
+  "Cambia lo que quieras: al importar de nuevo, sustituye a lo que importaste.": "Aldatu nahi duzuna: berriro inportatzean, lehen inportatu zenuena ordezten du.",
+  "Conectar con FinBites": "FinBitesekin konektatu",
+  "Una app de este ordenador, como Claude Code, quiere leer tus datos de FinBites": "Ordenagailu honetako aplikazio batek, Claude Codek adibidez, zure FinBites datuak irakurri nahi ditu",
+  "Claude quiere leer tus datos de FinBites": "Claudek zure FinBites datuak irakurri nahi ditu",
+  "Verá las cuentas, movimientos, análisis, pagos periódicos, inversiones, nóminas y renta de {email}, sin poder cambiar nada.": "{email} kontuaren kontuak, mugimenduak, azterketa, aldizkako ordainketak, inbertsioak, nominak eta errenta ikusiko ditu, ezer aldatu ezin izanda.",
+  "Permitir": "Baimendu"
 }

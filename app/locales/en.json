@@ -1762,5 +1762,10 @@
   "Deshacer importación": "Undo import",
   "Editar importación": "Edit import",
   "Importación deshecha": "Import undone",
-  "Cambia lo que quieras: al importar de nuevo, sustituye a lo que importaste.": "Change whatever you like: importing again replaces what you imported."
+  "Cambia lo que quieras: al importar de nuevo, sustituye a lo que importaste.": "Change whatever you like: importing again replaces what you imported.",
+  "Conectar con FinBites": "Connect to FinBites",
+  "Una app de este ordenador, como Claude Code, quiere leer tus datos de FinBites": "An app on this computer, such as Claude Code, wants to read your FinBites data",
+  "Claude quiere leer tus datos de FinBites": "Claude wants to read your FinBites data",
+  "Verá las cuentas, movimientos, análisis, pagos periódicos, inversiones, nóminas y renta de {email}, sin poder cambiar nada.": "It will see the accounts, transactions, analysis, recurring payments, investments, payslips and tax returns of {email}, and won’t be able to change anything.",
+  "Permitir": "Allow"
 }

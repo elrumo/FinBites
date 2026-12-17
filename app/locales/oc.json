@@ -1762,5 +1762,10 @@
   "Deshacer importación": "Des·hèr era importacion",
   "Editar importación": "Editar era importacion",
   "Importación deshecha": "Importacion des·hèta",
-  "Cambia lo que quieras: al importar de nuevo, sustituye a lo que importaste.": "Cambia çò que volgues: en tornar a importar, remplace çò qu’importères."
+  "Cambia lo que quieras: al importar de nuevo, sustituye a lo que importaste.": "Cambia çò que volgues: en tornar a importar, remplace çò qu’importères.",
+  "Conectar con FinBites": "Connectar damb FinBites",
+  "Una app de este ordenador, como Claude Code, quiere leer tus datos de FinBites": "Ua aplicacion d’aguest ordinador, coma Claude Code, vò liéger es tues donades de FinBites",
+  "Claude quiere leer tus datos de FinBites": "Claude vò liéger es tues donades de FinBites",
+  "Verá las cuentas, movimientos, análisis, pagos periódicos, inversiones, nóminas y renta de {email}, sin poder cambiar nada.": "Veirà es compdes, moviments, analisi, pagaments periodics, inversions, nòmines e renda de {email}, sense poder cambiar arren.",
+  "Permitir": "Permeter"
 }

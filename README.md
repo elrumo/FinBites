@@ -160,6 +160,21 @@ in `tests/fixtures/investments/`.
 
 [`apple/`](apple/) holds the plan for a native SwiftUI app that does everything the web app does. It keeps the data either on the device, synced with iCloud, or on your own FinBites server, which it reaches through the native API in `server/api/native/` (bearer tokens; documented in [`apple/docs/SERVER_API.md`](apple/docs/SERVER_API.md)). AI runs on Apple Intelligence, the server's LiteLLM or your own endpoint. Start with [`apple/AGENTS.md`](apple/AGENTS.md). The Swift code is checked against the TypeScript through generated fixtures: after changing `shared/utils` or a prompt, run `bun apple/fixtures/generate.ts` (a test fails until you do).
 
+## AI agents (MCP)
+
+A FinBites server is also an MCP server at `/mcp`: an agent like Claude Code or Claude reads your accounts, movements,
+analysis, recurring payments, investments, payslips and renta with six read-only tools, written to cost few tokens
+(`server/utils/mcp.ts`). It signs in with OAuth: the agent opens your browser, you allow it on `/oauth/authorize`, and
+it gets a session of its own (30 days; `server/utils/oauth.ts`).
+
+```bash
+claude mcp add --transport http --scope user finbites https://finance.example.com/mcp
+```
+
+Then `/mcp` in Claude Code → finbites → Authenticate. In claude.ai, add the same URL as a custom connector. To sign in
+with your email and password instead, `node mcp/finbites.mjs login` keeps a token, and
+`claude mcp add --scope user finbites -- node /path/to/mcp/finbites.mjs` runs it as a stdio server that relays to `/mcp`.
+
 ## The CLI
 
 `bun startbites <command>`, or `bun run cli:install` once to get `startbites` / `sb` in every terminal (`cli:uninstall` removes it). An unfinished or failed run keeps your answers (`~/.startbites/progress.json`, mode 0600; keys included, shown as "saved") and offers them as defaults next time. No dependencies; `--yes` skips every prompt and `--set KEY=VALUE` answers one, so it scripts.
