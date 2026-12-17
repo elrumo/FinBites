@@ -1561,6 +1561,35 @@
   "coste {amount}": "cost {amount}",
   "Entre tus cuentas · {n} mov.": "Entre els teus comptes · {n} mov.",
   "Nueva categoría…": "Nova categoria…",
+  "Secundarias": "Secundàries",
+  "Categorías secundarias": "Categories secundàries",
+  "Además de la principal": "A més de la principal",
+  "Ninguna": "Cap",
+  "Guardando…": "Desant…",
+  "Seleccionar todos": "Selecciona-ho tot",
+  "Aplicar a todos": "Aplica-ho a tots",
+  "Aplicar a {n}": "Aplica-ho a {n}",
+  "Aplicar a todos sus movimientos": "Aplica-ho a tots els seus moviments",
+  "Los de antes y los que lleguen. Los que ya tienen categoría la conservan y suman estas como secundarias.": "Els d’abans i els que arribin. Els que ja tenen categoria la conserven i sumen aquestes com a secundàries.",
+  "{n} movimientos actualizados": {
+    "one": "{n} moviment actualitzat",
+    "other": "{n} moviments actualitzats"
+  },
+  "Movimientos parecidos": "Moviments semblants",
+  "Del mismo comercio o persona, en cualquier cuenta. Marca los que quieras pasar a {what}.": "Del mateix comerç o persona, en qualsevol compte. Marca els que vulguis passar a {what}.",
+  "De {payee}: ¿también en {what}?": "De {payee}: també a {what}?",
+  "{n} movimientos parecidos": {
+    "one": "{n} moviment semblant",
+    "other": "{n} moviments semblants"
+  },
+  "{n} movimientos también en {category}": {
+    "one": "{n} moviment també a {category}",
+    "other": "{n} moviments també a {category}"
+  },
+  "{n} movimientos ya no están en {category}": {
+    "one": "{n} moviment ja no és a {category}",
+    "other": "{n} moviments ja no són a {category}"
+  },
   "Nueva categoría": "Nova categoria",
   "No se pudo crear la categoría": "No s’ha pogut crear la categoria",
   "Mascotas": "Mascotes",

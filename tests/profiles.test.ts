@@ -20,3 +20,48 @@ test('profiles: clean input, edits, the keys one page gathers', () => {
   expect(logoUrl('amazon.es', 'pk_1')).toBe('https://img.logo.dev/amazon.es?token=pk_1&size=64&format=png&retina=true&fallback=404')
   expect([payeeInitials('Juan Pérez García'), payeeInitials('Mercadona'), payeeInitials('')]).toEqual(['JP', 'ME', '?'])
 })
+
+test('a payee is the company, from every account: its keys and the movements like some just filed', async () => {
+  const { companyKeys, similarTxns } = await import('../shared/utils/analysis')
+  const keys = ['google', 'google cloud', 'uber', 'uber eats', 'mercadona vascos', 'mercadona vialia', 'juan perez', 'juan lopez']
+  expect(companyKeys(keys, 'google cloud')).toEqual(['google', 'google cloud'])
+  expect(companyKeys(keys, 'uber')).toEqual(['uber', 'uber eats'])
+  // No one-word key: each shop, each person on their own.
+  expect(companyKeys(keys, 'mercadona vascos')).toEqual(['mercadona vascos'])
+  expect(companyKeys(keys, 'juan perez')).toEqual(['juan perez'])
+  const m = (id: string, counterparty: string, description: string, x: object = {}) => ({ id, account: id === 'c' ? 'card' : 'bank', externalId: id, kind: 'payment', status: 'booked', amount: -100, currency: 'EUR', bookingDate: `2026-03-0${id.charCodeAt(0) - 96}`, description, counterparty, tags: [], note: '', ...x }) as any
+  const ts = [
+    m('a', 'Adobe', 'ADOBE Adobe Inc SAGGART', { category: 'suscripciones' }),
+    m('b', '', 'ADOBE Adobe Inc         SAGGART', { category: 'compras' }),
+    m('c', '', 'ADOBE *CREATIVE CLOUD', { category: 'suscripciones', subcategories: ['tech'] }),
+    m('d', 'Contabo', 'CONTABO* PAYMENT MUNCHEN')
+  ]
+  expect(similarTxns(ts, ['a'], { category: 'suscripciones' }).map(x => x.id)).toEqual(['b'])
+  expect(similarTxns(ts, ['a'], { category: 'suscripciones', subcategories: ['tech'] }).map(x => x.id)).toEqual(['b'])
+  expect(similarTxns(ts, ['a'], { subcategories: ['tech'] }).map(x => x.id)).toEqual(['b'])
+  expect(similarTxns(ts, ['b'], { subcategories: ['tech'] }).map(x => x.id)).toEqual(['a'])
+  // Grouped by a profile's website: a payee the bank names apart from the company.
+  const profiles = [{ key: 'adobe', name: 'Adobe', kind: 'business', domain: 'adobe.com' }, { key: 'contabo', name: 'Contabo', kind: 'business', domain: 'adobe.com' }] as any
+  expect(similarTxns(ts, ['a'], { category: 'suscripciones' }, profiles).map(x => x.id)).toEqual(['d', 'b'])
+})
+
+test('a merchant\'s own categories: kept on the profile, and given to its movements without replacing theirs', async () => {
+  const { merchantCategories } = await import('../shared/utils/analysis')
+  expect(cleanPayeeEdit({ categories: ['Suscripciones', 'tech', 'tech', 'no válida'], applyAll: true })).toEqual({ categories: ['suscripciones', 'tech'], applyAll: true })
+  expect(cleanPayeeEdit({ categories: [] })).toEqual({ categories: null })
+  const adobe: PayeeProfile = { key: 'adobe', name: 'Adobe', kind: 'business', source: 'user' }
+  expect(applyPayeeEdit(adobe, { categories: ['suscripciones', 'software'], applyAll: true })).toEqual({ ...adobe, categories: ['suscripciones', 'software'], applyAll: true })
+  // No categories, nothing to apply.
+  expect(applyPayeeEdit({ ...adobe, categories: ['suscripciones'], applyAll: true }, { categories: null })).toEqual(adobe)
+  expect(cleanPayeeProfile({ ...adobe, applyAll: true })).toEqual(adobe)
+
+  const t = (id: string, counterparty: string, category = '', subcategories?: string[]) => ({ id, accountId: 'a', bookingDate: '2026-12-01', amount: -10, currency: 'EUR', description: '', counterparty, category, subcategories, status: 'booked', kind: 'payment', tags: [], note: '' }) as any
+  const ts = [t('1', 'Adobe'), t('2', 'ADOBE Adobe Inc', 'trabajo'), t('3', 'Adobe', 'suscripciones', ['software']), t('4', 'Contabo')]
+  const plan = merchantCategories(ts, [{ ...adobe, categories: ['suscripciones', 'software'], applyAll: true }])
+  expect([...plan]).toEqual([
+    ['1', { category: 'suscripciones', subcategories: ['software'] }],
+    ['2', { subcategories: ['suscripciones', 'software'] }]
+  ])
+  // Only with applyAll.
+  expect(merchantCategories(ts, [{ ...adobe, categories: ['suscripciones'] }]).size).toBe(0)
+})

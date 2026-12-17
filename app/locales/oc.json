@@ -1561,6 +1561,35 @@
   "coste {amount}": "còst {amount}",
   "Entre tus cuentas · {n} mov.": "Entre es tòns compdes · {n} mov.",
   "Nueva categoría…": "Naua categoria…",
+  "Secundarias": "Secondàries",
+  "Categorías secundarias": "Categories secondàries",
+  "Además de la principal": "A mès dera principau",
+  "Ninguna": "Cap",
+  "Guardando…": "Enregistrant…",
+  "Seleccionar todos": "Seleccionar-les totes",
+  "Aplicar a todos": "Aplicar a totes",
+  "Aplicar a {n}": "Aplicar a {n}",
+  "Aplicar a todos sus movimientos": "Aplicar a toti es sòns moviments",
+  "Los de antes y los que lleguen. Los que ya tienen categoría la conservan y suman estas como secundarias.": "Es d’abans e es que arriben. Es que ja an categoria la conserven e i ajusten aguestes coma secondàries.",
+  "{n} movimientos actualizados": {
+    "one": "{n} moviment actualizat",
+    "other": "{n} moviments actualizats"
+  },
+  "Movimientos parecidos": "Moviments semblables",
+  "Del mismo comercio o persona, en cualquier cuenta. Marca los que quieras pasar a {what}.": "Deth madeish comèrç o persona, en quinsevolh compde. Marca es que vòs passar a {what}.",
+  "De {payee}: ¿también en {what}?": "De {payee}: tanben en {what}?",
+  "{n} movimientos parecidos": {
+    "one": "{n} moviment semblable",
+    "other": "{n} moviments semblables"
+  },
+  "{n} movimientos también en {category}": {
+    "one": "{n} moviment tanben en {category}",
+    "other": "{n} moviments tanben en {category}"
+  },
+  "{n} movimientos ya no están en {category}": {
+    "one": "{n} moviment ja non ei en {category}",
+    "other": "{n} moviments ja non son en {category}"
+  },
   "Nueva categoría": "Naua categoria",
   "No se pudo crear la categoría": "Non s’a pogut crear era categoria",
   "Mascotas": "Bèstias de companhia",

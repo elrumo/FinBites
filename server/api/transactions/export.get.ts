@@ -20,8 +20,8 @@ export default defineEventHandler(async (event) => {
   }
   const name = new Map(accounts.map(a => [a.id, a.customName || a.name]))
   const cell = (v: unknown) => { const s = String(v ?? ''); return /[;"\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s }
-  const lines = items.map(t => [t.bookingDate, t.valueDate, name.get(t.account), t.description, t.counterparty, String(fromMinor(t.amount, t.currency)).replace('.', ','), t.currency, t.category, t.kind, t.status, t.note, t.tags.join(', ')].map(cell).join(';'))
+  const lines = items.map(t => [t.bookingDate, t.valueDate, name.get(t.account), t.description, t.counterparty, String(fromMinor(t.amount, t.currency)).replace('.', ','), t.currency, t.category, t.kind, t.status, t.note, t.tags.join(', '), t.subcategories?.join(', ')].map(cell).join(';'))
   setHeader(event, 'content-type', 'text/csv; charset=utf-8')
   setHeader(event, 'content-disposition', 'attachment; filename="movimientos.csv"')
-  return `﻿${['Fecha', 'Fecha valor', 'Cuenta', 'Concepto', 'Contraparte', 'Importe', 'Divisa', 'Categoría', 'Tipo', 'Estado', 'Nota', 'Etiquetas'].join(';')}\n${lines.join('\n')}`
+  return `﻿${['Fecha', 'Fecha valor', 'Cuenta', 'Concepto', 'Contraparte', 'Importe', 'Divisa', 'Categoría', 'Tipo', 'Estado', 'Nota', 'Etiquetas', 'Categorías secundarias'].join(';')}\n${lines.join('\n')}`
 })

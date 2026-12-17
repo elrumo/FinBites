@@ -11,7 +11,7 @@
 // - each month's in, out, saved and where it went, and what stands out (analyse).
 // Amounts are integer cents in euros: other currencies at today's rate, and without one they're left out and named.
 import { fmtMoney, inEuros, type Account, type DayRates, type Txn } from './money'
-import { cleanDomain } from './profiles'
+import { cleanDomain, profileKeys, type PayeeProfile } from './profiles'
 import { mirrors } from './investments'
 import { sum, type Payslip } from './payroll'
 
@@ -39,6 +39,58 @@ export function merchantKey(t: Pick<Txn, 'counterparty' | 'description'>) {
 
 /** A payee's key for its page and its history: merchantKey, else the payee as written (one with only numbers). */
 export const payeeKey = (t: Pick<Txn, 'counterparty' | 'description'>) => merchantKey(t) || payeeOf(t)
+
+/**
+ * The payee keys that are one company with `key`, among `keys`: a one-word key is a company as a bank or card names
+ * it («Uber», «Google»), so it and every key that starts with it («uber eats», «google cloud») go together, whichever
+ * account each came from and however its bank wrote it. ponytail: a one-word key that's a common word («bar») gathers
+ * unrelated payees; a profile's website or contact (profileKeys) is the precise way.
+ */
+export function companyKeys(keys: Iterable<string>, key: string) {
+  const all = [...new Set(keys)]
+  const head = key.split(' ')[0]!
+  return head && all.includes(head) ? all.filter(k => k === head || k.startsWith(`${head} `)) : [key]
+}
+
+/** Every key of `key`'s payee: the same company (companyKeys) and every payee of the same contact or website. */
+export function payeeKeys(ts: Pick<Txn, 'counterparty' | 'description'>[], key: string, profiles: PayeeProfile[] = []) {
+  const all = ts.map(payeeKey)
+  return [...new Set(profileKeys(profiles, key).flatMap(k => companyKeys(all, k)))]
+}
+
+/**
+ * The movements like `ids` (the same payee: payeeKeys) that an edit giving them `category` and the secondary
+ * `subcategories` would change, newest first: what to suggest filing the same way once the user files `ids`.
+ */
+export function similarTxns(ts: Txn[], ids: string[], change: { category?: string, subcategories?: string[] }, profiles: PayeeProfile[] = []) {
+  const picked = new Set(ids)
+  const keys = new Set(ts.filter(t => picked.has(t.id)).flatMap(t => payeeKey(t) ? payeeKeys(ts, payeeKey(t), profiles) : []))
+  const subs = change.subcategories ?? []
+  const differs = (t: Txn) => (change.category !== undefined && (t.category || '') !== change.category) || subs.some(s => !t.subcategories?.includes(s))
+  return ts.filter(t => !picked.has(t.id) && keys.has(payeeKey(t)) && differs(t)).sort((a, b) => b.bookingDate.localeCompare(a.bookingDate))
+}
+
+/**
+ * What merchants' own categories (a profile's `categories`, with `applyAll`) do to their movements, from every account
+ * (payeeKeys): one without a category gets the first as its main one and the rest as secondary; one with a category
+ * keeps it and gets them all as secondary. → the movements that change: a main category (the user's) and secondaries.
+ */
+export function merchantCategories(ts: Txn[], profiles: PayeeProfile[]) {
+  const out = new Map<string, { category?: string, subcategories: string[] }>()
+  for (const p of profiles) {
+    if (!p.applyAll || !p.categories?.length) continue
+    const [main, ...rest] = p.categories
+    const keys = new Set(payeeKeys(ts, p.key, profiles))
+    for (const t of ts) {
+      if (out.has(t.id) || !keys.has(payeeKey(t))) continue
+      const category = t.category || main!
+      const had = t.subcategories ?? []
+      const subcategories = [...new Set([...had, ...t.category ? p.categories : rest])].filter(s => s !== category)
+      if (category !== t.category || subcategories.join() !== had.join()) out.set(t.id, { ...category !== t.category && { category }, subcategories })
+    }
+  }
+  return out
+}
 
 /** The words of a text, lowercase and without accents, split at anything but a letter or a digit. */
 const tokens = (s = '') => new Set(plain(s).split(/[^a-z0-9]+/).filter(Boolean))

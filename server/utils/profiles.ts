@@ -1,5 +1,5 @@
 import { createError } from 'h3'
-import { payeeKey, payeeOf } from '../../shared/utils/analysis'
+import { payeeKey, payeeKeys, payeeOf } from '../../shared/utils/analysis'
 import type { Txn } from '../../shared/utils/money'
 import { applyPayeeEdit, cleanDomain, cleanPayeeEdit, cleanPayeeProfile, logoUrl, type PayeeProfile } from '../../shared/utils/profiles'
 
@@ -41,24 +41,47 @@ export async function profilesFor(userId: string) {
   return { profiles: ps.map(profileWithLogo), pending, ai: llmConfigured(), logoKey: logoToken(), search: !!process.env.LOGODEV_PRIVATE_KEY }
 }
 
-/** The user changes a payee's profile (`key`: its payeeKey): made if there's none; `reset` takes it away. */
+/**
+ * The user changes a payee's profile (`key`: its payeeKey): made if there's none; `reset` takes it away. → when its
+ * categories now go to its movements (`applyAll`), how many it moved itself, for the caller to file the rest
+ * (categoriseAll); else false.
+ */
 export async function editProfile(userId: string, body: any) {
   const key = typeof body?.key === 'string' ? body.key.trim().slice(0, 120) : ''
   if (!key) throw createError({ statusCode: 400, statusMessage: 'Falta el comercio o la persona' })
   const e = cleanPayeeEdit(body)
   const found = await ownedAll('PayeeProfile', userId, { key })
+  let apply = false, moved = 0
   const writes: { method: 'POST' | 'PUT' | 'DELETE', path: string, body?: object }[] = found.slice(e.reset ? 0 : 1).map(o => ({ method: 'DELETE', path: `/classes/PayeeProfile/${o.objectId}` }))
   if (!e.reset) {
-    const base = (found[0] && cleanPayeeProfile(found[0])) || { key, name: e.name || payeeName(await allTxns(userId, {}), key), kind: 'business' as const, source: 'user' as const }
+    const base: PayeeProfile = (found[0] && cleanPayeeProfile(found[0])) || { key, name: e.name || payeeName(await allTxns(userId, {}), key), kind: 'business' as const, source: 'user' as const }
     const p = applyPayeeEdit(base, e)
-    const set = { name: p.name, kind: p.kind, source: p.source, ...(p.domain && { domain: p.domain }), ...(p.photo && { photo: p.photo }), ...(p.contact && { contact: p.contact }) }
+    apply = !!p.applyAll && (e.categories !== undefined || e.applyAll !== undefined)
+    // Its categories changed: the movements it filed with the old main one move to the new one (the rest keep theirs),
+    // and the ones it took away go from its movements' secondary ones.
+    const was = base.applyAll ? base.categories ?? [] : [], now = p.applyAll ? p.categories ?? [] : []
+    const dropped = was.filter(c => !now.includes(c))
+    if (now.length && dropped.length) {
+      const ts = await allTxns(userId, {})
+      const keys = new Set(payeeKeys(ts, key, await listPayeeProfiles(userId)))
+      for (const t of ts) {
+        if (!keys.has(payeeKey(t))) continue
+        const main = t.category && t.category === was[0] && dropped.includes(t.category) ? now[0] : undefined
+        const subs = t.subcategories?.filter(s => !dropped.includes(s))
+        if (!main && subs?.length === t.subcategories?.length) continue
+        moved++
+        writes.push({ method: 'PUT', path: `/classes/Transaction/${t.id}`, body: { ...main && { category: main, categorySource: 'user' }, ...subs && { subcategories: subs } } })
+      }
+    }
+    const set = { name: p.name, kind: p.kind, source: p.source, ...(p.domain && { domain: p.domain }), ...(p.photo && { photo: p.photo }), ...(p.contact && { contact: p.contact }), ...(p.categories && { categories: p.categories }), ...(p.applyAll && { applyAll: true }) }
     // Parse keeps a field until it's deleted.
-    const gone = Object.fromEntries((['domain', 'photo', 'contact'] as const).filter(f => !p[f]).map(f => [f, { __op: 'Delete' }]))
+    const gone = Object.fromEntries((['domain', 'photo', 'contact', 'categories', 'applyAll'] as const).filter(f => !p[f]).map(f => [f, { __op: 'Delete' }]))
     writes.push(found[0]
       ? { method: 'PUT', path: `/classes/PayeeProfile/${found[0].objectId}`, body: { ...set, ...gone } }
       : { method: 'POST', path: '/classes/PayeeProfile', body: { key, ...set, owner: owner(userId), ACL: { [userId]: { read: true, write: true } } } })
   }
   if (writes.length) await parseBatch(writes)
+  return apply && moved
 }
 
 /** The payee as the bank writes it, from its newest movement. */

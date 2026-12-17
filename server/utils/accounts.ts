@@ -1,5 +1,5 @@
 import { createError } from 'h3'
-import { bucketOf } from '../../shared/utils/analysis'
+import { bucketOf, similarTxns } from '../../shared/utils/analysis'
 import { cleanAccount, foreign, inEuros, inOut, inOutEuros, mergeTransactions, type Account, type Incoming, type Txn } from '../../shared/utils/money'
 
 // Accounts and their movements in Parse: `Account`, `Transaction` and `BalanceSnapshot` (a balance the bank or a
@@ -24,7 +24,7 @@ export const toTxn = (o: any): Txn => ({
   id: o.objectId, account: o.account, externalId: o.externalId, kind: o.kind || 'payment', status: o.status || 'booked',
   amount: o.amount, currency: o.currency || 'EUR', original: o.original || undefined, bookingDate: o.bookingDate, valueDate: o.valueDate || undefined,
   description: o.description || '', counterparty: o.counterparty || '', isin: o.isin || undefined, quantity: o.quantity ?? undefined, price: o.price ?? undefined,
-  category: o.category || undefined, categorySource: o.categorySource || undefined, tags: o.tags || [], note: o.note || '', importId: o.importId || undefined, updatedAt: o.updatedAt
+  category: o.category || undefined, categorySource: o.categorySource || undefined, subcategories: o.subcategories?.length ? o.subcategories : undefined, tags: o.tags || [], note: o.note || '', importId: o.importId || undefined, updatedAt: o.updatedAt
 })
 
 /** One object of `className` that `userId` owns, as Parse has it; 404 otherwise (someone else's looks the same as none). */
@@ -131,11 +131,15 @@ function txnWhere(f: TxnQuery) {
   if (f.dir) w.amount = f.dir === 'in' ? { $gt: 0 } : { $lt: 0 }
   if (f.status) w.status = f.status
   if (f.kind) w.kind = f.kind
-  if (f.category !== undefined) w.category = f.category || { $in: ['', null] }
+  // A category is the main one or a secondary one; none ('') is no main one.
+  const any: object[][] = []
+  if (f.category) any.push([{ category: f.category }, { subcategories: f.category }])
+  else if (f.category === '') w.category = { $in: ['', null] }
   if (f.q) {
     const re = { $regex: f.q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), $options: 'i' }
-    w.$or = [{ description: re }, { counterparty: re }, { note: re }]
+    any.push([{ description: re }, { counterparty: re }, { note: re }])
   }
+  if (any.length) w.$and = any.map($or => ({ $or }))
   return w
 }
 
@@ -179,10 +183,20 @@ export async function queryTxns(userId: string, f: TxnQuery, skip = 0, limit = 1
 export const allTxns = async (userId: string, f: TxnQuery) => (await ownedAll('Transaction', userId, txnWhere(f), undefined, '-bookingDate')).map(toTxn)
 
 /** The same edit on several of the user's movements (one, or a selection): 404 if any isn't theirs. */
-export async function editTxns(userId: string, ids: string[], patch: Partial<Txn>) {
+export async function editTxns(userId: string, ids: string[], patch: object) {
   if (!ids.length || ids.length > 500 || !ids.every(id => ID.test(id))) throw createError({ statusCode: 400, statusMessage: 'Elige entre 1 y 500 movimientos' })
   const mine = await ownedAll('Transaction', userId, { objectId: { $in: ids } }, 'objectId')
   if (mine.length !== new Set(ids).size) throw createError({ statusCode: 404, statusMessage: 'Movimiento no encontrado' })
   await parseBatch(ids.map(id => ({ method: 'PUT' as const, path: `/classes/Transaction/${id}`, body: patch })))
   return ids.length
+}
+
+/**
+ * After the user files `ids`: their other movements with the same payees (shared/utils/analysis.ts similarTxns) that
+ * aren't filed that way yet, in accounts they see, newest first (up to 200).
+ */
+export async function similarFor(userId: string, ids: string[], change: { category?: string, subcategories?: string[] }) {
+  const [accounts, ts, profiles] = await Promise.all([listAccounts(userId), allTxns(userId, {}), listPayeeProfiles(userId)])
+  const hidden = new Set(accounts.filter(a => a.hidden).map(a => a.id))
+  return similarTxns(ts, ids, change, profiles).filter(t => !hidden.has(t.account)).slice(0, 200)
 }

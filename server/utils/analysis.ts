@@ -1,7 +1,7 @@
-import { analyse, analysisItems, cardPayers, cleanDeposits, cleanRecurringRules, cleanRules, depositCandidates, cleanSubscriptions, merchantKey, payeeHistory, payeeKey, payeeOf, planCategories, recurringView, type Every, type ItemsFilter } from '../../shared/utils/analysis'
+import { analyse, analysisItems, cardPayers, merchantCategories, cleanDeposits, cleanRecurringRules, cleanRules, depositCandidates, cleanSubscriptions, merchantKey, payeeHistory, payeeKey, payeeKeys, payeeOf, planCategories, recurringView, type Every, type ItemsFilter } from '../../shared/utils/analysis'
 import { cleanCategories, foreign, owes, TXN_CATEGORIES, type Account, type Txn } from '../../shared/utils/money'
 import { portfolioLinks } from '../../shared/utils/investments'
-import { profileKeys, type PayeeProfile } from '../../shared/utils/profiles'
+import type { PayeeProfile } from '../../shared/utils/profiles'
 
 // Análisis on the server: the user's movements, payslips, rules and name (to tell transfers to themself) through the
 // pure core (shared/utils/analysis.ts), and the categories it finds written back (categoriseAll).
@@ -87,16 +87,24 @@ export const eurRates = async (currencies: string[]) =>
  */
 export function categoriseAll(userId: string) {
   return withLock(`categorise:${userId}`, 5 * 60_000, async () => {
-    const [ts, payslips, { rules, userName, deposits }, accounts] = await Promise.all([allTxns(userId, {}), listPayslips(userId), rulesAndName(userId), listAccounts(userId)])
+    const [ts, payslips, { rules, userName, deposits }, accounts, profiles] = await Promise.all([allTxns(userId, {}), listPayslips(userId), rulesAndName(userId), listAccounts(userId), listPayeeProfiles(userId)])
     const cards = cardsOf(accounts)
     const { changes, pairs } = planCategories(ts, { rules, payslips, deposits, userName, today: today(), portfolios: portfolioLinks(accounts), cards, accounts })
+    // Merchants the user gave categories to (merchantCategories): theirs over a rule's where a movement had none.
+    const merchant = merchantCategories(ts, profiles)
+    for (const [id, m] of merchant) if (m.category) changes.delete(id)
+    const ids = new Set([...changes.keys(), ...merchant.keys()])
     const payers = cardPayers(pairs, cards)
     const learnt = accounts.filter(a => cards.has(a.id) && JSON.stringify(a.repay ?? null) !== JSON.stringify(payers.get(a.id) ?? null))
     await parseBatch([
-      ...[...changes].map(([id, category]) => ({ method: 'PUT' as const, path: `/classes/Transaction/${id}`, body: { category, categorySource: 'rule' } })),
+      ...[...ids].map((id) => {
+        const m = merchant.get(id)
+        const body = { ...changes.has(id) && { category: changes.get(id), categorySource: 'rule' }, ...m && { subcategories: m.subcategories }, ...m?.category && { category: m.category, categorySource: 'user' } }
+        return { method: 'PUT' as const, path: `/classes/Transaction/${id}`, body }
+      }),
       ...learnt.map(a => ({ method: 'PUT' as const, path: `/classes/Account/${a.id}`, body: { repay: payers.get(a.id) ?? null } }))
     ])
-    return changes.size
+    return ids.size
   })
 }
 
@@ -154,11 +162,11 @@ export async function transactionPage(userId: string, id: string) {
 }
 
 /**
- * A payee's page: their history and movements (up to 200, newest first), with every payee of the same contact or
- * website (profileKeys), and their profile.
+ * A payee's page: their history and movements (up to 200, newest first) from every account, with every payee of the
+ * same company, contact or website (payeeKeys), and their profile.
  */
 export function payeePage(ts: Txn[], key: string, profiles: PayeeProfile[] = []) {
-  const keys = new Set(profileKeys(profiles, key))
+  const keys = new Set(payeeKeys(ts, key, profiles))
   const list = ts.filter(t => keys.has(payeeKey(t)))
   const history = payeeHistory(list, today())
   if (!history) throw createError({ statusCode: 404, statusMessage: 'No hay movimientos con ese comercio o persona' })

@@ -1561,6 +1561,35 @@
   "coste {amount}": "kostua {amount}",
   "Entre tus cuentas · {n} mov.": "Zure kontuen artean · {n} mug.",
   "Nueva categoría…": "Kategoria berria…",
+  "Secundarias": "Bigarrenak",
+  "Categorías secundarias": "Bigarren mailako kategoriak",
+  "Además de la principal": "Nagusiaz gain",
+  "Ninguna": "Bat ere ez",
+  "Guardando…": "Gordetzen…",
+  "Seleccionar todos": "Hautatu guztiak",
+  "Aplicar a todos": "Aplikatu guztiei",
+  "Aplicar a {n}": "Aplikatu ({n})",
+  "Aplicar a todos sus movimientos": "Aplikatu bere mugimendu guztiei",
+  "Los de antes y los que lleguen. Los que ya tienen categoría la conservan y suman estas como secundarias.": "Lehengoei eta datozenei. Kategoria dutenek mantendu egiten dute, eta hauek bigarren mailako gisa gehitzen zaizkie.",
+  "{n} movimientos actualizados": {
+    "one": "{n} mugimendu eguneratu da",
+    "other": "{n} mugimendu eguneratu dira"
+  },
+  "Movimientos parecidos": "Antzeko mugimenduak",
+  "Del mismo comercio o persona, en cualquier cuenta. Marca los que quieras pasar a {what}.": "Denda edo pertsona beretik, edozein kontutan. Markatu {what} kategoriara eraman nahi dituzunak.",
+  "De {payee}: ¿también en {what}?": "{payee}: {what} kategorian ere bai?",
+  "{n} movimientos parecidos": {
+    "one": "{n} antzeko mugimendu",
+    "other": "{n} antzeko mugimendu"
+  },
+  "{n} movimientos también en {category}": {
+    "one": "{n} mugimendu {category} kategorian ere",
+    "other": "{n} mugimendu {category} kategorian ere"
+  },
+  "{n} movimientos ya no están en {category}": {
+    "one": "{n} mugimendu ez dago jada {category} kategorian",
+    "other": "{n} mugimendu ez daude jada {category} kategorian"
+  },
   "Nueva categoría": "Kategoria berria",
   "No se pudo crear la categoría": "Ezin izan da kategoria sortu",
   "Mascotas": "Maskotak",

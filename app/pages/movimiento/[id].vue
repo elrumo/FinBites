@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { fmtMoney, shownName, type FieldSource, type Txn, type TxnKind } from '../../../shared/utils/money'
+import { applyTxnEdit, fmtMoney, KIND_LABELS, shownName, type FieldSource, type Txn, type TxnEdit, type TxnKind } from '../../../shared/utils/money'
 import { payeeKey, payeeOf, type PayeeHistory } from '../../../shared/utils/analysis'
 
-// One movement: its details, what the user may change (category, kind, note, tags), the other side when it's money
-// moving between their accounts, and everything with its payee (PayeeDetail). GET /api/transactions/:id.
+// One movement: its details, what the user may change (categories, kind, note, tags: saved as they change), the other
+// side when it's money moving between their accounts, and everything with its payee (PayeeDetail), from every account.
+// GET /api/transactions/:id.
 type Movement = { txn: Txn, pair: Txn | null, payee: PayeeHistory, txns: Txn[] }
 const { t, lang, shortMonth } = useI18n()
 const route = useRoute()
@@ -12,7 +13,8 @@ const toast = useToast()
 const { byId } = useAccounts()
 const cats = useCategories()
 
-const { data, status, error, refresh } = await useFetch<Movement>(() => `/api/transactions/${encodeURIComponent(String(route.params.id))}`)
+// Deep: an edit shows by changing the movement in place (applyTxnEdit), without reading it again.
+const { data, status, error, refresh } = await useFetch<Movement>(() => `/api/transactions/${encodeURIComponent(String(route.params.id))}`, { deep: true })
 const m = computed(() => data.value?.txn)
 const profiles = useProfiles()
 const profile = computed(() => m.value ? profiles.of(payeeKey(m.value)) : undefined)
@@ -30,40 +32,70 @@ const dayLabel = (d: string) => {
   const s = `${t(WEEKDAYS[date.getDay()]!)}, ${date.getDate()} ${shortMonth(date.getMonth() + 1)} ${date.getFullYear()}`
   return lang.value === 'en' ? s : s.toLowerCase()
 }
-const KINDS: Record<TxnKind, string> = { payment: 'Pago o cobro', transfer: 'Transferencia propia', buy: 'Compra de valores', sell: 'Venta de valores', dividend: 'Dividendo', interest: 'Intereses', fee: 'Comisión', tax: 'Impuesto o retención' }
-const kindItems = Object.entries(KINDS).map(([value, label]) => ({ value, label: t(label) }))
+const kindItems = Object.entries(KIND_LABELS).map(([value, label]) => ({ value, label: t(label) }))
 // How it got its category.
 const SOURCES: Record<FieldSource, string> = { user: t('Lo elegiste tú'), rule: t('Por una regla'), ai: t('Por la IA'), provider: t('Por tu banco') }
 const how = computed(() => m.value?.category && m.value.categorySource ? SOURCES[m.value.categorySource] : undefined)
 
-// The editor. «Nueva categoría…» ('+') opens its form; the picker keeps what it had until one is made.
-const draft = reactive({ category: '-', note: '', tags: '', kind: 'payment' as TxnKind, similar: true })
-watch(m, (x) => { if (x) Object.assign(draft, { category: x.category || '-', note: x.note, tags: x.tags.join(', '), kind: x.kind, similar: true }) }, { immediate: true })
+// The editor. «Nueva categoría…» ('+') opens its form; the picker keeps what it had until one is made. A secondary
+// category is picked from the same list, or made by typing its name.
+const draft = reactive({ category: '-', subcategories: [] as string[], note: '', tags: '', kind: 'payment' as TxnKind })
+watch(m, (x) => { if (x) Object.assign(draft, { category: x.category || '-', subcategories: cats.secondary(x), note: x.note, tags: x.tags.join(', '), kind: x.kind }) }, { immediate: true })
 const creating = ref(false)
 const pick = computed({ get: () => draft.category, set: (v: string) => { if (v === '+') creating.value = true; else draft.category = v } })
 const pickItems = computed(() => [cats.items.value, [{ value: '+', label: t('Nueva categoría…'), icon: 'i-lucide-plus' }]])
+const secondaryItems = computed(() => cats.all.value.filter(c => c.id !== draft.category).map(c => ({ value: c.id, label: c.label, icon: c.icon })))
+async function addSecondary(name: string) {
+  const c = await cats.create(name).catch((e) => { toast.add({ title: errorText(e), color: 'error', icon: 'i-lucide-circle-alert' }) })
+  if (c && !draft.subcategories.includes(c.id)) draft.subcategories = [...draft.subcategories, c.id]
+}
 const patch = computed(() => {
   const x = m.value
-  const out: Record<string, unknown> = {}
+  const out: TxnEdit = {}
   if (!x) return out
   const cat = draft.category === '-' ? '' : draft.category
   if (cat !== (x.category || '')) out.category = cat
+  const subs = draft.subcategories.filter(s => s !== cat)
+  if (subs.join(',') !== cats.secondary(x).join(',')) out.subcategories = subs
   if (draft.note !== x.note) out.note = draft.note
   const tags = draft.tags.split(',').map(s => s.trim()).filter(Boolean)
   if (tags.join(',') !== x.tags.join(',')) out.tags = tags
   if (draft.kind !== x.kind) out.kind = draft.kind
   return out
 })
+
+// Saved on its own a moment after the last change (typing too), one save at a time, and at once when leaving. Then
+// SimilarSuggest offers the payee's other movements not filed this way.
+const similar = useTemplateRef('similar')
 const saving = ref(false)
-// `similar`: the category is also the rule for this payee, so their other movements change too.
+const saved = ref(false)
+let timer: ReturnType<typeof setTimeout> | undefined
+watch(patch, (p) => { clearTimeout(timer); if (Object.keys(p).length) timer = setTimeout(save, 700) })
+const flush = () => { clearTimeout(timer); if (Object.keys(patch.value).length) save() }
+onBeforeRouteUpdate(flush)
+onBeforeUnmount(flush)
+// Read again after a change elsewhere on the page (the payee's list, a suggestion), with this one's own saved first.
+async function reload() {
+  clearTimeout(timer)
+  while (saving.value) await new Promise(r => setTimeout(r, 100))
+  if (Object.keys(patch.value).length) await save()
+  await refresh()
+}
 async function save() {
+  const x = m.value
+  const p = patch.value
+  if (!x || !Object.keys(p).length) return
+  if (saving.value) { timer = setTimeout(save, 300); return }
+  const before = cats.secondary(x)
+  const added = p.subcategories?.filter(s => !before.includes(s)) ?? []
   saving.value = true
+  saved.value = false
   try {
-    const r = await $fetch<{ similar?: number }>('/api/transactions', { method: 'PUT', body: { ids: [m.value!.id], ...patch.value, similar: 'category' in patch.value && draft.similar } })
-    toast.add(r.similar
-      ? { title: t('{n} movimientos más con la misma categoría', { n: r.similar }), color: 'success', icon: 'i-lucide-wand-sparkles' }
-      : { title: t('Guardado'), color: 'success', icon: 'i-lucide-check' })
-    await refresh()
+    const r = await $fetch<{ suggestions?: Txn[] }>('/api/transactions', { method: 'PUT', body: { ids: [x.id], ...p, suggest: !!p.category || added.length > 0 } })
+    // Shown as saved without reading it again (what was typed meanwhile stays): here and in the payee's list.
+    for (const o of [x, ...data.value?.txns.filter(o => o.id === x.id) ?? []]) applyTxnEdit(o, p)
+    saved.value = true
+    similar.value?.offer(r.suggestions, { category: p.category, addSubcategories: p.subcategories }, [x.id])
   } catch (e) {
     toast.add({ title: errorText(e), color: 'error', icon: 'i-lucide-circle-alert' })
   } finally {
@@ -76,7 +108,11 @@ async function save() {
   <UDashboardPanel id="transaction">
     <template #header>
       <AppNavbar :title="payee || t('Movimiento')" :years="false">
-        <UButton icon="i-lucide-arrow-left" :label="t('Volver')" color="neutral" variant="ghost" class="hit" :ui="{ label: 'max-sm:sr-only' }" @click="back" />
+        <template #leading>
+          <UTooltip :text="t('Volver')">
+            <UButton icon="i-lucide-arrow-left" :aria-label="t('Volver')" color="neutral" variant="ghost" class="hit" @click="back" />
+          </UTooltip>
+        </template>
       </AppNavbar>
     </template>
 
@@ -110,6 +146,7 @@ async function save() {
             </p>
             <p class="mt-3 flex flex-wrap items-center gap-1.5 text-sm">
               <UBadge :label="cats.label(m.category)" :icon="cats.find(m.category)?.icon || 'i-lucide-circle-dashed'" color="neutral" variant="subtle" />
+              <UBadge v-for="s in cats.secondary(m)" :key="s" :label="cats.label(s)" :icon="cats.find(s)?.icon" color="neutral" variant="outline" />
               <span v-if="how" class="text-xs text-muted">{{ how }}</span>
               <UBadge v-if="m.status === 'pending'" :label="t('Pendiente')" color="warning" variant="subtle" />
             </p>
@@ -164,20 +201,26 @@ async function save() {
 
           <UCard>
             <template #header>
-              <h2 class="card-title">
-                {{ t('Clasificar') }}
-              </h2>
+              <div class="flex items-center justify-between gap-3">
+                <h2 class="card-title">
+                  {{ t('Clasificar') }}
+                </h2>
+                <span class="flex items-center gap-1 text-xs text-muted" role="status">
+                  <template v-if="saving">
+                    <UIcon name="i-lucide-loader-circle" class="size-3.5 animate-spin" aria-hidden="true" />{{ t('Guardando…') }}
+                  </template>
+                  <template v-else-if="saved">
+                    <UIcon name="i-lucide-check" class="size-3.5" aria-hidden="true" />{{ t('Guardado') }}
+                  </template>
+                </span>
+              </div>
             </template>
             <form class="space-y-4" @submit.prevent="save">
               <UFormField :label="t('Categoría')">
                 <USelect v-model="pick" :items="pickItems" class="w-full" />
-                <UCheckbox
-                  v-if="'category' in patch"
-                  v-model="draft.similar"
-                  :label="t('Hacer lo mismo con los demás movimientos de {payee}', { payee })"
-                  :description="t('También con los que lleguen a partir de ahora.')"
-                  class="mt-3"
-                />
+              </UFormField>
+              <UFormField :label="t('Categorías secundarias')" :hint="t('Además de la principal')">
+                <USelectMenu v-model="draft.subcategories" :items="secondaryItems" value-key="value" multiple create-item :placeholder="t('Ninguna')" class="w-full" @create="addSecondary" />
               </UFormField>
               <UFormField :label="t('Tipo')">
                 <USelect v-model="draft.kind" :items="kindItems" class="w-full" />
@@ -188,7 +231,6 @@ async function save() {
               <UFormField :label="t('Etiquetas')" :hint="t('Separadas por comas')">
                 <UInput v-model="draft.tags" :placeholder="t('vacaciones, regalo')" class="w-full" />
               </UFormField>
-              <UButton type="submit" :label="t('Guardar')" icon="i-lucide-check" :loading="saving" :disabled="!Object.keys(patch).length" class="max-sm:w-full max-sm:justify-center" />
             </form>
           </UCard>
         </div>
@@ -207,7 +249,7 @@ async function save() {
               <UButton :label="t('Ver todo')" :to="`/comercio/${encodeURIComponent(data.payee.key)}`" trailing-icon="i-lucide-chevron-right" color="neutral" variant="ghost" size="sm" class="shrink-0" />
             </div>
           </template>
-          <PayeeDetail :payee="data.payee" :txns="data.txns" :current="m.id" :limit="8" />
+          <PayeeDetail :payee="data.payee" :txns="data.txns" :current="m.id" :limit="8" @changed="reload" />
           <UButton
             v-if="data.payee.count > 8"
             :label="t('Ver los {n} movimientos', { n: data.payee.count })"
@@ -221,6 +263,7 @@ async function save() {
       </div>
 
       <NewCategory v-model:open="creating" @created="draft.category = $event" />
+      <SimilarSuggest ref="similar" @applied="reload" />
       <PayeeProfileEditor v-if="m" v-model:open="editingPayee" :payee-key="payeeKey(m)" :bank="payeeOf(m)" @saved="refresh()" />
     </template>
   </UDashboardPanel>

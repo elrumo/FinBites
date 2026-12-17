@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { fmtMoney, inEuros, nextCharge, inOut, inOutEuros, typedAmount, mergeTransactions, netWorth, rateOn, toMinor, keyRows, type Account, type Incoming, type Txn } from '../shared/utils/money'
+import { applyTxnEdit, cleanTxnEdit, fmtMoney, inEuros, nextCharge, inOut, inOutEuros, typedAmount, mergeTransactions, netWorth, rateOn, toMinor, keyRows, type Account, type Incoming, type Txn } from '../shared/utils/money'
 
 test('toMinor: decimals as written, never through a float', () => {
   expect(toMinor('1234.56')).toBe(123456)
@@ -111,3 +111,18 @@ test('nextCharge: what a card owes, on the day of the month it was paid last, fr
   expect(nextCharge({ ...card, repay: undefined }, '2026-11-15')).toBeNull()
   expect(nextCharge({ ...card, type: 'checking' }, '2026-11-15')).toBeNull()
 })
+
+test('secondary categories: set, added to or taken from many, carried to the booked movement', () => {
+  expect(cleanTxnEdit({ subcategories: ['Tech', 'tech', 'trabajo', 'no válida', ''] })).toEqual({ subcategories: ['tech', 'trabajo'] })
+  expect(cleanTxnEdit({ addSubcategories: ['tech'] })).toEqual({ subcategories: { __op: 'AddUnique', objects: ['tech'] } })
+  expect(cleanTxnEdit({ removeSubcategories: ['tech'] })).toEqual({ subcategories: { __op: 'Remove', objects: ['tech'] } })
+  expect(() => cleanTxnEdit({ subcategories: 'tech' })).toThrow()
+  const m = stored({ id: 's1', externalId: 'e1', bookingDate: '2026-03-01', amount: -999, category: 'suscripciones', subcategories: ['tech'] })
+  expect(applyTxnEdit({ ...m }, { addSubcategories: ['tech', 'trabajo'] }).subcategories).toEqual(['tech', 'trabajo'])
+  expect(applyTxnEdit({ ...m }, { removeSubcategories: ['tech'] }).subcategories).toEqual([])
+  expect(applyTxnEdit({ ...m }, { category: '' })).toMatchObject({ category: undefined, categorySource: 'user', subcategories: ['tech'] })
+  const pending = { ...m, status: 'pending' as const, bookingDate: '2026-03-10' }
+  const { insert } = mergeTransactions([pending], [t({ externalId: 'b1', bookingDate: '2026-03-11', amount: -999 })], '2026-03-01')
+  expect(insert[0]!.subcategories).toEqual(['tech'])
+})
+

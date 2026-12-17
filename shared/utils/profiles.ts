@@ -14,11 +14,20 @@ export type PayeeProfile = {
   contact?: string
   /** The AI named it, or the user did (then the AI never changes it). */
   source: 'ai' | 'user'
+  /** The user's categories for it: the first its main one, the rest secondary (category ids). */
+  categories?: string[]
+  /** Its movements get `categories`, past and to come (shared/utils/analysis.ts merchantCategories). */
+  applyAll?: boolean
 }
 /** What the user changes: null takes a field away; reset goes back to what the bank writes. */
-export type PayeeEdit = { name?: string, kind?: PayeeKind, domain?: string | null, photo?: string | null, contact?: string | null, reset?: boolean }
+export type PayeeEdit = { name?: string, kind?: PayeeKind, domain?: string | null, photo?: string | null, contact?: string | null, categories?: string[] | null, applyAll?: boolean, reset?: boolean }
 
 const text = (x: unknown, max: number) => typeof x === 'string' && x.trim() ? x.trim().replace(/\s+/g, ' ').slice(0, max) : undefined
+/** Category ids, each once, up to 10; none → undefined. */
+const categoryIds = (x: unknown) => {
+  const ids = Array.isArray(x) ? [...new Set(x.map(s => String(s).trim().toLowerCase()))].filter(s => /^[a-z0-9-]{1,40}$/.test(s)).slice(0, 10) : []
+  return ids.length ? ids : undefined
+}
 
 /** "https://www.Mercadona.es/tienda" → "mercadona.es"; anything that isn't a domain → undefined. */
 export function cleanDomain(x: unknown) {
@@ -34,8 +43,8 @@ export const cleanPhoto = (x: unknown) => typeof x === 'string' && x.length <= 6
 export function cleanPayeeProfile(x: any): PayeeProfile | undefined {
   const key = text(x?.key, 120), name = text(x?.name, 80)
   if (!key || !name) return undefined
-  const domain = cleanDomain(x.domain), photo = cleanPhoto(x.photo), contact = text(x.contact, 80)
-  return { key, name, kind: x.kind === 'person' ? 'person' : 'business', ...(domain && { domain }), ...(photo && { photo }), ...(contact && { contact }), source: x.source === 'user' ? 'user' : 'ai' }
+  const domain = cleanDomain(x.domain), photo = cleanPhoto(x.photo), contact = text(x.contact, 80), categories = categoryIds(x.categories)
+  return { key, name, kind: x.kind === 'person' ? 'person' : 'business', ...(domain && { domain }), ...(photo && { photo }), ...(contact && { contact }), source: x.source === 'user' ? 'user' : 'ai', ...(categories && { categories }), ...(categories && x.applyAll === true && { applyAll: true }) }
 }
 
 /** What an app sends to change one. */
@@ -51,6 +60,8 @@ export function cleanPayeeEdit(x: any): PayeeEdit {
   else if (cleanPhoto(x?.photo)) out.photo = cleanPhoto(x.photo)
   if (x?.contact === null) out.contact = null
   else if (text(x?.contact, 80)) out.contact = text(x.contact, 80)
+  if (x?.categories !== undefined) out.categories = categoryIds(x.categories) ?? null
+  if (typeof x?.applyAll === 'boolean') out.applyAll = x.applyAll
   return out
 }
 
@@ -64,6 +75,10 @@ export function applyPayeeEdit(base: PayeeProfile, e: PayeeEdit): PayeeProfile {
     else if (e[f]) p[f] = e[f]!
   }
   if (e.contact === null && e.photo === undefined) delete p.photo
+  if (e.categories === null) delete p.categories
+  else if (e.categories) p.categories = e.categories
+  if (e.applyAll !== undefined) p.applyAll = e.applyAll
+  if (!p.categories || !p.applyAll) delete p.applyAll
   return p
 }
 

@@ -11,7 +11,7 @@ const router = useRouter()
 const cats = useCategories()
 const profiles = useProfiles()
 const key = computed(() => String(route.params.key))
-const { data, status, error, refresh } = await useFetch<{ payee: PayeeHistory, txns: Txn[], keys: string[], profile: PayeeProfile | null }>(() => `/api/payees/${encodeURIComponent(key.value)}`)
+const { data, status, error, refresh } = await useFetch<{ payee: PayeeHistory, txns: Txn[], keys: string[], profile: PayeeProfile | null }>(() => `/api/payees/${encodeURIComponent(key.value)}`, { deep: true })
 const p = computed(() => data.value?.payee)
 const profile = computed(() => profiles.of(key.value))
 const name = computed(() => profile.value?.name || p.value?.payee || '')
@@ -24,7 +24,11 @@ const back = () => import.meta.client && window.history.state?.back ? router.bac
   <UDashboardPanel id="payee">
     <template #header>
       <AppNavbar :title="name || t('Comercio')" :description="t('Todo lo que has pagado y recibido, y lo que viene.')" :years="false">
-        <UButton icon="i-lucide-arrow-left" :label="t('Volver')" color="neutral" variant="ghost" class="hit" :ui="{ label: 'max-sm:sr-only' }" @click="back" />
+        <template #leading>
+          <UTooltip :text="t('Volver')">
+            <UButton icon="i-lucide-arrow-left" :aria-label="t('Volver')" color="neutral" variant="ghost" class="hit" @click="back" />
+          </UTooltip>
+        </template>
       </AppNavbar>
     </template>
 
@@ -61,7 +65,7 @@ const back = () => import.meta.client && window.history.state?.back ? router.bac
             </div>
           </div>
         </template>
-        <PayeeDetail :payee="p" :txns="data.txns" />
+        <PayeeDetail :payee="p" :txns="data.txns" @changed="refresh()" />
       </UCard>
       <PayeeProfileEditor v-if="p" v-model:open="editing" :payee-key="key" :bank="p.payee" @saved="refresh()" />
     </template>

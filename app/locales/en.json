@@ -1561,6 +1561,35 @@
   "coste {amount}": "cost {amount}",
   "Entre tus cuentas · {n} mov.": "Between your accounts · {n} txns",
   "Nueva categoría…": "New category…",
+  "Secundarias": "Secondary",
+  "Categorías secundarias": "Secondary categories",
+  "Además de la principal": "Besides the main one",
+  "Ninguna": "None",
+  "Guardando…": "Saving…",
+  "Seleccionar todos": "Select all",
+  "Aplicar a todos": "Apply to all",
+  "Aplicar a {n}": "Apply to {n}",
+  "Aplicar a todos sus movimientos": "Apply to all its transactions",
+  "Los de antes y los que lleguen. Los que ya tienen categoría la conservan y suman estas como secundarias.": "Past and future ones. Those that already have a category keep it and get these as secondary.",
+  "{n} movimientos actualizados": {
+    "one": "{n} transaction updated",
+    "other": "{n} transactions updated"
+  },
+  "Movimientos parecidos": "Similar transactions",
+  "Del mismo comercio o persona, en cualquier cuenta. Marca los que quieras pasar a {what}.": "From the same shop or person, in any account. Tick the ones to move to {what}.",
+  "De {payee}: ¿también en {what}?": "From {payee}: file them under {what} too?",
+  "{n} movimientos parecidos": {
+    "one": "{n} similar transaction",
+    "other": "{n} similar transactions"
+  },
+  "{n} movimientos también en {category}": {
+    "one": "{n} transaction also in {category}",
+    "other": "{n} transactions also in {category}"
+  },
+  "{n} movimientos ya no están en {category}": {
+    "one": "{n} transaction no longer in {category}",
+    "other": "{n} transactions no longer in {category}"
+  },
   "Nueva categoría": "New category",
   "No se pudo crear la categoría": "Couldn’t create the category",
   "Mascotas": "Pets",

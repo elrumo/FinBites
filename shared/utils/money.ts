@@ -55,6 +55,8 @@ export type Account = {
 }
 
 export type TxnKind = 'payment' | 'transfer' | 'buy' | 'sell' | 'dividend' | 'interest' | 'fee' | 'tax'
+/** Each kind's name, a key for the web's t() (a movement's page, a security's page). */
+export const KIND_LABELS: Record<TxnKind, string> = { payment: 'Pago o cobro', transfer: 'Transferencia propia', buy: 'Compra de valores', sell: 'Venta de valores', dividend: 'Dividendo', interest: 'Intereses', fee: 'Comisión', tax: 'Impuesto o retención' }
 /** Who set a field: a user's choice is never overwritten by a sync, a rule or the AI. */
 export type FieldSource = 'user' | 'rule' | 'ai' | 'provider'
 
@@ -85,6 +87,9 @@ export type Txn = Incoming & {
   account: string
   category?: string
   categorySource?: FieldSource
+  /** Secondary categories (ids like `category`'s): «Suscripciones» and also «Tech», «Trabajo». Shown with it and found by
+   *  them, but its money counts in `category` only. */
+  subcategories?: string[]
   tags: string[]
   note: string
   importId?: string
@@ -198,7 +203,7 @@ export function keyRows<T extends Omit<Incoming, 'externalId'> & { externalId?: 
   })
 }
 
-/** What a provider may change on a movement it sent before; the rest (category, note, tags) is the user's. */
+/** What a provider may change on a movement it sent before; the rest (categories, note, tags) is the user's. */
 const PROVIDER_FIELDS = ['kind', 'status', 'amount', 'currency', 'original', 'bookingDate', 'valueDate', 'description', 'counterparty', 'isin', 'quantity', 'price'] as const
 const daysBetween = (a: string, b: string) => Math.abs(Date.parse(a) - Date.parse(b)) / 86_400_000
 
@@ -214,7 +219,7 @@ const daysBetween = (a: string, b: string) => Math.abs(Date.parse(a) - Date.pars
 export function mergeTransactions(stored: Txn[], incoming: Incoming[], from: string) {
   const byId = new Map(stored.map(t => [t.externalId, t]))
   const latest = new Map(incoming.map(t => [t.externalId, t])) // a provider repeating one: its last copy
-  const insert: (Incoming & Partial<Pick<Txn, 'category' | 'categorySource' | 'note' | 'tags'>>)[] = []
+  const insert: (Incoming & Partial<Pick<Txn, 'category' | 'categorySource' | 'subcategories' | 'note' | 'tags'>>)[] = []
   const update: { id: string, patch: Partial<Txn> }[] = []
   for (const t of latest.values()) {
     const old = byId.get(t.externalId)
@@ -227,11 +232,11 @@ export function mergeTransactions(stored: Txn[], incoming: Incoming[], from: str
   // What the user said about a pending movement carries over to the booked one that took its place.
   const taken = new Set<object>()
   for (const p of gone) {
-    if (p.categorySource !== 'user' && !p.note && !p.tags.length) continue
+    if (p.categorySource !== 'user' && !p.subcategories?.length && !p.note && !p.tags.length) continue
     const heir = insert.find(t => !taken.has(t) && t.status === 'booked' && t.amount === p.amount && daysBetween(t.bookingDate, p.bookingDate) <= 5)
     if (!heir) continue
     taken.add(heir)
-    Object.assign(heir, { note: p.note, tags: p.tags }, p.categorySource === 'user' && { category: p.category, categorySource: 'user' })
+    Object.assign(heir, { note: p.note, tags: p.tags }, p.subcategories?.length && { subcategories: p.subcategories }, p.categorySource === 'user' && { category: p.category, categorySource: 'user' })
   }
   return { insert, update, remove: gone.map(t => t.id) }
 }
@@ -341,19 +346,43 @@ export function cleanAccount(x: any, partial = false) {
   return out
 }
 
-/** A user's edit of movements: category, note, tags, kind. Throws a 400 for anything else. */
+/** A user's edit of movements, as sent: secondary categories set (`subcategories`), or one more or fewer on each. */
+export type TxnEdit = { category?: string, subcategories?: string[], addSubcategories?: string[], removeSubcategories?: string[], note?: string, tags?: string[], kind?: TxnKind }
+
+/**
+ * A user's edit of movements → what Parse writes: category, secondary categories, note, tags, kind. Adding or removing
+ * secondaries on several at once keeps whatever else each has (Parse's AddUnique and Remove). Throws a 400 for
+ * anything else.
+ */
 export function cleanTxnEdit(x: any) {
   const bad = (m: string) => { throw Object.assign(new Error(m), { statusCode: 400, statusMessage: m }) }
-  const out: Partial<Pick<Txn, 'category' | 'categorySource' | 'note' | 'tags' | 'kind'>> = {}
+  const out: Partial<Pick<Txn, 'category' | 'categorySource' | 'note' | 'tags' | 'kind'>> & { subcategories?: string[] | { __op: 'AddUnique' | 'Remove', objects: string[] } } = {}
   if (x?.category !== undefined) {
     out.category = String(x.category ?? '').trim().toLowerCase().slice(0, 40)
     out.categorySource = 'user'
   }
+  const ids = (v: unknown) => Array.isArray(v) ? [...new Set(v.map(s => String(s).trim().toLowerCase()))].filter(s => /^[a-z0-9-]{1,40}$/.test(s)).slice(0, 10) : bad('Las categorías secundarias deben ser una lista')
+  if (x?.subcategories !== undefined) out.subcategories = ids(x.subcategories)
+  else if (x?.addSubcategories !== undefined) out.subcategories = { __op: 'AddUnique', objects: ids(x.addSubcategories) }
+  else if (x?.removeSubcategories !== undefined) out.subcategories = { __op: 'Remove', objects: ids(x.removeSubcategories) }
   if (x?.note !== undefined) out.note = String(x.note ?? '').slice(0, 1000)
   if (x?.tags !== undefined) out.tags = Array.isArray(x.tags) ? [...new Set(x.tags.map((t: unknown) => String(t).trim().slice(0, 30)).filter(Boolean))].slice(0, 20) as string[] : bad('tags debe ser una lista')
   if (x?.kind !== undefined) out.kind = ['payment', 'transfer', 'buy', 'sell', 'dividend', 'interest', 'fee', 'tax'].includes(x.kind) ? x.kind : bad('Tipo de movimiento no válido')
   if (!Object.keys(out).length) bad('Nada que cambiar')
   return out
+}
+
+/** A movement as an edit (TxnEdit) leaves it: for a page to show it changed without reading it again. */
+export function applyTxnEdit(t: Txn, e: TxnEdit) {
+  const subs = t.subcategories ?? []
+  if (e.category !== undefined) Object.assign(t, { category: e.category || undefined, categorySource: 'user' })
+  if (e.subcategories) t.subcategories = e.subcategories
+  if (e.addSubcategories) t.subcategories = [...new Set([...subs, ...e.addSubcategories])]
+  if (e.removeSubcategories) t.subcategories = subs.filter(s => !e.removeSubcategories!.includes(s))
+  if (e.note !== undefined) t.note = e.note
+  if (e.tags) t.tags = e.tags
+  if (e.kind) t.kind = e.kind
+  return t
 }
 
 /**

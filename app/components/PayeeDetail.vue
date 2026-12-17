@@ -1,13 +1,16 @@
 <script setup lang="ts">
-import { fmtMoney, fromMinor, shownName, type Txn } from '../../shared/utils/money'
+import { fmtMoney, fromMinor, shownName, type Txn, type TxnEdit } from '../../shared/utils/money'
 import type { PayeeHistory } from '../../shared/utils/analysis'
 
 // Everything with one payee (a shop, a company, a person): what went to them and came from them, month by month (and
-// week by week when they're frequent), how often and what comes next, and their movements. On a movement's page
-// (`current`: that one, `limit` rows and a link to the payee's page) and on the payee's own page (comercio/[key].vue).
+// week by week when they're frequent), how often and what comes next, and their movements from every account, to
+// select and change at once (TxnBulkBar: `changed`). On a movement's page (`current`: that one, `limit` rows and a
+// link to the payee's page) and on the payee's own page (comercio/[key].vue).
 const props = defineProps<{ payee: PayeeHistory, txns: Txn[], current?: string, limit?: number }>()
+const emit = defineEmits<{ changed: [ids: string[], edit: TxnEdit] }>()
 const { t, shortMonth, shortDate } = useI18n()
 const { byId } = useAccounts()
+const cats = useCategories()
 
 const p = computed(() => props.payee)
 const money = (minor: number) => fmtMoney(minor, p.value.currency)
@@ -32,6 +35,13 @@ const series = computed(() => [
 
 const list = computed(() => props.limit ? props.txns.slice(0, props.limit) : props.txns)
 const accountName = (id: string) => byId.value.get(id) ? shownName(byId.value.get(id)!) : ''
+
+// Selected ones by id, so a selection outlives the page reading them again.
+const selected = ref(new Set<string>())
+const chosen = computed(() => list.value.filter(x => selected.value.has(x.id)))
+const toggle = (id: string) => { const s = new Set(selected.value); if (!s.delete(id)) s.add(id); selected.value = s }
+const everyOne = computed(() => list.value.length > 0 && chosen.value.length === list.value.length)
+const toggleAll = () => { selected.value = everyOne.value ? new Set() : new Set(list.value.map(x => x.id)) }
 </script>
 
 <template>
@@ -102,19 +112,27 @@ const accountName = (id: string) => byId.value.get(id) ? shownName(byId.value.ge
     </div>
 
     <div>
-      <h3 class="eyebrow mb-1">
-        {{ t('Movimientos') }}
-      </h3>
+      <div class="mb-1 flex items-center gap-2">
+        <UCheckbox :model-value="everyOne ? true : chosen.length ? 'indeterminate' : false" :aria-label="t('Seleccionar todos')" @update:model-value="toggleAll" />
+        <h3 class="eyebrow">
+          {{ t('Movimientos') }}
+        </h3>
+      </div>
+      <TxnBulkBar :txns="chosen" class="mb-2" @changed="(ids, e) => emit('changed', ids, e)" @clear="selected = new Set()" />
       <ul class="divide-y divide-default">
-        <li v-for="m in list" :key="m.id">
+        <li v-for="m in list" :key="m.id" class="flex items-center gap-2">
+          <UCheckbox :model-value="selected.has(m.id)" :aria-label="t('Seleccionar {name}', { name: m.description })" @update:model-value="toggle(m.id)" />
           <NuxtLink
             :to="`/movimiento/${m.id}`"
             :aria-current="m.id === current ? 'page' : undefined"
-            class="pressable -mx-2 flex items-center gap-3 rounded-lg px-2 py-2.5 text-sm hover:bg-elevated/50"
+            class="pressable -me-2 flex min-w-0 flex-1 items-center gap-3 rounded-lg px-2 py-2.5 text-sm hover:bg-elevated/50"
             :class="{ 'bg-elevated/60': m.id === current }"
           >
             <span class="w-24 shrink-0 whitespace-nowrap text-muted">{{ day(m.bookingDate) }}</span>
-            <span class="min-w-0 flex-1 truncate text-toned">{{ m.description }}<span class="text-xs text-muted"> · {{ accountName(m.account) }}</span></span>
+            <span class="min-w-0 flex-1">
+              <span class="block truncate text-toned">{{ m.description }}</span>
+              <span class="block truncate text-xs text-muted">{{ accountName(m.account) }} · {{ cats.line(m) }}</span>
+            </span>
             <span class="num shrink-0 font-medium" :class="m.amount > 0 ? 'text-success' : 'text-highlighted'">{{ fmtMoney(m.amount, m.currency, true) }}</span>
           </NuxtLink>
         </li>

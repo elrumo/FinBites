@@ -15,8 +15,11 @@ export function useProfiles() {
   const of = (key?: string) => key ? byKey.value.get(key) : undefined
   const name = (t: Pick<Txn, 'counterparty' | 'description'>) => of(payeeKey(t))?.name || payeeOf(t)
 
+  /** → how many movements it filed, when its categories now go to its movements (`applyAll`). */
   async function edit(key: string, e: PayeeEdit) {
-    data.value = await $fetch<Profiles>('/api/profiles', { method: 'PUT', body: { key, ...e } })
+    const { filed, ...rest } = await $fetch<Profiles & { filed?: number }>('/api/profiles', { method: 'PUT', body: { key, ...e } })
+    data.value = rest
+    return filed
   }
 
   // Once a session, up to three rounds of 120: what the AI can't name stays as the bank writes it.

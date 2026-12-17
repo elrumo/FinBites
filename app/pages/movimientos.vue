@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { fmtMoney, shownName, type Txn } from '../../shared/utils/money'
+import { applyTxnEdit, fmtMoney, shownName, type Txn, type TxnEdit } from '../../shared/utils/money'
 import { payeeKey } from '../../shared/utils/analysis'
 
 // Every movement of every account (but hidden ones), newest first, 100 at a time. The filters live in the URL, so a
@@ -9,7 +9,6 @@ const { t, lang, shortMonth } = useI18n()
 useHead({ title: `${t('Movimientos')} · FinBites` })
 const route = useRoute()
 const router = useRouter()
-const toast = useToast()
 const { accounts, byId } = useAccounts()
 
 const filters = computed<TxnFilters>(() => {
@@ -24,7 +23,7 @@ watch(search, (v) => { clearTimeout(typing); typing = setTimeout(() => setFilter
 
 const pages = ref(1)
 watch(filters, () => { pages.value = 1; selected.value = new Set() })
-const { data, status } = await useFetch<TxnPage>('/api/transactions', { query: computed(() => ({ ...filters.value })), default: () => ({ items: [], total: 0, sums: {} }) })
+const { data, status } = await useFetch<TxnPage>('/api/transactions', { query: computed(() => ({ ...filters.value })), default: () => ({ items: [], total: 0, sums: {} }), deep: true })
 // More pages, appended: the first page comes from useFetch (server-rendered), the rest as asked for.
 const more = ref<Txn[]>([])
 const loadingMore = ref(false)
@@ -62,7 +61,7 @@ const dayLabel = (d: string) => {
   return lang.value === 'en' ? s : s.toLowerCase()
 }
 // The app's categories and the user's own; '-' is "no category", '*' "any".
-const { find: category, label: categoryLabel, items: categoryItems } = useCategories()
+const { find: category, line: categoryLine, items: categoryItems } = useCategories()
 const profiles = useProfiles()
 const morph = useMorph()
 
@@ -70,22 +69,11 @@ const accountItems = computed(() => [{ value: '*', label: t('Todas las cuentas')
 const dirItems = [{ value: '*', label: t('Todo') }, { value: 'in', label: t('Entradas') }, { value: 'out', label: t('Salidas') }]
 const filtered = computed(() => Object.entries(filters.value).some(([, v]) => v !== undefined))
 
-// Selecting several to change their category at once (or to a new one, made on the spot).
+// Selecting several to change their categories at once (TxnBulkBar); what it and its suggestions change shows here.
 const selected = ref(new Set<string>())
 const toggle = (id: string) => { const s = new Set(selected.value); if (!s.delete(id)) s.add(id); selected.value = s }
-const creating = ref(false)
-async function categorise(id: string) {
-  const ids = [...selected.value]
-  const value = id === '-' ? '' : id
-  try {
-    await $fetch('/api/transactions', { method: 'PUT', body: { ids, category: value } })
-    for (const t of items.value) if (ids.includes(t.id)) Object.assign(t, { category: value, categorySource: 'user' })
-    toast.add({ title: t('{n} movimientos en {category}', { n: ids.length, category: categoryLabel(value) }), color: 'success', icon: 'i-lucide-check' })
-    selected.value = new Set()
-  } catch (e) {
-    toast.add({ title: errorText(e), color: 'error', icon: 'i-lucide-circle-alert' })
-  }
-}
+const chosen = computed(() => items.value.filter(m => selected.value.has(m.id)))
+const changed = (ids: string[], edit: TxnEdit) => { for (const m of items.value) if (ids.includes(m.id)) applyTxnEdit(m, edit) }
 
 const exportUrl = (format: 'csv' | 'json') => `/api/transactions/export?${new URLSearchParams({ ...Object.fromEntries(Object.entries(filters.value).filter(([, v]) => v !== undefined)) as Record<string, string>, format })}`
 </script>
@@ -157,13 +145,7 @@ const exportUrl = (format: 'csv' | 'json') => `/api/transactions/export?${new UR
           </template>
         </p>
 
-        <div v-if="selected.size" class="sticky top-0 z-10 flex shrink-0 items-center gap-2 rounded-xl bg-primary/10 px-3 py-2 ring ring-primary/20 backdrop-blur">
-          <span class="text-sm font-medium text-highlighted">{{ t('{n} seleccionados', { n: selected.size }) }}</span>
-          <UDropdownMenu :items="[categoryItems.map(c => ({ label: c.label, icon: c.icon, onSelect: () => categorise(c.value) })), [{ label: t('Nueva categoría…'), icon: 'i-lucide-plus', onSelect: () => { creating = true } }]]">
-            <UButton :label="t('Categoría')" icon="i-lucide-tag" size="sm" />
-          </UDropdownMenu>
-          <UButton :label="t('Quitar selección')" color="neutral" variant="ghost" size="sm" class="ms-auto" @click="selected = new Set()" />
-        </div>
+        <TxnBulkBar :txns="chosen" @changed="changed" @clear="selected = new Set()" />
 
         <p v-if="status === 'success' && !items.length" class="py-10 text-center text-sm text-muted">
           {{ filtered ? t('Ningún movimiento con estos filtros.') : t('Aún no hay movimientos: importa un extracto en Cuentas.') }}
@@ -183,7 +165,7 @@ const exportUrl = (format: 'csv' | 'json') => `/api/transactions/export?${new UR
                     <UBadge v-if="m.status === 'pending'" :label="t('Pendiente')" color="warning" variant="subtle" size="sm" />
                   </span>
                   <span class="block truncate text-xs text-muted">
-                    {{ categoryLabel(m.category) }} · {{ byId.get(m.account) ? shownName(byId.get(m.account)!) : '' }}<template v-if="m.counterparty && m.description !== m.counterparty"> · {{ m.description }}</template>
+                    {{ categoryLine(m) }} · {{ byId.get(m.account) ? shownName(byId.get(m.account)!) : '' }}<template v-if="m.counterparty && m.description !== m.counterparty"> · {{ m.description }}</template>
                   </span>
                 </span>
                 <span class="num shrink-0 text-right font-semibold" :class="m.amount > 0 ? 'text-success' : 'text-highlighted'">
@@ -197,7 +179,6 @@ const exportUrl = (format: 'csv' | 'json') => `/api/transactions/export?${new UR
         <UButton v-if="items.length < data.total" :label="t('Ver más ({n})', { n: data.total - items.length })" color="neutral" variant="outline" :loading="loadingMore" class="self-center" @click="loadMore" />
       </template>
 
-      <NewCategory v-model:open="creating" @created="categorise" />
     </template>
   </UDashboardPanel>
 </template>

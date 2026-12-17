@@ -2,19 +2,24 @@
 import { cleanDomain, logoUrl } from '../../shared/utils/profiles'
 
 // A payee's name, whether it's a business (its website, for its logo) or a person (a contact the iPhone or Mac app
-// linked), and going back to what the bank writes. PUT /api/profiles.
+// linked), its own categories (and whether its movements, past and to come, get them), and going back to what the bank
+// writes. PUT /api/profiles.
 const props = defineProps<{ payeeKey: string, bank: string }>()
 const open = defineModel<boolean>('open', { default: false })
 const emit = defineEmits<{ saved: [] }>()
 const { t } = useI18n()
 const toast = useToast()
 const { data, of, edit } = useProfiles()
+const { items: categoryItems, all: allCategories } = useCategories()
 const p = computed(() => of(props.payeeKey))
 
-const form = reactive({ name: '', person: false, domain: '', unlink: false })
+// Categories: '-' is none (then no secondary ones, and nothing goes to its movements).
+const form = reactive({ name: '', person: false, domain: '', unlink: false, category: '-', subcategories: [] as string[], applyAll: false })
 watch(open, (v) => {
-  if (v) Object.assign(form, { name: p.value?.name || props.bank, person: p.value?.kind === 'person', domain: p.value?.domain || '', unlink: false })
+  const [category = '-', ...subcategories] = p.value?.categories ?? []
+  if (v) Object.assign(form, { name: p.value?.name || props.bank, person: p.value?.kind === 'person', domain: p.value?.domain || '', unlink: false, category, subcategories, applyAll: !!p.value?.applyAll })
 }, { immediate: true })
+const secondaryItems = computed(() => allCategories.value.filter(c => c.id !== form.category).map(c => ({ value: c.id, label: c.label, icon: c.icon })))
 const preview = computed(() => {
   const d = cleanDomain(form.domain)
   return d && data.value.logoKey ? logoUrl(d, data.value.logoKey) : ''
@@ -44,10 +49,11 @@ watch(open, (v) => {
 }, { immediate: true })
 
 const busy = ref(false)
-async function run(f: () => Promise<void>) {
+async function run(f: () => Promise<number | undefined>) {
   busy.value = true
   try {
-    await f()
+    const filed = await f()
+    if (filed) toast.add({ title: t('{n} movimientos actualizados', { n: filed }), color: 'success', icon: 'i-lucide-check' })
     open.value = false
     emit('saved')
   } catch (e) {
@@ -60,7 +66,9 @@ const save = () => run(() => edit(props.payeeKey, {
   name: form.name.trim(),
   kind: form.person ? 'person' : 'business',
   domain: form.person ? null : cleanDomain(form.domain) ?? null,
-  ...(form.unlink || !form.person ? { contact: null } : {})
+  ...(form.unlink || !form.person ? { contact: null } : {}),
+  categories: form.category === '-' ? null : [form.category, ...form.subcategories.filter(s => s !== form.category)],
+  applyAll: form.category !== '-' && form.applyAll
 }))
 const reset = () => run(() => edit(props.payeeKey, { reset: true }))
 </script>
@@ -121,6 +129,17 @@ const reset = () => run(() => edit(props.payeeKey, { reset: true }))
             </li>
           </ul>
         </div>
+
+        <USeparator />
+        <UFormField :label="t('Categoría')">
+          <USelect v-model="form.category" :items="categoryItems" class="w-full" />
+        </UFormField>
+        <template v-if="form.category !== '-'">
+          <UFormField :label="t('Categorías secundarias')" :hint="t('Además de la principal')">
+            <USelectMenu v-model="form.subcategories" :items="secondaryItems" value-key="value" multiple :placeholder="t('Ninguna')" class="w-full" />
+          </UFormField>
+          <USwitch v-model="form.applyAll" :label="t('Aplicar a todos sus movimientos')" :description="t('Los de antes y los que lleguen. Los que ya tienen categoría la conservan y suman estas como secundarias.')" />
+        </template>
       </form>
     </template>
     <template #footer>

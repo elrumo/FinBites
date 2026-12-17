@@ -129,6 +129,22 @@
     "one": "{n} seleccionado",
     "other": "{n} seleccionados"
   },
+  "{n} movimientos actualizados": {
+    "one": "{n} movimiento actualizado",
+    "other": "{n} movimientos actualizados"
+  },
+  "{n} movimientos parecidos": {
+    "one": "{n} movimiento parecido",
+    "other": "{n} movimientos parecidos"
+  },
+  "{n} movimientos también en {category}": {
+    "one": "{n} movimiento también en {category}",
+    "other": "{n} movimientos también en {category}"
+  },
+  "{n} movimientos ya no están en {category}": {
+    "one": "{n} movimiento ya no está en {category}",
+    "other": "{n} movimientos ya no están en {category}"
+  },
   "{n} títulos": {
     "one": "{n} título",
     "other": "{n} títulos"
