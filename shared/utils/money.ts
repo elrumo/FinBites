@@ -50,7 +50,7 @@ export type Account = {
   /** A card's: the account that paid it last and when (analysis.ts cardPayers), for its next charge (nextCharge). */
   repay?: { from: string, last: string }
   /** The last statements imported into it, newest first. */
-  imports?: { at: string, fileName: string, imported: number, skipped: number }[]
+  imports?: { at: string, fileName: string, imported: number, skipped: number, id?: string, created?: boolean }[]
   updatedAt?: string
 }
 

@@ -29,19 +29,30 @@ const fresh = reactive({ name: '', type: 'checking' as AccountType, currency: 'E
 const busy = ref(false)
 let nextId = 0
 
+// An import done, for its toast's «Deshacer» and «Editar»: the files as read and the account chosen (`target`, a new
+// one's `fresh`), and where it went (`account`, the `ids` of its imports). «Editar» opens the layout's sheet (this one
+// may be Cuentas', gone by then) as it was, `prev`; importing from there replaces it.
+type Done = { items: Item[], target: string, fresh: { name: string, type: AccountType, currency: string }, account: string, ids: string[] }
+const editing = useState<Done | null>('import-edit', () => null)
+const prev = ref<Done | null>(null)
+
 const { add, files: handed } = useAdd()
 watch(open, (o) => {
   if (!o) return
-  items.value = []
+  prev.value = editing.value
+  editing.value = null
+  items.value = prev.value?.items ?? []
+  for (const it of items.value) nextId = Math.max(nextId, it.id) // numbered by the sheet that imported them
   queue.length = 0
-  target.value = props.account || (props.accounts.find(a => a.provider === 'manual' && !a.archived)?.id ?? 'new')
-  Object.assign(fresh, { name: '', type: 'checking', currency: 'EUR' })
+  target.value = prev.value?.target ?? (props.account || (props.accounts.find(a => a.provider === 'manual' && !a.archived)?.id ?? 'new'))
+  Object.assign(fresh, prev.value?.fresh ?? { name: '', type: 'checking', currency: 'EUR' })
   take(handed.value) // dropped on the app, sorted by DropSort
   handed.value = []
 })
 
+// Editing an import that made its account: that account goes with it.
 const targets = computed(() => [
-  ...props.accounts.filter(a => !a.archived).map(a => ({ value: a.id, label: `${a.customName || a.name}${a.mask ? ` ·${a.mask}` : ''}` })),
+  ...props.accounts.filter(a => !a.archived && !(prev.value?.target === 'new' && a.id === prev.value.account)).map(a => ({ value: a.id, label: `${a.customName || a.name}${a.mask ? ` ·${a.mask}` : ''}` })),
   { value: 'new', label: t('Una cuenta nueva') }
 ])
 const types = Object.entries(ACCOUNT_TYPES).map(([value, x]) => ({ value, label: t(x.label) }))
@@ -53,6 +64,7 @@ function form(it: Item, account = target.value) {
   if (it.mapping) body.append('mapping', JSON.stringify(it.mapping))
   if (it.pick) body.append('pick', it.pick)
   if (account === 'new') for (const [k, v] of Object.entries(fresh)) body.append(k, v)
+  if (prev.value) body.append('replace', prev.value.ids.join(',')) // its movements aren't «already there»
   return body
 }
 
@@ -128,19 +140,56 @@ const cols = { date: col('date'), description: col('description'), counterparty:
 const ready = computed(() => items.value.filter(i => i.preview?.count))
 const reading = computed(() => items.value.some(i => i.reading))
 const fresh_ = computed(() => ready.value.reduce((n, i) => n + Math.max(0, i.preview!.count - i.preview!.duplicates), 0))
+const undoImport = (d: Done) => $fetch('/api/imports/undo', { method: 'POST', body: { account: d.account, ids: d.ids } })
+// «Deshacer», on the toast or here while editing. Every page's data again: the one behind may list those movements.
+async function undo(d: Done) {
+  try {
+    await undoImport(d)
+    toast.add({ title: t('Importación deshecha'), color: 'neutral', icon: 'i-lucide-undo-2' })
+    await refreshNuxtData()
+    return true
+  } catch (e) {
+    toast.add({ title: errorText(e), color: 'error', icon: 'i-lucide-circle-alert' })
+    return false
+  }
+}
+async function undoHere() {
+  busy.value = true
+  if (await undo(prev.value!)) {
+    prev.value = null
+    open.value = false
+  }
+  busy.value = false
+}
+
 async function commit() {
   busy.value = true
+  // Editing: the import goes first, so what's stored again isn't taken for already there.
+  if (prev.value) {
+    try {
+      await undoImport(prev.value)
+      prev.value = null
+    } catch (e) {
+      busy.value = false
+      return toast.add({ title: errorText(e), color: 'error', icon: 'i-lucide-circle-alert' })
+    }
+  }
+  const before = { target: target.value, fresh: { ...fresh } }
   let account = target.value
   let saved = 0
   let inserted = 0
   let skipped = 0
   const failed: string[] = []
+  const done: Item[] = []
+  const ids: string[] = []
   for (const it of [...ready.value]) {
     try {
-      const r = await $fetch<{ inserted: number, skipped: number, account: { id: string } }>('/api/imports/commit', { method: 'POST', body: form(it, account) })
+      const r = await $fetch<{ inserted: number, skipped: number, account: { id: string }, importId: string }>('/api/imports/commit', { method: 'POST', body: form(it, account) })
       saved++
       inserted += r.inserted
       skipped += r.skipped
+      done.push(it)
+      ids.push(r.importId)
       if (account === 'new') account = r.account.id // the rest go into the account the first one made
       remove(it)
     } catch (e) {
@@ -150,10 +199,16 @@ async function commit() {
   }
   busy.value = false
   if (saved) {
+    const d: Done = { items: done, ...before, account, ids }
     toast.add({
       title: inserted ? t('{n} movimientos importados', { n: inserted }) : t('Nada nuevo que importar'),
       description: skipped ? t('{n} ya estaban', { n: skipped }) : undefined,
-      color: 'success', icon: 'i-lucide-check'
+      color: 'success', icon: 'i-lucide-check',
+      duration: 10000, // time to reach «Deshacer» or «Editar»
+      actions: [
+        { label: t('Deshacer'), icon: 'i-lucide-undo-2', color: 'neutral', variant: 'outline', onClick: () => { undo(d) } },
+        { label: t('Editar'), icon: 'i-lucide-pencil', color: 'neutral', variant: 'outline', onClick: () => { editing.value = d; add.value = 'import' } }
+      ]
     })
     emit('done')
   }
@@ -179,7 +234,12 @@ const anyPdf = computed(() => items.value.some(i => isPdf(i.file)))
 </script>
 
 <template>
-  <AppSheet v-model:open="open" :title="t('Importar extracto')" :description="t('El CSV, el Norma 43 (cuaderno 43) o el PDF que descargas de la web de tu banco. Lo que ya estaba no se duplica.')" width="sm:max-w-2xl">
+  <AppSheet
+    v-model:open="open"
+    :title="prev ? t('Editar importación') : t('Importar extracto')"
+    :description="prev ? t('Cambia lo que quieras: al importar de nuevo, sustituye a lo que importaste.') : t('El CSV, el Norma 43 (cuaderno 43) o el PDF que descargas de la web de tu banco. Lo que ya estaba no se duplica.')"
+    width="sm:max-w-2xl"
+  >
     <template #body>
       <div class="space-y-5" v-on="zone">
         <label class="flex cursor-pointer items-center gap-3 rounded-xl border border-dashed p-4 hover:bg-elevated/50" :class="over ? 'border-primary bg-primary/5' : 'border-accented'">
@@ -324,6 +384,7 @@ const anyPdf = computed(() => items.value.some(i => isPdf(i.file)))
       </div>
     </template>
     <template #footer>
+      <UButton v-if="prev" :label="t('Deshacer importación')" icon="i-lucide-undo-2" color="error" variant="ghost" class="me-auto" :disabled="busy" @click="undoHere" />
       <UButton :label="t('Cancelar')" color="neutral" variant="ghost" @click="open = false" />
       <UButton
         :label="fresh_ > 0 ? t('Importar {n} movimientos', { n: fresh_ }) : t('Importar')"

@@ -1704,5 +1704,9 @@
   "Aún no ha llegado.": "Oraindik ez da iritsi.",
   "No encuentro su ingreso en tus cuentas.": "Ez dut haren diru-sarrera aurkitzen zure kontuetan.",
   "Lo que te ingresaron desde el mes de la nómina hasta el final del siguiente, lo más parecido a su líquido primero.": "Nominaren hilabetetik hurrengoaren amaierara arte sartu zizutena, haren garbiaren antzekoena lehenik.",
-  "Ningún ingreso de esas fechas": "Data horietako diru-sarrerarik ez"
+  "Ningún ingreso de esas fechas": "Data horietako diru-sarrerarik ez",
+  "Deshacer importación": "Desegin inportazioa",
+  "Editar importación": "Editatu inportazioa",
+  "Importación deshecha": "Inportazioa desegin da",
+  "Cambia lo que quieras: al importar de nuevo, sustituye a lo que importaste.": "Aldatu nahi duzuna: berriro inportatzean, lehen inportatu zenuena ordezten du."
 }

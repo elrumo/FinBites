@@ -131,8 +131,10 @@ export type Statement = Awaited<ReturnType<typeof readStatement>>
 export async function alreadyThere(userId: string, s: Statement) {
   const account = s.target
   if (!account || !s.rows.length) return 0
-  const stored = await ownedAll('Transaction', userId, { account: account.id, bookingDate: { $gte: s.from, $lte: s.to } }, 'externalId')
-  const ids = new Set(stored.map(o => o.externalId))
+  // `replace`: imports being edited (comma-separated ids), whose movements go away when it's stored again.
+  const replace = s.field('replace').split(',')
+  const stored = await ownedAll('Transaction', userId, { account: account.id, bookingDate: { $gte: s.from, $lte: s.to } }, 'externalId,importId')
+  const ids = new Set(stored.filter(o => !replace.includes(o.importId)).map(o => o.externalId))
   return s.rows.filter(r => ids.has(r.externalId)).length
 }
 
@@ -150,7 +152,7 @@ export async function commitStatement(userId: string, s: Statement) {
     const importId = randomUUID()
     const counts = await saveIncoming(userId, account.id, s.rows, s.from, { importId })
     const patch: Record<string, unknown> = {
-      imports: [{ at: new Date().toISOString(), fileName: s.fileName, imported: counts.inserted, skipped: s.rows.length - counts.inserted, id: importId }, ...(account.imports || [])].slice(0, 20)
+      imports: [{ at: new Date().toISOString(), fileName: s.fileName, imported: counts.inserted, skipped: s.rows.length - counts.inserted, id: importId, ...(!s.target && { created: true }) }, ...(account.imports || [])].slice(0, 20)
     }
     if (n43 && !account.mask) patch.mask = n43.mask
     // The statement's closing balance: the account's balance if it's the newest known, and a point in its history.
@@ -160,6 +162,23 @@ export async function commitStatement(userId: string, s: Statement) {
     }
     const saved = await editAccount(userId, account.id, patch)
     if (counts.inserted) await categoriseQuietly(userId)
-    return { ...counts, skipped: s.rows.length - counts.inserted, account: saved }
+    return { ...counts, skipped: s.rows.length - counts.inserted, account: saved, importId }
+  })
+}
+
+/**
+ * Imports into an account undone: the movements they added deleted, and the account too when one of them made it and
+ * nothing else is left in it. A balance a Norma 43 statement set stays.
+ */
+export async function undoImports(userId: string, accountId: string, ids: string[]) {
+  const account = await ownedAccount(userId, accountId)
+  return lockedOr409(`account:${account.id}`, 5 * 60_000, async () => {
+    const added = ids.length ? await ownedAll('Transaction', userId, { account: account.id, importId: { $in: ids } }, 'objectId') : []
+    await parseBatch(added.map(o => ({ method: 'DELETE' as const, path: `/classes/Transaction/${o.objectId}` })))
+    const imports = (account.imports || []).filter(i => !ids.includes(i.id!))
+    const made = account.imports?.some(i => i.created && ids.includes(i.id!))
+    if (made && !imports.length && !(await ownedAll('Transaction', userId, { account: account.id }, 'objectId')).length) await dropAccount(userId, account.id)
+    else await editAccount(userId, account.id, { imports })
+    return { removed: added.length }
   })
 }

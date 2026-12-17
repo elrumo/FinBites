@@ -1704,5 +1704,9 @@
   "Aún no ha llegado.": "It hasn’t arrived yet.",
   "No encuentro su ingreso en tus cuentas.": "I can’t find its deposit in your accounts.",
   "Lo que te ingresaron desde el mes de la nómina hasta el final del siguiente, lo más parecido a su líquido primero.": "What was paid in to you from the payslip’s month to the end of the next, closest to its net pay first.",
-  "Ningún ingreso de esas fechas": "No deposits around those dates"
+  "Ningún ingreso de esas fechas": "No deposits around those dates",
+  "Deshacer importación": "Undo import",
+  "Editar importación": "Edit import",
+  "Importación deshecha": "Import undone",
+  "Cambia lo que quieras: al importar de nuevo, sustituye a lo que importaste.": "Change whatever you like: importing again replaces what you imported."
 }

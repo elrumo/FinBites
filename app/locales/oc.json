@@ -1704,5 +1704,9 @@
   "Aún no ha llegado.": "Encara non a arribat.",
   "No encuentro su ingreso en tus cuentas.": "Non trobi eth sòn ingrés enes tòns compdes.",
   "Lo que te ingresaron desde el mes de la nómina hasta el final del siguiente, lo más parecido a su líquido primero.": "Çò que t’ingressèren dempús eth mes dera nòmina enquia era fin deth següent, çò de mès semblable ath sòn liquid prumèr.",
-  "Ningún ingreso de esas fechas": "Cap d’ingrés d’aguestes dates"
+  "Ningún ingreso de esas fechas": "Cap d’ingrés d’aguestes dates",
+  "Deshacer importación": "Des·hèr era importacion",
+  "Editar importación": "Editar era importacion",
+  "Importación deshecha": "Importacion des·hèta",
+  "Cambia lo que quieras: al importar de nuevo, sustituye a lo que importaste.": "Cambia çò que volgues: en tornar a importar, remplace çò qu’importères."
 }
