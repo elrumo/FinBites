@@ -1558,5 +1558,22 @@
   "Lo que tienes en Trade Republic, N26, EquatePlus o un plan de acciones, con lo que vale hoy, lo que te ha costado y lo que te ha pagado.": "Trade Republicen, N26n, EquatePlusen edo akzio-plan batean duzuna: gaur zenbat balio duen, zenbat kostatu zaizun eta zer ordaindu dizun.",
   "Importar PDF del bróker": "Inportatu brokerraren PDFak",
   "Extractos de tu bróker o de tu plan de acciones (N26, EquatePlus, Morgan Stanley…) y confirmaciones de órdenes. Lo que ya estaba no se duplica.": "Zure brokerraren edo akzio-planaren laburpenak (N26, EquatePlus, Morgan Stanley…) eta aginduen berrespenak. Lehendik zegoena ez da bikoizten.",
-  "coste {amount}": "kostua {amount}"
+  "coste {amount}": "kostua {amount}",
+  "Suéltalo aquí": "Askatu hemen",
+  "Nóminas, extractos del banco o del bróker": "Nominak, bankuaren edo brokerraren kontu-laburpenak",
+  "Solo PDF.": "PDFak soilik.",
+  "Elige los PDF o suéltalos aquí": "Aukeratu PDFak edo askatu hemen",
+  "Un extracto cada vez.": "Kontu-laburpen bat aldi bakoitzean.",
+  "Elige un fichero o suéltalo aquí": "Aukeratu fitxategi bat edo askatu hemen",
+  "Es de un bróker o de un plan de acciones": "Broker batena edo akzio-plan batena da",
+  "Aquí solo entra el dinero que se movió en el periodo. En Inversiones se leen tus acciones, lo que te costaron y lo que valen.": "Hemen aldian mugitu zen dirua bakarrik sartzen da. Inbertsioak atalean zure akzioak, zenbat kostatu zitzaizkizun eta zenbat balio duten irakurtzen dira.",
+  "Extracto del banco": "Bankuaren kontu-laburpena",
+  "Bróker o plan de acciones": "Brokerra edo akzio-plana",
+  "Extractos, órdenes y dividendos": "Kontu-laburpenak, aginduak eta dibidenduak",
+  "No se puede importar {name}": "Ezin da {name} inportatu",
+  "Nóminas en PDF, extractos en CSV, Norma 43 o PDF.": "Nominak PDFan; kontu-laburpenak CSV, Norma 43 edo PDF formatuan.",
+  "¿Qué son estos archivos?": "Zer dira fitxategi hauek?",
+  "¿Qué es este archivo?": "Zer da fitxategi hau?",
+  "La IA lo está mirando… o elígelo tú:": "IA begiratzen ari da… edo aukeratu zuk:",
+  "La IA no sabe qué es. Elígelo tú:": "IAk ez daki zer den. Aukeratu zuk:"
 }

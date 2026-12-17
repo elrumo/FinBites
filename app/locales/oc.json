@@ -1558,5 +1558,22 @@
   "Lo que tienes en Trade Republic, N26, EquatePlus o un plan de acciones, con lo que vale hoy, lo que te ha costado y lo que te ha pagado.": "Çò qu'as en Trade Republic, N26, EquatePlus o un plan d'accions, damb çò que vau uei, çò que t'a costat e çò que t'a pagat.",
   "Importar PDF del bróker": "Importar PDF del brokèr",
   "Extractos de tu bróker o de tu plan de acciones (N26, EquatePlus, Morgan Stanley…) y confirmaciones de órdenes. Lo que ya estaba no se duplica.": "Extraches de ton brokèr o de ton plan d'accions (N26, EquatePlus, Morgan Stanley…) e confirmacions d'ordres. Çò qu'èra ja aquí se duplica pas.",
-  "coste {amount}": "còst {amount}"
+  "coste {amount}": "còst {amount}",
+  "Suéltalo aquí": "Deisha-lo anar aciu",
+  "Nóminas, extractos del banco o del bróker": "Nòmines, extractes dera banca o deth brokèr",
+  "Solo PDF.": "Solament PDF.",
+  "Elige los PDF o suéltalos aquí": "Causís es PDF o deisha-les anar aciu",
+  "Un extracto cada vez.": "Un extracte cada còp.",
+  "Elige un fichero o suéltalo aquí": "Tria un fichèr o deisha-lo anar aciu",
+  "Es de un bróker o de un plan de acciones": "Ei d’un brokèr o d’un plan d’accions",
+  "Aquí solo entra el dinero que se movió en el periodo. En Inversiones se leen tus acciones, lo que te costaron y lo que valen.": "Aciu solament entra eth sòs que se moguèc en periòde. En Inversions se liegen es tues accions, çò que te costèren e çò que valen.",
+  "Extracto del banco": "Extracte dera banca",
+  "Bróker o plan de acciones": "Brokèr o plan d’accions",
+  "Extractos, órdenes y dividendos": "Extractes, òrdes e dividends",
+  "No se puede importar {name}": "Non se pòt importar {name}",
+  "Nóminas en PDF, extractos en CSV, Norma 43 o PDF.": "Nòmines en PDF; extractes en CSV, Norma 43 o PDF.",
+  "¿Qué son estos archivos?": "Qué son aguestes fichèrs?",
+  "¿Qué es este archivo?": "Qué ei aguest fichèr?",
+  "La IA lo está mirando… o elígelo tú:": "Era IA ac ei agaitant… o tria-ac tu:",
+  "La IA no sabe qué es. Elígelo tú:": "Era IA non sap qué ei. Tria-ac tu:"
 }

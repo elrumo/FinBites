@@ -55,22 +55,30 @@ const copyUpdate = () => navigator.clipboard.writeText(update.value!.command).th
 // Lite: the user's own payslips (not the demo's), as Ajustes › Exportar copia saves them.
 const backup = () => download('nominas.json', localStorage.getItem('fb:payslips') || '[]')
 
-// Drop files anywhere to upload them (UploadModal takes them from `dropped`).
+// Drop files anywhere: with the payslips dialog open (or in lite, payslips only) they're payslips (UploadModal takes
+// them from `dropped`); otherwise DropSort asks the AI what they are, or the user says. With another dialog open,
+// that one takes them (StatementImport, BrokerImport, DropSort) or nothing does: never the payslips' behind it.
 const dropped = useState<File[]>('dropped', () => [])
+const sorting = useState<File[]>('sorting', () => [])
 const dragging = ref(false)
 let depth = 0 // dragenter and dragleave fire for every element crossed
 const withFiles = (e: DragEvent) => Boolean(e.dataTransfer?.types.includes('Files'))
+const inDialog = () => !uploading.value && Boolean(document.querySelector('[role=dialog]'))
 const listeners = {
-  dragenter: (e: DragEvent) => { if (withFiles(e)) { depth++; dragging.value = true } },
+  dragenter: (e: DragEvent) => { if (withFiles(e)) { depth++; dragging.value = !inDialog() } },
   dragleave: (e: DragEvent) => { if (withFiles(e) && --depth <= 0) { depth = 0; dragging.value = false } },
   dragover: (e: DragEvent) => { if (withFiles(e)) e.preventDefault() },
   drop: (e: DragEvent) => {
     depth = 0
     dragging.value = false
-    if (!withFiles(e) || e.defaultPrevented) return // the upload dialog's own drop zone took it
-    e.preventDefault()
-    dropped.value = [...e.dataTransfer!.files]
-    uploading.value = true
+    if (!withFiles(e) || e.defaultPrevented) return // a dialog's own drop zone took it
+    e.preventDefault() // else the browser opens the file
+    if (inDialog()) return
+    const files = [...e.dataTransfer!.files]
+    if (lite || uploading.value) {
+      dropped.value = files
+      uploading.value = true
+    } else sorting.value = files
   }
 }
 onMounted(() => Object.entries(listeners).forEach(([type, f]) => window.addEventListener(type, f as EventListener)))
@@ -85,9 +93,11 @@ const accountsData = lite ? undefined : useAccounts()
 watch(() => accountsData?.data.value.banking, (b) => { banking.value = Boolean(b) }, { immediate: true })
 const addOpen = (what: AddWhat) => computed({ get: () => add.value === what, set: (v) => { add.value = v ? what : null } })
 const importOpen = addOpen('import')
+const brokerOpen = addOpen('broker')
 const bankOpen = addOpen('bank')
 const accountOpen = addOpen('account')
 const refreshAccounts = () => accountsData?.refresh()
+const portfolios = computed(() => (accountsData?.accounts.value ?? []).filter(a => a.type === 'brokerage' && !a.archived).map(a => ({ id: a.id, name: a.customName || a.name, provider: a.provider })))
 
 // ⌘K: every section and action, and (with accounts) a search through the movements.
 const searchTerm = ref('')
@@ -209,6 +219,8 @@ const menu = computed<DropdownMenuItem[][]>(() => {
     <UDashboardSearch v-model:search-term="searchTerm" :groups="groups" :placeholder="t('Busca una sección, una acción o un movimiento…')" />
     <template v-if="!lite">
       <StatementImport v-model:open="importOpen" :accounts="accountsData!.accounts.value" @done="refreshAccounts" />
+      <BrokerImport v-model:open="brokerOpen" :portfolios="portfolios" @done="refreshNuxtData()" />
+      <DropSort />
       <BankConnect v-if="banking" v-model:open="bankOpen" />
       <AccountForm v-model:open="accountOpen" @saved="refreshAccounts" />
     </template>
@@ -267,10 +279,10 @@ const menu = computed<DropdownMenuItem[][]>(() => {
           <UIcon name="i-lucide-file-up" class="size-7 text-primary" />
         </span>
         <p class="display mt-3 text-xl text-highlighted">
-          {{ t('Suelta tus nóminas') }}
+          {{ lite || uploading ? t('Suelta tus nóminas') : t('Suéltalo aquí') }}
         </p>
         <p class="text-sm text-muted">
-          {{ t('PDF, o una copia JSON') }}
+          {{ lite || uploading ? t('PDF, o una copia JSON') : t('Nóminas, extractos del banco o del bróker') }}
         </p>
       </div>
     </div>

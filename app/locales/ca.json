@@ -1558,5 +1558,22 @@
   "Lo que tienes en Trade Republic, N26, EquatePlus o un plan de acciones, con lo que vale hoy, lo que te ha costado y lo que te ha pagado.": "El que tens a Trade Republic, N26, EquatePlus o un pla d'accions, amb el que val avui, el que t'ha costat i el que t'ha pagat.",
   "Importar PDF del bróker": "Importa PDF del bròker",
   "Extractos de tu bróker o de tu plan de acciones (N26, EquatePlus, Morgan Stanley…) y confirmaciones de órdenes. Lo que ya estaba no se duplica.": "Extractes del teu bròker o del teu pla d'accions (N26, EquatePlus, Morgan Stanley…) i confirmacions d'ordres. El que ja hi era no es duplica.",
-  "coste {amount}": "cost {amount}"
+  "coste {amount}": "cost {amount}",
+  "Suéltalo aquí": "Deixa-ho anar aquí",
+  "Nóminas, extractos del banco o del bróker": "Nòmines, extractes del banc o del bròker",
+  "Solo PDF.": "Només PDF.",
+  "Elige los PDF o suéltalos aquí": "Tria els PDF o deixa’ls anar aquí",
+  "Un extracto cada vez.": "Un extracte cada vegada.",
+  "Elige un fichero o suéltalo aquí": "Tria un fitxer o deixa’l anar aquí",
+  "Es de un bróker o de un plan de acciones": "És d’un bròker o d’un pla d’accions",
+  "Aquí solo entra el dinero que se movió en el periodo. En Inversiones se leen tus acciones, lo que te costaron y lo que valen.": "Aquí només entren els diners que es van moure en el període. A Inversions es llegeixen les teves accions, el que et van costar i el que valen.",
+  "Extracto del banco": "Extracte del banc",
+  "Bróker o plan de acciones": "Bròker o pla d’accions",
+  "Extractos, órdenes y dividendos": "Extractes, ordres i dividends",
+  "No se puede importar {name}": "No es pot importar {name}",
+  "Nóminas en PDF, extractos en CSV, Norma 43 o PDF.": "Nòmines en PDF; extractes en CSV, Norma 43 o PDF.",
+  "¿Qué son estos archivos?": "Què són aquests fitxers?",
+  "¿Qué es este archivo?": "Què és aquest fitxer?",
+  "La IA lo está mirando… o elígelo tú:": "La IA ho està mirant… o tria-ho tu:",
+  "La IA no sabe qué es. Elígelo tú:": "La IA no sap què és. Tria-ho tu:"
 }

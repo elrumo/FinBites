@@ -20,12 +20,15 @@ const name = ref('')
 const preview = ref<Preview | null>(null)
 const busy = ref(false)
 
+const { files: handed } = useAdd()
 watch(open, (o) => {
   if (!o) return
   files.value = []
   preview.value = null
   name.value = ''
   target.value = 'new'
+  if (handed.value.length) take(handed.value) // dropped on the app, sorted by DropSort
+  handed.value = []
 })
 // The portfolio the documents are for: the one named as their broker and plan, else like their broker, else N26's for
 // N26's, else a new one named after it.
@@ -53,10 +56,15 @@ async function read() {
     busy.value = false
   }
 }
-const pick = (e: Event) => {
-  files.value = [...(e.target as HTMLInputElement).files ?? []]
+function take(chosen: File[]) {
+  const pdfs = chosen.filter(f => f.type === 'application/pdf' || /\.pdf$/i.test(f.name))
+  if (pdfs.length < chosen.length) toast.add({ title: t('{n} archivos ignorados', { n: chosen.length - pdfs.length }), description: t('Solo PDF.'), color: 'warning', icon: 'i-lucide-file-x' })
+  if (!pdfs.length) return
+  files.value = pdfs
   read()
 }
+const pick = (e: Event) => take([...(e.target as HTMLInputElement).files ?? []])
+const { over, zone } = useFileDrop(take)
 
 const fresh = computed(() => (preview.value?.transactions.length || 0) - (preview.value?.duplicates || 0))
 async function save() {
@@ -79,11 +87,11 @@ const day = (d: string) => shortDate(`${d}T12:00:00`)
 <template>
   <AppSheet v-model:open="open" :title="t('Importar PDF del bróker')" :description="t('Extractos de tu bróker o de tu plan de acciones (N26, EquatePlus, Morgan Stanley…) y confirmaciones de órdenes. Lo que ya estaba no se duplica.')" width="sm:max-w-2xl" :dismissible="!busy">
     <template #body>
-      <div class="space-y-5">
-        <label class="flex cursor-pointer items-center gap-3 rounded-xl border border-dashed border-accented p-4 hover:bg-elevated/50">
+      <div class="space-y-5" v-on="zone">
+        <label class="flex cursor-pointer items-center gap-3 rounded-xl border border-dashed p-4 hover:bg-elevated/50" :class="over ? 'border-primary bg-primary/5' : 'border-accented'">
           <UIcon name="i-lucide-file-text" class="size-6 shrink-0 text-primary" />
           <span class="min-w-0 flex-1">
-            <span class="block truncate font-medium text-highlighted">{{ files.length ? files.map(f => f.name).join(', ') : t('Elige los PDF') }}</span>
+            <span class="block truncate font-medium text-highlighted">{{ files.length ? files.map(f => f.name).join(', ') : t('Elige los PDF o suéltalos aquí') }}</span>
             <span class="block text-xs text-muted">{{ t('Hasta 20 PDF con texto, de 10 MB como mucho') }}</span>
           </span>
           <input type="file" accept=".pdf,application/pdf" multiple class="sr-only" @change="pick">

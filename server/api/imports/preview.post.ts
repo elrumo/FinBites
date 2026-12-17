@@ -6,7 +6,7 @@ export default defineEventHandler(async (event) => {
   const s = await readStatement(event, user.objectId)
   return {
     format: s.format, fileName: s.fileName, header: s.header, mapping: s.mapping, accounts: s.accounts, statement: s.statement,
-    count: s.rows.length, from: s.from, to: s.to, problems: s.problems,
+    count: s.rows.length, from: s.from, to: s.to, problems: s.problems, broker: s.broker,
     duplicates: await alreadyThere(user.objectId, s),
     rows: s.rows.slice(0, 50)
   }

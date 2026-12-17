@@ -34,7 +34,8 @@ const day = (d: string) => shortDate(`${d.slice(0, 10)}T12:00:00`)
 const totals = computed(() => inv.value?.totals)
 const tr = computed(() => inv.value?.connections[0])
 const trSheet = ref(false)
-const importSheet = ref(false)
+// The broker's PDFs: the sheet lives in the layout, so files dropped anywhere can open it too.
+const { add } = useAdd()
 const holdingSheet = ref(false)
 const editing = ref<Row | null>(null)
 const handHolding = (r: Row | null = null) => {
@@ -144,7 +145,7 @@ const actions = computed(() => [
   ...(inv.value?.can.traderepublic ? [tr.value?.status === 'expired' || !tr.value
     ? { label: tr.value ? t('Volver a entrar en Trade Republic') : t('Conectar Trade Republic'), icon: 'i-lucide-plug', onSelect: () => { trSheet.value = true } }
     : { label: t('Leer Trade Republic ahora'), icon: 'i-lucide-refresh-cw', onSelect: syncTr }] : []),
-  ...(inv.value?.can.pdf ? [{ label: t('Importar PDF del bróker'), icon: 'i-lucide-file-text', onSelect: () => { importSheet.value = true } }] : []),
+  ...(inv.value?.can.pdf ? [{ label: t('Importar PDF del bróker'), icon: 'i-lucide-file-text', onSelect: () => { add.value = 'broker' } }] : []),
   { label: t('Añadir una posición a mano'), icon: 'i-lucide-pencil-line', onSelect: () => handHolding() }
 ])
 const empty = computed(() => inv.value && !inv.value.portfolios.length)
@@ -176,7 +177,7 @@ const empty = computed(() => inv.value && !inv.value.portfolios.length)
         </p>
         <div class="mt-5 flex flex-wrap justify-center gap-2">
           <UButton v-if="inv!.can.traderepublic" :label="t('Conectar Trade Republic')" icon="i-lucide-plug" @click="trSheet = true" />
-          <UButton v-if="inv!.can.pdf" :label="t('Importar PDF del bróker')" icon="i-lucide-file-text" color="neutral" variant="soft" @click="importSheet = true" />
+          <UButton v-if="inv!.can.pdf" :label="t('Importar PDF del bróker')" icon="i-lucide-file-text" color="neutral" variant="soft" @click="add = 'broker'" />
           <UButton :label="t('Añadir a mano')" icon="i-lucide-pencil-line" color="neutral" variant="soft" @click="handHolding()" />
         </div>
       </section>
@@ -310,7 +311,6 @@ const empty = computed(() => inv.value && !inv.value.portfolios.length)
       </template>
 
       <TradeRepublicConnect v-model:open="trSheet" @done="refresh" />
-      <BrokerImport v-model:open="importSheet" :portfolios="(inv?.portfolios ?? []).map(p => ({ id: p.id, name: p.name, provider: p.provider }))" @done="refresh" />
       <HoldingForm v-model:open="holdingSheet" :holding="editing" :portfolios="(inv?.portfolios ?? []).map(p => ({ id: p.id, name: p.name, provider: p.provider }))" @done="refresh" />
     </template>
   </UDashboardPanel>

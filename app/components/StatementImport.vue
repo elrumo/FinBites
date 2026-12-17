@@ -14,7 +14,7 @@ const { t } = useI18n()
 type Preview = {
   format: 'n43' | 'csv' | 'pdf', fileName: string, header?: string[], mapping?: CsvMapping, accounts?: string[]
   statement?: { mask: string, name: string, currency: string, from: string, to: string, opening: number, closing: number, type?: AccountType }
-  count: number, from: string, to: string, problems: string[], duplicates: number, rows: Incoming[]
+  count: number, from: string, to: string, problems: string[], duplicates: number, rows: Incoming[], broker?: boolean
 }
 const file = ref<File | null>(null)
 const target = ref<string>('new')
@@ -24,9 +24,11 @@ const pick = ref<string | undefined>()
 const preview = ref<Preview | null>(null)
 const busy = ref(false)
 
+const { add, files: handed } = useAdd()
 watch(open, (o) => {
   if (!o) return
-  file.value = null
+  file.value = handed.value[0] ?? null // dropped on the app, sorted by DropSort
+  handed.value = []
   preview.value = null
   mapping.value = undefined
   pick.value = undefined
@@ -100,17 +102,26 @@ async function commit() {
   }
 }
 const pickFile = (e: Event) => { file.value = (e.target as HTMLInputElement).files?.[0] ?? null }
+const { over, zone } = useFileDrop((files) => {
+  if (files.length > 1) toast.add({ title: t('{n} archivos ignorados', { n: files.length - 1 }), description: t('Un extracto cada vez.'), color: 'warning', icon: 'i-lucide-file-x' })
+  file.value = files[0]!
+})
+// A broker's or stock plan's PDF read as a bank's gives only the money that moved: Inversiones reads its positions.
+function toBroker() {
+  handed.value = [file.value!]
+  add.value = 'broker'
+}
 const isPdf = computed(() => !!file.value && (file.value.type === 'application/pdf' || /\.pdf$/i.test(file.value.name)))
 </script>
 
 <template>
   <AppSheet v-model:open="open" :title="t('Importar extracto')" :description="t('El CSV, el Norma 43 (cuaderno 43) o el PDF que descargas de la web de tu banco. Lo que ya estaba no se duplica.')" width="sm:max-w-2xl">
     <template #body>
-      <div class="space-y-5">
-        <label class="flex cursor-pointer items-center gap-3 rounded-xl border border-dashed border-accented p-4 hover:bg-elevated/50">
+      <div class="space-y-5" v-on="zone">
+        <label class="flex cursor-pointer items-center gap-3 rounded-xl border border-dashed p-4 hover:bg-elevated/50" :class="over ? 'border-primary bg-primary/5' : 'border-accented'">
           <UIcon :name="isPdf ? 'i-lucide-file-text' : 'i-lucide-file-spreadsheet'" class="size-6 shrink-0 text-primary" />
           <span class="min-w-0 flex-1">
-            <span class="block truncate font-medium text-highlighted">{{ file ? file.name : t('Elige un fichero') }}</span>
+            <span class="block truncate font-medium text-highlighted">{{ file ? file.name : t('Elige un fichero o suéltalo aquí') }}</span>
             <span class="block text-xs text-muted">{{ t('CSV, N43 o PDF · hasta 10 MB') }}</span>
           </span>
           <input type="file" accept=".csv,.txt,.n43,.q43,.aeb,.dat,.pdf,text/csv,text/plain,application/pdf" class="sr-only" @change="pickFile">
@@ -191,6 +202,15 @@ const isPdf = computed(() => !!file.value && (file.value.type === 'application/p
               {{ t('No hay movimientos que leer.') }}
             </template>
           </p>
+          <UAlert
+            v-if="preview.broker"
+            color="info"
+            variant="subtle"
+            icon="i-lucide-chart-line"
+            :title="t('Es de un bróker o de un plan de acciones')"
+            :description="t('Aquí solo entra el dinero que se movió en el periodo. En Inversiones se leen tus acciones, lo que te costaron y lo que valen.')"
+            :actions="[{ label: t('Importar PDF del bróker'), icon: 'i-lucide-file-text', color: 'info', variant: 'solid', onClick: toBroker }]"
+          />
           <UAlert v-if="preview.problems.length" color="warning" variant="subtle" icon="i-lucide-triangle-alert" :title="preview.problems.length === 1 ? preview.problems[0] : t('{n} avisos', { n: preview.problems.length })">
             <template v-if="preview.problems.length > 1" #description>
               <ul class="list-disc ps-4">

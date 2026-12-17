@@ -246,7 +246,7 @@ export const redactStatement = (text: string) => text
  * Some pages of a PDF statement as the model read them: `rows` of `{ date, valueDate?, description, counterparty?,
  * amount, currency?, original?: { amount, currency } }`; `card` when it's a credit card's.
  */
-export type AiStatementPart = { name?: unknown, card?: unknown, currency?: unknown, opening?: unknown, closing?: unknown, rows?: unknown }
+export type AiStatementPart = { name?: unknown, card?: unknown, broker?: unknown, currency?: unknown, opening?: unknown, closing?: unknown, rows?: unknown }
 
 /**
  * A PDF statement's parts, as the model read them → movements, checked like any other statement's: a row whose

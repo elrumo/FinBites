@@ -1558,5 +1558,22 @@
   "Lo que tienes en Trade Republic, N26, EquatePlus o un plan de acciones, con lo que vale hoy, lo que te ha costado y lo que te ha pagado.": "What you hold at Trade Republic, N26, EquatePlus or a stock plan: what it's worth today, what it cost you and what it has paid you.",
   "Importar PDF del bróker": "Import broker PDFs",
   "Extractos de tu bróker o de tu plan de acciones (N26, EquatePlus, Morgan Stanley…) y confirmaciones de órdenes. Lo que ya estaba no se duplica.": "Statements from your broker or stock plan (N26, EquatePlus, Morgan Stanley…) and order confirmations. Nothing already there is duplicated.",
-  "coste {amount}": "cost {amount}"
+  "coste {amount}": "cost {amount}",
+  "Suéltalo aquí": "Drop it here",
+  "Nóminas, extractos del banco o del bróker": "Payslips, bank or broker statements",
+  "Solo PDF.": "PDFs only.",
+  "Elige los PDF o suéltalos aquí": "Choose the PDFs or drop them here",
+  "Un extracto cada vez.": "One statement at a time.",
+  "Elige un fichero o suéltalo aquí": "Choose a file or drop it here",
+  "Es de un bróker o de un plan de acciones": "It’s from a broker or a stock plan",
+  "Aquí solo entra el dinero que se movió en el periodo. En Inversiones se leen tus acciones, lo que te costaron y lo que valen.": "Only the money that moved in the period comes in here. Investments reads your shares, what they cost you and what they’re worth.",
+  "Extracto del banco": "Bank statement",
+  "Bróker o plan de acciones": "Broker or stock plan",
+  "Extractos, órdenes y dividendos": "Statements, orders and dividends",
+  "No se puede importar {name}": "Can’t import {name}",
+  "Nóminas en PDF, extractos en CSV, Norma 43 o PDF.": "Payslips as PDFs; statements as CSV, Norma 43 or PDF.",
+  "¿Qué son estos archivos?": "What are these files?",
+  "¿Qué es este archivo?": "What is this file?",
+  "La IA lo está mirando… o elígelo tú:": "The AI is looking at it… or choose yourself:",
+  "La IA no sabe qué es. Elígelo tú:": "The AI can’t tell what it is. Choose yourself:"
 }

@@ -1558,5 +1558,22 @@
   "Lo que tienes en Trade Republic, N26, EquatePlus o un plan de acciones, con lo que vale hoy, lo que te ha costado y lo que te ha pagado.": "O que tes en Trade Republic, N26, EquatePlus ou un plan de accións, co que vale hoxe, o que che custou e o que che pagou.",
   "Importar PDF del bróker": "Importar PDF do bróker",
   "Extractos de tu bróker o de tu plan de acciones (N26, EquatePlus, Morgan Stanley…) y confirmaciones de órdenes. Lo que ya estaba no se duplica.": "Extractos do teu bróker ou do teu plan de accións (N26, EquatePlus, Morgan Stanley…) e confirmacións de ordes. O que xa estaba non se duplica.",
-  "coste {amount}": "custo {amount}"
+  "coste {amount}": "custo {amount}",
+  "Suéltalo aquí": "Sóltao aquí",
+  "Nóminas, extractos del banco o del bróker": "Nóminas, extractos do banco ou do bróker",
+  "Solo PDF.": "Só PDF.",
+  "Elige los PDF o suéltalos aquí": "Escolle os PDF ou sóltaos aquí",
+  "Un extracto cada vez.": "Un extracto de cada vez.",
+  "Elige un fichero o suéltalo aquí": "Escolle un ficheiro ou sóltao aquí",
+  "Es de un bróker o de un plan de acciones": "É dun bróker ou dun plan de accións",
+  "Aquí solo entra el dinero que se movió en el periodo. En Inversiones se leen tus acciones, lo que te costaron y lo que valen.": "Aquí só entra o diñeiro que se moveu no período. En Investimentos lense as túas accións, o que che custaron e o que valen.",
+  "Extracto del banco": "Extracto do banco",
+  "Bróker o plan de acciones": "Bróker ou plan de accións",
+  "Extractos, órdenes y dividendos": "Extractos, ordes e dividendos",
+  "No se puede importar {name}": "Non se pode importar {name}",
+  "Nóminas en PDF, extractos en CSV, Norma 43 o PDF.": "Nóminas en PDF; extractos en CSV, Norma 43 ou PDF.",
+  "¿Qué son estos archivos?": "Que son estes ficheiros?",
+  "¿Qué es este archivo?": "Que é este ficheiro?",
+  "La IA lo está mirando… o elígelo tú:": "A IA estao mirando… ou escólleo ti:",
+  "La IA no sabe qué es. Elígelo tú:": "A IA non sabe que é. Escólleo ti:"
 }

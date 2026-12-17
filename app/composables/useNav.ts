@@ -53,16 +53,18 @@ export function useNav() {
 }
 
 /**
- * «Añadir», wherever it's offered: payslips (UploadModal) or, with accounts, a statement, a bank or an account (the
- * sheets in layouts/default.vue). `add.value = 'import'` opens that one.
+ * «Añadir», wherever it's offered: payslips (UploadModal) or, with accounts, a statement, a broker's PDFs, a bank or an
+ * account (the sheets in layouts/default.vue). `add.value = 'import'` opens that one; `files` set first go into it
+ * (files dropped on the app, DropSort.vue).
  */
-export type AddWhat = 'import' | 'bank' | 'account'
+export type AddWhat = 'import' | 'broker' | 'bank' | 'account'
 export function useAdd() {
   const { t } = useI18n()
   const { lite } = useRuntimeConfig().public
   const uploading = useState('upload', () => false)
   const add = useState<AddWhat | null>('add', () => null)
   const banking = useState('banking', () => false) // set by the layout from /api/accounts
+  const files = useState<File[]>('add-files', () => [])
   const items = computed(() => [
     { label: t('Subir nóminas'), icon: 'i-lucide-receipt-text', description: t('Los PDF de tu empresa'), onSelect: () => { uploading.value = true } },
     ...(lite ? [] : [
@@ -71,5 +73,24 @@ export function useAdd() {
       { label: t('Añadir una cuenta'), icon: 'i-lucide-wallet', description: t('Efectivo, una tarjeta o una cuenta a mano'), onSelect: () => { add.value = 'account' } }
     ])
   ])
-  return { add, items, uploading, banking }
+  return { add, items, uploading, banking, files }
+}
+
+/**
+ * A dialog's own drop zone (`v-on="zone"` on its body): files dropped there go to `take`, not to the layout's handler
+ * (which would read them as payslips); `over` while files are held over it.
+ */
+export function useFileDrop(take: (files: File[]) => void) {
+  const over = ref(false)
+  const zone = {
+    dragover: (e: DragEvent) => { if (e.dataTransfer?.types.includes('Files')) { e.preventDefault(); over.value = true } },
+    dragleave: (e: DragEvent) => { if (!(e.currentTarget as Node).contains(e.relatedTarget as Node | null)) over.value = false },
+    drop: (e: DragEvent) => {
+      over.value = false
+      if (!e.dataTransfer?.files.length) return
+      e.preventDefault()
+      take([...e.dataTransfer.files])
+    }
+  }
+  return { over, zone }
 }
