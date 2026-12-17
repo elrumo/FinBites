@@ -1683,5 +1683,8 @@
   "Volver a lo que pone el banco": "Go back to what the bank says",
   "Logos de Logo.dev": "Logos provided by Logo.dev",
   "{n} nombres en el banco": "{n} names at the bank",
-  "Cambiar el nombre, el logo o el contacto de {payee}": "Change the name, logo or contact of {payee}"
+  "Cambiar el nombre, el logo o el contacto de {payee}": "Change the name, logo or contact of {payee}",
+  "Elige uno o varios ficheros, o suéltalos aquí": "Choose one or more files, or drop them here",
+  "Hasta 20 ficheros cada vez.": "Up to 20 files at a time.",
+  "{n} documentos guardados": "{n} documents saved"
 }

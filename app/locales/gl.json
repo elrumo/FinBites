@@ -1683,5 +1683,8 @@
   "Volver a lo que pone el banco": "Volver ao que pon o banco",
   "Logos de Logo.dev": "Logos de Logo.dev",
   "{n} nombres en el banco": "{n} nomes no banco",
-  "Cambiar el nombre, el logo o el contacto de {payee}": "Cambiar o nome, o logo ou o contacto de {payee}"
+  "Cambiar el nombre, el logo o el contacto de {payee}": "Cambiar o nome, o logo ou o contacto de {payee}",
+  "Elige uno o varios ficheros, o suéltalos aquí": "Escolle un ou varios ficheiros, ou sóltaos aquí",
+  "Hasta 20 ficheros cada vez.": "Ata 20 ficheiros de cada vez.",
+  "{n} documentos guardados": "{n} documentos gardados"
 }

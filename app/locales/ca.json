@@ -1683,5 +1683,8 @@
   "Volver a lo que pone el banco": "Torna al que diu el banc",
   "Logos de Logo.dev": "Logos de Logo.dev",
   "{n} nombres en el banco": "{n} noms al banc",
-  "Cambiar el nombre, el logo o el contacto de {payee}": "Canvia el nom, el logo o el contacte de {payee}"
+  "Cambiar el nombre, el logo o el contacto de {payee}": "Canvia el nom, el logo o el contacte de {payee}",
+  "Elige uno o varios ficheros, o suéltalos aquí": "Tria un o més fitxers, o deixa’ls anar aquí",
+  "Hasta 20 ficheros cada vez.": "Fins a 20 fitxers cada vegada.",
+  "{n} documentos guardados": "{n} documents desats"
 }

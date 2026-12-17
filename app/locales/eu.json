@@ -1683,5 +1683,8 @@
   "Volver a lo que pone el banco": "Itzuli bankuak dioenera",
   "Logos de Logo.dev": "Logoak: Logo.dev",
   "{n} nombres en el banco": "{n} izen bankuan",
-  "Cambiar el nombre, el logo o el contacto de {payee}": "Aldatu {payee}: izena, logoa edo kontaktua"
+  "Cambiar el nombre, el logo o el contacto de {payee}": "Aldatu {payee}: izena, logoa edo kontaktua",
+  "Elige uno o varios ficheros, o suéltalos aquí": "Aukeratu fitxategi bat edo gehiago, edo askatu hemen",
+  "Hasta 20 ficheros cada vez.": "Gehienez 20 fitxategi aldi bakoitzean.",
+  "{n} documentos guardados": "{n} dokumentu gordeta"
 }

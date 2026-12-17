@@ -10,35 +10,43 @@ const { data: docs, refresh } = useFetch<Doc[]>('/api/workdocs', { key: 'workdoc
 const kindItems = Object.entries(DOC_KINDS).map(([value, k]) => ({ value, label: t(k.label), icon: k.icon }))
 const kindOf = (k: DocKind) => DOC_KINDS[k] ?? DOC_KINDS.otro
 
-// Adding one: its kind, a name (the file's by default) and the file, a PDF or text.
+// Adding some: their kind, a name (the file's by default; with several, each its own) and the files, PDFs or text.
 const adding = ref(false)
-const form = reactive({ kind: 'contrato' as DocKind, name: '', file: null as File | null })
+const form = reactive({ kind: 'contrato' as DocKind, name: '', files: [] as File[] })
 const picker = useTemplateRef<HTMLInputElement>('docInput')
+const stem = (f: File) => f.name.replace(/\.[a-z0-9]+$/i, '')
 function picked(e: Event) {
   const input = e.target as HTMLInputElement
-  form.file = input.files?.[0] ?? null
+  form.files = [...input.files ?? []]
   input.value = ''
-  if (form.file && !form.name.trim()) form.name = form.file.name.replace(/\.[a-z0-9]+$/i, '')
+  if (form.files.length === 1 && !form.name.trim()) form.name = stem(form.files[0]!)
 }
 const busy = ref(false)
 async function upload() {
-  if (!form.file) return
+  if (!form.files.length) return
   busy.value = true
-  try {
-    const body = new FormData()
-    body.append('file', form.file)
-    body.append('kind', form.kind)
-    body.append('name', form.name.trim())
-    await $fetch('/api/workdocs', { method: 'POST', body })
-    toast.add({ title: t('Documento guardado'), color: 'success', icon: 'i-lucide-check' })
-    Object.assign(form, { kind: 'contrato', name: '', file: null })
-    adding.value = false
-    await refresh()
-  } catch (e) {
-    toast.add({ title: errorText(e), color: 'error', icon: 'i-lucide-circle-alert' })
-  } finally {
-    busy.value = false
+  const failed: File[] = []
+  for (const file of form.files) {
+    try {
+      const body = new FormData()
+      body.append('file', file)
+      body.append('kind', form.kind)
+      body.append('name', form.files.length === 1 ? form.name.trim() : stem(file))
+      await $fetch('/api/workdocs', { method: 'POST', body })
+    } catch (e) {
+      failed.push(file)
+      toast.add({ title: errorText(e), description: form.files.length > 1 ? file.name : undefined, color: 'error', icon: 'i-lucide-circle-alert' })
+    }
   }
+  const saved = form.files.length - failed.length
+  if (saved) toast.add({ title: saved === 1 ? t('Documento guardado') : t('{n} documentos guardados', { n: saved }), color: 'success', icon: 'i-lucide-check' })
+  if (failed.length) form.files = failed // what didn't go up, to try again
+  else {
+    Object.assign(form, { kind: 'contrato', name: '', files: [] })
+    adding.value = false
+  }
+  busy.value = false
+  await refresh()
 }
 async function remove(d: Doc) {
   try {
@@ -71,17 +79,17 @@ async function remove(d: Doc) {
         <UFormField :label="t('Tipo')">
           <USelect v-model="form.kind" :items="kindItems" class="w-full" />
         </UFormField>
-        <UFormField :label="t('Nombre')">
+        <UFormField v-if="form.files.length < 2" :label="t('Nombre')">
           <UInput v-model="form.name" maxlength="120" :placeholder="t(kindOf(form.kind).label)" class="w-full" />
         </UFormField>
       </div>
-      <input ref="docInput" type="file" accept="application/pdf,.pdf,text/plain,.txt,text/markdown,.md" class="hidden" @change="picked">
+      <input ref="docInput" type="file" multiple accept="application/pdf,.pdf,text/plain,.txt,text/markdown,.md" class="hidden" @change="picked">
       <div class="flex flex-wrap items-center gap-2">
-        <UButton :label="form.file ? form.file.name : t('Elegir archivo')" icon="i-lucide-paperclip" color="neutral" variant="outline" class="max-w-full" :ui="{ label: 'truncate' }" @click="picker?.click()" />
+        <UButton :label="form.files.length ? form.files.map(f => f.name).join(', ') : t('Elegir archivo')" icon="i-lucide-paperclip" color="neutral" variant="outline" class="max-w-full" :ui="{ label: 'truncate' }" @click="picker?.click()" />
         <span class="text-xs text-muted">{{ t('PDF o texto. Si es un escaneo, pásalo antes por un OCR.') }}</span>
       </div>
       <div class="flex flex-wrap gap-2">
-        <UButton type="submit" :label="t('Subir')" icon="i-lucide-upload" :loading="busy" :disabled="!form.file" />
+        <UButton type="submit" :label="t('Subir')" icon="i-lucide-upload" :loading="busy" :disabled="!form.files.length" />
         <UButton :label="t('Cancelar')" color="neutral" variant="ghost" :disabled="busy" @click="adding = false" />
       </div>
     </form>
