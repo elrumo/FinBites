@@ -108,10 +108,12 @@ public func pendingQuestions(_ ps: [Payslip], _ ms: [Memory]) -> [MemoryQuestion
 }
 
 /// `Date.parse` for the ISO dates the app writes.
-public func parseISODate(_ s: String) -> Date? {
+public func parseISODate(_ s: String) -> Date? { ISO_FRACTIONAL.date(from: s) ?? ISO_WHOLE.date(from: s) }
+// Made once: a formatter is slow to make, and views parse dates as they draw. ISO8601DateFormatter is thread safe.
+nonisolated(unsafe) private let ISO_FRACTIONAL = isoFormatter([.withInternetDateTime, .withFractionalSeconds])
+nonisolated(unsafe) private let ISO_WHOLE = isoFormatter([.withInternetDateTime])
+private func isoFormatter(_ o: ISO8601DateFormatter.Options) -> ISO8601DateFormatter {
   let f = ISO8601DateFormatter()
-  f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-  if let d = f.date(from: s) { return d }
-  f.formatOptions = [.withInternetDateTime]
-  return f.date(from: s)
+  f.formatOptions = o
+  return f
 }

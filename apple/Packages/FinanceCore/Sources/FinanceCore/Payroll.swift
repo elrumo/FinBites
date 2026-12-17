@@ -1,4 +1,5 @@
 import Foundation
+import Synchronization
 
 // ← shared/utils/payroll.ts. Same names, same order of operations, so the same doubles come out.
 
@@ -153,9 +154,17 @@ public func tagOf(_ x: PayslipItem) -> Tag {
   let deduction = x.deduction != 0 && !x.deduction.isNaN
   let (tags, rules) = deduction ? (Tag.deductionTags, DEDUCTION_RULES) : (Tag.earningTags, EARNING_RULES)
   if let t = x.tag, tags.contains(t) { return t }
+  let column = deduction ? 1 : 0
+  if let t = GUESSES.withLock({ $0[column][x.concept] }) { return t }
   let n = jsFold(x.concept)
-  return rules.first { n.contains($0.1) }?.0 ?? .other
+  let t = rules.first { n.contains($0.1) }?.0 ?? .other
+  GUESSES.withLock { $0[column][x.concept] = t }
+  return t
 }
+/// tagOf's guesses by column (earning, deduction) and concept: the same few names come back every month, and
+/// `annual()` asks for each line's tag a dozen times, too many to run the regexes each time on the main thread.
+// ponytail: never emptied; one entry per distinct concept name, a few dozen in practice.
+private let GUESSES = Mutex<[[String: Tag]]>([[:], [:]])
 
 private func isTag(_ tags: Tag...) -> (PayslipItem) -> Bool { { tags.contains(tagOf($0)) } }
 
