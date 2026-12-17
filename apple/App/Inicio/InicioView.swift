@@ -16,9 +16,8 @@ struct InicioView: View {
   static var thisMonth: String { String(isoString(.now).prefix(7)) }
   var server: ServerStore? { model.store as? ServerStore }
   var connections: [JSONValue] { model.bankLive?["connections"]?.array ?? [] }
-  var hidden: Set<String> { Set(model.store.accounts.filter(\.hidden).map(\.id)) }
-  /// The device's own reckoning, when there's no server.
-  var local: LocalMonth? { server == nil ? LocalMonth(model.store.transactions, hidden: hidden, today: String(isoString(.now).prefix(10))) : nil }
+  /// The device's own reckoning, when there's no server (kept by AppModel until the movements change).
+  var local: LocalMonth? { server == nil ? model.localMonth(today: String(isoString(.now).prefix(10))) : nil }
 
   var body: some View {
     @Bindable var model = model
@@ -227,7 +226,7 @@ struct InicioView: View {
   // MARK: 5. Últimos movimientos
 
   @ViewBuilder var latest: some View {
-    let ts = model.store.transactions.filter { !hidden.contains($0.account) }.prefix(6)
+    let ts = model.countedTransactions.prefix(6)
     if !ts.isEmpty {
       let names = Dictionary(model.store.accounts.map { ($0.id, $0.shownName) }) { a, _ in a }
       HomeCard(title: String(localized: "Últimos movimientos"), link: ("Ver todos", { movements() })) {
@@ -442,8 +441,10 @@ struct LocalMonth {
   var income = 0, spending = 0, uncategorised = 0
   var usual: Int?
   var any = false
+  let today: String
 
   init(_ ts: [Txn], hidden: Set<String>, today: String) {
+    self.today = today
     let now = String(today.prefix(7))
     var out: [String: Int] = [:]
     var first = now

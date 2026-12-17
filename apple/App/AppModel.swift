@@ -89,7 +89,13 @@ final class AppModel {
   /// The ESPP plan's discount (%) from the memories (useShares), which every ESPP lot is bought at.
   var discount: Double? { memoryValue(store.memories, .esppDiscount) }
   /// Tus acciones' lots: every payslip's ESPP and RSU, at the discount and the quote (useShares).
-  var lots: [Lot] { FinanceCore.lots(store.payslips, quote, discount ?? 0) }
+  var lots: [Lot] {
+    let f = currentFigures, d = discount ?? 0
+    if let l = f.lots, l.quote == quote, l.discount == d { return l.lots }
+    let lots = FinanceCore.lots(f.payslips, quote, d)
+    figures?.lots = (quote, d, lots)
+    return lots
+  }
   /// The user's own categories (Payee.swift): the server's, or iCloud's key-value store on the device.
   var userCategories: [TxnCategory] = []
   /// What each payslip concept is (`+Salario Base` → its description), in the app's language: Concepts.swift.
@@ -306,9 +312,69 @@ final class AppModel {
 
   // MARK: The year
 
-  var grouped: [(year: Int, payslips: [Payslip])] { byYear(store.payslips) }
+  /// What every screen asks of the payslips, worked out once per change of them (or of the tax profiles) instead of on
+  /// each read: hang reports from builds 5–8 spent 250–370 ms in RootView's body running `annual()` and `taxcalc` for
+  /// every year, again on every render. Each getter still reads `store.payslips` and `store.profiles`, so the views
+  /// that use them keep observing the store. An unchanged array compares equal at once (same buffer).
+  private struct Figures {
+    var payslips: [Payslip]
+    var profiles: [TaxProfile]
+    var grouped: [(year: Int, payslips: [Payslip])]
+    var years: [Int]
+    var summaries: [Int: Annual] = [:]
+    var lots: (quote: Quote?, discount: Double, lots: [Lot])?
+  }
+  @ObservationIgnored private var figures: Figures?
+
+  private var currentFigures: Figures {
+    let payslips = store.payslips, profiles = store.profiles
+    if let f = figures, f.payslips == payslips, f.profiles == profiles { return f }
+    let grouped = byYear(payslips)
+    let f = Figures(payslips: payslips, profiles: profiles, grouped: grouped, years: grouped.map(\.year).sorted(by: >))
+    figures = f
+    return f
+  }
+
+  /// The movements counted (not in hidden accounts) and each one's searchable text, folded (Movimientos, Buscar):
+  /// worked out once per change of the movements or the accounts, not for every movement on every keystroke.
+  private struct Movements {
+    var transactions: [Txn]
+    var accounts: [Account]
+    var counted: [Txn]
+    var text: [String: String]
+    var month: LocalMonth?
+  }
+  @ObservationIgnored private var movements: Movements?
+
+  private var currentMovements: Movements {
+    let transactions = store.transactions, accounts = store.accounts
+    if let m = movements, m.transactions == transactions, m.accounts == accounts { return m }
+    let hidden = Set(accounts.filter(\.hidden).map(\.id))
+    let counted = hidden.isEmpty ? transactions : transactions.filter { !hidden.contains($0.account) }
+    let text = Dictionary(transactions.map { t in (t.id, jsFold("\(t.description)\n\(t.counterparty)\n\(t.note)")) }) { a, _ in a }
+    let m = Movements(transactions: transactions, accounts: accounts, counted: counted, text: text)
+    movements = m
+    return m
+  }
+
+  /// The movements counted (not in hidden accounts), newest first.
+  var countedTransactions: [Txn] { currentMovements.counted }
+  /// Inicio's «Este mes» without a server, worked out from the counted movements.
+  func localMonth(today: String) -> LocalMonth {
+    let m = currentMovements
+    if let l = m.month, l.today == today { return l }
+    let l = LocalMonth(m.counted, hidden: [], today: today)
+    movements?.month = l
+    return l
+  }
+  /// Whether a movement's concept, counterparty or note has `folded` (already `jsFold`ed) in it.
+  func matches(_ t: Txn, folded: String) -> Bool {
+    folded.isEmpty || currentMovements.text[t.id]?.contains(folded) == true
+  }
+
+  var grouped: [(year: Int, payslips: [Payslip])] { currentFigures.grouped }
   /// Newest first.
-  var years: [Int] { grouped.map(\.year).sorted(by: >) }
+  var years: [Int] { currentFigures.years }
   /// The chosen year if it has payslips, else the newest.
   var year: Int? {
     get { pickedYear.flatMap { y in years.contains(y) ? y : nil } ?? years.first }
@@ -321,10 +387,12 @@ final class AppModel {
 
   /// A year's figures, with its renta estimate counting the profile's items (usePayslips's `summary`).
   func summary(_ y: Int) -> Annual? {
-    let g = grouped
-    guard let list = g.first(where: { $0.year == y })?.payslips else { return nil }
-    var a = annual(y, list, g.first { $0.year == y + 1 }?.payslips ?? [])
-    a.estimate = taxcalc(withProfile(a.taxIn, profile(y)), lawFor(y))
+    let f = currentFigures
+    if let a = f.summaries[y] { return a }
+    guard let list = f.grouped.first(where: { $0.year == y })?.payslips else { return nil }
+    var a = annual(y, list, f.grouped.first { $0.year == y + 1 }?.payslips ?? [])
+    a.estimate = taxcalc(withProfile(a.taxIn, f.profiles.first { $0.year == y }), lawFor(y))
+    figures?.summaries[y] = a
     return a
   }
   var current: Annual? { year.flatMap(summary) }

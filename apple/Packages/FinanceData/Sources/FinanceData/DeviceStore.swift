@@ -102,25 +102,35 @@ public final class DeviceStore: FinanceStore {
 
   // MARK: Reading
 
+  /// Everything again from the store. Each list is set only when it changed: every assignment to an observed property
+  /// re-renders whoever reads it, and a reload (coming back to the app, a burst from iCloud) mostly brings the same data.
   func reload() {
     let records = (try? context.fetch(FetchDescriptor<PayslipRecord>())) ?? []
-    payslips = stableSorted(records.map(Payslip.init), by: byPeriod)
+    let payslips = stableSorted(records.map(Payslip.init), by: byPeriod)
+    if payslips != self.payslips { self.payslips = payslips }
     var years = Set<Int>()
     let stored = (try? context.fetch(FetchDescriptor<TaxProfileRecord>(sortBy: [SortDescriptor(\.year)]))) ?? []
-    profiles = stored.compactMap(TaxProfile.init).filter { years.insert($0.year).inserted }
+    let profiles = stored.compactMap(TaxProfile.init).filter { years.insert($0.year).inserted }
+    if profiles != self.profiles { self.profiles = profiles }
     readKVS()
     let cs = (try? context.fetch(FetchDescriptor<ChatRecord>(sortBy: [SortDescriptor(\.updatedAt, order: .reverse)]))) ?? []
-    chats = cs.map { ChatSummary(id: $0.id, title: $0.title, updatedAt: $0.updatedAt) }
+    let chats = cs.map { ChatSummary(id: $0.id, title: $0.title, updatedAt: $0.updatedAt) }
+    if chats != self.chats { self.chats = chats }
     let ds = (try? context.fetch(FetchDescriptor<DashboardRecord>(sortBy: [SortDescriptor(\.updatedAt, order: .reverse)]))) ?? []
-    dashboards = ds.map(Dashboard.init)
+    let dashboards = ds.map(Dashboard.init)
+    if dashboards != self.dashboards { self.dashboards = dashboards }
     // Ids from `newId()` start with the time, so by id is the order they were made in.
-    accounts = ((try? context.fetch(FetchDescriptor<AccountRecord>(sortBy: [SortDescriptor(\.id)]))) ?? []).compactMap(\.account)
-    transactions = ((try? context.fetch(FetchDescriptor<TransactionRecord>())) ?? []).compactMap(\.txn).sorted(by: newestFirst)
+    let accounts = ((try? context.fetch(FetchDescriptor<AccountRecord>(sortBy: [SortDescriptor(\.id)]))) ?? []).compactMap(\.account)
+    if accounts != self.accounts { self.accounts = accounts }
+    let transactions = ((try? context.fetch(FetchDescriptor<TransactionRecord>())) ?? []).compactMap(\.txn).sorted(by: newestFirst)
+    if transactions != self.transactions { self.transactions = transactions }
   }
 
   private func readKVS() {
-    cards = readCards()
-    memories = kvs.map { cleanMemories($0.string(forKey: "memories").flatMap { try? JSONValue.parse($0) }) } ?? memoryMemories
+    let cards = readCards()
+    if cards != self.cards { self.cards = cards }
+    let memories = kvs.map { cleanMemories($0.string(forKey: "memories").flatMap { try? JSONValue.parse($0) }) } ?? memoryMemories
+    if memories != self.memories { self.memories = memories }
   }
 
   private func readCards() -> [Card]? {

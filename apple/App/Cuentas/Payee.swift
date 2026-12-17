@@ -55,12 +55,6 @@ extension AppModel {
     }
   }
 
-  /// The movements counted (not in hidden accounts).
-  var countedTransactions: [Txn] {
-    let hidden = Set(store.accounts.filter(\.hidden).map(\.id))
-    return store.transactions.filter { !hidden.contains($0.account) }
-  }
-
   /// A movement's page: it, the other side when it's money moving between the user's accounts, and its payee's history.
   func txnPage(_ id: String) async throws -> (txn: Txn, pair: Txn?, payee: PayeePage?) {
     if let s = store as? ServerStore {

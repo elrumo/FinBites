@@ -101,13 +101,19 @@ public final class ServerStore: FinanceStore {
 
   // MARK: Reading
 
+  /// The cache again. Each list is set only when it changed (DeviceStore.reload): a sync with nothing new re-renders
+  /// nothing.
   func reload() {
     let records = (try? context.fetch(FetchDescriptor<PayslipRecord>())) ?? []
-    payslips = stableSorted(records.map(Payslip.init), by: byPeriod)
+    let payslips = stableSorted(records.map(Payslip.init), by: byPeriod)
+    if payslips != self.payslips { self.payslips = payslips }
     let stored = (try? context.fetch(FetchDescriptor<TaxProfileRecord>(sortBy: [SortDescriptor(\.year)]))) ?? []
-    profiles = stored.compactMap(TaxProfile.init)
-    accounts = ((try? context.fetch(FetchDescriptor<AccountRecord>(sortBy: [SortDescriptor(\.id)]))) ?? []).compactMap(\.account)
-    transactions = ((try? context.fetch(FetchDescriptor<TransactionRecord>())) ?? []).compactMap(\.txn).sorted(by: newestFirst)
+    let profiles = stored.compactMap(TaxProfile.init)
+    if profiles != self.profiles { self.profiles = profiles }
+    let accounts = ((try? context.fetch(FetchDescriptor<AccountRecord>(sortBy: [SortDescriptor(\.id)]))) ?? []).compactMap(\.account)
+    if accounts != self.accounts { self.accounts = accounts }
+    let transactions = ((try? context.fetch(FetchDescriptor<TransactionRecord>())) ?? []).compactMap(\.txn).sorted(by: newestFirst)
+    if transactions != self.transactions { self.transactions = transactions }
   }
 
   private func readMeta() {
@@ -416,7 +422,7 @@ public final class ServerStore: FinanceStore {
       case "error":
         let status = Int(e.data["statusCode"]?.number ?? 502)
         if status == 401 { status_signedOut() }
-        throw APIError(status: status, message: e.data["message"]?.string ?? String(localized: "No se pudo leer el PDF"), data: e.data["data"])
+        throw APIError(status: status, message: e.data["message"]?.string.map(ServerMessages.localized) ?? String(localized: "No se pudo leer el PDF"), data: e.data["data"])
       default: continue
       }
     }

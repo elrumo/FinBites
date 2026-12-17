@@ -25,11 +25,13 @@ struct MovimientosView: View {
 
   var shown: [Txn] {
     let q = jsFold(query.trimmingCharacters(in: .whitespaces))
-    return model.countedTransactions.filter { t in
+    let all = model.countedTransactions
+    if account.isEmpty && dir.isEmpty && model.txnCategory == "*" && q.isEmpty { return all }
+    return all.filter { t in
       (account.isEmpty || t.account == account)
         && (dir.isEmpty || (dir == "in" ? t.amount > 0 : t.amount < 0))
         && (model.txnCategory == "*" || (t.category ?? "") == model.txnCategory)
-        && (q.isEmpty || [t.description, t.counterparty, t.note].contains { jsFold($0).contains(q) })
+        && model.matches(t, folded: q)
     }
   }
 

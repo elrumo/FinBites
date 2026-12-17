@@ -13,13 +13,14 @@ public final class DemoStore: FinanceStore {
   public private(set) var chats: [ChatSummary] = []
   public private(set) var dashboards: [Dashboard] = []
   private var turns: [String: Chat] = [:]
-  public private(set) var book = MoneyBook.demo()
+  public private(set) var book = MoneyBook.demo() { didSet { transactions = book.txns.sorted(by: newestFirst) } }
   public var accounts: [Account] { book.accounts }
-  public var transactions: [Txn] { book.txns.sorted(by: newestFirst) }
+  /// Sorted once per change of the book, not on every read (Movimientos and Inicio read it on each render).
+  public private(set) var transactions: [Txn] = []
   public let status = SyncStatus.idle
   public let lastSync: Date? = nil
 
-  public init() {}
+  public init() { transactions = book.txns.sorted(by: newestFirst) }
 
   public func importJSON(_ data: Data) async throws -> (imported: Int, skipped: Int) {
     let (new, skipped) = try importReadings(data, existing: payslips)
