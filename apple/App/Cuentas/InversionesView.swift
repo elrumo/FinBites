@@ -394,7 +394,8 @@ private struct TradeRepublicLogin: View {
   }
 }
 
-/// A broker's PDFs (N26's statements and trade confirmations), read by the server's AI and shown first; then saved
+/// A broker's PDFs (N26's statements and trade confirmations, a stock plan's statements: EquatePlus, Morgan Stanley),
+/// read by the server's AI and shown first (whose they are, what's vested and what isn't yet, what it cost); then saved
 /// into a portfolio by the preview's sealed token, without reading them again.
 private struct BrokerImport: View {
   let portfolios: [(id: String, name: String)]
@@ -403,7 +404,7 @@ private struct BrokerImport: View {
   @State private var picking = true
   @State private var preview: JSONValue?
   @State private var target = "new"
-  @State private var name = "N26"
+  @State private var name = ""
   @State private var error: String?
   @State private var busy = false
 
@@ -412,7 +413,9 @@ private struct BrokerImport: View {
       Form {
         if let p = preview {
           Section("Lo que hay en los PDF") {
-            LabeledContent("Posiciones", value: String(p["positions"]?.array?.count ?? 0))
+            if let b = p["broker"]?.string { LabeledContent("Bróker", value: b) }
+            if let d = p["statementDate"]?.string { LabeledContent("Posiciones a", value: shortDay(d)) }
+            ForEach(Array((p["positions"]?.array ?? []).enumerated()), id: \.offset) { _, h in PreviewPosition(h: h) }
             LabeledContent("Movimientos", value: String(p["transactions"]?.array?.count ?? 0))
             if let d = p["duplicates"]?.number, d > 0 { Text("\(Int(d)) ya estaban: no se repiten.").foregroundStyle(.secondary) }
             ForEach((p["problems"]?.array ?? []).compactMap(\.string).prefix(6), id: \.self) { Text(verbatim: $0).font(.footnote) }
@@ -453,7 +456,16 @@ private struct BrokerImport: View {
     guard let server = model.store as? ServerStore, !files.isEmpty else { return }
     busy = true
     Task {
-      do { preview = try await server.web(upload: "/api/investments/import/preview", files: files); error = nil } catch { self.error = error.localizedDescription }
+      do {
+        let p = try await server.web(upload: "/api/investments/import/preview", files: files)
+        preview = p
+        error = nil
+        // The portfolio named as the documents' broker and plan, else like their broker, else a new one named after it.
+        let full = p["broker"]?.string?.lowercased()
+        let broker = (p["broker"]?.string ?? "N26").components(separatedBy: "·")[0].trimmingCharacters(in: .whitespaces).lowercased()
+        target = portfolios.first { $0.name.lowercased() == full }?.id ?? portfolios.first { $0.name.lowercased().contains(broker) }?.id ?? "new"
+        if name.isEmpty { name = p["broker"]?.string ?? "N26" }
+      } catch { self.error = error.localizedDescription }
       busy = false
     }
   }
@@ -471,6 +483,30 @@ private struct BrokerImport: View {
         self.error = error.localizedDescription
       }
       busy = false
+    }
+  }
+}
+
+/// One position the PDFs list: its units, value and, for units still to vest, the day; else what it cost and made.
+private struct PreviewPosition: View {
+  let h: JSONValue
+  var body: some View {
+    let currency = h["currency"]?.string ?? "EUR"
+    let quantity = h["quantity"]?.number ?? 0
+    let value = h["value"]?.number.map { Int($0.rounded()) }
+    FlexStack {
+      VStack(alignment: .leading, spacing: 2) {
+        Text(verbatim: h["name"]?.string ?? h["isin"]?.string ?? "").lineLimit(1)
+        Text("\(esNumber(quantity, min: 0, max: 6)) títulos · \(h["isin"]?.string ?? "")").font(.caption).foregroundStyle(.secondary)
+        if let v = h["vests"]?.string {
+          Text("Consolidan el \(shortDay(v))").font(.caption).foregroundStyle(.orange)
+        } else if let c = h["avgCost"]?.number, let value {
+          let cost = Int((quantity * c).rounded())
+          Text("coste \(fmtMoney(cost, currency)) · \(fmtMoney(value - cost, currency, signed: true))").font(.caption).moneyTone(value - cost)
+        }
+      }
+      Spacer()
+      if let value { Text(fmtMoney(value, currency)).foregroundStyle(h["vests"]?.string == nil ? .primary : .secondary) }
     }
   }
 }

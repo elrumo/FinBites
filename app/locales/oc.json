@@ -1385,7 +1385,6 @@
   "Volver a entrar en Trade Republic": "Tornar a entrar en Trade Republic",
   "Conectar Trade Republic": "Connectar Trade Republic",
   "Leer Trade Republic ahora": "Léger Trade Republic ara",
-  "Importar PDF de N26": "Importar PDF de N26",
   "Tus carteras, lo que valen y lo que han dado": "Es tues cartères, çò que valen e çò qu'an balhat",
   "Actualizar precios": "Actualizar es prètzi",
   "Añade tus inversiones": "Apond es tues inversions",
@@ -1428,7 +1427,6 @@
   "Una cartera nueva": "Ua cartèra naua",
   "No se pudieron leer los PDF": "Non s'an pogut léger es PDF",
   "No se pudo importar": "Non s’a pogut importar",
-  "Las confirmaciones de tus órdenes (Invertir › Cartera › Historial) y el extracto trimestral de la cuenta de valores. Lo que ya estaba no se duplica.": "Es confirmacions des tues òrdes (Invertir › Cartera › Historial) e er extracte trimestrau deth compde de valors. Çò que ja i ère non se duplique.",
   "Elige los PDF": "Causir es PDF",
   "Hasta 20 PDF con texto, de 10 MB como mucho": "Enquia 20 PDF damb tèxte, de 10 MB coma maxim",
   "Los lee la IA de este servidor, sin tus números de cuenta, y FinBites comprueba cada importe antes de enseñártelo.": "Les lieg era IA d'aguest servidor, sense es tòns numèros de compde, e FinBites verifique cada impòrt abans de mostrar-te'u.",
@@ -1555,5 +1553,8 @@
   "Posición borrada": "Posicion escafada",
   "No se pudo guardar": "Se poguèt pas enregistrar",
   "Añadir a mano": "Apondre a man",
-  "Lo que tienes en Trade Republic, N26, EquatePlus o un plan de acciones, con lo que vale hoy, lo que te ha costado y lo que te ha pagado.": "Çò qu'as en Trade Republic, N26, EquatePlus o un plan d'accions, damb çò que vau uei, çò que t'a costat e çò que t'a pagat."
+  "Lo que tienes en Trade Republic, N26, EquatePlus o un plan de acciones, con lo que vale hoy, lo que te ha costado y lo que te ha pagado.": "Çò qu'as en Trade Republic, N26, EquatePlus o un plan d'accions, damb çò que vau uei, çò que t'a costat e çò que t'a pagat.",
+  "Importar PDF del bróker": "Importar PDF del brokèr",
+  "Extractos de tu bróker o de tu plan de acciones (N26, EquatePlus, Morgan Stanley…) y confirmaciones de órdenes. Lo que ya estaba no se duplica.": "Extraches de ton brokèr o de ton plan d'accions (N26, EquatePlus, Morgan Stanley…) e confirmacions d'ordres. Çò qu'èra ja aquí se duplica pas.",
+  "coste {amount}": "còst {amount}"
 }

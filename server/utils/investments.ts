@@ -1,6 +1,7 @@
 import { createError } from 'h3'
 import { balancesOf, cleanAccount, foreign, fromMinor, type Account } from '../../shared/utils/money'
 import { findCashAccount, investmentSummary, isIsin, unitPrice, units, vested, worth, type PortfolioHolding } from '../../shared/utils/investments'
+import { positionKey } from '../../shared/utils/brokerStatements'
 
 // Portfolios in Parse: an `Account` of type brokerage, its positions as `PortfolioHolding` objects (one per security, replaced
 // as a whole by each sync or statement) and its value day by day as `BalanceSnapshot`s. Owner pointer and owner-only
@@ -21,26 +22,26 @@ export const toHolding = (o: any): PortfolioHolding => ({
 export const listHoldings = async (userId: string, w: object = {}) => (await ownedAll('Holding', userId, w, undefined, 'createdAt')).map(toHolding)
 
 /**
- * A portfolio's positions now: those stored are replaced by `holdings` (one per ISIN: updated, added, and the ones no
- * longer there deleted). A Yahoo symbol found before stays.
+ * A portfolio's positions now: those stored are replaced by `holdings` (one per ISIN and vesting day: updated, added,
+ * and the ones no longer there deleted). A Yahoo symbol found before stays; positions typed by hand aren't touched.
  */
 export async function replaceHoldings(userId: string, account: string, holdings: Omit<PortfolioHolding, 'id' | 'account'>[]) {
-  const old = await ownedAll('Holding', userId, { account })
-  const byIsin = new Map(old.map(o => [o.isin as string, o]))
-  const now = new Set(holdings.map(h => h.isin))
+  const old = (await ownedAll('Holding', userId, { account })).filter(o => o.source !== 'manual')
+  const byKey = new Map(old.map(o => [positionKey({ isin: o.isin, vests: o.vests || undefined }), o]))
+  const now = new Set(holdings.map(positionKey))
   await parseBatch([
     ...holdings.map((h) => {
-      const o = byIsin.get(h.isin)
-      const body = { ...h, symbol: h.symbol || o?.symbol || null, avgCost: h.avgCost ?? null }
+      const o = byKey.get(positionKey(h))
+      const body = { ...h, symbol: h.symbol || o?.symbol || null, avgCost: h.avgCost ?? null, vests: h.vests ?? null }
       return o
         ? { method: 'PUT' as const, path: `/classes/Holding/${o.objectId}`, body }
         : { method: 'POST' as const, path: '/classes/Holding', body: { ...body, account, owner: owner(userId), ACL: acl(userId) } }
     }),
-    ...old.filter(o => !now.has(o.isin)).map(o => ({ method: 'DELETE' as const, path: `/classes/Holding/${o.objectId}` }))
+    ...old.filter(o => !now.has(positionKey({ isin: o.isin, vests: o.vests || undefined }))).map(o => ({ method: 'DELETE' as const, path: `/classes/Holding/${o.objectId}` }))
   ])
 }
 
-/** A new portfolio of the user's, linked to its institution's cash account when there is one. */
+/** A new portfolio of the user's, linked to its institution's cash account when there is one (provider manual: none). */
 export async function newPortfolio(userId: string, o: { provider: string, name: string, connection?: string, institution?: { name: string, logo?: string } }) {
   const cashAccount = findCashAccount(await listAccounts(userId), o.provider)
   return newAccount(userId, cleanAccount({ name: o.name, type: 'brokerage', currency: 'EUR' }), {

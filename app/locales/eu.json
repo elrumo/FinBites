@@ -1385,7 +1385,6 @@
   "Volver a entrar en Trade Republic": "Sartu berriro Trade Republicen",
   "Conectar Trade Republic": "Konektatu Trade Republic",
   "Leer Trade Republic ahora": "Irakurri Trade Republic orain",
-  "Importar PDF de N26": "Inportatu N26ko PDFak",
   "Tus carteras, lo que valen y lo que han dado": "Zure zorroak, zenbat balio duten eta zer eman duten",
   "Actualizar precios": "Eguneratu prezioak",
   "Añade tus inversiones": "Gehitu zure inbertsioak",
@@ -1428,7 +1427,6 @@
   "Una cartera nueva": "Zorro berri bat",
   "No se pudieron leer los PDF": "Ezin izan dira PDFak irakurri",
   "No se pudo importar": "Ezin izan da inportatu",
-  "Las confirmaciones de tus órdenes (Invertir › Cartera › Historial) y el extracto trimestral de la cuenta de valores. Lo que ya estaba no se duplica.": "Zure aginduen baieztapenak (Invertir › Cartera › Historial) eta balore-kontuaren hiruhileko estraktua. Lehendik zegoena ez da bikoizten.",
   "Elige los PDF": "Aukeratu PDFak",
   "Hasta 20 PDF con texto, de 10 MB como mucho": "Testudun 20 PDF arte, gehienez 10 MBkoak",
   "Los lee la IA de este servidor, sin tus números de cuenta, y FinBites comprueba cada importe antes de enseñártelo.": "Zerbitzari honen AAk irakurtzen ditu, zure kontu-zenbakirik gabe, eta FinBites-ek zenbateko bakoitza egiaztatzen du erakutsi aurretik.",
@@ -1555,5 +1553,8 @@
   "Posición borrada": "Posizioa ezabatuta",
   "No se pudo guardar": "Ezin izan da gorde",
   "Añadir a mano": "Gehitu eskuz",
-  "Lo que tienes en Trade Republic, N26, EquatePlus o un plan de acciones, con lo que vale hoy, lo que te ha costado y lo que te ha pagado.": "Trade Republicen, N26n, EquatePlusen edo akzio-plan batean duzuna: gaur zenbat balio duen, zenbat kostatu zaizun eta zer ordaindu dizun."
+  "Lo que tienes en Trade Republic, N26, EquatePlus o un plan de acciones, con lo que vale hoy, lo que te ha costado y lo que te ha pagado.": "Trade Republicen, N26n, EquatePlusen edo akzio-plan batean duzuna: gaur zenbat balio duen, zenbat kostatu zaizun eta zer ordaindu dizun.",
+  "Importar PDF del bróker": "Inportatu brokerraren PDFak",
+  "Extractos de tu bróker o de tu plan de acciones (N26, EquatePlus, Morgan Stanley…) y confirmaciones de órdenes. Lo que ya estaba no se duplica.": "Zure brokerraren edo akzio-planaren laburpenak (N26, EquatePlus, Morgan Stanley…) eta aginduen berrespenak. Lehendik zegoena ez da bikoizten.",
+  "coste {amount}": "kostua {amount}"
 }

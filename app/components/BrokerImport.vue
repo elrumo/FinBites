@@ -1,17 +1,19 @@
 <script setup lang="ts">
 import { fmtMoney, type Incoming } from '../../shared/utils/money'
+import { worth } from '../../shared/utils/investments'
 
-// Inversiones › Importar PDF de N26: N26 gives no CSV for its stocks and ETFs, only PDFs (each order's confirmation,
-// the quarterly statement of the securities account, dividend notices). The server's AI reads them, without account
-// numbers, and checks what it read; the preview shows it all before anything is saved.
+// Inversiones › Importar PDF del bróker: N26 gives no CSV for its stocks and ETFs, only PDFs (each order's confirmation,
+// the quarterly statement of the securities account, dividend notices), and stock plans (EquatePlus, Morgan Stanley)
+// only their statements. The server's AI reads them, without account numbers, says whose they are and checks what it
+// read; the preview shows it all (what's vested, what isn't yet, what it cost) before anything is saved.
 const props = defineProps<{ portfolios: { id: string, name: string, provider: string }[] }>()
 const open = defineModel<boolean>('open', { default: false })
 const emit = defineEmits<{ done: [] }>()
 const { t, shortDate } = useI18n()
 const toast = useToast()
 
-type Position = { isin: string, name: string, quantity: number, price?: number, value?: number, currency: string }
-type Preview = { statementDate?: string, totalValue?: number, positions: Position[], transactions: Incoming[], problems: string[], duplicates: number, token: string }
+type Position = { isin: string, name: string, quantity: number, price?: number, value?: number, avgCost?: number, currency: string, vests?: string }
+type Preview = { broker?: string, statementDate?: string, totalValue?: number, positions: Position[], transactions: Incoming[], problems: string[], duplicates: number, token: string }
 const files = ref<File[]>([])
 const target = ref('new')
 const name = ref('')
@@ -23,7 +25,17 @@ watch(open, (o) => {
   files.value = []
   preview.value = null
   name.value = ''
-  target.value = props.portfolios.find(p => p.provider === 'n26')?.id ?? 'new'
+  target.value = 'new'
+})
+// The portfolio the documents are for: the one named as their broker and plan, else like their broker, else N26's for
+// N26's, else a new one named after it.
+watch(preview, (p) => {
+  if (!p) return
+  const broker = (p.broker || 'N26').split('·')[0]!.trim().toLowerCase()
+  target.value = props.portfolios.find(x => x.name.toLowerCase() === p.broker?.toLowerCase())?.id
+    ?? props.portfolios.find(x => x.name.toLowerCase().includes(broker))?.id
+    ?? (/\bn26\b/.test(broker) ? props.portfolios.find(x => x.provider === 'n26')?.id : undefined) ?? 'new'
+  name.value ||= p.broker ?? ''
 })
 const targets = computed(() => [...props.portfolios.map(p => ({ value: p.id, label: p.name })), { value: 'new', label: t('Una cartera nueva') }])
 
@@ -65,7 +77,7 @@ const day = (d: string) => shortDate(`${d}T12:00:00`)
 </script>
 
 <template>
-  <AppSheet v-model:open="open" :title="t('Importar PDF de N26')" :description="t('Las confirmaciones de tus órdenes (Invertir › Cartera › Historial) y el extracto trimestral de la cuenta de valores. Lo que ya estaba no se duplica.')" width="sm:max-w-2xl" :dismissible="!busy">
+  <AppSheet v-model:open="open" :title="t('Importar PDF del bróker')" :description="t('Extractos de tu bróker o de tu plan de acciones (N26, EquatePlus, Morgan Stanley…) y confirmaciones de órdenes. Lo que ya estaba no se duplica.')" width="sm:max-w-2xl" :dismissible="!busy">
     <template #body>
       <div class="space-y-5">
         <label class="flex cursor-pointer items-center gap-3 rounded-xl border border-dashed border-accented p-4 hover:bg-elevated/50">
@@ -85,7 +97,7 @@ const day = (d: string) => shortDate(`${d}T12:00:00`)
             <USelect v-model="target" :items="targets" class="w-full" />
           </UFormField>
           <UFormField v-if="target === 'new'" :label="t('Nombre')">
-            <UInput v-model="name" placeholder="N26 Inversiones" class="w-full" />
+            <UInput v-model="name" :placeholder="preview?.broker || 'N26 Inversiones'" class="w-full" />
           </UFormField>
         </div>
 
@@ -104,13 +116,21 @@ const day = (d: string) => shortDate(`${d}T12:00:00`)
           </UAlert>
           <section v-if="preview.positions.length">
             <h3 class="eyebrow">
-              {{ t('Posiciones a {date}', { date: day(preview.statementDate!) }) }}
+              <template v-if="preview.broker">
+                {{ preview.broker }} ·
+              </template>{{ t('Posiciones a {date}', { date: day(preview.statementDate!) }) }}
             </h3>
             <ul class="mt-1 divide-y divide-default rounded-xl ring ring-default">
-              <li v-for="p in preview.positions" :key="p.isin" class="flex items-center gap-3 px-3 py-2 text-sm">
-                <span class="min-w-0 flex-1 truncate">{{ p.name }} <span class="text-xs text-muted">{{ p.isin }}</span></span>
+              <li v-for="p in preview.positions" :key="`${p.isin}|${p.vests}`" class="flex items-center gap-3 px-3 py-2 text-sm">
+                <span class="min-w-0 flex-1">
+                  <span class="block truncate">{{ p.name }} <span class="text-xs text-muted">{{ p.isin }}</span></span>
+                  <span v-if="p.vests" class="block text-xs text-warning">{{ t('Consolidan el {date}', { date: day(p.vests) }) }}</span>
+                  <span v-else-if="p.avgCost != null && p.value != null" class="block text-xs" :class="p.value >= worth(p.quantity, p.avgCost) ? 'text-success' : 'text-error'">
+                    {{ t('coste {amount}', { amount: fmtMoney(worth(p.quantity, p.avgCost), p.currency) }) }} · {{ fmtMoney(p.value - worth(p.quantity, p.avgCost), p.currency, true) }}
+                  </span>
+                </span>
                 <span class="num shrink-0 text-muted">{{ units(p.quantity) }}</span>
-                <span class="num w-24 shrink-0 text-end font-medium text-highlighted">{{ p.value != null ? fmtMoney(p.value, p.currency) : '—' }}</span>
+                <span class="num w-24 shrink-0 text-end font-medium" :class="p.vests ? 'text-muted' : 'text-highlighted'">{{ p.value != null ? fmtMoney(p.value, p.currency) : '—' }}</span>
               </li>
             </ul>
           </section>

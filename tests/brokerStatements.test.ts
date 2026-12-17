@@ -35,7 +35,7 @@ test('readBrokerAnswer: what doesn\'t add up is said, and the rows that can\'t b
   expect(r.problems.some(p => p.includes('el signo del importe no cuadra con una compra'))).toBe(true)
   expect(r.problems.some(p => p.includes('fecha no válida'))).toBe(true)
   expect(r.problems.some(p => p.includes('1 títulos a 100 con 0 de gastos no son 150'))).toBe(true)
-  expect(r.problems.some(p => p.includes('una compra o venta lleva ISIN y títulos'))).toBe(true)
+  expect(r.problems.some(p => p.includes('una compra o venta lleva ISIN (o ticker) y títulos'))).toBe(true)
   expect(r.transactions.find(t => t.bookingDate === '2026-03-04')!.amount).toBe(-8190) // the sign put right
   expect(readBrokerAnswer('no sé').problems).toEqual(['La respuesta no es un JSON válido con la forma pedida'])
 })
@@ -80,4 +80,33 @@ test('redactAccounts: account, statement and customer numbers out; ISINs, amount
   expect(out).toContain('Statement number: [ID]')
   expect(out).toContain('Securities account: [ID]')
   for (const keep of ['IE00B4L5Y983', '1,234567', '81,0000', '02.03.2026', '100,90']) expect(out).toContain(keep)
+})
+
+test('readBrokerAnswer: a stock plan\'s year-end statement, by ticker, with its cost and the RSUs still to vest', () => {
+  const answer = JSON.stringify({
+    broker: 'Morgan Stanley · RSU', statementDate: '2025-12-31', totalValue: 5435,
+    holdings: [
+      { isin: '', symbol: 'acme', name: 'Acme Corp', quantity: 20, price: 250, value: 5000, costBasis: 3600, vests: null, currency: 'USD' },
+      { isin: '', symbol: 'ACME', name: 'Acme Corp', quantity: 4, price: 250, value: 1000, costBasis: null, vests: '2026-03-01', currency: 'USD' },
+      { isin: '', symbol: 'ACME', name: 'Acme Corp', quantity: 4, price: 250, value: 1000, vests: '2026-09-01', currency: 'USD' },
+      { isin: 'US4592001014', symbol: 'IBM', name: 'IBM', quantity: 1.5, price: 290, value: 435, costBasis: 300, currency: 'USD' }
+    ],
+    transactions: [
+      { kind: 'sell', date: '2025-06-02', isin: '', symbol: 'ACME', name: 'Acme Corp', quantity: 5, price: 240, amount: 1190, fees: 10, currency: 'USD' },
+      { kind: 'dividend', date: '2025-09-10', symbol: 'ACME', amount: 12.5, currency: 'USD' }
+    ]
+  })
+  const r = readBrokerAnswer(answer)
+  expect(r.problems).toEqual([]) // the total is the vested shares' (7435 with the unvested would pass too)
+  expect(readBrokerAnswer(answer.replace('5435', '5000')).problems).toEqual(['Las posiciones suman 5435 y el total del extracto es 5000'])
+  expect(r.broker).toBe('Morgan Stanley · RSU')
+  expect(r.positions.map(p => [p.isin, p.symbol, p.quantity, p.avgCost, p.vests])).toEqual([
+    ['ACME', 'ACME', 20, 18000, undefined], ['ACME', 'ACME', 4, undefined, '2026-03-01'], ['ACME', 'ACME', 4, undefined, '2026-09-01'], ['US4592001014', 'IBM', 1.5, 20000, undefined]
+  ])
+  expect(r.transactions.map(t => [t.kind, t.isin, t.amount])).toEqual([['sell', 'ACME', 119000], ['dividend', 'ACME', 1250]])
+  // Each tranche stays its own holding; a sale after the statement comes off the vested shares only.
+  const positions = positionsFrom({ asOf: r.statementDate!, positions: r.positions }, [{ kind: 'sell', bookingDate: '2026-01-15', isin: 'ACME', quantity: 2, price: 26000, amount: 52000, currency: 'USD', description: 'Venta · Acme Corp (ACME)' }])
+  expect(positions.map(p => [p.quantity, p.vests])).toEqual([[18, undefined], [4, '2026-03-01'], [4, '2026-09-01'], [1.5, undefined]])
+  const held = holdingsOf(positions, { asOf: '2026-01-15', source: 'statement', pricedAt: '2026-01-15T00:00:00.000Z' })
+  expect(held.map(h => [h.isin, h.symbol, h.vests, h.price])).toEqual([['ACME', 'ACME', undefined, 26000], ['ACME', 'ACME', '2026-03-01', 25000], ['ACME', 'ACME', '2026-09-01', 25000], ['US4592001014', 'IBM', undefined, 29000]])
 })

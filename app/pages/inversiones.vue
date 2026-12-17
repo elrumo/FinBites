@@ -5,8 +5,8 @@ import type { InvestmentSummary } from '../../shared/utils/investments'
 
 // Inversiones: what the portfolios are worth, what they cost and have paid, what's held across them, their value over
 // time (a snapshot a day) and, where every buy and sell is known, the money-weighted return. Trade Republic through its
-// (unofficial) login, N26 through its PDFs, any other broker typed by hand (HoldingForm: EquatePlus, a stock plan's
-// RSUs, vested or not). The server works it out (server/utils/investments.ts).
+// (unofficial) login, N26 and stock plans (EquatePlus, Morgan Stanley) through their PDFs, any broker typed by hand
+// (HoldingForm: a stock plan's RSUs, vested or not). The server works it out (server/utils/investments.ts).
 const { t, shortDate } = useI18n()
 useHead({ title: `${t('Inversiones')} · FinBites` })
 const route = useRoute()
@@ -144,7 +144,7 @@ const actions = computed(() => [
   ...(inv.value?.can.traderepublic ? [tr.value?.status === 'expired' || !tr.value
     ? { label: tr.value ? t('Volver a entrar en Trade Republic') : t('Conectar Trade Republic'), icon: 'i-lucide-plug', onSelect: () => { trSheet.value = true } }
     : { label: t('Leer Trade Republic ahora'), icon: 'i-lucide-refresh-cw', onSelect: syncTr }] : []),
-  ...(inv.value?.can.pdf ? [{ label: t('Importar PDF de N26'), icon: 'i-lucide-file-text', onSelect: () => { importSheet.value = true } }] : []),
+  ...(inv.value?.can.pdf ? [{ label: t('Importar PDF del bróker'), icon: 'i-lucide-file-text', onSelect: () => { importSheet.value = true } }] : []),
   { label: t('Añadir una posición a mano'), icon: 'i-lucide-pencil-line', onSelect: () => handHolding() }
 ])
 const empty = computed(() => inv.value && !inv.value.portfolios.length)
@@ -176,7 +176,7 @@ const empty = computed(() => inv.value && !inv.value.portfolios.length)
         </p>
         <div class="mt-5 flex flex-wrap justify-center gap-2">
           <UButton v-if="inv!.can.traderepublic" :label="t('Conectar Trade Republic')" icon="i-lucide-plug" @click="trSheet = true" />
-          <UButton v-if="inv!.can.pdf" :label="t('Importar PDF de N26')" icon="i-lucide-file-text" color="neutral" variant="soft" @click="importSheet = true" />
+          <UButton v-if="inv!.can.pdf" :label="t('Importar PDF del bróker')" icon="i-lucide-file-text" color="neutral" variant="soft" @click="importSheet = true" />
           <UButton :label="t('Añadir a mano')" icon="i-lucide-pencil-line" color="neutral" variant="soft" @click="handHolding()" />
         </div>
       </section>

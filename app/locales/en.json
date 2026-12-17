@@ -1385,7 +1385,6 @@
   "Volver a entrar en Trade Republic": "Sign in to Trade Republic again",
   "Conectar Trade Republic": "Connect Trade Republic",
   "Leer Trade Republic ahora": "Read Trade Republic now",
-  "Importar PDF de N26": "Import N26 PDFs",
   "Tus carteras, lo que valen y lo que han dado": "Your portfolios, what they're worth and what they've paid",
   "Actualizar precios": "Update prices",
   "Añade tus inversiones": "Add your investments",
@@ -1428,7 +1427,6 @@
   "Una cartera nueva": "A new portfolio",
   "No se pudieron leer los PDF": "The PDFs could not be read",
   "No se pudo importar": "Couldn’t import",
-  "Las confirmaciones de tus órdenes (Invertir › Cartera › Historial) y el extracto trimestral de la cuenta de valores. Lo que ya estaba no se duplica.": "Your order confirmations (Invest › Portfolio › History) and the quarterly securities account statement. Nothing already there is duplicated.",
   "Elige los PDF": "Choose the PDFs",
   "Hasta 20 PDF con texto, de 10 MB como mucho": "Up to 20 PDFs with text, 10 MB each at most",
   "Los lee la IA de este servidor, sin tus números de cuenta, y FinBites comprueba cada importe antes de enseñártelo.": "This server's AI reads them, without your account numbers, and FinBites checks every amount before showing it to you.",
@@ -1555,5 +1553,8 @@
   "Posición borrada": "Position deleted",
   "No se pudo guardar": "Couldn't save",
   "Añadir a mano": "Add by hand",
-  "Lo que tienes en Trade Republic, N26, EquatePlus o un plan de acciones, con lo que vale hoy, lo que te ha costado y lo que te ha pagado.": "What you hold at Trade Republic, N26, EquatePlus or a stock plan: what it's worth today, what it cost you and what it has paid you."
+  "Lo que tienes en Trade Republic, N26, EquatePlus o un plan de acciones, con lo que vale hoy, lo que te ha costado y lo que te ha pagado.": "What you hold at Trade Republic, N26, EquatePlus or a stock plan: what it's worth today, what it cost you and what it has paid you.",
+  "Importar PDF del bróker": "Import broker PDFs",
+  "Extractos de tu bróker o de tu plan de acciones (N26, EquatePlus, Morgan Stanley…) y confirmaciones de órdenes. Lo que ya estaba no se duplica.": "Statements from your broker or stock plan (N26, EquatePlus, Morgan Stanley…) and order confirmations. Nothing already there is duplicated.",
+  "coste {amount}": "cost {amount}"
 }

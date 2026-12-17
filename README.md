@@ -140,10 +140,18 @@ Análisis counts a buy or a dividend once: from the cash account, as saving or i
   is pinned to a tested commit (`traderepublic/Dockerfile`).
 - **N26** gives no CSV or API for its stocks and ETFs, only PDFs: a confirmation per order (*Invertir › Cartera ›
   Historial*; the copies in *Mensajes* are images and can't be read), a quarterly statement of the securities account
-  (the only list of positions) and dividend notices. *Importar PDF de N26* reads them with the server's AI through the
+  (the only list of positions) and dividend notices. *Importar PDF del bróker* reads them with the server's AI through the
   bank statements' PDF reader: account, card, customer and statement numbers are taken out first, the documents are treated as data, and every
   ISIN, unit × price, fee and total is checked before the preview. The positions are the latest statement's plus every
   trade after it. Needs LiteLLM (`LITELLM_PAYSLIP_MODEL` picks the model).
+- **Stock plans** (EquatePlus, Morgan Stanley StockPlan Connect, any broker's statement) go through the same import: the
+  AI says whose the statement is, and reads shares by ISIN or ticker, their cost basis (an ESPP's discounted price, an
+  RSU's value at vesting) and the RSUs still to vest, one position per vesting day. Unvested units are listed but left
+  out of the value, the gain and the account's balance until their day comes; ESPP purchases and RSU releases aren't
+  cash movements, sales and dividends are.
+- **By hand**: *Añadir una posición a mano* takes an ISIN or ticker, the units, the average price and, for RSUs, the
+  vesting day, for any broker with no connection or statement. A statement imported into the same portfolio replaces
+  only what statements said.
 
 The pure parts (`shared/utils/investments.ts`, `tradeRepublic.ts`, `brokerStatements.ts`) are tested on made-up data
 in `tests/fixtures/investments/`.

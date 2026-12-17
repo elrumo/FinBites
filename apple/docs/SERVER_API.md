@@ -170,6 +170,9 @@ integer minor units with a currency; `+` is money in, `−` is money out, and li
 | `POST /api/imports/commit` | the same | `{ inserted, updated, removed, skipped, account }` |
 | `GET /api/analysis?period=YYYY-MM\|YYYY\|12m` | | the web's `analyse` output |
 | `GET /api/investments` | | `{ portfolios, totals, allocation, history, missing, connections, cashAccounts, can }` |
+| `POST /api/investments/holdings` | `{ account: id \| 'new', name?, security, quantity, avgCost?, vests? }` | `{ account }` |
+| `PUT /api/investments/holdings/:id` | `{ quantity, avgCost?, vests? }` (only a hand-typed one) | `{ ok }` |
+| `DELETE /api/investments/holdings/:id` | | `{ ok }` |
 | `GET /api/banking/institutions?country=ES` · `POST /api/banking/connect` · `POST /api/banking/connections/:id/reauth` | | `{ url }` to open in the browser |
 
 Everything is read-only at the banks: no payments, trades or transfers. Bank sessions, keys and Trade Republic
