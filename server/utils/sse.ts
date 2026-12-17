@@ -52,5 +52,10 @@ export function sseStream(event: H3Event, run: (send: SseSend, signal: AbortSign
  */
 export function withProgress<T>(event: H3Event, work: (step: (p: Partial<Progress>) => void) => Promise<T>) {
   if (!getHeader(event, 'accept')?.includes('text/event-stream')) return work(() => {})
-  return sseStream(event, async send => send('result', await work(p => send('step', p))))
+  // A client that hangs up (an upload's «Cancelar») stops it at its 'save' step, which every caller sends right
+  // before storing: nothing it read is kept. ponytail: the AI reads on until then; pass `signal` to it to stop sooner.
+  return sseStream(event, async (send, signal) => send('result', await work((p) => {
+    if (p.stage === 'save') signal.throwIfAborted()
+    send('step', p)
+  })))
 }

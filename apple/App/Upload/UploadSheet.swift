@@ -178,6 +178,11 @@ private struct JobRow: View {
             Text(job.fileName).lineLimit(1).truncationMode(.middle)
             Text(job.status(ctx.date)).font(.caption).foregroundStyle(.secondary)
           }
+          if job.cancellable {
+            Spacer()
+            Button("Cancelar", systemImage: "xmark.circle.fill") { model.uploads.cancel(job) }
+              .labelStyle(.iconOnly).foregroundStyle(.secondary).buttonStyle(.borderless)
+          }
         }
         if job.state == .working || job.state == .failed {
           // All four labels where they fit; on a narrow screen only the current one keeps its word.

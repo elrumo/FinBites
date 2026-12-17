@@ -4,16 +4,20 @@ import FinanceData
 import FinanceUI
 import SwiftUI
 
-/// Pagos periódicos (GET /api/recurring, shared/utils/analysis.ts recurringView): those found by their rhythm and those
-/// the user marked, what they cost a month and a year, the next ones, month by month and year by year, and a calendar
-/// where any payment of a day can be marked as recurring (PUT /api/recurring). Needs the server, like Análisis.
+/// Pagos periódicos (GET /api/recurring, shared/utils/analysis.ts recurringView): those found by their rhythm, those
+/// the user marked and those they added by hand (a subscription, PUT /api/recurring/own), what they cost a month and a
+/// year, the next ones, month by month and year by year, and a calendar where any payment of a day can be marked as
+/// recurring (PUT /api/recurring) or a new one added. Needs the server, like Análisis.
 struct RecurringView: View {
   @Environment(AppModel.self) private var model
   @State private var calendar = false
+  @State private var editing: SubscriptionDraft?
 
   var body: some View {
     LiveJSON(path: "/api/recurring") { r, reload in
       let mark = { (key: String, every: JSONValue) in Task { await set(key, every, reload) } }
+      // One the user added: its editor (it has no movements to show).
+      let edit = { (key: String) in editing = (r["items"]?.array ?? []).first { $0["key"]?.string == key }.map(SubscriptionDraft.init) }
       ScrollView {
         VStack(spacing: 20) {
           Picker("Vista", selection: $calendar) {
@@ -23,12 +27,12 @@ struct RecurringView: View {
           .pickerStyle(.segmented)
           .labelsHidden()
           if calendar {
-            RecurringCalendar(r: r, mark: { mark($0, $1) })
+            RecurringCalendar(r: r, mark: { mark($0, $1) }, edit: edit, add: { editing = SubscriptionDraft(start: $0) })
           } else {
             RecurringSummary(r: r)
-            Upcoming(list: r["upcoming"]?.array ?? [])
+            Upcoming(list: r["upcoming"]?.array ?? [], edit: edit)
             RecurringHistory(months: r["months"]?.array ?? [], years: r["years"]?.array ?? [])
-            RecurringList(r: r, mark: { mark($0, $1) })
+            RecurringList(r: r, mark: { mark($0, $1) }, edit: edit)
           }
         }
         .padding()
@@ -37,6 +41,12 @@ struct RecurringView: View {
       }
       .background(Color.canvas)
       .refreshable { await reload() }
+      .toolbar {
+        ToolbarItem(placement: .primaryAction) {
+          Button("Añadir un pago periódico", systemImage: "plus") { editing = SubscriptionDraft(start: String(isoString(.now).prefix(10))) }
+        }
+      }
+      .sheet(item: $editing) { SubscriptionEditor(d: $0) { await reload() } }
     }
     .navigationTitle("Pagos periódicos")
   }
@@ -103,6 +113,7 @@ private struct RecurringSummary: View {
 /// The next 90 days', soonest first: 6, or all of them.
 private struct Upcoming: View {
   let list: [JSONValue]
+  let edit: (String) -> Void
   @Environment(AppModel.self) private var model
   @State private var all = false
   var body: some View {
@@ -111,7 +122,7 @@ private struct Upcoming: View {
       VStack(alignment: .leading, spacing: 10) {
         SectionHeader(title: String(localized: "Próximos pagos"), hint: String(localized: "Los próximos 90 días"))
         ForEach(Array((all ? list : Array(list.prefix(6))).enumerated()), id: \.offset) { _, u in
-          NavigationLink { PayeeView(key: u["key"]?.string ?? "") } label: {
+          RecurringLink(key: u["key"]?.string ?? "", edit: edit) {
             HStack {
               VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: model.payeeName(key: u["key"]?.string ?? "", u["payee"]?.string ?? "")).font(.body.weight(.medium)).lineLimit(1)
@@ -182,18 +193,20 @@ private struct RecurringHistory: View {
 private struct RecurringList: View {
   let r: JSONValue
   let mark: (String, JSONValue) -> Void
+  let edit: (String) -> Void
   @Environment(AppModel.self) private var model
   var body: some View {
     let items = r["items"]?.array ?? []
     VStack(alignment: .leading, spacing: 12) {
       SectionHeader(title: String(localized: "Todos"), hint: String(localized: "Los que encuentra la app y los que marcas tú. Mantén pulsado para cambiarlos."))
       if items.isEmpty {
-        Text("Aún no hay pagos periódicos: márcalos desde el calendario.").font(.footnote).foregroundStyle(.secondary)
+        Text("Aún no hay pagos periódicos: márcalos desde el calendario o añade uno con +.").font(.footnote).foregroundStyle(.secondary)
       }
       ForEach(Array(items.enumerated()), id: \.offset) { _, i in
         let key = i["key"]?.string ?? ""
-        NavigationLink { PayeeView(key: key) } label: {
-          HStack {
+        RecurringLink(key: key, edit: edit) {
+          HStack(spacing: 12) {
+            PayeeAvatar(key: key, icon: model.category(i["category"]?.string)?.icon ?? "repeat", domain: i["domain"]?.string)
             VStack(alignment: .leading, spacing: 2) {
               Text(verbatim: model.payeeName(key: key, i["payee"]?.string ?? "")).font(.body.weight(.medium)).lineLimit(1)
               Text("\(everyLabel(i["every"]?.string)) · próximo \(shortDay(i["next"]?.string ?? ""))").font(.footnote).foregroundStyle(.secondary)
@@ -202,6 +215,8 @@ private struct RecurringList: View {
               }
               if i["source"]?.string == "user" {
                 Text("Lo marcaste tú").font(.caption2.weight(.medium)).foregroundStyle(.tint)
+              } else if i["source"]?.string == "manual" {
+                Text("Lo añadiste tú").font(.caption2.weight(.medium)).foregroundStyle(.tint)
               }
             }
             Spacer(minLength: 8)
@@ -216,7 +231,13 @@ private struct RecurringList: View {
           .contentShape(.rect)
         }
         .buttonStyle(.plain)
-        .contextMenu { recurringItems(every: i["every"]?.string, said: r["rules"]?[key]) { mark(key, $0) } }
+        .contextMenu {
+          if i["source"]?.string == "manual" {
+            Button("Editar…", systemImage: "pencil") { edit(key) }
+          } else {
+            recurringItems(every: i["every"]?.string, said: r["rules"]?[key]) { mark(key, $0) }
+          }
+        }
       }
     }
     .cardStyle()
@@ -228,6 +249,8 @@ private struct RecurringList: View {
 private struct RecurringCalendar: View {
   let r: JSONValue
   let mark: (String, JSONValue) -> Void
+  let edit: (String) -> Void
+  let add: (String) -> Void
   @Environment(AppModel.self) private var model
   @State private var month = String(isoString(.now).prefix(7))
   @State private var day = String(isoString(.now).prefix(10))
@@ -236,6 +259,8 @@ private struct RecurringCalendar: View {
     let items = r["items"]?.array ?? []
     let every = Dictionary(items.map { ($0["key"]?.string ?? "", $0["every"]?.string ?? "") }) { a, _ in a }
     let due = Dictionary(grouping: r["upcoming"]?.array ?? []) { $0["date"]?.string ?? "" }
+    // The user's own ones charged before today: they have no movement to show.
+    let done = Dictionary(grouping: (r["past"]?.array ?? []).filter { $0["key"]?.string?.hasPrefix("sub:") == true }) { $0["date"]?.string ?? "" }
     let hidden = Set(model.store.accounts.filter(\.hidden).map(\.id))
     let paid = Dictionary(grouping: model.store.transactions.filter { $0.amount < 0 && $0.bookingDate.hasPrefix(month) && !hidden.contains($0.account) }, by: \.bookingDate)
     let today = String(isoString(.now).prefix(10))
@@ -263,7 +288,7 @@ private struct RecurringCalendar: View {
         ForEach(1...days, id: \.self) { n in
           let d = "\(month)-\(n < 10 ? "0" : "")\(n)"
           let ts = paid[d] ?? []
-          let recurring = due[d] != nil || ts.contains { every[merchantKey($0)] != nil }
+          let recurring = due[d] != nil || done[d] != nil || ts.contains { every[merchantKey($0)] != nil }
           Button { day = d } label: {
             VStack(spacing: 3) {
               Text(verbatim: "\(n)").font(.callout.weight(d == today ? .bold : .regular))
@@ -287,18 +312,24 @@ private struct RecurringCalendar: View {
       SectionHeader(title: (parseISODate(day + "T12:00:00.000Z") ?? .now).formatted(.dateTime.weekday(.wide).day().month(.wide)).capitalized,
                     hint: String(localized: "Toca «Periódico» para marcar un pago que se repite"))
       let dueToday = due[day] ?? []
+      let doneToday = done[day] ?? []
       let ts = (day.hasPrefix(month) ? paid[day] : nil) ?? []
-      if dueToday.isEmpty && ts.isEmpty {
+      if dueToday.isEmpty && doneToday.isEmpty && ts.isEmpty {
         Text("Ningún pago este día.").font(.footnote).foregroundStyle(.secondary)
       }
-      ForEach(Array(dueToday.enumerated()), id: \.offset) { _, u in
-        HStack {
-          VStack(alignment: .leading, spacing: 2) {
-            Text(verbatim: model.payeeName(key: u["key"]?.string ?? "", u["payee"]?.string ?? "")).font(.body.weight(.medium)).lineLimit(1)
-            Text("Previsto · \(everyLabel(every[u["key"]?.string ?? "", default: ""]))").font(.footnote).foregroundStyle(.secondary)
+      ForEach(Array((dueToday + doneToday).enumerated()), id: \.offset) { n, u in
+        let key = u["key"]?.string ?? ""
+        let line = everyLabel(every[key, default: ""])
+        RecurringLink(key: key, edit: edit) {
+          HStack {
+            VStack(alignment: .leading, spacing: 2) {
+              Text(verbatim: model.payeeName(key: key, u["payee"]?.string ?? "")).font(.body.weight(.medium)).lineLimit(1)
+              Text(n < dueToday.count ? "Previsto · \(line)" : "Pagado · \(line)").font(.footnote).foregroundStyle(.secondary)
+            }
+            Spacer(minLength: 8)
+            MoneyText(minor: cents(u["amount"])).font(.body.weight(.semibold))
           }
-          Spacer(minLength: 8)
-          MoneyText(minor: cents(u["amount"])).font(.body.weight(.semibold))
+          .contentShape(.rect)
         }
       }
       ForEach(ts) { t in
@@ -322,8 +353,140 @@ private struct RecurringCalendar: View {
           }
         }
       }
+      Button("Añadir un pago periódico este día", systemImage: "plus.circle") { add(day) }
+        .font(.subheadline).buttonStyle(.borderless).padding(.top, 2)
     }
     .frame(maxWidth: .infinity, alignment: .leading)
     .cardStyle()
   }
+}
+
+/// A recurring payment's row: its payee's page, or the editor of one the user added (`sub:` keys, no movements).
+private struct RecurringLink<Label: View>: View {
+  let key: String
+  let edit: (String) -> Void
+  @ViewBuilder let label: Label
+  var body: some View {
+    if key.hasPrefix("sub:") {
+      Button { edit(key) } label: { label }.buttonStyle(.plain)
+    } else {
+      NavigationLink { PayeeView(key: key) } label: { label }.buttonStyle(.plain)
+    }
+  }
+}
+
+/// A recurring payment the user adds or changes by hand (shared/utils/analysis.ts Subscription).
+struct SubscriptionDraft: Identifiable {
+  let id = UUID()
+  var sub: String?
+  var name = ""
+  var amount: Double?
+  var every = "month"
+  var start = Date.now
+  var category = ""
+  var domain = ""
+
+  init(start: String) { self.start = parseISODate(start + "T12:00:00.000Z") ?? .now }
+  init(_ i: JSONValue) {
+    sub = i["id"]?.string
+    name = i["payee"]?.string ?? ""
+    amount = i["amount"]?.number.map { $0 / 100 }
+    every = i["every"]?.string ?? "month"
+    start = parseISODate((i["first"]?.string ?? "") + "T12:00:00.000Z") ?? .now
+    category = i["category"]?.string ?? ""
+    domain = i["domain"]?.string ?? ""
+  }
+}
+
+/// Like a subscription app: its name, what it costs, how often, its first charge, its category and website (its
+/// logo). PUT /api/recurring/own.
+struct SubscriptionEditor: View {
+  @State var d: SubscriptionDraft
+  let saved: () async -> Void
+  @Environment(AppModel.self) private var model
+  @Environment(\.dismiss) private var dismiss
+  @State private var saving = false
+
+  var body: some View {
+    let cents = Int(((d.amount ?? 0) * 100).rounded())
+    let domain = d.domain.trimmingCharacters(in: .whitespaces).lowercased()
+    NavigationStack {
+      Form {
+        Section {
+          TextField("Nombre, p. ej. Spotify", text: $d.name)
+          LabeledContent("Importe") {
+            TextField("Importe", value: $d.amount, format: .number.precision(.fractionLength(0...2)), prompt: Text(verbatim: "9,99"))
+              .multilineTextAlignment(.trailing)
+              #if os(iOS)
+              .keyboardType(.decimalPad)
+              #endif
+            Text(verbatim: "€").foregroundStyle(.secondary)
+          }
+          Picker("Cada cuánto", selection: $d.every) {
+            ForEach(EVERY_LABELS, id: \.0) { Text($0.1).tag($0.0) }
+          }
+          DatePicker("Primer cargo", selection: $d.start, displayedComponents: .date)
+          Picker("Categoría", selection: $d.category) {
+            Text("Sin categoría").tag("")
+            ForEach(model.allCategories) { Text(model.categoryName($0.id)).tag($0.id) }
+          }
+        } footer: {
+          Text("Para uno que no sale de ninguna cuenta de la app, o que aún no ha empezado. Si ya está en tus movimientos, márcalo como periódico desde el calendario.")
+        }
+        Section {
+          HStack(spacing: 12) {
+            PayeeAvatar(key: "", icon: "repeat", domain: domain.isEmpty ? nil : domain)
+            TextField("Su web, p. ej. spotify.com", text: $d.domain)
+              .autocorrectionDisabled()
+              #if os(iOS)
+              .textInputAutocapitalization(.never).keyboardType(.URL)
+              #endif
+          }
+        } header: {
+          Text("Logo")
+        }
+        if let id = d.sub {
+          Section {
+            Button("Borrar este pago periódico", role: .destructive) { Task { await send(["id": .string(id), "remove": .bool(true)]) } }
+          }
+        }
+      }
+      .formStyle(.grouped)
+      .navigationTitle(d.sub == nil ? "Nuevo pago periódico" : "Pago periódico")
+      #if os(iOS)
+      .navigationBarTitleDisplayMode(.inline)
+      #endif
+      .toolbar {
+        ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { dismiss() } }
+        ToolbarItem(placement: .confirmationAction) {
+          Button("Guardar") {
+            let body = JSONObject([("id", d.sub.map(JSONValue.string)), ("name", .string(d.name.trimmingCharacters(in: .whitespaces))), ("amount", .number(Double(cents))),
+                                   ("every", .string(d.every)), ("start", .string(localDay(d.start))), ("category", .string(d.category)), ("domain", .string(domain))])
+            Task { await send(.object(body)) }
+          }
+          .disabled(saving || d.name.trimmingCharacters(in: .whitespaces).isEmpty || cents <= 0)
+        }
+      }
+    }
+    .frame(minWidth: 380, minHeight: 520)
+  }
+
+  func send(_ body: JSONValue) async {
+    guard let s = model.store as? ServerStore else { return }
+    saving = true
+    defer { saving = false }
+    do {
+      _ = try await s.web("PUT", "/api/recurring/own", json: body)
+      await saved()
+      dismiss()
+    } catch {
+      model.toast = Toast(text: error.localizedDescription, isError: true)
+    }
+  }
+}
+
+/// The day of a date where the user is (a DatePicker's), as YYYY-MM-DD.
+func localDay(_ date: Date) -> String {
+  let c = Calendar.current.dateComponents([.year, .month, .day], from: date)
+  return String(format: "%04d-%02d-%02d", c.year ?? 0, c.month ?? 0, c.day ?? 0)
 }

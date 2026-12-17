@@ -11,6 +11,7 @@
 // - each month's in, out, saved and where it went, and what stands out (analyse).
 // Amounts are integer cents in euros: other currencies at today's rate, and without one they're left out and named.
 import { fmtMoney, inEuros, type Account, type DayRates, type Txn } from './money'
+import { cleanDomain } from './profiles'
 import { mirrors } from './investments'
 import { sum, type Payslip } from './payroll'
 
@@ -199,16 +200,36 @@ export type PayMatch = {
   diff: number
   /** ok: the deposit is the net (to the euro); diff: close but not it; missing: the bank shows none; waiting: not due yet. */
   status: 'ok' | 'diff' | 'missing' | 'waiting'
+  /** The user picked this deposit by hand (`deposits`). */
+  manual?: true
+}
+
+/** The deposits the user picked by hand: payslip id → the movement that paid it (on the user, as `payDeposits`). */
+export function cleanDeposits(v: unknown): Record<string, string> {
+  const id = /^[\w-]{1,40}$/
+  return Object.fromEntries(Object.entries(v && typeof v === 'object' ? v : {})
+    .filter(([k, t]) => id.test(k) && typeof t === 'string' && id.test(t)).slice(0, 1000))
+}
+
+/** Money in that may have paid a payslip, for picking it by hand: from its month to the end of the next, nearest its net first. */
+export function depositCandidates(p: Payslip, ts: Txn[]) {
+  const ym = `${p.year}-${String(p.month).padStart(2, '0')}`
+  const [from, to] = [`${ym}-01`, monthEnd(shiftMonth(ym, 1))]
+  const net = Math.round(p.net * 100)
+  return ts.filter(t => t.amount > 0 && t.currency === 'EUR' && t.bookingDate >= from && t.bookingDate <= to)
+    .sort((a, b) => Math.abs(a.amount - net) - Math.abs(b.amount - net)).slice(0, 40)
+    .map(t => ({ id: t.id, date: t.bookingDate, amount: t.amount, account: t.account, payee: payeeOf(t) }))
 }
 
 /**
  * Each payslip's deposit: money in between the 15th of its month and the 15th of the next, for its net to within 3 %,
  * or within 10 % when it says «nómina» or comes from the employer (whoever paid some payslip's net to the cent: the
  * payslips don't name the company). A month's payslips (with an extra pay) may come as one deposit. Best matches
- * first, each deposit for one. Payslips from before the bank's data aren't listed.
+ * first, each deposit for one. Payslips from before the bank's data aren't listed. `picked`: the deposits the user chose
+ * (payslip id → movement), which come first; a month's payslips picked for one movement go together.
  * `salaryLike`: money in that looks like pay and paid no payslip (its PDF isn't uploaded).
  */
-export function matchPayslips(payslips: Payslip[], ts: Txn[], today: string) {
+export function matchPayslips(payslips: Payslip[], ts: Txn[], today: string, picked = new Map<string, Txn>()) {
   const ins = ts.filter(t => t.amount > 0 && t.currency === 'EUR')
   const since = ts.reduce((d, t) => t.bookingDate < d ? t.bookingDate : d, today)
   const byMonth = new Map<string, Payslip[]>()
@@ -226,6 +247,22 @@ export function matchPayslips(payslips: Payslip[], ts: Txn[], today: string) {
   const employers = new Set(candidates.filter(c => c.off <= 0.0005).map(c => merchantKey(c.t)).filter(Boolean))
   const named = (t: Txn) => SALARY.test(textOf(t)) || employers.has(merchantKey(t))
 
+  const done = new Set<string>()
+  const used = new Set<string>()
+  const matches: PayMatch[] = []
+  const match = (ps: Payslip[], t: Txn, net: number, manual?: true) => {
+    ps.forEach(p => done.add(p.id))
+    used.add(t.id)
+    const diff = t.amount - net
+    matches.push({
+      payslips: ps.map(p => p.id), year: ps[0]!.year, month: ps[0]!.month, net, diff, status: Math.abs(diff) < 100 ? 'ok' : 'diff',
+      txn: { id: t.id, date: t.bookingDate, amount: t.amount, account: t.account, payee: payeeOf(t) }, ...(manual && { manual })
+    })
+  }
+  const byTxn = new Map<Txn, Payslip[]>()
+  for (const p of payslips) { const t = picked.get(p.id); if (t) byTxn.set(t, [...(byTxn.get(t) || []), p]) }
+  for (const [t, ps] of byTxn) match(ps, t, Math.round(sum(ps, p => p.net) * 100), true)
+
   const scored: { ps: Payslip[], t: Txn, net: number, score: number }[] = []
   for (const { ps, t, net, off } of candidates) {
     const fit = off <= 0.0005 ? 1 : off <= 0.01 ? 0.8 : off <= 0.03 ? 0.6 : off <= 0.1 ? 0.3 : 0
@@ -233,18 +270,9 @@ export function matchPayslips(payslips: Payslip[], ts: Txn[], today: string) {
     if (fit >= 0.6 || (fit && name)) scored.push({ ps, t, net, score: fit + (name ? 0.3 : 0) })
   }
   scored.sort((a, b) => b.score - a.score || Math.abs(a.t.amount - a.net) - Math.abs(b.t.amount - b.net))
-  const done = new Set<string>()
-  const used = new Set<string>()
-  const matches: PayMatch[] = []
   for (const s of scored) {
     if (used.has(s.t.id) || s.ps.some(p => done.has(p.id))) continue
-    s.ps.forEach(p => done.add(p.id))
-    used.add(s.t.id)
-    const diff = s.t.amount - s.net
-    matches.push({
-      payslips: s.ps.map(p => p.id), year: s.ps[0]!.year, month: s.ps[0]!.month, net: s.net, diff, status: Math.abs(diff) < 100 ? 'ok' : 'diff',
-      txn: { id: s.t.id, date: s.t.bookingDate, amount: s.t.amount, account: s.t.account, payee: payeeOf(s.t) }
-    })
+    match(s.ps, s.t, s.net)
   }
   for (const p of payslips) {
     if (done.has(p.id)) continue
@@ -280,7 +308,7 @@ export function cleanRules(x: unknown): CategoryRule[] {
 
 /** `portfolios`: each portfolio linked to a cash account → that account (investments.ts portfolioLinks); `cards`:
  *  the ids of the user's cards and loans (money.ts owes); `accounts`: the user's accounts, for the cards' issuers. */
-export type PlanOptions = { rules?: CategoryRule[], recurring?: RecurringRules, payslips?: Payslip[], userName?: string, today: string, portfolios?: Map<string, string>, cards?: Set<string>, accounts?: Pick<Account, 'id' | 'type' | 'name' | 'customName' | 'institution'>[] }
+export type PlanOptions = { rules?: CategoryRule[], recurring?: RecurringRules, subscriptions?: Subscription[], payslips?: Payslip[], deposits?: Record<string, string>, userName?: string, today: string, portfolios?: Map<string, string>, cards?: Set<string>, accounts?: Pick<Account, 'id' | 'type' | 'name' | 'customName' | 'institution'>[] }
 
 /**
  * The category each movement nobody filed by hand should have, in this order: a linked portfolio's event it is the
@@ -299,7 +327,10 @@ export function planCategories(ts: Txn[], o: PlanOptions) {
   const user = isUser(o.userName)
   // Unpaired, to the user by name or paying a card in the app: not a shop's, not a Bizum, not filed elsewhere by hand.
   const moving = (t: Txn) => !mirrored.has(t.id) && !BIZUM.test(textOf(t)) && PAIRABLE.has(guessCategory({ ...t, kind: 'payment' })) && (user(t) || !!paysCard(t, issuers))
-  const pay = matchPayslips(o.payslips || [], cash.filter(t => !pairs.has(t.id) && !cardRepaid(t, cards) && !moving(t)), o.today)
+  // The deposits picked by hand count whatever the movement is; the rest are looked for among money that isn't moving.
+  const byId = new Map(cash.map(t => [t.id, t]))
+  const picked = new Map(Object.entries(o.deposits || {}).flatMap(([p, id]) => byId.has(id) ? [[p, byId.get(id)!] as const] : []))
+  const pay = matchPayslips(o.payslips || [], cash.filter(t => !pairs.has(t.id) && !cardRepaid(t, cards) && !moving(t)), o.today, picked)
   const changes = new Map<string, string>()
   for (const t of ts) {
     if (t.categorySource === 'user') continue
@@ -317,8 +348,9 @@ export type Recurring = {
   amount: number, monthly: number, count: number, last: string, next: string, first: string
   /** The last charge changed from the one before, which was as the one before it. */
   change?: { from: number, to: number }
-  /** Found by its rhythm, or said by the user. */
-  source: 'auto' | 'user'
+  /** Found by its rhythm, said by the user, or added by them by hand (a Subscription: `id`, `domain`, no movements). */
+  source: 'auto' | 'user' | 'manual'
+  id?: string, domain?: string
 }
 /**
  * The user's say on what's recurring, by payee (merchantKey): how often for one they marked, null for one found that
@@ -332,6 +364,37 @@ export function cleanRecurringRules(x: unknown): RecurringRules {
     if (k.trim() && k.length <= 80 && (v === null || EVERY.some(([e]) => e === v))) out[k] = v as Every | null
   }
   return out
+}
+/**
+ * A recurring payment the user adds by hand, like a subscription app: one paid from an account that isn't in the app, or
+ * about to start. Euro cents; `start` its first charge; `domain` its website, for the logo. On their Parse user
+ * (`subscriptions`). ponytail: euros only, and one the app also finds in the movements counts twice: delete one.
+ */
+export type Subscription = { id: string, name: string, amount: number, every: Every, start: string, category?: string, domain?: string }
+export function cleanSubscriptions(x: unknown): Subscription[] {
+  if (!Array.isArray(x)) return []
+  return x.slice(0, 100).flatMap((s) => {
+    const name = typeof s?.name === 'string' ? s.name.trim().slice(0, 80) : ''
+    const amount = Math.round(Number(s?.amount))
+    const start = typeof s?.start === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s.start) && !Number.isNaN(Date.parse(s.start)) ? s.start : ''
+    if (typeof s?.id !== 'string' || !/^[\w-]{1,40}$/.test(s.id) || !name || !(amount > 0 && amount < 1e9) || !EVERY.some(([e]) => e === s.every) || !start) return []
+    const domain = cleanDomain(s.domain)
+    return [{ id: s.id, name, amount, every: s.every as Every, start, ...(typeof s.category === 'string' && s.category && s.category.length <= 40 && { category: s.category }), ...(domain && { domain }) }]
+  })
+}
+/** A subscription as a recurring payment, and the days it was charged before today (today's is its `next`). */
+export function subscriptionCharges(s: Subscription, today: string): { r: Recurring, dates: string[] } {
+  const dates: string[] = []
+  let next = s.start
+  for (let n = 1; next < today && n <= 1500; n++) {
+    dates.push(next)
+    next = stepDay(s.start, s.every, n)
+  }
+  const perMonth = EVERY.find(([e]) => e === s.every)![3]
+  return {
+    r: { key: `sub:${s.id}`, id: s.id, payee: s.name, ...(s.category && { category: s.category }), ...(s.domain && { domain: s.domain }), every: s.every, amount: s.amount, monthly: Math.round(s.amount * perMonth), count: dates.length, last: dates.at(-1) ?? '', next, first: s.start, source: 'manual' },
+    dates
+  }
 }
 /** `n` intervals after a day; months keep the day of the month (31 → the month's last). */
 export function stepDay(d: string, every: Every, n = 1) {
@@ -407,31 +470,35 @@ export function recurringCharges(rows: TxnRow[], today: string, rules: Recurring
 export function recurringView(ts: Txn[], o: AnalysisOptions) {
   const { rows, recurring } = analysisRows(ts, o)
   const keys = new Set(recurring.map(r => r.key))
-  const charges = rows.filter(r => keys.has(r.key) && r.eur < 0)
+  // What went out: their movements, and the days the user's own ones were charged (no movement: no `id`).
+  const paid: { date: string, key: string, payee: string, amount: number, id?: string }[] = [
+    ...rows.filter(r => keys.has(r.key) && r.eur < 0).map(r => ({ date: r.t.bookingDate, key: r.key, payee: payeeOf(r.t), amount: -r.eur, id: r.t.id })),
+    ...(o.subscriptions ?? []).flatMap(s => subscriptionCharges(s, o.today).dates.map(date => ({ date, key: `sub:${s.id}`, payee: s.name, amount: s.amount })))
+  ]
   const now = o.today.slice(0, 7)
   const months = Array.from({ length: 24 }, (_, i) => ({ month: shiftMonth(now, i - 23), total: 0, count: 0 }))
   const byMonth = new Map(months.map(m => [m.month, m]))
   const years = new Map<string, { year: string, total: number, count: number }>()
-  for (const r of charges) {
-    const m = byMonth.get(r.t.bookingDate.slice(0, 7))
-    if (m) { m.total -= r.eur; m.count++ }
-    const y = years.get(r.t.bookingDate.slice(0, 4)) ?? { year: r.t.bookingDate.slice(0, 4), total: 0, count: 0 }
-    y.total -= r.eur
+  for (const p of paid) {
+    const m = byMonth.get(p.date.slice(0, 7))
+    if (m) { m.total += p.amount; m.count++ }
+    const y = years.get(p.date.slice(0, 4)) ?? { year: p.date.slice(0, 4), total: 0, count: 0 }
+    y.total += p.amount
     y.count++
     years.set(y.year, y)
   }
+  // Found ones from three days back (a charge a little late); the user's own from today (before, they're in `past`).
   const from = isoDay(dayNum(o.today) - 3), until = isoDay(dayNum(o.today) + 90)
   const upcoming = recurring.flatMap((r) => {
     const out: { date: string, key: string, payee: string, amount: number }[] = []
-    for (let n = 0, d = r.next; d <= until && out.length < 60; d = stepDay(r.next, r.every, ++n)) if (d >= from) out.push({ date: d, key: r.key, payee: r.payee, amount: r.amount })
+    for (let n = 0, d = r.next; d <= until && out.length < 60; d = stepDay(r.next, r.every, ++n)) if (d >= (r.source === 'manual' ? o.today : from)) out.push({ date: d, key: r.key, payee: r.payee, amount: r.amount })
     return out
   }).sort((a, b) => a.date.localeCompare(b.date) || b.amount - a.amount)
   const since = isoDay(dayNum(o.today) - 366)
   return {
     items: recurring, monthly: sum(recurring, r => r.monthly), upcoming, months: months.slice(Math.max(0, months.findIndex(m => m.count))),
     years: [...years.values()].sort((a, b) => a.year.localeCompare(b.year)),
-    past: charges.filter(r => r.t.bookingDate >= since).map(r => ({ date: r.t.bookingDate, key: r.key, payee: payeeOf(r.t), amount: -r.eur, id: r.t.id }))
-      .sort((a, b) => b.date.localeCompare(a.date))
+    past: paid.filter(p => p.date >= since).sort((a, b) => b.date.localeCompare(a.date))
   }
 }
 
@@ -616,7 +683,8 @@ function analysisRows(ts: Txn[], o: AnalysisOptions) {
     const bucket = cat === 'transferencias' && saved(t) ? 'saving' : trade(t) ? 'transfer' : bucketOf(t, cat)
     rows.push({ t, cat, key: merchantKey(t), eur, bucket, ...(trade(t) && { trade: true }) })
   }
-  const recurring = recurringCharges(rows, o.today, o.recurring)
+  const recurring = [...recurringCharges(rows, o.today, o.recurring), ...(o.subscriptions ?? []).map(s => subscriptionCharges(s, o.today).r)]
+    .sort((a, b) => b.monthly - a.monthly)
   return { rows, changes, pay, missing, recurring, fixed: new Set(recurring.map(r => r.key)) }
 }
 
@@ -720,7 +788,7 @@ export function analyse(ts: Txn[], o: AnalysisOptions) {
     insights.push({ text: 'Tienes {n} cargos periódicos: {monthly} al mes, {yearly} al año.', params: { n: recurring.length, monthly: money(monthly), yearly: money(monthly * 12) }, tone: 'info', icon: 'i-lucide-repeat', to: '#recurring' })
     // Price rises and new charges are news about now, not about a month gone by.
     for (const r of recurring.filter(r => includesToday && r.change && r.change.to > r.change.from).slice(0, 2)) insights.push({ text: '{payee} ha subido de {from} a {to}.', params: { payee: r.payee, from: money(r.change!.from), to: money(r.change!.to) }, tone: 'warning', icon: 'i-lucide-badge-alert', to: `q:${r.payee}` })
-    for (const r of recurring.filter(r => includesToday && dayNum(o.today) - dayNum(r.first) <= 62 && r.every !== 'year').slice(0, 2)) insights.push({ text: 'Nuevo cargo periódico: {payee}, {amount}.', params: { payee: r.payee, amount: money(r.amount) }, tone: 'info', icon: 'i-lucide-sparkle', to: `q:${r.payee}` })
+    for (const r of recurring.filter(r => includesToday && r.source !== 'manual' && dayNum(o.today) - dayNum(r.first) <= 62 && r.every !== 'year').slice(0, 2)) insights.push({ text: 'Nuevo cargo periódico: {payee}, {amount}.', params: { payee: r.payee, amount: money(r.amount) }, tone: 'info', icon: 'i-lucide-sparkle', to: `q:${r.payee}` })
   }
   // The period's payslip (a month), else the latest that's due; when the next one comes, only looking at now.
   const lastPay = pay.matches.find(m => period.months === 1 ? `${m.year}-${String(m.month).padStart(2, '0')}` === period.id : m.status !== 'waiting')

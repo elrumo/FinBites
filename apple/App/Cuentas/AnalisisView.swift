@@ -343,25 +343,30 @@ private struct Recurring: View {
   }
 }
 
-/// Each payslip's net against the deposit that paid it.
+/// A PayMatch's status (shared/utils/analysis.ts), as Análisis and the payslip say it.
+func payStatus(_ s: String?) -> (String, Color) {
+  switch s {
+  case "ok": (String(localized: "Cuadra"), .green)
+  case "diff": (String(localized: "Distinto"), .orange)
+  case "missing": (String(localized: "Sin ingreso"), .red)
+  default: (String(localized: "Aún no"), .secondary)
+  }
+}
+
+/// Each payslip's net against the deposit that paid it; each opens its payslip, where the deposit can be picked by hand.
 private struct PayMatches: View {
   let list: [JSONValue]
-  func status(_ s: String?) -> (String, Color) {
-    switch s {
-    case "ok": (String(localized: "Cuadra"), .green)
-    case "diff": (String(localized: "Distinto"), .orange)
-    case "missing": (String(localized: "Sin ingreso"), .red)
-    default: (String(localized: "Aún no"), .secondary)
-    }
-  }
+  @Environment(AppModel.self) private var model
   var body: some View {
     if !list.isEmpty {
       VStack(alignment: .leading, spacing: 10) {
         SectionHeader(title: String(localized: "Nóminas y su ingreso"), hint: String(localized: "El líquido de cada nómina frente a lo que llegó al banco"))
         ForEach(Array(list.prefix(12).enumerated()), id: \.offset) { _, m in
-          let (label, tint) = status(m["status"]?.string)
+          let (label, tint) = payStatus(m["status"]?.string)
           let ym = "\(Int(m["year"]?.number ?? 0))-\(String(format: "%02d", Int(m["month"]?.number ?? 0)))"
-          FlexStack {
+          let id = m["payslips"]?.array?.first?.string
+          let p = model.store.payslips.first(where: { $0.id == id })
+          let row = FlexStack {
             Text(monthTitle(ym))
             Spacer()
             MoneyText(minor: euros(m["net"])).foregroundStyle(.secondary)
@@ -378,3 +383,9 @@ private struct PayMatches: View {
 #Preview("Análisis") {
   AnalisisView().environment(AppModel.preview())
 }
+            if p != nil { Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.tertiary) }
+          }
+          if let p {
+            NavigationLink { PayslipDetail(p: p) } label: { row.contentShape(.rect) }.buttonStyle(.plain)
+          } else {
+            row

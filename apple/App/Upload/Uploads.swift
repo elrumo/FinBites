@@ -27,6 +27,10 @@ final class UploadJob: Identifiable {
   var failure: Failure?
   /// "Reintentar con…": the engine to use next time.
   var engine: EngineID?
+  /// Its reading, while it runs: «Cancelar» stops it.
+  @ObservationIgnored var task: Task<Void, Never>?
+  /// «Cancelar» until it reaches «Comprobar», right before it's stored.
+  var cancellable: Bool { state == .waiting || state == .working && progress.stage != .check }
 
   init(fileName: String, data: Data) { self.fileName = fileName; self.data = data }
 
@@ -86,6 +90,14 @@ final class Uploads {
 
   func retryFailed() { for j in jobs where j.state == .failed { retry(j) } }
 
+  /// «Cancelar»: stops reading it, so nothing of it is stored (the server stops when the app hangs up, `withProgress`),
+  /// and takes it off the list.
+  func cancel(_ job: UploadJob) {
+    job.task?.cancel()
+    jobs.removeAll { $0 === job }
+    reportProgress()
+  }
+
   func clear() { if !busy { jobs = [] } }
 
   private func start() {
@@ -93,7 +105,11 @@ final class Uploads {
     keepAlive()
     worker = Task {
       while let job = jobs.first(where: { $0.state == .waiting }) {
-        await read(job)
+        let reading = Task { await read(job) }
+        job.task = reading
+        // Its own task, so «Cancelar» stops this one; the queue's being stopped stops it too.
+        await withTaskCancellationHandler { await reading.value } onCancel: { reading.cancel() }
+        job.task = nil
         reportProgress()
       }
       worker = nil
@@ -136,6 +152,7 @@ final class Uploads {
         guard !result.readings.isEmpty else {
           throw ReadFailure(problems: result.problems, answer: result.answer)
         }
+        try Task.checkCancellation()
         job.progress = ReadingProgress(["stage": "save"])
         job.payslips = try await model.store.add(pdf: job.data, fileName: job.fileName, readings: result.readings)
       }

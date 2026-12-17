@@ -412,6 +412,11 @@ answer is the `esppDiscount` memory. The upload sheet shows the same questions o
   - **Summary:**
     - "Líquido a percibir" with a "Cuadra" badge, and the net, large;
     - three tiles: Bruto, Deducciones (−€) and Retención IRPF (%).
+  - **Ingreso en el banco** (server only, `GET /api/payslips/:id/deposit`): the deposit that paid it, with its payee,
+    "Ingresado el {fecha}", the amount and its status (Cuadra / Distinto). It opens the movement. When none is found:
+    "No encuentro su ingreso en tus cuentas." (or "Aún no ha llegado."). «Elegir/Cambiar el ingreso» opens a picker of
+    the money that came in from its month to the end of the next, nearest its net first, searchable. A hand-picked one
+    says "Lo elegiste tú." and offers «Volver a lo automático». Análisis's «Nóminas y su ingreso» rows open the payslip.
   - **Conceptos:** a "Devengos" section with the gross in its header, then its lines; "Deducciones" the same with
     −total; then a green "Líquido" row.
   - **Acumulados y bases:** Base de cotización, Cotización acumulada, Base IRPF acumulada, Retención IRPF acumulada,
@@ -458,6 +463,9 @@ When a file is finished:
 - or the error, with a `DisclosureGroup` "Ver la respuesta de la IA" and the actions "Reintentar" and "Reintentar
   con…" (a menu of engines).
 
+A PDF waiting or being read has an ✕, «Cancelar», until it reaches «Comprobar»: it stops reading it, stores nothing
+of it, and takes it off the list (the web's dialog has the same ✕).
+
 The upload keeps going when the sheet closes, with the bottom accessory showing progress. On iOS the work runs in a
 `BGContinuedProcessingTask` (iOS 26) so it can finish in the background, with the system's progress UI.
 
@@ -502,7 +510,19 @@ Footers:
   cost a month and a year, the next 90 days', month by month or year by year, and every one (a long press, or the web's
   menu: how often, «No es un pago periódico», «Como lo detecta la app»). «Calendario»: a month, a dot on the days a
   recurring payment went out or is due; a day lists what's due and what went out, and any payment there can be marked
-  as recurring (`GET/PUT /api/recurring`). The user's say is kept by payee (`merchantKey`) on their user.
+  as recurring (`GET/PUT /api/recurring`). The user's say is kept by payee (`merchantKey`) on their user. «+» (and «Añadir
+  un pago periódico este día» under a day of the calendar) adds one by hand, like a subscription app: name, amount,
+  how often, first charge, category, website (its logo); it joins the totals, the history, the next ones and the
+  calendar, marked «Lo añadiste tú», and tapping it opens the same editor, with «Borrar» (`PUT /api/recurring/own`).
+- **Comercios y personas** (`Profiles.swift`, `PayeeAvatar.vue`, `PayeeProfileEditor.vue`): every movement shows its
+  payee's profile, its clean name and picture (a contact's photo, a business's logo from logo.dev, a person's
+  initials, else the category's icon), the bank's text below where it differs. The server's AI names the payees nobody
+  named, once a launch (`POST /api/profiles/name`). Tapping the payee on a movement (or «Comercio o persona…» in the
+  long press, «Editar» on their page) opens the editor: name, business or person, a business's website (with logo.dev's
+  search), a person's contact («Elegir de tus contactos», on iPhone and Mac), «Volver a lo que pone el banco». A
+  payee's page gathers every payee with the same contact or website. Ajustes › Contactos: «Guardar en tu servidor»
+  (on by default: a contact's name and a 96 px photo go to the server, so the web shows them) and «Emparejar con tus
+  contactos» (a contact whose name words are all in the payee's, and only one). The site's footer credits Logo.dev.
 - **Importar extracto:** a sheet: the file, the account (or a new one), then the preview (format, period, what's
   already there, warnings, the columns of a CSV, the account of a Norma 43 file, the first movements) and "Importar N".
 - **Análisis** and **Inversiones** show what the server works out (`/api/analysis`, `/api/investments`); on the

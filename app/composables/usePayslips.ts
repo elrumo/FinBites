@@ -39,13 +39,13 @@ const pdfForm = (file: File, model?: string) => {
  * POST to an endpoint that streams its progress (withProgress, server/utils/sse.ts): `onStep` hears each update; the
  * result comes back. A failure throws like $fetch's, with statusCode, statusMessage and the server's `data`.
  */
-export async function postWithProgress<T>(url: string, body: FormData, onStep: (p: Partial<Progress>) => void = () => {}, headers: Record<string, string> = {}): Promise<T> {
+export async function postWithProgress<T>(url: string, body: FormData, onStep: (p: Partial<Progress>) => void = () => {}, headers: Record<string, string> = {}, signal?: AbortSignal): Promise<T> {
   // The server's message as it came; useI18n only for the ones made here (lazily: the tests run this without Nuxt).
   const fail = (e: { statusCode?: number, statusMessage?: string, message?: string, data?: unknown }, status = 0) => {
     const statusMessage = e.statusMessage || e.message || (status ? useI18n().t('Error {status}', { status }) : useI18n().t('No se pudo conectar con el servidor'))
     return Object.assign(new Error(statusMessage), { statusCode: e.statusCode || status, statusMessage, data: e.data })
   }
-  const res = await fetch(url, { method: 'POST', body, headers: { ...headers, accept: 'text/event-stream' } }).catch(() => { throw fail({}) })
+  const res = await fetch(url, { method: 'POST', body, headers: { ...headers, accept: 'text/event-stream' }, signal }).catch(() => { throw fail({}) })
   if (!res.ok || !res.body) throw fail(await res.json().catch(() => ({})), res.status)
   for await (const { type, data } of sseEvents(res.body)) {
     if (type === 'step') onStep(data)
@@ -57,7 +57,7 @@ export async function postWithProgress<T>(url: string, body: FormData, onStep: (
 
 /** The account's payslips on the server. `localApi` (app/utils/lite.ts) does the same in the browser. */
 const serverApi: typeof localApi = {
-  upload: (file, model, onStep) => postWithProgress<Payslip[]>('/api/payslips', pdfForm(file, model), onStep),
+  upload: (file, model, onStep, signal) => postWithProgress<Payslip[]>('/api/payslips', pdfForm(file, model), onStep, {}, signal),
   importRows: body => $fetch<{ imported: number, skipped: number }>('/api/payslips/import', { method: 'POST', body: body as any }),
   remove: async (id) => { await $fetch(`/api/payslips/${id}`, { method: 'DELETE' }) },
   reparse: (id, model) => $fetch<Payslip>(`/api/payslips/${id}/reparse`, { method: 'POST', body: { model } }),

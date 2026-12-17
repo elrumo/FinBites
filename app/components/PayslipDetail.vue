@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import type { DropdownMenuItem } from '@nuxt/ui'
+import type { PayMatch } from '../../shared/utils/analysis'
+import { fmtMoney } from '../../shared/utils/money'
 
 const props = defineProps<{ p: Payslip }>()
 const { data, refresh } = usePayslips()
 const api = usePayslipApi()
 const models = useModels('payslips')
 const toast = useToast()
-const { t, period, shortMonth } = useI18n()
+const { t, period, shortMonth, shortDate } = useI18n()
 const { lite } = useRuntimeConfig().public
 
 const ordered = computed(() => [...data.value].sort(byPeriod))
@@ -26,6 +28,25 @@ const facts = computed(() => [
   [t('Retención IRPF acumulada'), props.p.taxacc],
   [t('Plan de pensiones (empresa)'), props.p.pensionMonthly]
 ] as const)
+
+// The deposit that paid it, found by the server or picked by hand (GET/PUT /api/payslips/:id/deposit). Not in lite: no bank there.
+type Deposit = { match: PayMatch | null, manual: boolean, candidates: NonNullable<PayMatch['txn']>[] }
+const deposit = ref<Deposit | null>(null)
+watch(() => props.p.id, async (id) => {
+  deposit.value = lite ? null : await $fetch<Deposit>(`/api/payslips/${id}/deposit`).catch(() => null)
+}, { immediate: true })
+const PAY = { ok: { label: t('Cuadra'), color: 'success' }, diff: { label: t('Diferencia'), color: 'warning' }, missing: { label: t('Sin ingreso'), color: 'error' }, waiting: { label: t('Por llegar'), color: 'neutral' } } as const
+const picking = ref(false)
+const search = ref('')
+const candidates = computed(() => (deposit.value?.candidates || []).filter(c => c.payee.toLowerCase().includes(search.value.trim().toLowerCase())))
+async function pickDeposit(txn: string | null) {
+  try {
+    deposit.value = await $fetch<Deposit>(`/api/payslips/${props.p.id}/deposit`, { method: 'PUT', body: { txn } })
+    picking.value = false
+  } catch (e) {
+    toast.add({ title: errorMessage(e), color: 'error', icon: 'i-lucide-circle-alert' })
+  }
+}
 
 const busy = ref(false)
 async function run(fn: () => Promise<unknown>, done: string) {
@@ -188,6 +209,57 @@ const pdfItems = computed<DropdownMenuItem[]>(() => [
         </div>
       </dl>
     </section>
+
+    <!-- The deposit that paid it: found, or picked by hand. -->
+    <section v-if="deposit" class="rounded-xl px-4 py-3 ring ring-default" :aria-label="t('Ingreso en el banco')">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h3 class="eyebrow">
+          {{ t('Ingreso en el banco') }}
+        </h3>
+        <div class="flex gap-1">
+          <UButton v-if="deposit.manual" size="xs" color="neutral" variant="ghost" icon="i-lucide-undo-2" :label="t('Volver a lo automático')" @click="pickDeposit(null)" />
+          <UButton size="xs" color="neutral" variant="outline" icon="i-lucide-arrow-left-right" :label="deposit.match?.txn ? t('Cambiar el ingreso') : t('Elegir el ingreso')" @click="picking = true" />
+        </div>
+      </div>
+      <NuxtLink v-if="deposit.match?.txn" :to="`/movimiento/${deposit.match.txn.id}`" class="-mx-2 mt-2 flex items-center gap-3 rounded-lg px-2 py-1.5 hover:bg-elevated/50">
+        <div class="min-w-0 flex-1">
+          <p class="truncate text-sm font-medium text-highlighted">
+            {{ deposit.match.txn.payee }}
+          </p>
+          <p class="text-xs text-muted">
+            {{ t('Ingresado el {date}', { date: shortDate(`${deposit.match.txn.date}T12:00:00`) }) }}<template v-if="deposit.manual">
+              · {{ t('Lo elegiste tú') }}
+            </template>
+          </p>
+        </div>
+        <span class="num text-sm font-medium text-success">{{ fmtMoney(deposit.match.txn.amount, 'EUR') }}</span>
+        <UBadge :label="PAY[deposit.match.status].label" :color="PAY[deposit.match.status].color" variant="subtle" size="sm" />
+      </NuxtLink>
+      <p v-else class="mt-1 text-sm text-muted">
+        {{ deposit.match?.status === 'waiting' ? t('Aún no ha llegado.') : t('No encuentro su ingreso en tus cuentas.') }}
+      </p>
+    </section>
+
+    <AppSheet v-model:open="picking" nested :title="t('Elegir el ingreso')" :description="t('Lo que te ingresaron desde el mes de la nómina hasta el final del siguiente, lo más parecido a su líquido primero.')">
+      <template #body>
+        <UInput v-model="search" icon="i-lucide-search" :placeholder="t('Buscar')" class="mb-3 w-full" />
+        <ul v-if="candidates.length" class="divide-y divide-default">
+          <li v-for="c in candidates" :key="c.id">
+            <button type="button" class="flex w-full items-center gap-3 rounded-md px-1 py-2.5 text-left hover:bg-elevated/50" @click="pickDeposit(c.id)">
+              <span class="min-w-0 flex-1">
+                <span class="block truncate text-sm text-highlighted">{{ c.payee }}</span>
+                <span class="block text-xs text-muted">{{ shortDate(`${c.date}T12:00:00`) }}</span>
+              </span>
+              <span class="num text-sm font-medium text-success">{{ fmtMoney(c.amount, 'EUR') }}</span>
+              <UIcon v-if="c.id === deposit?.match?.txn?.id" name="i-lucide-check" class="size-4 text-primary" />
+            </button>
+          </li>
+        </ul>
+        <p v-else class="py-6 text-center text-sm text-muted">
+          {{ t('Ningún ingreso de esas fechas') }}
+        </p>
+      </template>
+    </AppSheet>
 
     <!-- The concepts, as the sum the payslip is: devengos − deducciones = líquido. -->
     <section class="overflow-hidden rounded-xl ring ring-default" :aria-label="t('Conceptos')">

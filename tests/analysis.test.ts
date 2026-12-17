@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { analyse, analysisItems, cardIssuers, cardPayers, cleanRules, guessCategory, isUser, matchPayslips, merchantKey, ownTransfers, payeeHistory, planCategories, recurringView, shiftMonth, stepDay } from '../shared/utils/analysis'
+import { analyse, analysisItems, cardIssuers, cardPayers, cleanRules, guessCategory, isUser, matchPayslips, merchantKey, ownTransfers, payeeHistory, planCategories, recurringView, shiftMonth, stepDay, cleanSubscriptions, cleanDeposits, depositCandidates } from '../shared/utils/analysis'
 import type { Txn } from '../shared/utils/money'
 import type { Payslip } from '../shared/utils/payroll'
 
@@ -97,6 +97,23 @@ test('matchPayslips: each payslip finds its deposit, a month paid in one goes to
   expect(next).toBe('2026-12-30') // the day before the month ends, as usual
   const waiting = matchPayslips([slip({ year: 2026, month: 12, net: 2400 })], ts, '2026-12-20')
   expect(waiting.matches[0]!.status).toBe('waiting')
+})
+
+test('a payslip\'s deposit picked by hand: it wins over the one found, and the found one is free again', () => {
+  const oct = slip({ year: 2026, month: 10, net: 2345.67 })
+  const found = tx({ bookingDate: '2026-10-30', amount: 234567, counterparty: 'ACME SPAIN SL', description: 'NOMINA OCT' })
+  const mine = tx({ bookingDate: '2026-11-03', amount: 234000, counterparty: 'Grandma', kind: 'transfer' })
+  const ts = [tx({ bookingDate: '2026-09-01', amount: -100 }), found, mine, tx({ bookingDate: '2026-12-02', amount: 234567 })]
+  expect(matchPayslips([oct], ts, '2026-12-16').matches[0]!.txn!.id).toBe(found.id)
+  const deposits = cleanDeposits({ [oct.id]: mine.id, 'bad id!': 'x', p2: 3 })
+  expect(deposits).toEqual({ [oct.id]: mine.id })
+  const pay = planCategories(ts, { payslips: [oct], deposits, today: '2026-12-16' }).pay
+  expect(pay.matches.map(m => [m.txn!.id, m.status, m.diff, m.manual])).toEqual([[mine.id, 'diff', -567, true]])
+  expect(pay.salaryDeposits.has(found.id)).toBe(false)
+  // A picked movement that's gone: back to the one found.
+  expect(planCategories(ts, { payslips: [oct], deposits: { [oct.id]: 'gone' }, today: '2026-12-16' }).pay.matches[0]!.txn!.id).toBe(found.id)
+  // To pick from: money in from its month to the end of the next, nearest its net first (December's isn't).
+  expect(depositCandidates(oct, ts).map(c => c.id)).toEqual([found.id, mine.id])
 })
 
 test('planCategories: the user\'s rule, then transfers, pay and known payees; a hand-filed one never changes', () => {
@@ -250,4 +267,25 @@ test('recurring: found by rhythm, marked by the user (and unmarked), the next 90
   expect(v.years).toEqual([{ year: '2026', total: 4500, count: 1 }])
   expect(v.past.map(p => p.payee)).toEqual(['Gimnasio Sol'])
   expect([stepDay('2026-01-31', 'month'), stepDay('2026-01-31', 'month', 2), stepDay('2026-11-30', 'quarter'), stepDay('2026-12-28', 'week')]).toEqual(['2026-02-28', '2026-03-31', '2027-02-28', '2027-01-04'])
+})
+
+test('recurring: subscriptions the user adds by hand join the list, the totals, the history and the next days', () => {
+  const subs = cleanSubscriptions([
+    { id: 'spot', name: ' Spotify ', amount: 1099, every: 'month', start: '2026-10-31', domain: 'https://www.Spotify.com/es' },
+    { id: 'gym', name: 'Gimnasio', amount: 4000, every: 'month', start: '2027-01-15', category: 'salud' },
+    { id: 'bad', name: 'Sin importe', amount: 0, every: 'month', start: '2026-01-01' },
+    { id: 'x', name: 'Fecha mala', amount: 100, every: 'month', start: '2026-02-30x' },
+    { id: 'y', name: 'Diario', amount: 100, every: 'day', start: '2026-01-01' }
+  ])
+  expect(subs.map(s => s.id)).toEqual(['spot', 'gym'])
+  expect(subs[0]).toMatchObject({ name: 'Spotify', domain: 'spotify.com' })
+  const v = recurringView([], { today: '2026-12-17', subscriptions: subs })
+  const spot = v.items.find(i => i.id === 'spot')!
+  // Charged 31 Oct and 30 Nov (the month's last day), next on the 31st; the gym starts next month.
+  expect(spot).toMatchObject({ key: 'sub:spot', source: 'manual', count: 2, last: '2026-11-30', next: '2026-12-31', monthly: 1099 })
+  expect(v.items.find(i => i.id === 'gym')).toMatchObject({ count: 0, last: '', next: '2027-01-15', category: 'salud' })
+  expect(v.monthly).toBe(5099)
+  expect(v.past.map(p => p.date)).toEqual(['2026-11-30', '2026-10-31'])
+  expect(v.months.map(m => [m.month, m.total])).toEqual([['2026-10', 1099], ['2026-11', 1099], ['2026-12', 0]])
+  expect(v.upcoming.slice(0, 3).map(u => [u.date, u.key])).toEqual([['2026-12-31', 'sub:spot'], ['2027-01-15', 'sub:gym'], ['2027-01-31', 'sub:spot']])
 })

@@ -3250,13 +3250,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld persona aparionada amb vòstres contactes"
+                  "value" : "%lld persona aparelhada damb es tòns contactes"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld personas aparionadas amb vòstres contactes"
+                  "value" : "%lld persones aparelhades damb es tòns contactes"
                 }
               }
             }
@@ -6607,6 +6607,74 @@
         }
       }
     },
+    "Añadir un pago periódico" : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afegeix un pagament periòdic"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add a recurring payment"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gehitu aldizkako ordainketa bat"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Engadir un pagamento periódico"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apondre un pagament periodic"
+          }
+        }
+      }
+    },
+    "Añadir un pago periódico este día" : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afegeix un pagament periòdic aquest dia"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add a recurring payment on this day"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gehitu aldizkako ordainketa bat egun honetan"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Engadir un pagamento periódico este día"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apondre un pagament periodic aguest dia"
+          }
+        }
+      }
+    },
     "Añadir una cuenta" : {
       "localizations" : {
         "ca" : {
@@ -6845,6 +6913,40 @@
         }
       }
     },
+    "Aún no ha llegado." : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Encara no ha arribat."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It hasn’t arrived yet."
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oraindik ez da iritsi."
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aínda non chegou."
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Encara non a arribat."
+          }
+        }
+      }
+    },
     "Aún no hay carteras" : {
       "localizations" : {
         "ca" : {
@@ -6943,6 +7045,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Encara non i a nòmines"
+          }
+        }
+      }
+    },
+    "Aún no hay pagos periódicos: márcalos desde el calendario o añade uno con +." : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Encara no hi ha pagaments periòdics: marca'ls des del calendari o afegeix-ne un amb +."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No recurring payments yet: mark them from the calendar or add one with +."
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oraindik ez dago aldizkako ordainketarik: markatu egutegitik edo gehitu bat + botoiarekin."
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aínda non hai pagamentos periódicos: márcaos dende o calendario ou engade un con +."
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Encara non i a pagaments periodics: marca-les dempús eth calendari o apond-ne un damb +."
           }
         }
       }
@@ -7493,6 +7629,40 @@
         }
       }
     },
+    "Borrar este pago periódico" : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esborra aquest pagament periòdic"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete this recurring payment"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ezabatu aldizkako ordainketa hau"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Borrar este pagamento periódico"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suprimir aguest pagament periodic"
+          }
+        }
+      }
+    },
     "Borrar la cuenta y sus movimientos" : {
       "localizations" : {
         "ca" : {
@@ -7830,7 +8000,7 @@
         "oc" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cèrca dins vòstres contactes, sus aqueste aparelh, las personas de vòstres moviments per lor nom, e lor met lor fòto. Ne podètz causir un autre dempuèi la pagina de cadun."
+            "value" : "Cèrca enes tòns contactes, en aguest dispositiu, es persones des tòns moviments peth sòn nom, e les mete era sua fòto. Ne pòs causir un aute dempús era pagina de cadun."
           }
         }
       }
@@ -8136,7 +8306,7 @@
         "oc" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cercar «%@» sus logo.dev"
+            "value" : "Cercar «%@» en logo.dev"
           }
         }
       }
@@ -8375,6 +8545,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cada an"
+          }
+        }
+      }
+    },
+    "Cada cuánto" : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cada quant"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How often"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zenbatero"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cada canto"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cada quant"
           }
         }
       }
@@ -8680,7 +8884,7 @@
         "oc" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Càmbia son nom, son lògo o son contacte"
+            "value" : "Cambie eth sòn nom, eth logo o eth contacte"
           }
         }
       }
@@ -8817,6 +9021,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cambiar era contrasenha"
+          }
+        }
+      }
+    },
+    "Cambiar el ingreso" : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Canvia l'ingrés"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Change the deposit"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aldatu diru-sarrera"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambiar o ingreso"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambiar er ingrés"
           }
         }
       }
@@ -12406,7 +12644,7 @@
         "oc" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Del %1$@ al %2$@"
+            "value" : "Deth %1$@ ath %2$@"
           }
         }
       }
@@ -13918,6 +14156,40 @@
         }
       }
     },
+    "Editar…" : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edita…"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edit…"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Editatu…"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Editar…"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Editar…"
+          }
+        }
+      }
+    },
     "Efectivo" : {
       "localizations" : {
         "ca" : {
@@ -14614,7 +14886,7 @@
         "oc" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lo nom e la fòto dels contactes qu’assignatz, per los veire tanben sul web"
+            "value" : "Eth nom e era fòto des contactes qu’assignes, entà veder-les tanben en web"
           }
         }
       }
@@ -14963,7 +15235,7 @@
         "oc" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Causir dins vòstres contactes"
+            "value" : "Causir entre es tòns contactes"
           }
         }
       }
@@ -14998,6 +15270,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Causir eth fichèr"
+          }
+        }
+      }
+    },
+    "Elegir el ingreso" : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tria l'ingrés"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose the deposit"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aukeratu diru-sarrera"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escoller o ingreso"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Causir er ingrés"
           }
         }
       }
@@ -15442,7 +15748,7 @@
         "oc" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aparionar amb vòstres contactes"
+            "value" : "Aparelhar damb es tòns contactes"
           }
         }
       }
@@ -15798,7 +16104,7 @@
         "oc" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A la banca: %@"
+            "value" : "Ath banc: %@"
           }
         }
       }
@@ -16586,7 +16892,7 @@
         "oc" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Es"
+            "value" : "Ei"
           }
         }
       }
@@ -18558,7 +18864,7 @@
         "oc" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "FinBites pòt pas veire vòstres contactes. Donatz-li l’accès dins Paramètres › Privacitat › Contactes."
+            "value" : "FinBites non pòt veder es tòns contactes. Da-li accès en Paramètres › Privacitat › Contactes."
           }
         }
       }
@@ -18592,7 +18898,7 @@
         "oc" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "FinBites pòt pas veire vòstres contactes: donatz-li l’accès dins Paramètres."
+            "value" : "FinBites non pòt veder es tòns contactes: da-li accès en Paramètres."
           }
         }
       }
@@ -19244,7 +19550,7 @@
         "oc" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gardar sus vòstre servidor"
+            "value" : "Enregistrar en tòn servidor"
           }
         }
       }
@@ -20762,6 +21068,74 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Incentius"
+          }
+        }
+      }
+    },
+    "Ingresado el %@" : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ingressat el %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paid in on %@"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@(e)an sartua"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ingresado o %@"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ingressat eth %@"
+          }
+        }
+      }
+    },
+    "Ingreso en el banco" : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ingrés al banc"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deposit in the bank"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bankuko diru-sarrera"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ingreso no banco"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ingrés ath banc"
           }
         }
       }
@@ -22872,6 +23246,74 @@
         }
       }
     },
+    "Lo añadiste tú" : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'has afegit tu"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Added by you"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zuk gehitua"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Engadíchelo ti"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ac as apondut tu"
+          }
+        }
+      }
+    },
+    "Lo elegiste tú." : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'has triat tu."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chosen by you."
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zuk aukeratua."
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escollíchelo ti."
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ac as causit tu."
+          }
+        }
+      }
+    },
     "Lo intentó dos veces. Prueba con un modelo más potente." : {
       "localizations" : {
         "ca" : {
@@ -23348,6 +23790,40 @@
         }
       }
     },
+    "Lo que te ingresaron desde el mes de la nómina hasta el final del siguiente, lo más parecido a su líquido primero." : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El que et van ingressar des del mes de la nòmina fins a la fi del següent, primer el que s'assembla més al seu líquid."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What was paid in to you from the payslip’s month to the end of the next, closest to its net pay first."
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nominaren hilabetetik hurrengoaren amaierara arte sartu zizutena, haren garbiaren antzekoena lehenik."
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O que che ingresaron dende o mes da nómina ata o final do seguinte, o máis parecido ao seu líquido primeiro."
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Çò que t’ingressèren dempús eth mes dera nòmina enquia era fin deth següent, çò de mès semblable ath sòn liquid prumèr."
+          }
+        }
+      }
+    },
     "Lo que ya te han retenido, y deducciones reembolsables (maternidad)" : {
       "localizations" : {
         "ca" : {
@@ -23411,7 +23887,7 @@
         "oc" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lògo"
+            "value" : "Logo"
           }
         }
       }
@@ -23547,7 +24023,7 @@
         "oc" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Los lògos an besonh d'una clau de logo.dev sus vòstre servidor."
+            "value" : "Es logos demanen ua clau de logo.dev en tòn servidor."
           }
         }
       }
@@ -25164,6 +25640,40 @@
         }
       }
     },
+    "Ningún ingreso de esas fechas" : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cap ingrés d'aquestes dates"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No deposits around those dates"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Data horietako diru-sarrerarik ez"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ningún ingreso desas datas"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cap d’ingrés d’aguestes dates"
+          }
+        }
+      }
+    },
     "Ningún pago este día." : {
       "localizations" : {
         "ca" : {
@@ -25365,6 +25875,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Non trobi eth ingrés dera nòmina de {period} ({amount})."
+          }
+        }
+      }
+    },
+    "No encuentro su ingreso en tus cuentas." : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No trobo el seu ingrés als teus comptes."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I can’t find its deposit in your accounts."
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ez dut haren diru-sarrera aurkitzen zure kontuetan."
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non atopo o seu ingreso nas túas contas."
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non trobi eth sòn ingrés enes tòns compdes."
           }
         }
       }
@@ -26449,6 +26993,40 @@
         }
       }
     },
+    "Nombre, p. ej. Spotify" : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nom, p. ex. Spotify"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Name, e.g. Spotify"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Izena, adib. Spotify"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nome, p. ex. Spotify"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nom, p. ex. Spotify"
+          }
+        }
+      }
+    },
     "Normativa IRPF %@" : {
       "localizations" : {
         "ca" : {
@@ -26926,6 +27504,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nau cargue periodic: {payee}, {amount}."
+          }
+        }
+      }
+    },
+    "Nuevo pago periódico" : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nou pagament periòdic"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New recurring payment"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aldizkako ordainketa berria"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Novo pagamento periódico"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nau pagament periodic"
           }
         }
       }
@@ -28553,6 +29165,40 @@
         }
       }
     },
+    "Pagado · %@" : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pagat · %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paid · %@"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ordainduta · %@"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pagado · %@"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pagat · %@"
+          }
+        }
+      }
+    },
     "Pago o cobro" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -28584,6 +29230,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pagament o cobrament"
+          }
+        }
+      }
+    },
+    "Pago periódico" : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pagament periòdic"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recurring payment"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aldizkako ordainketa"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pagamento periódico"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pagament periodic"
           }
         }
       }
@@ -28789,6 +29469,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Entà un brokèr sense connexion, coma EquatePlus o eth plan d’accions de Morgan Stanley. Yahoo Finance li bote prètz cada dia."
+          }
+        }
+      }
+    },
+    "Para uno que no sale de ninguna cuenta de la app, o que aún no ha empezado. Si ya está en tus movimientos, márcalo como periódico desde el calendario." : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per a un que no surt de cap compte de l'app, o que encara no ha començat. Si ja és als teus moviments, marca'l com a periòdic des del calendari."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "For one that doesn’t come out of any account in the app, or hasn’t started yet. If it’s already in your transactions, mark it as recurring from the calendar."
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aplikazioko inongo kontutik ateratzen ez den edo oraindik hasi ez den baterako. Zure mugimenduetan badago, markatu aldizkako gisa egutegitik."
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para un que non sae de ningunha conta da app, ou que aínda non comezou. Se xa está nos teus movementos, márcao como periódico dende o calendario."
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entà un que non ges de cap compde dera aplicacion, o que encara non a començat. Se ja ei enes tòns moviments, marca-lo coma periodic dempús eth calendari."
           }
         }
       }
@@ -29878,6 +30592,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Previst · %@"
+          }
+        }
+      }
+    },
+    "Primer cargo" : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Primer càrrec"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "First charge"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lehen kargua"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Primeiro cargo"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prumèr cargue"
           }
         }
       }
@@ -33801,7 +34549,7 @@
         "oc" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pas cap de contacte"
+            "value" : "Sense contactes"
           }
         }
       }
@@ -34380,7 +35128,7 @@
         "oc" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Son nom e sa fòto se gardan sus vòstre servidor, per los veire tanben sul web. O podètz cambiar dins Paramètres."
+            "value" : "Eth sòn nom e era sua fòto s’enregistren en tòn servidor, entà veder-les tanben en web. Ac pòs cambiar en Paramètres."
           }
         }
       }
@@ -34414,7 +35162,7 @@
         "oc" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Son nom e sa fòto demòran sus aqueste aparelh."
+            "value" : "Eth sòn nom e era sua fòto se demòren en aguest dispositiu."
           }
         }
       }
@@ -34449,6 +35197,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Son site web, per ex. mercadona.es"
+          }
+        }
+      }
+    },
+    "Su web, p. ej. spotify.com" : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El seu web, p. ex. spotify.com"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Website, e.g. spotify.com"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Webgunea, adib. spotify.com"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A súa web, p. ex. spotify.com"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Son site web, p. ex. spotify.com"
           }
         }
       }
@@ -38805,7 +39587,7 @@
         "oc" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Una persona"
+            "value" : "Ua persona"
           }
         }
       }
@@ -39981,6 +40763,40 @@
         }
       }
     },
+    "Volver a lo automático" : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Torna a l'automàtic"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Back to automatic"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Itzuli automatikora"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Volver ao automático"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tornar ar automatic"
+          }
+        }
+      }
+    },
     "Volver a lo que pone el banco" : {
       "localizations" : {
         "ca" : {
@@ -40010,7 +40826,7 @@
         "oc" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tornar a çò que ditz la banca"
+            "value" : "Tornar a çò que ditz eth banc"
           }
         }
       }

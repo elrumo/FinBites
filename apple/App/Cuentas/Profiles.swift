@@ -260,10 +260,16 @@ struct PayeeAvatar: View {
   var icon = "circle-dashed"
   var tint: Color = .accentColor
   var size: CGFloat = 34
+  /// A website, for one with no profile (a subscription the user added).
+  var domain: String?
   @Environment(AppModel.self) private var model
 
   var body: some View {
-    let p = model.profile(key)
+    let p = model.profile(key) ?? domain.map { d in
+      var x = PayeeProfile(key: key, name: "", domain: d)
+      x.logo = logoURL(d, key: model.logoKey)?.absoluteString
+      return x
+    }
     Group {
       if let photo = ContactBook.image(dataURL: p?.photo) {
         photo.resizable().scaledToFill().frame(width: size, height: size).clipShape(.circle)

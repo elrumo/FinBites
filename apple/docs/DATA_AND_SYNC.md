@@ -315,6 +315,13 @@ out, they wait; a 5xx is tried 3 times; a refusal drops the file. Each result is
 what's waiting ("Por importar"). Uploads wait up to 10 minutes for an answer (a PDF read by the server's AI); a
 timeout is its own error, not "offline".
 
+**Payee profiles and contacts** (`Profiles.swift`): with a server they're its `PayeeProfile` objects (`/api/profiles`,
+the owner's only). A contact the user keeps off the server (Ajustes › Contactos › «Guardar en tu servidor» off), and
+every profile without a server, is kept in `payee-profiles.json` in Application Support, on this device only. Turning
+the switch back on uploads those contacts. Contacts are read on the device (`CNContactStore`, with the user's
+permission); only a linked contact's name and a 96 px JPEG of its photo leave it. ponytail: without a server profiles
+don't sync between devices and nothing names them by AI; add them to the CloudKit store if that's wanted.
+
 **Files shared from other apps** (the Share extension): the extension never uses the network. Up to 20 PDFs or
 CSVs, each with what it is (Nómina, a bank or card statement, a broker's or share plan's statement, a work document)
 and where it goes (an account, or a new one with its name, bank, type and currency; a work document's kind) chosen

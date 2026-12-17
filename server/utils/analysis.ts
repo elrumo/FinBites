@@ -1,4 +1,4 @@
-import { analyse, analysisItems, cardPayers, cleanRecurringRules, cleanRules, merchantKey, payeeHistory, payeeKey, payeeOf, planCategories, recurringView, type Every, type ItemsFilter } from '../../shared/utils/analysis'
+import { analyse, analysisItems, cardPayers, cleanDeposits, cleanRecurringRules, cleanRules, depositCandidates, cleanSubscriptions, merchantKey, payeeHistory, payeeKey, payeeOf, planCategories, recurringView, type Every, type ItemsFilter } from '../../shared/utils/analysis'
 import { cleanCategories, foreign, owes, TXN_CATEGORIES, type Account, type Txn } from '../../shared/utils/money'
 import { portfolioLinks } from '../../shared/utils/investments'
 import { profileKeys, type PayeeProfile } from '../../shared/utils/profiles'
@@ -9,7 +9,7 @@ const today = () => new Date().toISOString().slice(0, 10)
 
 async function rulesAndName(userId: string) {
   const u = await parseRequest<any>(`/users/${userId}`, { master: true })
-  return { rules: cleanRules(u?.categoryRules), userName: String(u?.name || ''), categories: cleanCategories(u?.categories), recurring: cleanRecurringRules(u?.recurring) }
+  return { rules: cleanRules(u?.categoryRules), userName: String(u?.name || ''), categories: cleanCategories(u?.categories), recurring: cleanRecurringRules(u?.recurring), subscriptions: cleanSubscriptions(u?.subscriptions), deposits: cleanDeposits(u?.payDeposits) }
 }
 
 /**
@@ -21,6 +21,42 @@ export async function setRecurring(userId: string, key: string, every: Every | n
   if (every === 'auto') delete recurring[key]
   else recurring[key] = every
   await parseRequest(`/users/${userId}`, { method: 'PUT', master: true, body: { recurring: cleanRecurringRules(recurring) } })
+}
+
+/**
+ * A recurring payment the user adds by hand (shared/utils/analysis.ts Subscription): new without `id`, changed with
+ * it, `remove: true` takes it away.
+ */
+export async function saveSubscription(userId: string, body: any) {
+  const { subscriptions } = await rulesAndName(userId)
+  const id = typeof body?.id === 'string' && body.id ? body.id : crypto.randomUUID().slice(0, 12)
+  const rest = subscriptions.filter(s => s.id !== id)
+  if (!body?.remove) {
+    const [s] = cleanSubscriptions([{ ...body, id }])
+    if (!s) throw createError({ statusCode: 400, statusMessage: 'Falta el nombre, el importe, la frecuencia o el primer cargo' })
+    if (rest.length >= 100) throw createError({ statusCode: 400, statusMessage: 'Ya tienes 100 pagos periódicos añadidos' })
+    rest.push(s)
+  }
+  await parseRequest(`/users/${userId}`, { method: 'PUT', master: true, body: { subscriptions: rest } })
+}
+
+/**
+ * A payslip's deposit (its PayMatch, null before the bank's data), whether the user picked it, and the money in that may
+ * have paid it. `pick`: the user's choice first, `txn` one of their movements, or null to leave it to the matching again.
+ */
+export async function depositFor(userId: string, id: string, pick?: { txn: unknown }) {
+  const { ts, options } = await analysisInput(userId)
+  const p = options.payslips.find(x => x.id === id)
+  if (!p) throw createError({ statusCode: 404, statusMessage: 'Nómina no encontrada' })
+  if (pick) {
+    const { txn } = pick
+    if (txn !== null && !ts.some(t => t.id === txn)) throw createError({ statusCode: 400, statusMessage: 'Ese movimiento no está en tus cuentas' })
+    const { [id]: _, ...rest } = options.deposits
+    options.deposits = cleanDeposits(txn === null ? rest : { ...rest, [id]: txn })
+    await parseRequest(`/users/${userId}`, { method: 'PUT', master: true, body: { payDeposits: options.deposits } })
+  }
+  const match = planCategories(ts, options).pay.matches.find(m => m.payslips.includes(id)) ?? null
+  return { match, manual: id in options.deposits, candidates: depositCandidates(p, ts) }
 }
 
 export async function recurringFor(userId: string) {
@@ -51,9 +87,9 @@ export const eurRates = async (currencies: string[]) =>
  */
 export function categoriseAll(userId: string) {
   return withLock(`categorise:${userId}`, 5 * 60_000, async () => {
-    const [ts, payslips, { rules, userName }, accounts] = await Promise.all([allTxns(userId, {}), listPayslips(userId), rulesAndName(userId), listAccounts(userId)])
+    const [ts, payslips, { rules, userName, deposits }, accounts] = await Promise.all([allTxns(userId, {}), listPayslips(userId), rulesAndName(userId), listAccounts(userId)])
     const cards = cardsOf(accounts)
-    const { changes, pairs } = planCategories(ts, { rules, payslips, userName, today: today(), portfolios: portfolioLinks(accounts), cards, accounts })
+    const { changes, pairs } = planCategories(ts, { rules, payslips, deposits, userName, today: today(), portfolios: portfolioLinks(accounts), cards, accounts })
     const payers = cardPayers(pairs, cards)
     const learnt = accounts.filter(a => cards.has(a.id) && JSON.stringify(a.repay ?? null) !== JSON.stringify(payers.get(a.id) ?? null))
     await parseBatch([
@@ -82,12 +118,12 @@ export async function learnRules(userId: string, ids: string[], category: string
  * moves to savings and brokerage accounts are saving; a linked portfolio's events count through its cash account.
  */
 async function analysisInput(userId: string, period?: string) {
-  const [accounts, ts, payslips, { rules, userName, categories, recurring }] = await Promise.all([listAccounts(userId), allTxns(userId, {}), listPayslips(userId), rulesAndName(userId)])
+  const [accounts, ts, payslips, { rules, userName, categories, recurring, subscriptions, deposits }] = await Promise.all([listAccounts(userId), allTxns(userId, {}), listPayslips(userId), rulesAndName(userId)])
   const other = ts.filter(t => foreign(t.currency))
   const rates = await eurHistory(other.map(t => t.currency), other.reduce((d, t) => t.bookingDate < d ? t.bookingDate : d, today()))
   const skip = new Set(accounts.filter(a => a.hidden).map(a => a.id))
   const savings = new Set(accounts.filter(a => a.type === 'savings' || a.type === 'brokerage').map(a => a.id))
-  return { ts, accounts, categories, options: { rules, recurring, payslips, userName, rates, period, skip, savings, portfolios: portfolioLinks(accounts), cards: cardsOf(accounts), accounts, today: today() } }
+  return { ts, accounts, categories, options: { rules, recurring, subscriptions, payslips, deposits, userName, rates, period, skip, savings, portfolios: portfolioLinks(accounts), cards: cardsOf(accounts), accounts, today: today() } }
 }
 
 /** A period from a query string: 'YYYY-MM', 'YYYY', '12m' or 'all'; anything else is this month. */

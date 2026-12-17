@@ -1,5 +1,6 @@
 import FinanceAI
 import FinanceCore
+import FinanceData
 import FinanceUI
 import QuickLook
 import SwiftUI
@@ -83,6 +84,7 @@ struct PayslipDetail: View {
           } icon: { Image(systemName: "exclamationmark.triangle").foregroundStyle(.orange) }
         }
       }
+      if model.store is ServerStore { DepositSection(p: p) }
       Section {
         ForEach(Array(earnings.enumerated()), id: \.offset) { _, x in item(x, "+") }
         line(Text("Total devengado"), p.gross, bold: true)
@@ -272,5 +274,119 @@ private struct ConflictSheet: View {
     }
     .accessibilityElement(children: .combine)
     .accessibilityHint(value == other ? "" : "Distinto en la otra versión")
+  }
+}
+
+/// The deposit that paid this payslip (GET /api/payslips/:id/deposit, shared/utils/analysis.ts matchPayslips): the one the
+/// server found, or one picked by hand from the money that came in around then. Needs the server, like Análisis.
+private struct DepositSection: View {
+  let p: Payslip
+  @Environment(AppModel.self) private var model
+  @State private var r: JSONValue?
+  @State private var error: String?
+  @State private var picking = false
+
+  var match: JSONValue? { r?["match"].flatMap { $0.isNull ? nil : $0 } }
+  var txn: JSONValue? { match?["txn"].flatMap { $0.isNull ? nil : $0 } }
+  var manual: Bool { r?["manual"]?.bool == true }
+
+  var body: some View {
+    Section {
+      if let error {
+        Text(error).foregroundStyle(.secondary)
+      } else if r == nil {
+        ProgressView().frame(maxWidth: .infinity)
+      } else {
+        if let t = txn, let id = t["id"]?.string {
+          let (label, tint) = payStatus(match?["status"]?.string)
+          NavigationLink { TxnDetailView(id: id) } label: {
+            FlexStack {
+              VStack(alignment: .leading, spacing: 2) {
+                Text(t["payee"]?.string ?? "")
+                Text("Ingresado el \(shortDay(t["date"]?.string ?? ""))").font(.caption).foregroundStyle(.secondary)
+              }
+              Spacer()
+              VStack(alignment: .trailing, spacing: 2) {
+                MoneyText(minor: Int(t["amount"]?.number ?? 0)).moneyTone(1)
+                Text(label).font(.caption.weight(.medium)).foregroundStyle(tint)
+              }
+            }
+          }
+        } else {
+          Text(match?["status"]?.string == "waiting" ? "Aún no ha llegado." : "No encuentro su ingreso en tus cuentas.").foregroundStyle(.secondary)
+        }
+        // The sheet on the button: on a List's Section SwiftUI doesn't present it.
+        Button(txn == nil ? "Elegir el ingreso" : "Cambiar el ingreso", systemImage: "arrow.left.arrow.right") { picking = true }
+          .sheet(isPresented: $picking) {
+            DepositPicker(candidates: r?["candidates"]?.array ?? [], current: txn?["id"]?.string) { await pick($0) }
+          }
+        if manual { Button("Volver a lo automático", systemImage: "arrow.uturn.backward") { Task { await pick(nil) } } }
+      }
+    } header: {
+      Text("Ingreso en el banco")
+    } footer: {
+      if manual { Text("Lo elegiste tú.") }
+    }
+    .task(id: p.id) { await load() }
+  }
+
+  func load() async {
+    guard let s = model.store as? ServerStore else { return }
+    do { r = try await s.web("GET", "/api/payslips/\(p.id)/deposit"); error = nil } catch { self.error = error.localizedDescription }
+  }
+
+  func pick(_ txn: String?) async {
+    guard let s = model.store as? ServerStore else { return }
+    do { r = try await s.web("PUT", "/api/payslips/\(p.id)/deposit", json: ["txn": txn.map { .string($0) } ?? .null]) } catch {
+      model.toast = Toast(text: error.localizedDescription, isError: true)
+    }
+  }
+}
+
+/// The money that came in around a payslip, nearest its net first: tap the one that paid it.
+private struct DepositPicker: View {
+  let candidates: [JSONValue]
+  let current: String?
+  let pick: (String) async -> Void
+  @Environment(\.dismiss) private var dismiss
+  @State private var search = ""
+
+  var shown: [JSONValue] {
+    search.isEmpty ? candidates : candidates.filter { ($0["payee"]?.string ?? "").localizedStandardContains(search) }
+  }
+
+  var body: some View {
+    NavigationStack {
+      List {
+        Section {
+          ForEach(Array(shown.enumerated()), id: \.offset) { _, c in
+            let id = c["id"]?.string ?? ""
+            Button { Task { await pick(id); dismiss() } } label: {
+              HStack {
+                VStack(alignment: .leading, spacing: 2) {
+                  Text(c["payee"]?.string ?? "")
+                  Text(shortDay(c["date"]?.string ?? "")).font(.caption).foregroundStyle(.secondary)
+                }
+                Spacer()
+                MoneyText(minor: Int(c["amount"]?.number ?? 0)).moneyTone(1)
+                if id == current { Image(systemName: "checkmark").foregroundStyle(.tint) }
+              }
+              .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+          }
+        } footer: {
+          if !shown.isEmpty { Text("Lo que te ingresaron desde el mes de la nómina hasta el final del siguiente, lo más parecido a su líquido primero.") }
+        }
+      }
+      .overlay { if shown.isEmpty { ContentUnavailableView("Ningún ingreso de esas fechas", systemImage: "tray") } }
+      .searchable(text: $search)
+      .navigationTitle("Elegir el ingreso")
+      #if os(iOS)
+      .navigationBarTitleDisplayMode(.inline)
+      #endif
+      .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { dismiss() } } }
+    }
+    .macSheet(width: 440, height: 520)
   }
 }

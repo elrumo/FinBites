@@ -99,7 +99,7 @@ function update(id: string, change: (p: Stored) => Stored) {
  * PDF → the payslips in it, read by the server with the user's AI. `except`: the payslip this PDF is for, when it has
  * one. `onStep` hears how far the reading has gone.
  */
-async function extract(file: Blob, name: string, model?: string, except?: string, onStep?: (p: Partial<Progress>) => void) {
+async function extract(file: Blob, name: string, model?: string, except?: string, onStep?: (p: Partial<Progress>) => void, signal?: AbortSignal) {
   const ps = readLocal().filter(p => p.id !== except)
   const body = new FormData()
   body.append('file', file, name)
@@ -107,7 +107,7 @@ async function extract(file: Blob, name: string, model?: string, except?: string
   body.append('known', ps.map(p => p.sha256).filter(Boolean).join(','))
   const example = ps.findLast(p => p.status === 'ok')
   if (example) body.append('example', JSON.stringify(example))
-  return postWithProgress<{ data: ReturnType<typeof clean>[], sha256: string }>('/api/lite/extract', body, onStep, aiHeaders())
+  return postWithProgress<{ data: ReturnType<typeof clean>[], sha256: string }>('/api/lite/extract', body, onStep, aiHeaders(), signal)
 }
 
 /** A payslip with a new PDF: its data becomes the PDF's reading, unless the stored data adds up and the reading doesn't. */
@@ -119,8 +119,10 @@ const withPdf = (p: Stored, data: ReturnType<typeof clean>, file: File, sha256: 
 /** The same operations as the server's /api/payslips routes (see serverApi), on this browser's storage. */
 export const localApi = {
   /** Every payslip in the PDF goes on the one stored for it, or becomes a new one; one that already has a PDF is left alone. */
-  async upload(file: File, model?: string, onStep?: (p: Partial<Progress>) => void): Promise<Payslip[]> {
-    const { data, sha256 } = await extract(file, file.name, model, undefined, onStep)
+  /** `signal`: its «Cancelar», which stops it before anything is stored. */
+  async upload(file: File, model?: string, onStep?: (p: Partial<Progress>) => void, signal?: AbortSignal): Promise<Payslip[]> {
+    const { data, sha256 } = await extract(file, file.name, model, undefined, onStep, signal)
+    signal?.throwIfAborted()
     onStep?.({ stage: 'save' })
     return locked(async () => {
       const ps = readLocal() // read after the extraction: parallel uploads saved meanwhile

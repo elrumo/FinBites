@@ -235,6 +235,11 @@ repeats (`cadence`), its history month by month and week by week with the next p
 user's own categories (`categoryId`, `cleanCategories`). The rest of the analysis (`analyse`, `analysisItems`) stays on
 the server.
 
+`Profiles.swift` (shared/utils/profiles.ts): a payee's profile is decoded from the server's (`PayeeProfile`); on the
+device the app applies an edit like `applyPayeeEdit` (a contact taken away takes its photo), gathers a page's payees
+like `profileKeys` (same contact, or same website and kind), builds logo.dev's address like `logoUrl` and initials like
+`payeeInitials`. Cleaning (`cleanPayeeEdit`, `cleanDomain`) and the AI naming stay on the server.
+
 ## Prompt parity (fixture `prompts.json`)
 
 The AI side (`FinanceAI`, see AI.md) builds the same prompts as the server when it talks to the user's own AI.

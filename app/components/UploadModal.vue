@@ -26,6 +26,7 @@ type Job = {
   ended?: number
   payslips?: Payslip[]
   error?: { message: string, status: number, problems?: string[], answer?: string }
+  abort?: AbortController
 }
 const ICONS = { waiting: 'i-lucide-clock', working: 'i-lucide-loader-circle', done: 'i-lucide-circle-check', skipped: 'i-lucide-circle-minus', error: 'i-lucide-circle-x' }
 const TINT = { waiting: 'text-dimmed', working: 'animate-spin text-primary', done: 'text-success', skipped: 'text-muted', error: 'text-error' }
@@ -50,12 +51,13 @@ async function work() {
   if (!--workers) done()
 }
 async function read(j: Job) {
-  Object.assign(j, { state: 'working', progress: { stage: 'upload' }, started: Date.now(), ended: undefined, error: undefined })
+  Object.assign(j, { state: 'working', progress: { stage: 'upload' }, started: Date.now(), ended: undefined, error: undefined, abort: new AbortController() })
   try {
-    j.payslips = await api.upload(j.file, j.model, p => Object.assign(j.progress, p))
+    j.payslips = await api.upload(j.file, j.model, p => Object.assign(j.progress, p), j.abort!.signal)
     j.state = 'done'
     refresh() // the pages behind fill in as each PDF is read
   } catch (e: any) {
+    if (j.abort!.signal.aborted) return // cancelled: already off the list
     // 409: this PDF, or another one for the same payslips, is already stored. Nothing uploaded.
     j.state = e?.statusCode === 409 ? 'skipped' : 'error'
     j.error = { message: errorMessage(e), status: e?.statusCode || 0, problems: e?.data?.problems, answer: e?.data?.answer }
@@ -67,6 +69,12 @@ function retry(j: Job, m = j.model) {
   enqueue([])
 }
 const retryFailed = () => { for (const j of jobs.value) if (j.state === 'error') retry(j) }
+/** «Cancelar»: stops reading it, so nothing of it is stored, and takes it off the list. Not once it's saving. */
+const cancellable = (j: Job) => j.state === 'waiting' || (j.state === 'working' && j.progress.stage !== 'save')
+function cancel(j: Job) {
+  j.abort?.abort()
+  jobs.value = jobs.value.filter(x => x !== j)
+}
 
 function process() {
   enqueue(pdfs.value)
@@ -299,6 +307,15 @@ const description = computed(() => view.value === 'json'
                   {{ meta(j) }}
                 </p>
               </div>
+              <UButton
+                v-if="cancellable(j)"
+                icon="i-lucide-x"
+                size="xs"
+                color="neutral"
+                variant="ghost"
+                :aria-label="t('Cancelar')"
+                @click="cancel(j)"
+              />
             </div>
 
             <!-- Where it is (or where it stopped) -->
