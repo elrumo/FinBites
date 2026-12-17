@@ -71,3 +71,11 @@ cd apple && xcodegen && open FinBites.xcodeproj
 
 Package tests run with `swift test --package-path apple/Packages/FinanceCore` (also on Linux) or `xcodebuild test
 -scheme <Package>` inside the package's folder.
+
+Upload a TestFlight build from the shell (raise `CURRENT_PROJECT_VERSION` in `Config/Base.xcconfig` first). It signs in
+the cloud with the App Store Connect API key `asc` uses, so it needs no Xcode account: the key file goes in
+`~/.appstoreconnect/private_keys/AuthKey_<key id>.p8` (the script says what else it reads):
+
+```bash
+apple/testflight.sh
+```
