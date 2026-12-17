@@ -1,19 +1,23 @@
 <script setup lang="ts">
 import { fmtMoney, type Txn } from '../../shared/utils/money'
 import { merchantKey, payeeOf, shiftMonth, type Every, type Recurring } from '../../shared/utils/analysis'
+import { logoUrl } from '../../shared/utils/profiles'
 
-// Pagos periódicos: those found by their rhythm and those the user marked, what they cost, the next 90 days', month by
-// month and year by year (GET /api/recurring); and a calendar where any payment of a day can be marked as recurring,
-// or a found one taken out (PUT /api/recurring).
+// Pagos periódicos: those found by their rhythm, those the user marked and those they added by hand (a subscription,
+// PUT /api/recurring/own), what they cost, the next 90 days', month by month and year by year (GET /api/recurring); and
+// a calendar where any payment of a day can be marked as recurring, a found one taken out (PUT /api/recurring), or a
+// new one added.
 type View = {
   items: Recurring[], monthly: number, upcoming: { date: string, key: string, payee: string, amount: number }[]
   months: { month: string, total: number, count: number }[], years: { year: string, total: number, count: number }[]
-  past: { date: string, key: string, payee: string, amount: number, id: string }[], rules: Record<string, Every | null>
+  past: { date: string, key: string, payee: string, amount: number, id?: string }[], rules: Record<string, Every | null>
 }
 const { t, month: monthName, shortMonth, shortDate } = useI18n()
 const toast = useToast()
 const cats = useCategories()
+const profiles = useProfiles()
 const morph = useMorph()
+const NuxtLink = resolveComponent('NuxtLink')
 useHead({ title: () => `${t('Pagos periódicos')} · FinBites` })
 
 const { data, status, error } = await useFetch<View>('/api/recurring')
@@ -46,6 +50,17 @@ async function mark(key: string, every: Every | null | 'auto') {
   }
 }
 const everyOf = computed(() => new Map((data.value?.items ?? []).map(r => [r.key, r.every])))
+
+// The ones the user added (`sub:` keys): no movements, so their editor instead of a payee's page.
+const own = (key: string) => key.startsWith('sub:')
+const editing = ref(false)
+const edited = ref<Recurring>()
+const startOn = ref<string>()
+const edit = (key: string) => { edited.value = data.value?.items.find(r => r.key === key); startOn.value = undefined; editing.value = true }
+const add = (start?: string) => { edited.value = undefined; startOn.value = start; editing.value = true }
+const nameOf = (key: string, payee: string) => profiles.of(key)?.name || payee
+// Its logo: the payee's profile, or the website the user gave one they added.
+const avatar = (r: Recurring) => profiles.of(r.key) ?? (r.domain ? { key: r.key, name: r.payee, kind: 'business' as const, source: 'user' as const, domain: r.domain, logo: profiles.data.value.logoKey ? logoUrl(r.domain, profiles.data.value.logoKey) : undefined } : undefined)
 const menu = (key: string) => [
   (Object.keys(EVERY) as Every[]).map(e => ({ label: EVERY[e], icon: everyOf.value.get(key) === e ? 'i-lucide-check' : undefined, onSelect: () => mark(key, e) })),
   [
@@ -68,6 +83,7 @@ const grid = computed(() => {
 const WEEKDAYS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo']
 const due = computed(() => (data.value?.upcoming ?? []).reduce((m, u) => m.set(u.date, [...(m.get(u.date) ?? []), u]), new Map<string, View['upcoming']>()))
 const went = computed(() => new Set((data.value?.past ?? []).map(p => p.date)))
+const ownPaid = computed(() => (data.value?.past ?? []).filter(p => p.date === day.value && own(p.key)))
 const { data: dayTxns, status: dayStatus } = useFetch<{ items: Txn[] }>('/api/transactions', { query: computed(() => ({ from: day.value, to: day.value, dir: 'out' })), default: () => ({ items: [] }) })
 const dayTitle = computed(() => {
   const d = new Date(`${day.value}T12:00:00`)
@@ -80,6 +96,7 @@ const dayTitle = computed(() => {
     <template #header>
       <AppNavbar :title="t('Pagos periódicos')" :description="t('Suscripciones, recibos y cuotas: los que encuentra la app y los que marcas tú.')" :years="false">
         <UTabs v-model="view" :items="VIEWS" :content="false" size="sm" :aria-label="t('Vista')" :ui="{ label: 'max-sm:sr-only' }" />
+        <UButton icon="i-lucide-plus" :label="t('Añadir')" class="hit" :ui="{ label: 'max-sm:sr-only' }" @click="add()" />
       </AppNavbar>
     </template>
 
@@ -114,13 +131,13 @@ const dayTitle = computed(() => {
           </p>
           <ul>
             <li v-for="(u, i) in all ? data.upcoming : data.upcoming.slice(0, 8)" :key="`${u.key}${u.date}${i}`">
-              <NuxtLink :to="`/comercio/${encodeURIComponent(u.key)}`" class="row-line pressable hover:bg-elevated/50 -mx-2 rounded-lg px-2">
+              <component :is="own(u.key) ? 'button' : NuxtLink" v-bind="own(u.key) ? { type: 'button', onClick: () => edit(u.key) } : { to: `/comercio/${encodeURIComponent(u.key)}` }" class="row-line pressable hover:bg-elevated/50 -mx-2 w-[calc(100%+1rem)] rounded-lg px-2 text-start">
                 <span class="min-w-0">
-                  <span class="block truncate">{{ u.payee }}</span>
+                  <span class="block truncate">{{ nameOf(u.key, u.payee) }}</span>
                   <span class="block text-xs text-muted">{{ when(u.date) }}</span>
                 </span>
                 <span class="num shrink-0 font-medium text-highlighted">{{ money(u.amount) }}</span>
-              </NuxtLink>
+              </component>
             </li>
           </ul>
           <UButton v-if="data.upcoming.length > 8" :label="all ? t('Ver menos') : t('Ver los {n} siguientes', { n: data.upcoming.length - 8 })" variant="link" size="sm" class="mt-1 px-0" @click="all = !all" />
@@ -153,18 +170,19 @@ const dayTitle = computed(() => {
             </p>
           </template>
           <p v-if="!data.items.length" class="py-6 text-center text-sm text-muted">
-            {{ t('Aún no hay pagos periódicos: márcalos desde el calendario.') }}
+            {{ t('Aún no hay pagos periódicos: márcalos desde el calendario o añade uno con +.') }}
           </p>
           <ul>
             <li v-for="r in data.items" :key="r.key" class="flex items-center gap-1">
-              <NuxtLink :to="`/comercio/${encodeURIComponent(r.key)}`" class="row-line pressable hover:bg-elevated/50 -ms-2 min-w-0 flex-1 rounded-lg px-2" :class="{ 'morph-on': morph === `payee:${r.key}` }">
+              <component :is="own(r.key) ? 'button' : NuxtLink" v-bind="own(r.key) ? { type: 'button', onClick: () => edit(r.key) } : { to: `/comercio/${encodeURIComponent(r.key)}` }" class="row-line pressable hover:bg-elevated/50 -ms-2 min-w-0 flex-1 rounded-lg px-2 text-start" :class="{ 'morph-on': morph === `payee:${r.key}` }">
                 <span class="flex min-w-0 items-center gap-2.5">
-                  <UIcon :name="cats.find(r.category)?.icon || 'i-lucide-repeat'" class="morph-avatar size-4 shrink-0 text-muted" />
+                  <PayeeAvatar :profile="avatar(r)" :icon="cats.find(r.category)?.icon || 'i-lucide-repeat'" class="morph-avatar" />
                   <span class="min-w-0">
-                    <span class="morph-title block truncate">{{ r.payee }}</span>
+                    <span class="morph-title block truncate">{{ nameOf(r.key, r.payee) }}</span>
                     <span class="block text-xs text-muted">
                       {{ EVERY[r.every] }} · {{ t('próximo hacia el {date}', { date: shortDate(`${r.next}T12:00:00`) }) }}
                       <UBadge v-if="r.source === 'user'" :label="t('Lo marcaste tú')" variant="subtle" size="sm" class="ms-1" />
+                      <UBadge v-else-if="r.source === 'manual'" :label="t('Lo añadiste tú')" variant="subtle" size="sm" class="ms-1" />
                     </span>
                   </span>
                 </span>
@@ -173,8 +191,9 @@ const dayTitle = computed(() => {
                   <span v-if="r.every !== 'month'" class="num block text-xs text-muted">{{ t('{amount} al mes', { amount: money(r.monthly) }) }}</span>
                   <UBadge v-if="r.change" :label="`${r.change.to > r.change.from ? '+' : '−'}${money(Math.abs(r.change.to - r.change.from))}`" :color="r.change.to > r.change.from ? 'warning' : 'success'" variant="subtle" size="sm" />
                 </span>
-              </NuxtLink>
-              <UDropdownMenu :items="menu(r.key)">
+              </component>
+              <UButton v-if="own(r.key)" icon="i-lucide-pencil" color="neutral" variant="ghost" size="sm" :aria-label="t('Cambiar {payee}', { payee: r.payee })" @click="edit(r.key)" />
+              <UDropdownMenu v-else :items="menu(r.key)">
                 <UButton icon="i-lucide-ellipsis" color="neutral" variant="ghost" size="sm" :loading="saving" :aria-label="t('Cambiar {payee}', { payee: r.payee })" />
               </UDropdownMenu>
             </li>
@@ -221,12 +240,14 @@ const dayTitle = computed(() => {
             </p>
           </template>
           <ul>
-            <li v-for="(u, i) in due.get(day) ?? []" :key="`due${i}`" class="row-line">
-              <span class="min-w-0">
-                <span class="block truncate">{{ u.payee }}</span>
-                <span class="block text-xs text-muted">{{ t('Previsto') }} · {{ EVERY[everyOf.get(u.key) ?? 'month'] }}</span>
-              </span>
-              <span class="num shrink-0 font-medium text-highlighted">{{ money(u.amount) }}</span>
+            <li v-for="(u, i) in [...(due.get(day) ?? []), ...ownPaid]" :key="`due${i}`">
+              <component :is="own(u.key) ? 'button' : NuxtLink" v-bind="own(u.key) ? { type: 'button', onClick: () => edit(u.key) } : { to: `/comercio/${encodeURIComponent(u.key)}` }" class="row-line pressable hover:bg-elevated/50 -mx-2 w-[calc(100%+1rem)] rounded-lg px-2 text-start">
+                <span class="min-w-0">
+                  <span class="block truncate">{{ nameOf(u.key, u.payee) }}</span>
+                  <span class="block text-xs text-muted">{{ i < (due.get(day)?.length ?? 0) ? t('Previsto') : t('Pagado') }} · {{ EVERY[everyOf.get(u.key) ?? 'month'] }}</span>
+                </span>
+                <span class="num shrink-0 font-medium text-highlighted">{{ money(u.amount) }}</span>
+              </component>
             </li>
             <li v-for="x in dayTxns.items" :key="x.id" class="flex items-center gap-1">
               <NuxtLink :to="`/movimiento/${x.id}`" class="row-line pressable hover:bg-elevated/50 -ms-2 min-w-0 flex-1 rounded-lg px-2">
@@ -249,11 +270,13 @@ const dayTitle = computed(() => {
               </UDropdownMenu>
             </li>
           </ul>
-          <p v-if="dayStatus !== 'pending' && !dayTxns.items.length && !due.get(day)" class="py-6 text-center text-sm text-muted">
+          <p v-if="dayStatus !== 'pending' && !dayTxns.items.length && !due.get(day) && !ownPaid.length" class="py-6 text-center text-sm text-muted">
             {{ t('Ningún pago este día.') }}
           </p>
+          <UButton :label="t('Añadir un pago periódico este día')" icon="i-lucide-circle-plus" variant="link" size="sm" class="mt-1 px-0" @click="add(day)" />
         </UCard>
       </div>
+      <SubscriptionEditor v-model:open="editing" :item="edited" :start="startOn" @saved="data = $event" />
     </template>
   </UDashboardPanel>
 </template>
