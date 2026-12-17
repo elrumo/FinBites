@@ -17,6 +17,9 @@ export const ACCOUNT_TYPES: Record<AccountType, { label: string, icon: string }>
   cash: { label: 'Efectivo', icon: 'i-lucide-banknote' }
 }
 
+/** A card or a loan: its balance is what's owed, negative. */
+export const owes = (type?: AccountType) => type === 'card' || type === 'loan'
+
 export type Account = {
   id: string
   /** BankConnection it comes from; none for an account kept by hand. */
@@ -42,6 +45,10 @@ export type Account = {
   archived: boolean
   /** A portfolio's (type brokerage) cash account: where its buys are paid from and its dividends paid into. */
   cashAccount?: string
+  /** The user chose its type (a bank's account otherwise gets the bank's, or a card for an issuer like Amex). */
+  typeByUser?: boolean
+  /** A card's: the account that paid it last and when (analysis.ts cardPayers), for its next charge (nextCharge). */
+  repay?: { from: string, last: string }
   /** The last statements imported into it, newest first. */
   imports?: { at: string, fileName: string, imported: number, skipped: number }[]
   updatedAt?: string
@@ -326,4 +333,22 @@ export function cleanTxnEdit(x: any) {
   if (x?.kind !== undefined) out.kind = ['payment', 'transfer', 'buy', 'sell', 'dividend', 'interest', 'fee', 'tax'].includes(x.kind) ? x.kind : bad('Tipo de movimiento no válido')
   if (!Object.keys(out).length) bad('Nada que cambiar')
   return out
+}
+
+/**
+ * A card's next charge to the account that pays it: what it owes now, around the day of the month it was paid last
+ * (the first such day from today on). Null for one that owes nothing or was never seen paid.
+ * ponytail: monthly and the whole debt (an Amex-like charge card); a revolving card's minimum isn't known.
+ */
+export function nextCharge(a: Pick<Account, 'type' | 'balance' | 'currency' | 'repay'>, today: string) {
+  if (!owes(a.type) || !a.repay || a.balance == null || a.balance >= 0) return null
+  const day = Number(a.repay.last.slice(8, 10))
+  let [y, m] = [Number(a.repay.last.slice(0, 4)), Number(a.repay.last.slice(5, 7))]
+  let date = a.repay.last
+  while (date <= today || date === a.repay.last) {
+    if (++m > 12) [y, m] = [y + 1, 1]
+    const last = new Date(Date.UTC(y, m, 0)).getUTCDate()
+    date = `${y}-${String(m).padStart(2, '0')}-${String(Math.min(day, last)).padStart(2, '0')}`
+  }
+  return { amount: -a.balance, currency: a.currency, date, from: a.repay.from }
 }

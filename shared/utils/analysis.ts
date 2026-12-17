@@ -88,28 +88,50 @@ const PAIRABLE = new Set([undefined, 'transferencias', 'ahorro', 'inversion'])
  * The movements that are money moving between two of the user's own accounts: the same amount out of one and into
  * another, same currency, within 3 days. On the same or the next day that's enough; later, one side has to say it's a
  * transfer or name the user. Never a shop's payment, a Bizum (that's other people) or one the user filed elsewhere.
+ * A card paid from another account (`cards`: the ids of cards and loans) pairs within 10 days with nothing more said:
+ * the bank charges it days after the card says it's paid, or before.
  * → each side's id → the other side.
  */
-export function ownTransfers(ts: Txn[], userName = ''): Map<string, Txn> {
+export function ownTransfers(ts: Txn[], userName = '', cards: Set<string> = new Set()): Map<string, Txn> {
   const me = plain(userName).split(/\s+/).filter(w => w.length > 2)
   const isMe = (t: Txn) => me.length > 0 && me.filter(w => plain(t.counterparty).includes(w)).length >= Math.min(2, me.length)
   const free = (t: Txn) => (t.categorySource !== 'user' || t.category === 'transferencias') && !BIZUM.test(textOf(t)) && PAIRABLE.has(guessCategory({ ...t, kind: 'payment' }))
+  const repays = (o: Txn, i: Txn) => cards.has(i.account) && !cards.has(o.account)
   const ins = new Map<string, Txn[]>()
   for (const t of ts) if (t.amount > 0 && free(t)) ins.set(`${t.currency}${t.amount}`, [...(ins.get(`${t.currency}${t.amount}`) || []), t])
   const paired = new Map<string, Txn>()
   for (const o of ts.filter(t => t.amount < 0 && free(t)).sort((a, b) => a.bookingDate.localeCompare(b.bookingDate))) {
     let best: Txn | undefined
-    let gap = 4
+    let gap = Infinity
     for (const i of ins.get(`${o.currency}${-o.amount}`) || []) {
       const g = Math.abs(dayNum(i.bookingDate) - dayNum(o.bookingDate))
-      if (!paired.has(i.id) && i.account !== o.account && g < gap) [best, gap] = [i, g]
+      // ponytail: 10 days fits the issuers seen (Amex charges a few days after its statement); widen if one is slower.
+      if (!paired.has(i.id) && i.account !== o.account && g <= (repays(o, i) ? 10 : 3) && g < gap) [best, gap] = [i, g]
     }
-    if (best && (gap <= 1 || [o, best].some(t => TRANSFER.test(textOf(t)) || isMe(t)))) {
+    if (best && (gap <= 1 || repays(o, best) || [o, best].some(t => TRANSFER.test(textOf(t)) || isMe(t)))) {
       paired.set(o.id, best)
       paired.set(best.id, o)
     }
   }
   return paired
+}
+
+// ---- Cards paid from another account ----
+const REPAID = words('pago*', 'recibo*', 'payment*', 'gracias', 'thank you', 'domiciliacion', 'liquidacion', 'enviado a su banco', 'cargo en cuenta', 'transferencia*', 'traspaso*')
+const REFUND = words('devolucion*', 'reembolso*', 'refund*', 'anulacion*', 'abono compra')
+/** Money into a card that says it's the card being paid (not a shop's refund): never income, even before the charge
+ *  in the account that pays it shows up. */
+export const cardRepaid = (t: Txn, cards: Set<string>) => t.amount > 0 && cards.has(t.account) && REPAID.test(textOf(t)) && !REFUND.test(textOf(t))
+
+/** Each card seen paid from another account (pairs from ownTransfers) → that account and the day it paid last. */
+export function cardPayers(pairs: Map<string, Txn>, cards: Set<string>) {
+  const out = new Map<string, { from: string, last: string }>()
+  for (const paid of pairs.values()) {
+    const bank = pairs.get(paid.id)!
+    if (paid.amount <= 0 || !cards.has(paid.account) || cards.has(bank.account)) continue
+    if (bank.bookingDate >= (out.get(paid.account)?.last ?? '')) out.set(paid.account, { from: bank.account, last: bank.bookingDate })
+  }
+  return out
 }
 
 // ---- Payslips ↔ deposits ----
@@ -202,8 +224,9 @@ export function cleanRules(x: unknown): CategoryRule[] {
   return [...out].slice(-500).map(([key, category]) => ({ key, category }))
 }
 
-/** `portfolios`: each portfolio linked to a cash account → that account (investments.ts portfolioLinks). */
-export type PlanOptions = { rules?: CategoryRule[], payslips?: Payslip[], userName?: string, today: string, portfolios?: Map<string, string> }
+/** `portfolios`: each portfolio linked to a cash account → that account (investments.ts portfolioLinks); `cards`:
+ *  the ids of the user's cards and loans (money.ts owes). */
+export type PlanOptions = { rules?: CategoryRule[], payslips?: Payslip[], userName?: string, today: string, portfolios?: Map<string, string>, cards?: Set<string> }
 
 /**
  * The category each movement nobody filed by hand should have, in this order: a linked portfolio's event it is the
@@ -215,13 +238,14 @@ export function planCategories(ts: Txn[], o: PlanOptions) {
   const rules = new Map((o.rules || []).map(r => [r.key, r.category]))
   const mirrored = mirrors(ts, o.portfolios || new Map())
   const cash = ts.filter(t => !o.portfolios?.has(t.account) && !mirrored.has(t.id))
-  const pairs = ownTransfers(cash, o.userName)
-  const pay = matchPayslips(o.payslips || [], cash.filter(t => !pairs.has(t.id)), o.today)
+  const cards = o.cards || new Set<string>()
+  const pairs = ownTransfers(cash, o.userName, cards)
+  const pay = matchPayslips(o.payslips || [], cash.filter(t => !pairs.has(t.id) && !cardRepaid(t, cards)), o.today)
   const changes = new Map<string, string>()
   for (const t of ts) {
     if (t.categorySource === 'user') continue
     const event = mirrored.get(t.id)
-    const want = (event && BY_KIND[event.kind]) || (rules.get(merchantKey(t)) ?? (pairs.has(t.id) ? 'transferencias' : pay.salaryDeposits.has(t.id) ? 'ingresos' : guessCategory(t)))
+    const want = (event && BY_KIND[event.kind]) || (rules.get(merchantKey(t)) ?? (pairs.has(t.id) || cardRepaid(t, cards) ? 'transferencias' : pay.salaryDeposits.has(t.id) ? 'ingresos' : guessCategory(t)))
     if (want && want !== t.category) changes.set(t.id, want)
   }
   return { changes, pairs, pay, mirrored }

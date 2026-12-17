@@ -70,6 +70,19 @@ test('accounts: last four of the IBAN only, type from the cash account type', ()
   expect(fromEbAccount({ uid: 'u3', name: 'ANA GARCIA' }).name).toBe('Cuenta')
 })
 
+test('cards: Amex is a card whatever the bank says, and what a card owes is negative however it\'s printed', () => {
+  expect(fromEbAccount({ uid: 'u4', cash_account_type: 'CACC', product: 'Platinum' }, 'American Express').type).toBe('card')
+  expect(fromEbAccount({ uid: 'u5', cash_account_type: 'CACC', product: 'Tarjeta Visa Oro' }).type).toBe('card')
+  expect(fromEbAccount({ uid: 'u6', cash_account_type: 'CACC', product: 'Cuenta Online' }, 'BBVA').type).toBe('checking')
+  const debt = (amount: string) => fromEbBalances([
+    { balance_type: 'CLBD', balance_amount: { currency: 'EUR', amount } },
+    { balance_type: 'ITAV', balance_amount: { currency: 'EUR', amount: '2000.00' } }
+  ], undefined, true)
+  expect([debt('372.00').balance, debt('-372.00').balance]).toEqual([-37200, -37200])
+  expect(debt('372.00').available).toBe(200000) // credit left stays positive
+  expect(debt('372.00').balances).toEqual([{ currency: 'EUR', amount: -37200 }])
+})
+
 test('the JWT is RS256 with the app id as kid, for one hour', () => {
   const jwt = ebJwt(app, Date.UTC(2026, 11, 16))
   const [h, p, sig] = jwt.split('.')

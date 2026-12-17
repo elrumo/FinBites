@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { analyse, cleanRules, guessCategory, matchPayslips, merchantKey, ownTransfers, planCategories, shiftMonth } from '../shared/utils/analysis'
+import { analyse, cardPayers, cleanRules, guessCategory, matchPayslips, merchantKey, ownTransfers, planCategories, shiftMonth } from '../shared/utils/analysis'
 import type { Txn } from '../shared/utils/money'
 import type { Payslip } from '../shared/utils/payroll'
 
@@ -48,6 +48,29 @@ test('ownTransfers: the same money out of one account and into another', () => {
   const shop = [tx({ bookingDate: '2026-11-22', amount: -3000, account: 'n26', counterparty: 'Mercadona' }), tx({ bookingDate: '2026-11-22', amount: 3000, account: 'tr' })]
   const paired = ownTransfers([out, into, late, lateIn, lateWord, lateWordIn, ...sameAccount, ...bizum, ...shop], 'Elias Ruiz Monserrat')
   expect([...paired.keys()].sort()).toEqual([out.id, into.id, lateWord.id, lateWordIn.id].sort())
+})
+
+test('cards: the bank\'s charge pairs with the card\'s payment days apart; a payment not yet charged is no income', () => {
+  const cards = new Set(['amex'])
+  const charge = tx({ bookingDate: '2026-11-08', amount: -37200, account: 'bbva', counterparty: 'AMERICAN EXPRESS EUROPE' })
+  const paid = tx({ bookingDate: '2026-11-02', amount: 37200, account: 'amex', description: 'RECIBO ENVIADO A SU BANCO' }) // 6 days before
+  const tooFar = tx({ bookingDate: '2026-11-25', amount: -5000, account: 'bbva', counterparty: 'AMERICAN EXPRESS EUROPE' })
+  const tooFarPaid = tx({ bookingDate: '2026-11-10', amount: 5000, account: 'amex', description: 'PAGO RECIBIDO GRACIAS' }) // 15 days
+  const notCard = [tx({ bookingDate: '2026-11-12', amount: -8000, account: 'bbva' }), tx({ bookingDate: '2026-11-18', amount: 8000, account: 'n26' })]
+  const ts = [charge, paid, tooFar, tooFarPaid, ...notCard]
+  const pairs = ownTransfers(ts, '', cards)
+  expect([...pairs.keys()].sort()).toEqual([charge.id, paid.id].sort())
+  expect(cardPayers(pairs, cards)).toEqual(new Map([['amex', { from: 'bbva', last: '2026-11-08' }]]))
+
+  // Filed: both sides of the pair are transfers; the unpaired payment into the card too (its charge may come later),
+  // while a shop's refund on the card is the shop's (it nets that spending).
+  const refund = tx({ bookingDate: '2026-11-12', amount: 1999, account: 'amex', counterparty: 'FNAC', description: 'DEVOLUCION COMPRA' })
+  const { changes } = planCategories([...ts, refund], { today: '2026-12-16', cards })
+  expect([charge, paid, tooFarPaid].map(t => changes.get(t.id))).toEqual(['transferencias', 'transferencias', 'transferencias'])
+  expect(changes.get(tooFar.id)).toBeUndefined()
+  expect(changes.get(refund.id)).toBe('compras')
+  // Without knowing it's a card, the same rows pair nothing.
+  expect(ownTransfers(ts).size).toBe(0)
 })
 
 test('matchPayslips: each payslip finds its deposit, a month paid in one goes together', () => {

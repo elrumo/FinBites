@@ -1,5 +1,5 @@
-import { analyse, cleanRules, merchantKey, payeeOf, planCategories } from '../../shared/utils/analysis'
-import { foreign, TXN_CATEGORIES } from '../../shared/utils/money'
+import { analyse, cardPayers, cleanRules, merchantKey, payeeOf, planCategories } from '../../shared/utils/analysis'
+import { foreign, owes, TXN_CATEGORIES, type Account } from '../../shared/utils/money'
 import { portfolioLinks } from '../../shared/utils/investments'
 
 // Análisis on the server: the user's movements, payslips, rules and name (to tell transfers to themself) through the
@@ -11,6 +11,9 @@ async function rulesAndName(userId: string) {
   return { rules: cleanRules(u?.categoryRules), userName: String(u?.name || '') }
 }
 
+/** The ids of the user's cards and loans: what pays them is the user's own money moving. */
+const cardsOf = (accounts: Account[]) => new Set(accounts.filter(a => owes(a.type)).map(a => a.id))
+
 /** Euros for one unit of each currency, today (Yahoo); 0: unknown. */
 export const eurRates = async (currencies: string[]) =>
   Object.fromEntries(await Promise.all([...new Set(currencies)].filter(foreign).map(async c => [c, await quote(`${c}EUR=X`).then(q => q.price, () => 0)] as const)))
@@ -18,13 +21,20 @@ export const eurRates = async (currencies: string[]) =>
 /**
  * File every movement nobody filed by hand (rules, own transfers, payslips' deposits, known payees): after a bank
  * sync, an import, a new rule, and when the page finds some unfiled. One run at a time per user (null: one is on).
+ * Each card also learns which account pays it (`repay`, for its next charge in Cuentas).
  * ponytail: reads all the user's movements each time; page by date if someone has hundreds of thousands.
  */
 export function categoriseAll(userId: string) {
   return withLock(`categorise:${userId}`, 5 * 60_000, async () => {
     const [ts, payslips, { rules, userName }, accounts] = await Promise.all([allTxns(userId, {}), listPayslips(userId), rulesAndName(userId), listAccounts(userId)])
-    const { changes } = planCategories(ts, { rules, payslips, userName, today: today(), portfolios: portfolioLinks(accounts) })
-    await parseBatch([...changes].map(([id, category]) => ({ method: 'PUT' as const, path: `/classes/Transaction/${id}`, body: { category, categorySource: 'rule' } })))
+    const cards = cardsOf(accounts)
+    const { changes, pairs } = planCategories(ts, { rules, payslips, userName, today: today(), portfolios: portfolioLinks(accounts), cards })
+    const payers = cardPayers(pairs, cards)
+    const learnt = accounts.filter(a => cards.has(a.id) && JSON.stringify(a.repay ?? null) !== JSON.stringify(payers.get(a.id) ?? null))
+    await parseBatch([
+      ...[...changes].map(([id, category]) => ({ method: 'PUT' as const, path: `/classes/Transaction/${id}`, body: { category, categorySource: 'rule' } })),
+      ...learnt.map(a => ({ method: 'PUT' as const, path: `/classes/Account/${a.id}`, body: { repay: payers.get(a.id) ?? null } }))
+    ])
     return changes.size
   })
 }
@@ -52,7 +62,7 @@ export async function analysisFor(userId: string, period?: string) {
   const rates = await eurHistory(other.map(t => t.currency), other.reduce((d, t) => t.bookingDate < d ? t.bookingDate : d, today()))
   const skip = new Set(accounts.filter(a => a.hidden).map(a => a.id))
   const savings = new Set(accounts.filter(a => a.type === 'savings' || a.type === 'brokerage').map(a => a.id))
-  return { ...analyse(ts, { rules, payslips, userName, rates, period, skip, savings, portfolios: portfolioLinks(accounts), today: today() }), accounts: accounts.length, ai: llmConfigured() }
+  return { ...analyse(ts, { rules, payslips, userName, rates, period, skip, savings, portfolios: portfolioLinks(accounts), cards: cardsOf(accounts), today: today() }), accounts: accounts.length, ai: llmConfigured() }
 }
 
 const CATEGORISE_PROMPT = `Clasificas movimientos bancarios de una persona en España por categoría. Recibes una lista JSON de pagadores o

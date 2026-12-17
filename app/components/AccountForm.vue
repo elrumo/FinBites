@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ACCOUNT_TYPES, fromMinor, typedAmount, type Account, type AccountType } from '../../shared/utils/money'
 
-// A new account kept by hand, or the user's changes to one (name; for a hand-kept one also type, currency, balance).
+// A new account kept by hand, or the user's changes to one (name and type; for a hand-kept one also currency, balance).
 const props = defineProps<{ account?: Account }>()
 const open = defineModel<boolean>('open', { default: false })
 const emit = defineEmits<{ saved: [Account] }>()
@@ -26,7 +26,7 @@ async function save() {
   saving.value = true
   try {
     const body = props.account
-      ? manual.value ? { name: form.name, type: form.type, currency: form.currency, balance } : { customName: form.name }
+      ? manual.value ? { name: form.name, type: form.type, currency: form.currency, balance } : { customName: form.name, type: form.type }
       : { name: form.name, type: form.type, currency: form.currency, balance }
     const saved = props.account
       ? await $fetch<Account>(`/api/accounts/${props.account.id}`, { method: 'PUT', body })
@@ -48,10 +48,10 @@ async function save() {
         <UFormField :label="manual ? 'Nombre' : 'Nombre para ti'" :hint="!manual ? account?.name : undefined" required>
           <UInput v-model="form.name" :placeholder="manual ? 'Cuenta nómina, Tarjeta Amex…' : account?.name" class="w-full" autofocus />
         </UFormField>
+        <UFormField label="Tipo" :description="!manual && account?.type !== form.type && (form.type === 'card' || form.type === 'loan') ? 'Su saldo pasa a ser lo que debes, en negativo' : undefined">
+          <USelect v-model="form.type" :items="types" class="w-full" />
+        </UFormField>
         <template v-if="manual">
-          <UFormField label="Tipo">
-            <USelect v-model="form.type" :items="types" class="w-full" />
-          </UFormField>
           <div class="grid grid-cols-[1fr_7rem] gap-3">
             <UFormField label="Saldo actual" hint="Opcional" :description="form.type === 'card' || form.type === 'loan' ? 'Lo que debes, en negativo' : undefined">
               <UInput v-model="form.balance" inputmode="decimal" placeholder="0,00" class="w-full" />

@@ -74,17 +74,20 @@ const AVAILABLE = ['ITAV', 'CLAV', 'FWAV', 'OPAV', 'XPCD']
 /**
  * The balances the bank gives → the account's balance (booked) and what's available, and when the bank said them;
  * `balances`: one per currency, for an account that holds several (PayPal gives one balance for each).
+ * `owed`: a card's or a loan's, which some banks print as a debt (positive) and others as negative: ours is what's
+ * owed, negative either way. ponytail: a card in credit (paid more than spent) reads as owed; rare, and a sync fixes it.
  */
-export function fromEbBalances(bs: EbBalance[], now = new Date().toISOString()) {
+export function fromEbBalances(bs: EbBalance[], now = new Date().toISOString(), owed = false) {
   const cur = (b: EbBalance) => b.balance_amount.currency.toUpperCase()
   const pick = (order: string[], list = bs) => order.map(t => list.find(b => b.balance_type === t)).find(Boolean)
   const booked = pick(BOOKED) ?? bs[0]
   const available = pick(AVAILABLE)
-  const minor = (b?: EbBalance) => b ? toMinor(b.balance_amount.amount, cur(b)) : null
+  const minor = (b?: EbBalance, debt = owed) => b ? (debt ? -Math.abs(toMinor(b.balance_amount.amount, cur(b))) : toMinor(b.balance_amount.amount, cur(b))) : null
   const currencies = [...new Set(bs.map(cur))]
   return {
     balance: minor(booked),
-    available: minor(available),
+    // What's left to spend on a card is credit, never a debt.
+    available: minor(available, false),
     currency: (booked ?? available) && cur((booked ?? available)!),
     balances: currencies.map((currency) => {
       const mine = bs.filter(b => cur(b) === currency)
@@ -94,12 +97,21 @@ export function fromEbBalances(bs: EbBalance[], now = new Date().toISOString()) 
   }
 }
 
+// Issuers whose every account is a card (Amex isn't a bank), and how a product says it's a credit card.
+// ponytail: a short list; the user sets the type of any other in Cuentas.
+const CARD_ISSUER = /\b(american express|amex|diners)\b/i
+const CARD_PRODUCT = /\b(tarjeta|credit ?card|kreditkarte|carte de cr[eé]dit|carta di credito)\b/i
+/** A card, though the bank doesn't say CARD: the issuer only issues cards, or the product is named one. */
+export const cardLike = (institution = '', product = '') => CARD_ISSUER.test(institution) || CARD_PRODUCT.test(product)
+
 const KIND: Partial<Record<AccountType, string>> = { checking: 'Cuenta', savings: 'Ahorro', card: 'Tarjeta', loan: 'Préstamo' }
-/** An account in a session → the fields of ours. `matchKey` (identification_hash) stays the same across consents.
- *  The bank's `name` is the holder's name, so the account is named by its product, else by its kind and last digits. */
-export function fromEbAccount(a: EbAccount) {
+/** An account in a session (of `institution`) → the fields of ours. `matchKey` (identification_hash) stays the same
+ *  across consents. The bank's `name` is the holder's name, so the account is named by its product, else by its kind
+ *  and last digits. */
+export function fromEbAccount(a: EbAccount, institution = '') {
   const id = a.account_id?.iban || a.account_id?.other?.identification || ''
-  const type: AccountType = a.cash_account_type === 'CARD' ? 'card' : a.cash_account_type === 'SVGS' ? 'savings' : a.cash_account_type === 'LOAN' ? 'loan' : 'checking'
+  const type: AccountType = a.cash_account_type === 'CARD' || cardLike(institution, `${a.product || ''} ${a.details || ''}`) ? 'card'
+    : a.cash_account_type === 'SVGS' ? 'savings' : a.cash_account_type === 'LOAN' ? 'loan' : 'checking'
   const mask = id.replace(/\s/g, '').slice(-4) || undefined
   return {
     externalId: a.uid,

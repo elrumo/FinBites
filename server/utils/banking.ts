@@ -1,6 +1,7 @@
 import { createHash, createPrivateKey, randomBytes } from 'node:crypto'
 import { createError, getHeader, getRequestURL, type H3Event } from 'h3'
-import { fromEbAccount, fromEbBalances, fromEbTransactions } from '../../shared/utils/enableBanking'
+import { cardLike, fromEbAccount, fromEbBalances, fromEbTransactions } from '../../shared/utils/enableBanking'
+import { owes } from '../../shared/utils/money'
 import { ebAspsps, ebBalances, ebCreateSession, ebDeleteSession, ebStartAuth, ebTransactions, EbError, type EbApp, type Psu } from './enablebanking'
 
 // Bank connections through Enable Banking. A `BankConnection` is one consent at one bank: its session id (sealed:
@@ -152,10 +153,10 @@ export async function finishConnect(userId: string, q: { state?: string, code?: 
   // Each shared account: the one the user already has with that identification_hash (an earlier consent, or one kept
   // after disconnecting), else a new one.
   const mine = await ownedAll('Account', userId, { matchKey: { $in: session.accounts.map(a => a.identification_hash || a.uid) } })
-  for (const a of session.accounts.map(fromEbAccount)) {
+  for (const a of session.accounts.map(x => fromEbAccount(x, pending.institution?.name))) {
     const link = { connection: id, provider: 'enablebanking', externalId: a.externalId, matchKey: a.matchKey, institution: { name: pending.institution.name, logo: pending.institution.logo } }
     const known = mine.find(m => m.matchKey === a.matchKey)
-    if (known) await parseRequest(`/classes/Account/${known.objectId}`, { method: 'PUT', master: true, body: link })
+    if (known) await parseRequest(`/classes/Account/${known.objectId}`, { method: 'PUT', master: true, body: { ...link, ...(a.type === 'card' && known.type === 'checking' && !known.typeByUser && { type: 'card' }) } })
     else await newAccount(userId, { name: a.name, type: a.type, currency: a.currency }, { ...link, mask: a.mask })
   }
   // An account the new consent left out can't be read any more: it stays, as a manual one.
@@ -192,8 +193,10 @@ export function sync(userId: string, id: string, psu?: Psu) {
         const accounts = await ownedAll('Account', userId, { connection: id, archived: { $ne: true } })
         for (const a of accounts) {
           const done = await withLock(`account:${a.objectId}`, 10 * 60_000, async () => {
-            const bal = fromEbBalances(await ebBalances(app, a.externalId, psu))
-            const edit: Record<string, unknown> = { syncedAt: run.at }
+            // An issuer that only issues cards (Amex) connected before it was known as one: a card, unless the user chose.
+            const type = a.type === 'checking' && !a.typeByUser && cardLike(c.institution?.name) ? 'card' : a.type
+            const bal = fromEbBalances(await ebBalances(app, a.externalId, psu), undefined, owes(type))
+            const edit: Record<string, unknown> = { syncedAt: run.at, ...(type !== a.type && { type }) }
             // A multi-currency account (PayPal says XXX) keeps each currency's balance, never one of them as if it were all.
             if (a.currency === 'XXX' || bal.balances.some(b => b.currency !== a.currency)) {
               Object.assign(edit, { balance: null, available: null, balances: bal.balances, balanceAt: bal.balanceAt })

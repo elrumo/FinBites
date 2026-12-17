@@ -15,7 +15,8 @@ export const toAccount = (o: any): Account => ({
   id: o.objectId, connection: o.connection || undefined, provider: o.provider || 'manual', name: o.name || '', customName: o.customName || undefined,
   type: o.type || 'checking', currency: o.currency || 'EUR', mask: o.mask || undefined, institution: o.institution || undefined,
   balance: o.balance ?? null, available: o.available ?? null, balances: o.balances || undefined, balanceAt: o.balanceAt || undefined,
-  inNetWorth: o.inNetWorth !== false, hidden: Boolean(o.hidden), archived: Boolean(o.archived), cashAccount: o.cashAccount || undefined, imports: o.imports || [], updatedAt: o.updatedAt
+  inNetWorth: o.inNetWorth !== false, hidden: Boolean(o.hidden), archived: Boolean(o.archived), cashAccount: o.cashAccount || undefined,
+  typeByUser: o.typeByUser || undefined, repay: o.repay || undefined, imports: o.imports || [], updatedAt: o.updatedAt
 })
 
 export const toTxn = (o: any): Txn => ({

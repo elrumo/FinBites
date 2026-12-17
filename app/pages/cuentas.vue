@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { DropdownMenuItem } from '@nuxt/ui'
 import { useIntervalFn } from '@vueuse/core'
-import { ACCOUNT_TYPES, accountInEuros, balancesOf, fmtMoney, shownName, type Account, type AccountType } from '../../shared/utils/money'
+import { ACCOUNT_TYPES, accountInEuros, balancesOf, fmtMoney, nextCharge, shownName, type Account, type AccountType } from '../../shared/utils/money'
 import type { Connection } from '~/composables/useAccounts'
 
 useHead({ title: 'Cuentas · FinBites' })
@@ -38,6 +38,22 @@ function shownBalance(a: Account) {
     : { main: about || '—', each, negative: eur < 0 }
 }
 const when = (iso?: string) => iso ? new Date(iso).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' }) : ''
+
+// Each card's next charge (money.ts nextCharge): on the card, and on the account it'll come out of.
+const charges = computed(() => {
+  const today = new Date().toLocaleDateString('sv-SE')
+  return accounts.value.flatMap((a) => {
+    const c = nextCharge(a, today)
+    return c ? [{ card: a, ...c }] : []
+  })
+})
+const chargeOf = (a: Account) => charges.value.find(c => c.card.id === a.id)
+const chargesFrom = (a: Account) => charges.value.filter(c => c.from === a.id)
+const nameOf = (id: string) => {
+  const a = accounts.value.find(x => x.id === id)
+  return a ? shownName(a) : 'otra cuenta'
+}
+const dayMonth = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })
 
 function add() { editing.value = undefined; formOpen.value = true }
 const addItems = computed<DropdownMenuItem[]>(() => [
@@ -151,7 +167,7 @@ const menu = (a: Account): DropdownMenuItem[][] => [
   [
     { label: 'Ver movimientos', icon: 'i-lucide-arrow-left-right', to: `/movimientos?account=${a.id}` },
     { label: 'Importar extracto', icon: 'i-lucide-file-down', onSelect: () => importTo(a.id) },
-    { label: a.provider === 'manual' ? 'Editar' : 'Renombrar', icon: 'i-lucide-pencil', onSelect: () => edit(a) }
+    { label: 'Editar', icon: 'i-lucide-pencil', onSelect: () => edit(a) }
   ],
   [
     a.inNetWorth
@@ -291,6 +307,12 @@ const menu = (a: Account): DropdownMenuItem[][] => [
                     <template v-if="a.archived"> · archivada</template>
                   </span>
                   <span v-if="shownBalance(a).each" class="num block text-xs text-muted">{{ shownBalance(a).each }}</span>
+                  <span v-if="chargeOf(a)" class="block truncate text-xs text-muted">
+                    Próximo cargo ≈ <span class="num">{{ fmtMoney(chargeOf(a)!.amount, chargeOf(a)!.currency) }}</span> hacia el {{ dayMonth(chargeOf(a)!.date) }} en {{ nameOf(chargeOf(a)!.from) }}
+                  </span>
+                  <span v-for="c in chargesFrom(a)" :key="c.card.id" class="block truncate text-xs text-muted">
+                    Cargo previsto de {{ shownName(c.card) }} ≈ <span class="num">{{ fmtMoney(-c.amount, c.currency) }}</span> hacia el {{ dayMonth(c.date) }}
+                  </span>
                 </span>
                 <span class="num shrink-0 text-right font-semibold" :class="shownBalance(a).negative ? 'text-error' : 'text-highlighted'">
                   {{ shownBalance(a).main }}

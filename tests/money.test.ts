@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { fmtMoney, inEuros, inOut, inOutEuros, typedAmount, mergeTransactions, netWorth, rateOn, toMinor, keyRows, type Account, type Incoming, type Txn } from '../shared/utils/money'
+import { fmtMoney, inEuros, nextCharge, inOut, inOutEuros, typedAmount, mergeTransactions, netWorth, rateOn, toMinor, keyRows, type Account, type Incoming, type Txn } from '../shared/utils/money'
 
 test('toMinor: decimals as written, never through a float', () => {
   expect(toMinor('1234.56')).toBe(123456)
@@ -100,4 +100,14 @@ test('inEuros: each movement at its own day\'s rate, or the euros the bank says 
   expect(inEuros(m({ currency: 'USD' }), rates)).toBeUndefined()
   expect(inOutEuros([m({}), m({ amount: 2000, bookingDate: '2026-12-05' }), m({ currency: 'EUR', amount: 650 }), m({ currency: 'USD' })], rates))
     .toEqual({ in: 2300 + 650, out: -4752, converted: ['GBP'], missing: ['USD'] })
+})
+
+test('nextCharge: what a card owes, on the day of the month it was paid last, from that account', () => {
+  const card = { type: 'card' as const, balance: -37200, currency: 'EUR', repay: { from: 'bbva', last: '2026-10-31' } }
+  expect(nextCharge(card, '2026-11-15')).toEqual({ amount: 37200, currency: 'EUR', date: '2026-11-30', from: 'bbva' })
+  expect(nextCharge(card, '2026-12-01')?.date).toBe('2026-12-31')
+  expect(nextCharge({ ...card, repay: { from: 'bbva', last: '2026-12-05' } }, '2026-12-05')?.date).toBe('2027-01-05')
+  expect(nextCharge({ ...card, balance: 0 }, '2026-11-15')).toBeNull()
+  expect(nextCharge({ ...card, repay: undefined }, '2026-11-15')).toBeNull()
+  expect(nextCharge({ ...card, type: 'checking' }, '2026-11-15')).toBeNull()
 })
