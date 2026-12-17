@@ -381,6 +381,7 @@ struct ProfileEditor: View, @MainActor Identifiable {
                       Text(verbatim: r["domain"]?.string ?? "").font(.caption).foregroundStyle(.secondary)
                     }
                     Spacer()
+                    if r["pick"]?.bool == true { Image(systemName: "sparkles").foregroundStyle(.tint).accessibilityLabel("Con IA") }
                     if domain == r["domain"]?.string { Image(systemName: "checkmark").foregroundStyle(.tint) }
                   }
                   .contentShape(.rect)
@@ -422,16 +423,21 @@ struct ProfileEditor: View, @MainActor Identifiable {
         name = p?.name ?? bank
         person = p?.person ?? false
         domain = p?.domain ?? ""
+        if !person, domain.isEmpty, model.profileSupport.search, name.count >= 2 { Task { await search() } }
       }
     }
   }
 
+  /// logo.dev's businesses by that name; the server's AI marks the one this payee is (`pick`) when it's fairly sure, and
+  /// that fills in the website. A business without one gets it as the editor opens.
   func search() async {
     guard let s = model.store as? ServerStore else { return }
     searching = true
     defer { searching = false }
+    let enc = { (x: String) in x.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? "" }
     do {
-      results = try await s.web("GET", "/api/profiles/search?q=\(name.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? "")").array ?? []
+      results = try await s.web("GET", "/api/profiles/search?q=\(enc(name))&key=\(enc(key))").array ?? []
+      if let pick = results.first(where: { $0["pick"]?.bool == true })?["domain"]?.string { domain = pick }
     } catch {
       model.toast = Toast(text: error.localizedDescription, isError: true)
     }
