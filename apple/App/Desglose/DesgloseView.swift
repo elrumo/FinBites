@@ -4,7 +4,7 @@ import SwiftUI
 
 /// Desglose (desglose.vue): shares, what the company pays, the gross split and every concept of the year.
 struct DesgloseView: View {
-  /// Pushed from Resumen (iPhone) rather than a tab of its own.
+  /// Pushed from Sueldo (iPhone) rather than a tab of its own.
   var embedded = false
   @Environment(AppModel.self) private var model
 

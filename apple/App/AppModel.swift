@@ -7,7 +7,31 @@ import Observation
 import SwiftUI
 
 enum AppTab: String, Hashable {
-  case resumen, nominas, renta, asistente, tableros, desglose, buscar, cuentas, movimientos, analisis, inversiones
+  case inicio, sueldo, nominas, renta, asistente, tableros, desglose, buscar, cuentas, movimientos, analisis, inversiones
+
+  /// iPhone's tab bar holds five (DESIGN.md, "Navigation"); the other sections are pushed from the tab that holds them.
+  var phoneHome: AppTab? {
+    switch self {
+    case .cuentas, .inversiones: .inicio
+    case .nominas, .desglose, .renta: .sueldo
+    case .tableros: .asistente
+    default: nil
+    }
+  }
+}
+
+/// What the «Añadir» menu opens, from any screen (RootView presents it).
+enum AddSheet: Identifiable {
+  /// Importar extracto, into that account (nil: chosen in the sheet).
+  case statement(account: String?)
+  case bank, account
+  var id: String {
+    switch self {
+    case .statement(let a): "statement-\(a ?? "")"
+    case .bank: "bank"
+    case .account: "account"
+    }
+  }
 }
 
 enum Theme: String, CaseIterable, Identifiable {
@@ -25,7 +49,23 @@ final class AppModel {
   var previous: (any FinanceStore)?
   var isDemo: Bool { previous != nil }
 
-  var tab: AppTab = .resumen
+  /// On iPhone, a section that isn't a tab opens pushed onto the tab that holds it, whoever asks for it (a link, a
+  /// shortcut, opening a payslip).
+  var tab: AppTab = .inicio {
+    didSet { if compact, let home = tab.phoneHome { pushed[home] = [tab]; tab = home } }
+  }
+  /// The tab bar rather than the sidebar (RootView keeps it up to date).
+  var compact = false { didSet { if compact != oldValue { tab = tab } } }
+  /// iPhone: what's pushed onto each tab's stack.
+  var pushed: [AppTab: [AppTab]] = [:]
+  /// «Añadir»'s sheet, open.
+  var adding: AddSheet?
+  /// Movimientos' category filter ("*": all, "": none), so «Clasificar» can open it on what has none.
+  var txnCategory = "*"
+  /// The server's `GET /api/accounts` (euro rates, bank connections, whether it can connect banks); nil on the device.
+  var bankLive: JSONValue? { store is ServerStore ? accountsLive : nil }
+  private var accountsLive: JSONValue?
+  var canConnectBank: Bool { bankLive?["banking"]?.bool == true }
   /// The payslip open in Nóminas.
   var openPayslip: String?
   var showSettings = false
@@ -150,6 +190,11 @@ final class AppModel {
     let all = stableSorted(store.payslips, by: byPeriod)
     guard let id = openPayslip, let i = all.firstIndex(where: { $0.id == id }), all.indices.contains(i + d) else { return }
     open(all[i + d])
+  }
+
+  func loadBankLive() async {
+    guard let server = store as? ServerStore else { return }
+    if let j = try? await server.web("GET", "/api/accounts") { accountsLive = j }
   }
 
   func loadServerInfo() async {

@@ -4,7 +4,7 @@ import FinanceUI
 import SwiftUI
 
 /// What the payslips need the user to tell (MemoryQuestions.vue; FinanceCore QUESTIONS), e.g. the ESPP plan's discount
-/// once a payslip buys shares. On Resumen it asks about what's stored; in the upload sheet, about what was just read.
+/// once a payslip buys shares. On Sueldo it asks about what's stored; in the upload sheet, about what was just read.
 /// The answer is a memory, so every payslip uses it at once. «Ahora no» waits until the app opens again.
 struct MemoryQuestions: View {
   @Environment(AppModel.self) private var model

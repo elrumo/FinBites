@@ -7,6 +7,7 @@ import UniformTypeIdentifiers
 struct RootView: View {
   @Environment(AppModel.self) private var model
   @Environment(\.scenePhase) private var phase
+  @Environment(\.openURL) private var openURL
   #if os(iOS)
   @Environment(\.horizontalSizeClass) private var sizeClass
   #endif
@@ -27,33 +28,32 @@ struct RootView: View {
 
   var body: some View {
     @Bindable var model = model
+    // iPhone's tab bar: Inicio · Movimientos · Análisis · Sueldo · Asistente; the rest are pushed from them
+    // (AppTab.phoneHome).
     TabView(selection: $model.tab) {
       TabSection("Tu dinero") {
-        Tab("Resumen", systemImage: "chart.pie", value: AppTab.resumen) { ResumenView() }
-        Tab("Nóminas", systemImage: "doc.text", value: AppTab.nominas) { NominasView() }
-        // iPhone reaches it from Resumen: the tab bar keeps the web's five.
+        Tab("Inicio", systemImage: "house", value: AppTab.inicio) { InicioView() }
         if !compact {
-          Tab("Desglose", systemImage: "list.bullet.rectangle", value: AppTab.desglose) { DesgloseView() }
-        }
-      }
-      // iPhone reaches these from Resumen, as Desglose.
-      if !compact {
-        TabSection("Bancos e inversiones") {
           Tab("Cuentas", systemImage: "wallet.bifold", value: AppTab.cuentas) { CuentasView() }
-          Tab("Movimientos", systemImage: "arrow.left.arrow.right", value: AppTab.movimientos) { MovimientosView() }
-          Tab("Análisis", systemImage: "chart.bar", value: AppTab.analisis) { AnalisisView() }
+        }
+        Tab("Movimientos", systemImage: "arrow.left.arrow.right", value: AppTab.movimientos) { MovimientosView() }
+        Tab("Análisis", systemImage: "chart.bar", value: AppTab.analisis) { AnalisisView() }
+        if !compact {
           Tab("Inversiones", systemImage: "chart.xyaxis.line", value: AppTab.inversiones) { InversionesView() }
         }
       }
-      TabSection("Impuestos") {
-        Tab("Renta", systemImage: "building.columns", value: AppTab.renta) { RentaView() }
+      TabSection("Sueldo e impuestos") {
+        Tab("Sueldo", systemImage: "banknote", value: AppTab.sueldo) { SueldoView() }
+        if !compact {
+          Tab("Nóminas", systemImage: "doc.text", value: AppTab.nominas) { NominasView() }
+          Tab("Desglose", systemImage: "list.bullet.rectangle", value: AppTab.desglose) { DesgloseView() }
+          Tab("Renta", systemImage: "building.columns", value: AppTab.renta) { RentaView() }
+        }
       }
       TabSection("Con IA") {
-        Tab("Asistente", systemImage: "sparkles", value: AppTab.asistente) {
-          AsistenteView()
-        }
-        Tab("Tableros", systemImage: "square.grid.2x2", value: AppTab.tableros) {
-          TablerosView()
+        Tab("Asistente", systemImage: "sparkles", value: AppTab.asistente) { AsistenteView() }
+        if !compact {
+          Tab("Tableros", systemImage: "square.grid.2x2", value: AppTab.tableros) { TablerosView() }
         }
       }
       // A compact tab bar holds five tabs, search included: on iPhone, Nóminas' own search field stands in.
@@ -64,9 +64,18 @@ struct RootView: View {
     .tabViewStyle(.sidebarAdaptable)
     #if os(iOS)
     .tabBarMinimizeBehavior(.onScrollDown)
+    .tabViewSidebarBottomBar { AccountButton(titled: true) }
     .environment(\.isCompact, compact)
     .sheet(isPresented: $model.showSettings) { NavigationStack { AjustesView() } }
     #endif
+    .onChange(of: compact, initial: true) { _, c in model.compact = c }
+    .sheet(item: $model.adding) { sheet in
+      switch sheet {
+      case .statement(let account): ImportSheet(account: account)
+      case .bank: BankPicker { openURL($0) }
+      case .account: AccountEditor(account: nil)
+      }
+    }
     .overlay(alignment: .top) { ToastBanner() }
     .modifier(Onboarding(show: !model.onboarded))
     .sheet(isPresented: Binding(get: { model.uploads.showSheet && model.onboarded }, set: { model.uploads.showSheet = $0 })) { UploadSheet() }
@@ -76,7 +85,7 @@ struct RootView: View {
     .onChange(of: model.uploads.finishedBanner) { _, text in
       if let text { model.toast = Toast(text: text); model.uploads.finishedBanner = nil }
     }
-    .task(id: model.account) { await model.loadServerInfo() }
+    .task(id: model.account) { await model.loadServerInfo(); await model.loadBankLive() }
     .fileImporter(isPresented: $model.importingJSON, allowedContentTypes: [.json]) { result in
       if case .success(let url) = result { Task { await model.importJSON(url) } }
     }
@@ -103,7 +112,7 @@ struct RootView: View {
     .task(id: model.settings.ticker) { await model.loadQuote() }
     .onChange(of: phase, initial: true) { _, p in
       if p == .active {
-        Task { await model.store.refresh() }
+        Task { await model.store.refresh(); await model.loadBankLive() }
         if model.onboarded { model.takeInbox() }
       }
     }
@@ -162,16 +171,7 @@ struct DataScreen: ViewModifier {
           .help("Ocultar cifras")
         }
         ToolbarSpacer(.fixed, placement: .primaryAction)
-        ToolbarItem(placement: .primaryAction) {
-          Button { model.uploads.showSheet = true } label: { Label("Subir nóminas", systemImage: "plus") }
-            .help("Subir nóminas")
-            .keyboardShortcut("o", modifiers: .command)
-        }
-        #if os(iOS)
-        if compact {
-          ToolbarItem(placement: .topBarLeading) { AccountButton() }
-        }
-        #endif
+        ToolbarItem(placement: .primaryAction) { AddMenu() }
         if model.isDemo {
           ToolbarItem(placement: .navigation) { DemoMenu() }
         }
@@ -184,7 +184,7 @@ extension View {
   func dataScreen(_ title: String, subtitle: String = "") -> some View { modifier(DataScreen(title: title, subtitle: subtitle)) }
 }
 
-/// "2026 ⌄": the year shared by Resumen, Nóminas, Desglose and Renta.
+/// "2026 ⌄": the year shared by Sueldo, Nóminas, Desglose and Renta.
 struct YearMenu: View {
   @Environment(AppModel.self) private var model
   var body: some View {
@@ -203,23 +203,87 @@ struct YearMenu: View {
   }
 }
 
-/// iPhone: Ajustes as a sheet, like the App Store's account button. A dot in demo mode.
+/// iPhone: Ajustes as a sheet, like the App Store's account button; iPad: the same at the foot of the sidebar.
+/// A dot in demo mode.
 struct AccountButton: View {
+  var titled = false
   @Environment(AppModel.self) private var model
   var body: some View {
     Button { model.showSettings = true } label: {
       Label("Ajustes", systemImage: "person.crop.circle")
+        .labelStyle(titled ? AnyLabelStyle(.titleAndIcon) : AnyLabelStyle(.iconOnly))
         .overlay(alignment: .topTrailing) {
-          if model.isDemo { Circle().fill(.orange).frame(width: 8, height: 8).offset(x: 2, y: -2) }
+          if model.isDemo && !titled { Circle().fill(.orange).frame(width: 8, height: 8).offset(x: 2, y: -2) }
         }
+    }
+  }
+}
+
+/// iPhone: the account button at the top trailing corner of a tab (Inicio has it leading).
+private struct AccountToolbar: ViewModifier {
+  @Environment(\.isCompact) private var compact
+  func body(content: Content) -> some View {
+    content.toolbar {
+      #if os(iOS)
+      // Its own glass, in the trailing group with the screen's items.
+      if compact {
+        ToolbarSpacer(.fixed, placement: .primaryAction)
+        ToolbarItem(placement: .primaryAction) { AccountButton() }
+      }
+      #endif
+    }
+  }
+}
+
+extension View {
+  func accountButton() -> some View { modifier(AccountToolbar()) }
+}
+
+/// «Añadir» (DESIGN.md, "Adding things"): payslips, a statement, a bank (when the server can) or an account.
+struct AddMenu: View {
+  @Environment(AppModel.self) private var model
+  var body: some View {
+    Menu {
+      Button("Subir nóminas", systemImage: "doc.badge.plus") { model.uploads.showSheet = true }
+        .keyboardShortcut("o", modifiers: .command)
+      Button("Importar extracto", systemImage: "square.and.arrow.down") { model.adding = .statement(account: nil) }
+      if model.canConnectBank {
+        Button("Conectar un banco", systemImage: "building.columns") { model.adding = .bank }
+      }
+      Button("Añadir una cuenta", systemImage: "wallet.bifold") { model.adding = .account }
+    } label: {
+      Label("Añadir", systemImage: "plus")
+    }
+    .help("Añadir")
+  }
+}
+
+/// A tab's own stack. On iPhone the sections under it are pushed onto it (`AppModel.pushed`), by a link or from
+/// anywhere through `model.tab`.
+struct TabStack<Content: View>: View {
+  let tab: AppTab
+  @ViewBuilder let content: Content
+  @Environment(AppModel.self) private var model
+
+  var body: some View {
+    NavigationStack(path: Binding(get: { model.pushed[tab] ?? [] }, set: { model.pushed[tab] = $0 })) {
+      content.navigationDestination(for: AppTab.self) { page in
+        switch page {
+        case .cuentas: CuentasView(embedded: true)
+        case .inversiones: InversionesView(embedded: true)
+        case .nominas: NominasView(embedded: true)
+        case .desglose: DesgloseView(embedded: true)
+        case .renta: RentaView(embedded: true)
+        case .tableros: TablerosView(embedded: true)
+        default: EmptyView()
+        }
+      }
     }
   }
 }
 
 /// Every data screen before the first payslip (NoData.vue).
 struct NoDataView: View {
-  /// Under the steps (Resumen on iPhone: the way to Cuentas and the rest).
-  var footer: AnyView?
   @Environment(AppModel.self) private var model
   static let steps: [(String, LocalizedStringResource, LocalizedStringResource)] = [
     ("doc.badge.arrow.up", "Sube tus nóminas", "Los PDF que te da tu empresa, todos a la vez. O una copia JSON."),
@@ -255,7 +319,6 @@ struct NoDataView: View {
         }
         .padding()
         .frame(maxWidth: 520)
-        if let footer { footer.padding(.horizontal).frame(maxWidth: 520) }
       }
       .frame(maxWidth: .infinity)
     }
@@ -370,11 +433,11 @@ struct AppCommands: Commands {
       Button("Ejercicio anterior") { model.step(year: -1) }.keyboardShortcut("[", modifiers: .command)
       Button("Ejercicio siguiente") { model.step(year: 1) }.keyboardShortcut("]", modifiers: .command)
       Divider()
-      Button("Resumen") { model.tab = .resumen }.keyboardShortcut("1", modifiers: .command)
-      Button("Nóminas") { model.tab = .nominas }.keyboardShortcut("2", modifiers: .command)
-      Button("Renta") { model.tab = .renta }.keyboardShortcut("3", modifiers: .command)
-      Button("Asistente") { model.tab = .asistente }.keyboardShortcut("4", modifiers: .command)
-      Button("Tableros") { model.tab = .tableros }.keyboardShortcut("5", modifiers: .command)
+      Button("Inicio") { model.tab = .inicio }.keyboardShortcut("1", modifiers: .command)
+      Button("Movimientos") { model.tab = .movimientos }.keyboardShortcut("2", modifiers: .command)
+      Button("Análisis") { model.tab = .analisis }.keyboardShortcut("3", modifiers: .command)
+      Button("Sueldo") { model.tab = .sueldo }.keyboardShortcut("4", modifiers: .command)
+      Button("Asistente") { model.tab = .asistente }.keyboardShortcut("5", modifiers: .command)
     }
   }
 }

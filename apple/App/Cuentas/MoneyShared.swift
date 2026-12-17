@@ -114,36 +114,3 @@ extension AppModel {
     return m
   }
 }
-
-/// iPhone's way to the money screens (its tab bar keeps the web's five): rows in Resumen, as the web's "Más".
-struct MoneyLinks: View {
-  static let pages: [(String, LocalizedStringKey, LocalizedStringKey, String)] = [
-    ("cuentas", "Cuentas", "Tus bancos, tarjetas e inversiones", "wallet.bifold"),
-    ("movimientos", "Movimientos", "Todo lo que entra y sale", "arrow.left.arrow.right"),
-    ("analisis", "Análisis", "A dónde va tu dinero, mes a mes", "chart.bar"),
-    ("inversiones", "Inversiones", "Tus carteras, lo que valen y lo que han dado", "chart.xyaxis.line"),
-  ]
-
-  var body: some View {
-    VStack(spacing: 0) {
-      ForEach(Self.pages, id: \.0) { page in
-        NavigationLink(value: page.0) {
-          HStack(spacing: 12) {
-            Image(systemName: page.3).foregroundStyle(.tint).frame(width: 28)
-            VStack(alignment: .leading, spacing: 2) {
-              Text(page.1).font(.body.weight(.medium))
-              Text(page.2).font(.footnote).foregroundStyle(.secondary)
-            }
-            Spacer()
-            Image(systemName: "chevron.right").font(.footnote).foregroundStyle(.tertiary)
-          }
-          .padding(.vertical, 10)
-          .contentShape(.rect)
-        }
-        .buttonStyle(.plain)
-        if page.0 != "inversiones" { Divider() }
-      }
-    }
-    .cardStyle()
-  }
-}

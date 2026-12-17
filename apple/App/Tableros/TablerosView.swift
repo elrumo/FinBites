@@ -35,8 +35,14 @@ struct TablerosView: View {
   /// The chosen board, else the newest (a board made offline changes id once the server has it).
   var board: Dashboard? { model.store.dashboards.first { $0.id == selected } ?? model.store.dashboards.first }
 
+  /// iPhone: pushed from the Asistente.
+  var embedded = false
+
   var body: some View {
-    NavigationStack {
+    if embedded { screen } else { NavigationStack { screen } }
+  }
+
+  var screen: some View {
       Group {
         if model.store.payslips.isEmpty { NoDataView() } else { content }
       }
@@ -54,7 +60,6 @@ struct TablerosView: View {
         Button("Cancelar", role: .cancel) {}
         Button("Guardar") { if var b = board, !newTitle.trimmed.isEmpty { b.title = newTitle.trimmed; Task { await save(b) } } }
       }
-    }
   }
 
   @ToolbarContentBuilder var toolbar: some ToolbarContent {

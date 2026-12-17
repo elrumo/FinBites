@@ -23,6 +23,7 @@ FinBites is a native SwiftUI app that does everything the FinBites web app does,
 | M7: Tableros | Done: boards from a prompt, a widget or a chart, Rehacer, wide or narrow, drag to reorder, delete with undo, rename, delete a board |
 | M8: settings, moving, the Mac | Ajustes, Face ID lock, moving device ↔ server with progress, Mac menus and shortcuts. The outbox (offline edits, sent in order) and the payslip conflict view. Payslip windows, and Nóminas as a sortable `Table` with an inspector. "Leer nóminas con FinBites" in Finder's Services. Still to do: queued PDF uploads, the other `Table`s, the PCC quota UI |
 | M9: extras | Widgets (from a snapshot in the App Group), three App Intents with Siri phrases, a Share extension for PDFs (iOS), payslips in Spotlight (period only, no amounts). Still to do: the accessibility audit, the release checklist |
+| Redesign: Inicio and the new navigation | Done: Inicio (net worth, this month, to review, upcoming payments, latest movements, accounts, pay, renta, a question for the Asistente), «Resumen» is now Sueldo, the tab bar is Inicio · Movimientos · Análisis · Sueldo · Asistente with the rest pushed, sidebar groups «Tu dinero», «Sueldo e impuestos» and «Con IA», and one «Añadir» menu. Checked on the iPhone simulator; iPad and Mac build but weren't looked at |
 
 ## What's here
 

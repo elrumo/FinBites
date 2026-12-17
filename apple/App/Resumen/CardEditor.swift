@@ -2,7 +2,7 @@ import FinanceCore
 import FinanceUI
 import SwiftUI
 
-/// Resumen › a top card, new or changed: asked of the AI or written by hand, previewed on the year (CardEditor.vue).
+/// Sueldo › a top card, new or changed: asked of the AI or written by hand, previewed on the year (CardEditor.vue).
 struct CardEditor: View {
   let card: Card?
   let year: Int

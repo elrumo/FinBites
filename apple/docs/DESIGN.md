@@ -145,7 +145,7 @@ On data screens:
 
 - the year menu;
 - **"Ocultar cifras"** (`eye` / `eye.slash`);
-- **"Subir nóminas"** (`plus`, ⌘O on the Mac).
+- **«Añadir»** (`plus`), the menu from Navigation; its «Subir nóminas» keeps ⌘O on the Mac.
 
 Group them with `ToolbarSpacer` the way iOS 26 groups glass buttons.
 
@@ -278,15 +278,16 @@ The home. It answers «¿cómo voy?» in one screen, then sends you where to act
 most a few rows, and a «Ver …» link to its section; a block with nothing to say isn't shown. Order (one column on
 phones; two columns on wide screens, the first two side by side):
 
-1. **Patrimonio** — the net worth (`netWorth.total`) in large type, «Tienes {assets} · Debes {debts}» under it, and
-   «{n} cuentas · Ver cuentas ›». Without accounts, a setup card instead: «Todo tu dinero, en un sitio» with
-   Conectar un banco / Importar un extracto / Añadir una cuenta.
+1. **Patrimonio** — the net worth (`netWorth.total`) in large type, Tienes {assets} and Debes {debts} as two small
+   figures under it, and «{n} cuentas ›» as its link. Without accounts, a setup card instead: «Añade tus cuentas»
+   with Conectar un banco / Importar extracto / Añadir una cuenta.
 2. **Este mes** — the month's name; Entradas, Gastos and Te queda (Entradas − Gastos) from `/api/analysis`
    (this month); a bar of the spending against the usual month («Llevas {spent} de unos {usual} al mes»), and «Tu
    nómina debería llegar hacia el {date}» when there's a date. «Ver análisis ›».
 3. **Para revisar** — only when something needs the person, one row each with the action as a button:
    bank permissions expired, failing or ending within 7 days («Renovar»); spending without a category («Clasificar»);
-   a payslip whose deposit doesn't match or is missing («Ver»); deposits that look like pay without a payslip
+   payslips that don't add up («Ver», to Nóminas); a payslip whose deposit doesn't match or is missing («Ver»);
+   deposits that look like pay without a payslip
    («Subir nóminas»); price rises in recurring payments. Nothing to review: the card isn't shown.
 4. **Próximos pagos** — recurring payments due in the next 30 days, soonest first (payee, «en 3 días» / the date,
    amount), and «{monthly} al mes en pagos periódicos». «Ver todos ›» opens Análisis at its recurring list.
@@ -298,11 +299,15 @@ phones; two columns on wide screens, the first two side by side):
 8. **Tu renta {year}** — the estimate (a devolver in green / a pagar in red) and «Ver renta ›».
 9. **Pregunta a FinBites** — a question field with a sparkle, «¿Cuánto me devolverá la renta?» as its
    placeholder; sending it opens the Asistente with that question asked in a new conversation (the web: `/asistente?q=`).
-   The assistant knows the payslips, the renta and the rules, not the movements, so the copy doesn't promise more.
+   The assistant knows the payslips, the renta and the rules, not the movements, so the copy doesn't promise more,
+   and the field is only there once there are payslips.
 
 With no accounts and no payslips at all, Inicio is one welcome card with the three ways in (Conectar un banco,
-Importar un extracto, Subir nóminas) and «Ver una demo». On the device (no server), Este mes, Para revisar and
-Próximos pagos use what the device can work out from its own movements, or are left out.
+Importar extracto, Subir nóminas) and «Ver una demo». On the device (no server), Este mes, Para revisar and
+Próximos pagos use what the device can work out from its own movements, or are left out. Natively that means: Este
+mes adds up the month's movements the way the server does (no transfers, savings or investments; the usual month is
+the average of the three before) without the payday line or «Ver análisis ›»; Para revisar has the spending without a
+category and the payslips that don't add up; Próximos pagos needs the server.
 
 ### Sueldo (`sueldo.vue`, `PaySummary.vue`; it was «Resumen» at `/`)
 

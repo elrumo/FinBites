@@ -29,7 +29,7 @@ struct AsistenteView: View {
   }
 
   var conversation: some View {
-    NavigationStack {
+    TabStack(tab: .asistente) {
       Group {
         if model.store.payslips.isEmpty {
           NoDataView()
@@ -42,18 +42,24 @@ struct AsistenteView: View {
       .navigationBarTitleDisplayMode(.inline)
       #endif
       .toolbar {
+        #if os(iOS)
+        // iPhone: Tableros is pushed from here; the conversations open as a sheet.
         if compact {
-          ToolbarItem {
+          ToolbarItemGroup(placement: .topBarLeading) {
+            NavigationLink(value: AppTab.tableros) { Label("Tableros", systemImage: "square.grid.2x2") }
+              .help("Tableros")
             Button("Conversaciones", systemImage: "clock.arrow.circlepath") { showHistory = true }
               .help("Conversaciones")
           }
         }
+        #endif
         ToolbarItem {
           Button("Nueva conversación", systemImage: "square.and.pencil") { session.new() }
             .disabled(session.messages.isEmpty)
             .help("Nueva conversación")
         }
       }
+      .accountButton()
       .onChange(of: model.newChatRequest) { session.new() }
     }
   }

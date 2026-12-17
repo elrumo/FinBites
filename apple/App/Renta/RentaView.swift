@@ -5,11 +5,16 @@ import SwiftUI
 /// Renta (renta.vue): the estimate first, then the figures it comes from (editable here, not saved), the brackets
 /// and the law it uses, with the AI wizard that adds what the payslips don't say.
 struct RentaView: View {
+  /// iPhone: pushed from Sueldo or Inicio.
+  var embedded = false
   @Environment(AppModel.self) private var model
   @State private var edits: [WritableKeyPath<TaxInput, Double>: Double] = [:]
 
   var body: some View {
-    NavigationStack {
+    if embedded { content } else { NavigationStack { content } }
+  }
+
+  var content: some View {
       Group {
         if model.store.payslips.isEmpty {
           NoDataView()
@@ -42,7 +47,6 @@ struct RentaView: View {
         }
       }
       .dataScreen(String(localized: "Renta"), subtitle: model.current.map { String(localized: "Tu declaración de \(String($0.year)) (campaña \(String($0.year + 1))), estimada con tus nóminas") } ?? "")
-    }
   }
 }
 

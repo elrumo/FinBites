@@ -12,9 +12,7 @@ struct MovimientosView: View {
   @State private var query = ""
   @State private var account = ""
   @State private var dir = ""
-  @State private var categoryFilter = "*"
   @State private var editing: Txn?
-  @State private var importing = false
 
   var body: some View {
     if embedded { content } else { NavigationStack { content } }
@@ -28,12 +26,13 @@ struct MovimientosView: View {
       !hidden.contains(t.account)
         && (account.isEmpty || t.account == account)
         && (dir.isEmpty || (dir == "in" ? t.amount > 0 : t.amount < 0))
-        && (categoryFilter == "*" || (t.category ?? "") == categoryFilter)
+        && (model.txnCategory == "*" || (t.category ?? "") == model.txnCategory)
         && (q.isEmpty || [t.description, t.counterparty, t.note].contains { jsFold($0).contains(q) })
     }
   }
 
   var content: some View {
+    @Bindable var model = model
     let list = shown
     let names = Dictionary(model.store.accounts.map { ($0.id, $0.shownName) }) { a, _ in a }
     let months = Dictionary(grouping: list) { String($0.bookingDate.prefix(7)) }.sorted { $0.key > $1.key }
@@ -44,7 +43,7 @@ struct MovimientosView: View {
         } description: {
           Text("Importa el extracto de tu banco (CSV o Norma 43) o, con un servidor, conecta tu banco desde Cuentas.")
         } actions: {
-          Button("Importar extracto") { importing = true }.buttonStyle(.borderedProminent)
+          Button("Importar extracto") { model.adding = .statement(account: nil) }.buttonStyle(.borderedProminent)
         }
       } else {
         List {
@@ -78,20 +77,21 @@ struct MovimientosView: View {
             Text("Lo que entra").tag("in")
             Text("Lo que sale").tag("out")
           }
-          Picker("Categoría", selection: $categoryFilter) {
+          Picker("Categoría", selection: $model.txnCategory) {
             Text("Todas las categorías").tag("*")
             Text("Sin categoría").tag("")
             ForEach(TXN_CATEGORIES) { Text(loc($0.label)).tag($0.id) }
           }
         } label: {
-          Label("Filtrar", systemImage: account.isEmpty && dir.isEmpty && categoryFilter == "*" ? "line.3.horizontal.decrease.circle" : "line.3.horizontal.decrease.circle.fill")
+          Label("Filtrar", systemImage: account.isEmpty && dir.isEmpty && model.txnCategory == "*" ? "line.3.horizontal.decrease.circle" : "line.3.horizontal.decrease.circle.fill")
         }
-        Button { importing = true } label: { Label("Importar extracto", systemImage: "square.and.arrow.down") }
       }
+      ToolbarSpacer(.fixed, placement: .primaryAction)
+      ToolbarItem(placement: .primaryAction) { AddMenu() }
     }
+    .accountButton()
     .refreshable { await model.store.refresh() }
     .sheet(item: $editing) { t in TxnEditor(txn: t, account: names[t.account]) }
-    .sheet(isPresented: $importing) { ImportSheet(account: nil) }
   }
 }
 

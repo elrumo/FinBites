@@ -10,19 +10,11 @@ struct CuentasView: View {
   var embedded = false
   @Environment(AppModel.self) private var model
   @Environment(\.openURL) private var openURL
-  @State private var live: JSONValue?
   @State private var editing: Account?
-  @State private var adding = false
-  @State private var importing: ImportTarget?
-  @State private var connecting = false
   @State private var showArchived = false
   @State private var deleting: Account?
 
-  var server: ServerStore? { model.store as? ServerStore }
-  var rates: [String: Double] {
-    Dictionary(uniqueKeysWithValues: (live?["rates"]?.object ?? JSONObject()).compactMap { k, v in v.number.map { (k, $0) } })
-  }
-  var connections: [JSONValue] { live?["connections"]?.array ?? [] }
+  var connections: [JSONValue] { model.bankLive?["connections"]?.array ?? [] }
 
   var body: some View {
     if embedded { content } else { NavigationStack { content } }
@@ -38,15 +30,15 @@ struct CuentasView: View {
         } description: {
           Text("Añade tus cuentas a mano o importa el extracto de tu banco (CSV o Norma 43). Con un servidor, también puedes conectar tu banco.")
         } actions: {
-          Button("Añadir una cuenta") { adding = true }.buttonStyle(.borderedProminent)
-          Button("Importar extracto") { importing = ImportTarget(account: nil) }
+          Button("Añadir una cuenta") { model.adding = .account }.buttonStyle(.borderedProminent)
+          Button("Importar extracto") { model.adding = .statement(account: nil) }
         }
       } else {
         List {
-          Section { NetWorthHeader(worth: netWorth(accounts, rates)) }
+          Section { NetWorthHeader(worth: netWorth(accounts, model.rates)) }
           if !connections.isEmpty {
             Section("Bancos conectados") {
-              ForEach(Array(connections.enumerated()), id: \.offset) { _, c in ConnectionRow(c: c, act: act) }
+              ForEach(Array(connections.enumerated()), id: \.offset) { _, c in ConnectionRow(c: c) { model.act(on: $0, $1, open: openURL) } }
             }
           }
           ForEach(ACCOUNT_ORDER, id: \.self) { type in
@@ -70,23 +62,10 @@ struct CuentasView: View {
     }
     .navigationTitle("Cuentas")
     .navigationSubtitle(String(localized: "Tus bancos, tarjetas e inversiones"))
-    .toolbar {
-      ToolbarItem(placement: .primaryAction) {
-        Menu {
-          Button("Añadir una cuenta", systemImage: "plus") { adding = true }
-          Button("Importar extracto", systemImage: "square.and.arrow.down") { importing = ImportTarget(account: nil) }
-          if server != nil && live?["banking"]?.bool == true {
-            Button("Conectar un banco", systemImage: "building.columns") { connecting = true }
-          }
-        } label: { Label("Añadir", systemImage: "plus") }
-      }
-    }
-    .refreshable { await reload() }
-    .task { await loadLive() }
+    .toolbar { ToolbarItem(placement: .primaryAction) { AddMenu() } }
+    .refreshable { await model.store.refresh(); await model.loadBankLive() }
+    .task { await model.loadBankLive() }
     .sheet(item: $editing) { a in AccountEditor(account: a) }
-    .sheet(isPresented: $adding) { AccountEditor(account: nil) }
-    .sheet(item: $importing) { t in ImportSheet(account: t.account) }
-    .sheet(isPresented: $connecting) { BankPicker { url in openURL(url) } }
     .confirmationDialog(Text("¿Borrar \(deleting?.shownName ?? "")?"), isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }), titleVisibility: .visible) {
       Button("Borrar la cuenta y sus movimientos", role: .destructive) {
         if let a = deleting { Task { await run { try await model.store.delete(account: a.id) } } }
@@ -98,7 +77,7 @@ struct CuentasView: View {
 
   @ViewBuilder func menu(_ a: Account) -> some View {
     Button("Editar", systemImage: "pencil") { editing = a }
-    Button("Importar extracto", systemImage: "square.and.arrow.down") { importing = ImportTarget(account: a.id) }
+    Button("Importar extracto", systemImage: "square.and.arrow.down") { model.adding = .statement(account: a.id) }
     Button(a.hidden ? "Mostrar en movimientos" : "Ocultar en movimientos", systemImage: a.hidden ? "eye" : "eye.slash") {
       Task { await run { _ = try await model.store.save(account: ["hidden": .bool(!a.hidden)], id: a.id) } }
     }
@@ -111,44 +90,36 @@ struct CuentasView: View {
     }
   }
 
-  func reload() async {
-    await model.store.refresh()
-    await loadLive()
-  }
-
-  func loadLive() async {
-    guard let server else { return }
-    live = try? await server.web("GET", "/api/accounts")
-  }
-
-  /// A connection's button: renew the permission at the bank, read it now, or let it go.
-  func act(_ id: String, _ action: ConnectionRow.Action) {
-    guard let server else { return }
-    Task {
-      await run {
-        switch action {
-        case .renew:
-          if let url = try await server.web("POST", "/api/banking/connections/\(id)/reauth")["url"]?.string.flatMap(URL.init) { openURL(url) }
-        case .refresh:
-          try await server.web("POST", "/api/banking/connections/\(id)/refresh")
-          model.toast = Toast(text: String(localized: "Banco leído"))
-        case .remove(let keep):
-          try await server.web("DELETE", "/api/banking/connections/\(id)\(keep ? "?keep=1" : "")")
-        }
-        await reload()
-      }
-    }
-  }
-
   func run(_ op: () async throws -> Void) async {
     do { try await op() } catch { model.toast = Toast(text: error.localizedDescription, isError: true) }
   }
 }
 
-/// Which account an import goes into; nil = choose in the sheet.
-struct ImportTarget: Identifiable {
-  let account: String?
-  var id: String { account ?? "new" }
+extension AppModel {
+  /// The server's euro rates for the accounts in other currencies.
+  var rates: [String: Double] {
+    Dictionary(uniqueKeysWithValues: (bankLive?["rates"]?.object ?? JSONObject()).compactMap { k, v in v.number.map { (k, $0) } })
+  }
+
+  /// A connection's button: renew the permission at the bank, read it now, or let it go.
+  func act(on id: String, _ action: ConnectionRow.Action, open: OpenURLAction) {
+    guard let server = store as? ServerStore else { return }
+    Task {
+      await run {
+        switch action {
+        case .renew:
+          if let url = try await server.web("POST", "/api/banking/connections/\(id)/reauth")["url"]?.string.flatMap(URL.init) { open(url) }
+        case .refresh:
+          try await server.web("POST", "/api/banking/connections/\(id)/refresh")
+          toast = Toast(text: String(localized: "Banco leído"))
+        case .remove(let keep):
+          try await server.web("DELETE", "/api/banking/connections/\(id)\(keep ? "?keep=1" : "")")
+        }
+        await store.refresh()
+        await loadBankLive()
+      }
+    }
+  }
 }
 
 /// Patrimonio, and what makes it: Tienes and Debes.

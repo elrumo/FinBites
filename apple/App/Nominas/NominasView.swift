@@ -6,48 +6,34 @@ import UniformTypeIdentifiers
 
 /// Nóminas (nominas.vue): the year's payslips, their totals, export, and each one's detail.
 struct NominasView: View {
+  /// iPhone: pushed from Sueldo, with the payslip pushed on top.
+  var embedded = false
   @Environment(AppModel.self) private var model
-  @Environment(\.isCompact) private var compact
 
   var body: some View {
     @Bindable var model = model
-    if !compact {
+    if embedded {
+      list.navigationDestination(item: $model.openPayslip) { id in
+        if let p = model.store.payslips.first(where: { $0.id == id }) { PayslipDetail(p: p) }
+      }
+    } else {
       NavigationStack {
-        Group {
-          if model.store.payslips.isEmpty { NoDataView() } else { PayslipList(selection: $model.openPayslip) }
-        }
-        .dataScreen(String(localized: "Nóminas"), subtitle: model.store.payslips.isEmpty ? "" : String(localized: "Tus nóminas de \(model.year.map { String($0) } ?? "")"))
-        .inspector(isPresented: Binding(get: { model.openPayslip != nil }, set: { if !$0 { model.openPayslip = nil } })) {
+        list.inspector(isPresented: Binding(get: { model.openPayslip != nil }, set: { if !$0 { model.openPayslip = nil } })) {
           Group {
             if let id = model.openPayslip, let p = model.store.payslips.first(where: { $0.id == id }) { PayslipDetail(p: p) }
           }
           .inspectorColumnWidth(min: 360, ideal: 440, max: 640)
         }
       }
-    } else {
-      split
     }
   }
 
-  var split: some View {
+  var list: some View {
     @Bindable var model = model
-    return NavigationSplitView {
-      Group {
-        if model.store.payslips.isEmpty {
-          NoDataView()
-        } else {
-          PayslipList(selection: $model.openPayslip)
-        }
-      }
-      .dataScreen(String(localized: "Nóminas"), subtitle: model.store.payslips.isEmpty ? "" : String(localized: "Tus nóminas de \(model.year.map { String($0) } ?? "")"))
-      .navigationSplitViewColumnWidth(min: 320, ideal: 420)
-    } detail: {
-      if let id = model.openPayslip, let p = model.store.payslips.first(where: { $0.id == id }) {
-        PayslipDetail(p: p)
-      } else if !model.store.payslips.isEmpty {
-        ContentUnavailableView("Elige una nómina", systemImage: "doc.text", description: Text("Abre una para ver sus conceptos."))
-      }
+    return Group {
+      if model.store.payslips.isEmpty { NoDataView() } else { PayslipList(selection: $model.openPayslip) }
     }
+    .dataScreen(String(localized: "Nóminas"), subtitle: model.store.payslips.isEmpty ? "" : String(localized: "Tus nóminas de \(model.year.map { String($0) } ?? "")"))
   }
 }
 

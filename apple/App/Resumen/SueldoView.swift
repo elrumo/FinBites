@@ -3,19 +3,21 @@ import FinanceData
 import FinanceUI
 import SwiftUI
 
-/// Resumen (index.vue): the year in one figure, the cards, month by month, shares, the trend and year by year.
-struct ResumenView: View {
+/// Sueldo (sueldo.vue; it was «Resumen»): the year in one figure, the cards, month by month, shares, the trend and
+/// year by year. On iPhone, rows at the top push Nóminas, Desglose and Renta.
+struct SueldoView: View {
   @Environment(AppModel.self) private var model
   @Environment(\.isCompact) private var compact
 
   var body: some View {
-    NavigationStack {
+    TabStack(tab: .sueldo) {
       Group {
         if model.store.payslips.isEmpty {
-          NoDataView(footer: compact ? AnyView(MoneyLinks()) : nil)
+          NoDataView()
         } else if let a = model.current {
           ScrollView {
             VStack(spacing: 20) {
+              if compact { SectionLinks(year: a.year) }
               MemoryQuestions()
               Hero(a: a)
               CardsRow(year: a.year)
@@ -23,13 +25,6 @@ struct ResumenView: View {
               SharesCard()
               TrendCard()
               YearsCard()
-              if compact { MoneyLinks() }
-              NavigationLink(value: "desglose") {
-                Label("Desglose: acciones, empresa y cada concepto", systemImage: "list.bullet.rectangle")
-                  .frame(maxWidth: .infinity, alignment: .leading)
-                  .cardStyle()
-              }
-              .buttonStyle(.plain)
             }
             .padding()
             .frame(maxWidth: 1100)
@@ -38,17 +33,38 @@ struct ResumenView: View {
           .background(Color.canvas)
         }
       }
-      .navigationDestination(for: String.self) { page in
-        switch page {
-        case "cuentas": CuentasView(embedded: true)
-        case "movimientos": MovimientosView(embedded: true)
-        case "analisis": AnalisisView(embedded: true)
-        case "inversiones": InversionesView(embedded: true)
-        default: DesgloseView(embedded: true)
-        }
-      }
-      .dataScreen(String(localized: "Resumen"), subtitle: model.current.map { String(localized: "Tu \(String($0.year)) de un vistazo") } ?? "")
+      .dataScreen(String(localized: "Sueldo"), subtitle: model.current.map { String(localized: "Tu \(String($0.year)) de un vistazo") } ?? "")
+      .accountButton()
     }
+  }
+}
+
+/// iPhone: Nóminas, Desglose and Renta of the year, pushed from the top of Sueldo.
+private struct SectionLinks: View {
+  let year: Int
+  var body: some View {
+    let pages: [(AppTab, String, String)] = [
+      (.nominas, String(localized: "Nóminas de \(String(year))"), "doc.text"),
+      (.desglose, String(localized: "Desglose"), "list.bullet.rectangle"),
+      (.renta, String(localized: "Renta \(String(year))"), "building.columns"),
+    ]
+    VStack(spacing: 0) {
+      ForEach(pages, id: \.0) { tab, title, symbol in
+        NavigationLink(value: tab) {
+          HStack(spacing: 12) {
+            Image(systemName: symbol).foregroundStyle(.tint).frame(width: 28)
+            Text(title).font(.body.weight(.medium))
+            Spacer()
+            Image(systemName: "chevron.right").font(.footnote).foregroundStyle(.tertiary)
+          }
+          .padding(.vertical, 10)
+          .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        if tab != .renta { Divider() }
+      }
+    }
+    .cardStyle()
   }
 }
 

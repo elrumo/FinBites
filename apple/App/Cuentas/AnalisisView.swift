@@ -64,6 +64,7 @@ struct AnalisisView: View {
           .pickerStyle(.menu)
       }
     }
+    .accountButton()
   }
 }
 
