@@ -155,7 +155,7 @@
         "ca" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ a l’any en %#@arg2@"
+            "value" : "%1$@ a l’any en %#@arg2@"
           },
           "substitutions" : {
             "arg2" : {
@@ -183,7 +183,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ a year in %#@arg2@"
+            "value" : "%1$@ a year in %#@arg2@"
           },
           "substitutions" : {
             "arg2" : {
@@ -211,7 +211,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ al año en %#@arg2@"
+            "value" : "%1$@ al año en %#@arg2@"
           },
           "substitutions" : {
             "arg2" : {
@@ -239,7 +239,7 @@
         "eu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ urtean, %#@arg2@"
+            "value" : "%1$@ urtean, %#@arg2@"
           },
           "substitutions" : {
             "arg2" : {
@@ -267,7 +267,7 @@
         "gl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ ao ano en %#@arg2@"
+            "value" : "%1$@ ao ano en %#@arg2@"
           },
           "substitutions" : {
             "arg2" : {
@@ -295,7 +295,7 @@
         "oc" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ ath an en %#@arg2@"
+            "value" : "%1$@ ath an en %#@arg2@"
           },
           "substitutions" : {
             "arg2" : {
@@ -2201,7 +2201,7 @@
         "ca" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%#@arg1@ · %@ %%"
+            "value" : "%#@arg1@ · %2$@ %%"
           },
           "substitutions" : {
             "arg1" : {
@@ -2229,7 +2229,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%#@arg1@ · %@ %%"
+            "value" : "%#@arg1@ · %2$@ %%"
           },
           "substitutions" : {
             "arg1" : {
@@ -2257,7 +2257,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%#@arg1@ · %@ %%"
+            "value" : "%#@arg1@ · %2$@ %%"
           },
           "substitutions" : {
             "arg1" : {
@@ -2285,7 +2285,7 @@
         "eu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%#@arg1@ · %@ %%"
+            "value" : "%#@arg1@ · %2$@ %%"
           },
           "substitutions" : {
             "arg1" : {
@@ -2313,7 +2313,7 @@
         "gl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%#@arg1@ · %@ %%"
+            "value" : "%#@arg1@ · %2$@ %%"
           },
           "substitutions" : {
             "arg1" : {
@@ -2341,7 +2341,7 @@
         "oc" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%#@arg1@ · %@ %%"
+            "value" : "%#@arg1@ · %2$@ %%"
           },
           "substitutions" : {
             "arg1" : {
@@ -41515,7 +41515,7 @@
         "ca" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "«%@» importat: %#@arg2@"
+            "value" : "«%1$@» importat: %#@arg2@"
           },
           "substitutions" : {
             "arg2" : {
@@ -41543,7 +41543,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“%@” imported: %#@arg2@"
+            "value" : "“%1$@” imported: %#@arg2@"
           },
           "substitutions" : {
             "arg2" : {
@@ -41571,7 +41571,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "«%@» importado: %#@arg2@"
+            "value" : "«%1$@» importado: %#@arg2@"
           },
           "substitutions" : {
             "arg2" : {
@@ -41599,7 +41599,7 @@
         "eu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "«%@» inportatuta: %#@arg2@"
+            "value" : "«%1$@» inportatuta: %#@arg2@"
           },
           "substitutions" : {
             "arg2" : {
@@ -41627,7 +41627,7 @@
         "gl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "«%@» importado: %#@arg2@"
+            "value" : "«%1$@» importado: %#@arg2@"
           },
           "substitutions" : {
             "arg2" : {
@@ -41655,7 +41655,7 @@
         "oc" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "«%@» importat: %#@arg2@"
+            "value" : "«%1$@» importat: %#@arg2@"
           },
           "substitutions" : {
             "arg2" : {

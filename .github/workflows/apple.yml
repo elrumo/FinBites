@@ -8,20 +8,21 @@ on:
       - shared/**
       - server/**
       - tests/apple-fixtures.test.ts
+      - tests/apple-strings.test.ts
       - tests/native.test.ts
       - .github/workflows/apple.yml
   pull_request:
     paths: *paths
 
 jobs:
-  # The fixtures and resources match the TypeScript, and the native API works.
+  # The fixtures and resources match the TypeScript, the String Catalogs' formats match their keys, and the native API works.
   fixtures:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
       - run: bun install --frozen-lockfile
-      - run: bun test tests/apple-fixtures.test.ts tests/native.test.ts
+      - run: bun test tests/apple-fixtures.test.ts tests/apple-strings.test.ts tests/native.test.ts
 
   # FinanceCore stays Foundation-only: it must build and pass on Linux.
   core-linux:
