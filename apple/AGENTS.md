@@ -369,7 +369,8 @@ bun test tests
 ## Release checklist
 
 - [x] CloudKit schema deployed to **production** in the CloudKit Console (2026-12-16, after `-FBInitCloudKitSchema`:
-      all seven record types, with the same field counts as Development). After that, schema changes are additive only.
+      all seven record types, with the same field counts as Development; SchemaV2's `AccountRecord` and `TransactionRecord`
+      on 2026-12-17, before build 5). After that, schema changes are additive only.
 - [x] PCC entitlement approved (2026-12-16) and on the App ID; the app target has it with `FB_PCC`. Never ship
       `FB_PCC` without the entitlement: it crashes on the first prompt.
 - [x] `PrivacyInfo.xcprivacy` complete. App Privacy answers: no data collected by the developer. In server mode data
