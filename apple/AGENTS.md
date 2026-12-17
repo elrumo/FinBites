@@ -331,7 +331,7 @@ bun install
 bun --no-env-file apple/contract/fake-parse.ts &
 bun run build
 env -i PATH="$PATH" PORT=3100 PARSE_URL=http://localhost:4999/parse PARSE_ID=app PARSE_MASTER_KEY=mk bun --no-env-file .output/server/index.mjs &
-BASE=http://localhost:3100 bun --no-env-file apple/contract/smoke.ts      # 60 checks; all must say ok
+BASE=http://localhost:3100 bun --no-env-file apple/contract/smoke.ts      # 62 checks; all must say ok
 # restart the server here: login is rate limited (10 per 5 minutes per IP)
 FB_SERVER_URL=http://localhost:3100 swift test --package-path apple/Packages/FinanceServer --filter ContractTests
 ```

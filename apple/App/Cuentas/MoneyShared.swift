@@ -49,6 +49,12 @@ func shortDay(_ day: String) -> String {
   return d.formatted(.dateTime.day().month(.abbreviated).year())
 }
 
+/// "30 nov" from YYYY-MM-DD.
+func dayMonth(_ day: String) -> String {
+  guard let d = parseISODate(day + "T12:00:00.000Z") else { return day }
+  return d.formatted(.dateTime.day().month(.abbreviated))
+}
+
 /// "noviembre de 2026" from YYYY-MM.
 func monthTitle(_ ym: String) -> String {
   guard let d = parseISODate(ym + "-15T12:00:00.000Z") else { return ym }

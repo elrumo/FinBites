@@ -485,8 +485,10 @@ Footers:
 
 - **Cuentas:** Patrimonio, Tienes and Debes (`netWorth`, with the server's euro rates in server mode), the bank
   connections and their health ("Permiso caducado", "Error al leer", "Leyendo…", "Caduca en N d", "Al día", with
-  "Renovar"), then the accounts by type. A row's menu: Editar, Importar extracto, Ocultar en movimientos, Archivar,
-  Borrar (manual accounts). The + menu: Añadir una cuenta, Importar extracto and, with a server that has Enable
+  "Renovar"), then the accounts by type. A card the server has seen paid (`repay`) says its next charge
+  (`nextCharge`): "Próximo cargo ≈ X hacia el D en <cuenta>" on the card, "Cargo previsto de <tarjeta> ≈ −X hacia el
+  D" on the account that pays it. A row's menu: Editar (a bank's account: its name for you and its type; a card or
+  loan's balance turns negative), Importar extracto, Ocultar en movimientos, Archivar, Borrar (manual accounts). The + menu: Añadir una cuenta, Importar extracto and, with a server that has Enable
   Banking, Conectar un banco (the bank's login opens in the browser; read-only).
 - **Movimientos:** by month, `.searchable` over concept, payee and note, a filter menu (account, in or out,
   category), the totals of what's shown. A movement opens its editor: category, kind, note, tags.

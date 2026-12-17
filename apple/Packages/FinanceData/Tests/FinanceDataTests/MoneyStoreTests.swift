@@ -55,6 +55,17 @@ let moneyCSV = "Fecha;Concepto;Importe\n03/11/2026;MERCADONA;-12,30\n05/11/2026;
     await #expect(throws: FinanceError("Solo una cartera de inversión tiene cuenta de efectivo")) { try await store.save(account: ["cashAccount": .string(a.id)], id: a.id) }
   }
 
+  /// A bank's account keeps the bank's name and balance, but the user can retype it: a card owes, so it turns negative.
+  @Test func retypeABanksAccount() throws {
+    var amex = Account(id: "amex", name: "Cuenta Amex", balance: 41_580)
+    amex.provider = "enablebanking"
+    var book = MoneyBook(accounts: [amex])
+    #expect(try book.save(account: ["type": "checking", "name": "Otra"], id: "amex") == book.accounts[0])
+    #expect(book.accounts[0].typeByUser == nil && book.accounts[0].name == "Cuenta Amex")
+    let card = try book.save(account: ["type": "card", "balance": 1], id: "amex")
+    #expect(card.type == .card && card.balance == -41_580 && card.typeByUser == true)
+  }
+
   @Test func pdfsNeedAServer() async {
     let store = DeviceStore(inMemory: true)
     await #expect(throws: FinanceError.self) { try await store.previewImport(ImportRequest(data: Data("%PDF-1.7".utf8), fileName: "x.pdf")) }

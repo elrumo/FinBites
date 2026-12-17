@@ -226,7 +226,7 @@ the four 2024 edge payslips.
 
 `Money.swift` and `Statements.swift`: accounts, movements and their kinds and categories, minor units and
 `fmtMoney`, `keyOf` (with JavaScript's `toLowerCase`, final sigma included), `mergeTransactions`, net worth, euros at
-the day's rate, `cleanAccount` and `cleanTxnEdit`; then CSV (separator, columns, presets) and Norma 43, and
+the day's rate, `cleanAccount`, `cleanTxnEdit` and a card's `nextCharge`; then CSV (separator, columns, presets) and Norma 43, and
 `statementText` (UTF-8 or Windows-1252). Reading a PDF statement stays on the server.
 
 ## Prompt parity (fixture `prompts.json`)

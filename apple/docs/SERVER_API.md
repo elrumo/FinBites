@@ -162,7 +162,7 @@ integer minor units with a currency; `+` is money in, `−` is money out, and li
 |---|---|---|
 | `GET /api/accounts` | | `{ accounts, rates, netWorth, connections, banking }` |
 | `POST /api/accounts` | `cleanAccount` fields | `Account` (manual) |
-| `PUT /api/accounts/:id` | `cleanAccount` fields (partial) | `Account` |
+| `PUT /api/accounts/:id` | `cleanAccount` fields (partial); a bank's account takes only `customName`, `type` and the flags | `Account` |
 | `DELETE /api/accounts/:id` | | 200; 409 for a connected account |
 | `GET /api/transactions?page&account&from&to&q&status&kind&category` | | `{ items, total, sums, eur }` |
 | `PUT /api/transactions` | `{ ids, category?, note?, tags?, kind?, similar? }` | `{ updated, similar? }`; the edit is the user's (`categorySource: "user"`) |
@@ -171,6 +171,12 @@ integer minor units with a currency; `+` is money in, `−` is money out, and li
 | `GET /api/analysis?period=YYYY-MM\|YYYY\|12m` | | the web's `analyse` output |
 | `GET /api/investments` | | `{ portfolios, totals, allocation, history, missing, connections, cashAccounts, can }` |
 | `GET /api/banking/institutions?country=ES` · `POST /api/banking/connect` · `POST /api/banking/connections/:id/reauth` | | `{ url }` to open in the browser |
+
+`Account` (here and in sync) has two fields the server sets: `typeByUser` (the user retyped a bank's account: a new
+`type` of `card` or `loan` also makes its balance negative, and later bank syncs keep it so) and, on a card or loan,
+`repay: { from, last }`: the account that paid it last and that day, learnt when the server files movements
+(`categoriseAll` pairs the bank's charge with the card's payment). FinanceCore's `nextCharge` turns it into the next
+charge.
 
 Everything is read-only at the banks: no payments, trades or transfers. Bank sessions, keys and Trade Republic
 sessions stay on the server. Descriptions come from banks and files: show them as text, never as markup or prompts.

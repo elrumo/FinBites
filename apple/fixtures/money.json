@@ -1496,6 +1496,296 @@
       true
     ]
   ],
+  "nextCharge": [
+    [
+      {
+        "id": "amex",
+        "provider": "manual",
+        "name": "amex",
+        "type": "card",
+        "currency": "EUR",
+        "balance": -37200,
+        "inNetWorth": true,
+        "hidden": false,
+        "archived": false,
+        "repay": {
+          "from": "bbva",
+          "last": "2026-10-31"
+        }
+      },
+      "2026-11-15",
+      {
+        "amount": 37200,
+        "currency": "EUR",
+        "date": "2026-11-30",
+        "from": "bbva"
+      }
+    ],
+    [
+      {
+        "id": "amex",
+        "provider": "manual",
+        "name": "amex",
+        "type": "card",
+        "currency": "EUR",
+        "balance": -37200,
+        "inNetWorth": true,
+        "hidden": false,
+        "archived": false,
+        "repay": {
+          "from": "bbva",
+          "last": "2026-10-31"
+        }
+      },
+      "2026-12-01",
+      {
+        "amount": 37200,
+        "currency": "EUR",
+        "date": "2026-12-31",
+        "from": "bbva"
+      }
+    ],
+    [
+      {
+        "id": "amex",
+        "provider": "manual",
+        "name": "amex",
+        "type": "card",
+        "currency": "EUR",
+        "balance": -37200,
+        "inNetWorth": true,
+        "hidden": false,
+        "archived": false,
+        "repay": {
+          "from": "bbva",
+          "last": "2026-12-05"
+        }
+      },
+      "2026-12-05",
+      {
+        "amount": 37200,
+        "currency": "EUR",
+        "date": "2027-01-05",
+        "from": "bbva"
+      }
+    ],
+    [
+      {
+        "id": "amex",
+        "provider": "manual",
+        "name": "amex",
+        "type": "card",
+        "currency": "EUR",
+        "balance": 0,
+        "inNetWorth": true,
+        "hidden": false,
+        "archived": false,
+        "repay": {
+          "from": "bbva",
+          "last": "2026-10-31"
+        }
+      },
+      "2026-11-15",
+      null
+    ],
+    [
+      {
+        "id": "amex",
+        "provider": "manual",
+        "name": "amex",
+        "type": "card",
+        "currency": "EUR",
+        "balance": -37200,
+        "inNetWorth": true,
+        "hidden": false,
+        "archived": false
+      },
+      "2026-11-15",
+      null
+    ],
+    [
+      {
+        "id": "amex",
+        "provider": "manual",
+        "name": "amex",
+        "type": "checking",
+        "currency": "EUR",
+        "balance": -37200,
+        "inNetWorth": true,
+        "hidden": false,
+        "archived": false,
+        "repay": {
+          "from": "bbva",
+          "last": "2026-10-31"
+        }
+      },
+      "2026-11-15",
+      null
+    ],
+    [
+      {
+        "id": "amex",
+        "provider": "manual",
+        "name": "amex",
+        "type": "card",
+        "currency": "EUR",
+        "balance": null,
+        "inNetWorth": true,
+        "hidden": false,
+        "archived": false,
+        "repay": {
+          "from": "bbva",
+          "last": "2026-10-31"
+        }
+      },
+      "2026-11-15",
+      null
+    ],
+    [
+      {
+        "id": "amex",
+        "provider": "manual",
+        "name": "amex",
+        "type": "loan",
+        "currency": "EUR",
+        "balance": -37200,
+        "inNetWorth": true,
+        "hidden": false,
+        "archived": false,
+        "repay": {
+          "from": "bbva",
+          "last": "2026-10-31"
+        }
+      },
+      "2026-11-15",
+      {
+        "amount": 37200,
+        "currency": "EUR",
+        "date": "2026-11-30",
+        "from": "bbva"
+      }
+    ],
+    [
+      {
+        "id": "amex",
+        "provider": "manual",
+        "name": "amex",
+        "type": "card",
+        "currency": "EUR",
+        "balance": -37200,
+        "inNetWorth": true,
+        "hidden": false,
+        "archived": false,
+        "repay": {
+          "from": "bbva",
+          "last": "2027-01-31"
+        }
+      },
+      "2027-02-01",
+      {
+        "amount": 37200,
+        "currency": "EUR",
+        "date": "2027-02-28",
+        "from": "bbva"
+      }
+    ],
+    [
+      {
+        "id": "amex",
+        "provider": "manual",
+        "name": "amex",
+        "type": "card",
+        "currency": "EUR",
+        "balance": -37200,
+        "inNetWorth": true,
+        "hidden": false,
+        "archived": false,
+        "repay": {
+          "from": "bbva",
+          "last": "2028-01-30"
+        }
+      },
+      "2028-02-10",
+      {
+        "amount": 37200,
+        "currency": "EUR",
+        "date": "2028-02-29",
+        "from": "bbva"
+      }
+    ],
+    [
+      {
+        "id": "amex",
+        "provider": "manual",
+        "name": "amex",
+        "type": "card",
+        "currency": "EUR",
+        "balance": -37200,
+        "inNetWorth": true,
+        "hidden": false,
+        "archived": false,
+        "repay": {
+          "from": "bbva",
+          "last": "2026-12-20"
+        }
+      },
+      "2026-12-19",
+      {
+        "amount": 37200,
+        "currency": "EUR",
+        "date": "2027-01-20",
+        "from": "bbva"
+      }
+    ],
+    [
+      {
+        "id": "amex",
+        "provider": "manual",
+        "name": "amex",
+        "type": "card",
+        "currency": "EUR",
+        "balance": -37200,
+        "inNetWorth": true,
+        "hidden": false,
+        "archived": false,
+        "repay": {
+          "from": "bbva",
+          "last": "2026-01-15"
+        }
+      },
+      "2026-11-20",
+      {
+        "amount": 37200,
+        "currency": "EUR",
+        "date": "2026-12-15",
+        "from": "bbva"
+      }
+    ],
+    [
+      {
+        "id": "amex",
+        "provider": "manual",
+        "name": "amex",
+        "type": "card",
+        "currency": "USD",
+        "balance": -37200,
+        "inNetWorth": true,
+        "hidden": false,
+        "archived": false,
+        "repay": {
+          "from": "bbva",
+          "last": "2026-10-31"
+        }
+      },
+      "2026-11-15",
+      {
+        "amount": 37200,
+        "currency": "USD",
+        "date": "2026-11-30",
+        "from": "bbva"
+      }
+    ]
+  ],
   "cleanAccount": [
     [
       {

@@ -124,8 +124,18 @@ public struct MoneyBook: Sendable, Equatable {
       if let cash, cash.type == .brokerage || cash.id == id { throw FinanceError(String(localized: "La cuenta de efectivo no puede ser una cartera")) }
       patch["cashAccount"] = cash.map { .string($0.id) } ?? .null
     }
+    if patch["type"]?.string == accounts[i].type.rawValue { patch["type"] = nil }
     if accounts[i].provider != "manual" {
-      for k in ["name", "type", "currency", "balance"] { patch[k] = nil }
+      // A bank's name, currency and balance are the bank's; its type is the user's to correct, and what a card or a
+      // loan owes turns negative.
+      for k in ["name", "currency", "balance"] { patch[k] = nil }
+      if let t = patch["type"]?.string {
+        patch["typeByUser"] = .bool(true)
+        if owes(AccountType(rawValue: t)) {
+          if let b = accounts[i].balance { patch["balance"] = JSONValue(-abs(b)) }
+          if let bs = accounts[i].balances { patch["balances"] = .array(bs.map { Money(currency: $0.currency, amount: -abs($0.amount)).json }) }
+        }
+      }
     } else if patch["balance"] != nil {
       patch["balanceAt"] = .string(now)
     }
