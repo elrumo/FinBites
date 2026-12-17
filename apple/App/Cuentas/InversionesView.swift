@@ -175,12 +175,13 @@ private struct PortfolioSection: View {
         }
       }
       ForEach(Array((p["holdings"]?.array ?? []).enumerated()), id: \.offset) { _, h in
+        let link = NavigationLink { InversionView(id: h["id"]?.string ?? "") } label: { HoldingRow(h: h) }
         if h["source"]?.string == "manual" {
-          Button { edit(h) } label: { HoldingRow(h: h).contentShape(Rectangle()) }
-            .buttonStyle(.plain)
+          let editButton = Button("Editar", systemImage: "pencil") { edit(h) }
             .accessibilityHint(Text("Cambia los títulos o la fecha de consolidación"))
+          link.contextMenu { editButton }.swipeActions { editButton.tint(.accentColor) }
         } else {
-          HoldingRow(h: h)
+          link
         }
       }
       if let c = p["cashAccount"], !c.isNull {

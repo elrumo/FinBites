@@ -185,6 +185,7 @@ integer minor units with a currency; `+` is money in, `−` is money out, and li
 | `GET /api/analysis/items?period&bucket&category&key` | | `{ period, total, count, items }`: what one figure is made of. `bucket`: `income`, `spending`, `saving`, `fixed` or `moved`; `category`: an id, `-` for none; `key`: a payee's. Items are `Txn` plus `bucket` and `eur`, newest first (≤ 2000) |
 | `GET /api/investments` | | `{ portfolios, totals, allocation, history, missing, connections, cashAccounts, can }` |
 | `POST /api/investments/holdings` | `{ account: id \| 'new', name?, security, quantity, avgCost?, vests? }` | `{ account }` |
+| `GET /api/investments/holdings/:id` | | A security's page (Inversiones › a row): `{ holding, portfolio, txns, stats }`: the `PortfolioHolding` plus `unvested` and `eur` (its value in euro cents at today's rate, or `null`), its portfolio `{ id, name, provider }`, every movement of its ISIN in that portfolio, newest first, and `positionStats` (`bought`, `sold`, `income`, `fees`, `taxes`, `first`, `other`, `mwr`: `{ annual, period, since, days }` or `null`). Its price history the app asks Yahoo for itself (`MarketClient`); 404 for another's |
 | `PUT /api/investments/holdings/:id` | `{ quantity, avgCost?, vests? }` (only a hand-typed one) | `{ ok }` |
 | `DELETE /api/investments/holdings/:id` | | `{ ok }` |
 | `GET /api/banking/institutions?country=ES` · `POST /api/banking/connect` · `POST /api/banking/connections/:id/reauth` | | `{ url }` to open in the browser |
