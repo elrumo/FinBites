@@ -35,6 +35,19 @@ function takeLocal(key: string, ttlMs: number) {
   return true
 }
 
+/**
+ * `run` (a withLock call) again until it gets its lock: for a change the user just made, which a run already going read
+ * too early to see. → its result, or null after `tries`. ponytail: polls every `waitMs`; a held lock's holder could
+ * signal instead if waits get long.
+ */
+export async function whenFree<T>(run: () => Promise<T | null>, tries = 120, waitMs = 500): Promise<T | null> {
+  for (let i = 1; ; i++) {
+    const out = await run()
+    if (out !== null || i >= tries) return out
+    await new Promise(r => setTimeout(r, waitMs))
+  }
+}
+
 /** withLock that says 409 when it is taken: for a request the user made. */
 export async function lockedOr409<T>(key: string, ttlMs: number, fn: () => Promise<T>, message = 'Ya se está actualizando: espera un momento'): Promise<T> {
   let ran = false

@@ -10,6 +10,7 @@ export default defineEventHandler(async (event) => {
     const r = await editProfile(user.objectId, edit)
     if (r !== false) { apply = true; moved += r }
   }
-  const filed = apply ? moved + (await categoriseAll(user.objectId) ?? 0) : undefined
+  // After a run already going (an import's), which read the profile before this change.
+  const filed = apply ? moved + (await whenFree(() => categoriseAll(user.objectId)) ?? 0) : undefined
   return { ...await profilesFor(user.objectId), ...(filed !== undefined && { filed }) }
 })

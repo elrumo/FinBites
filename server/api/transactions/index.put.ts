@@ -16,7 +16,7 @@ export default defineEventHandler(async (event) => {
   let similar: number | undefined
   if (body?.similar === true && patch.category !== undefined) {
     await learnRules(user.objectId, ids, patch.category)
-    similar = await categoriseAll(user.objectId) ?? 0
+    similar = await whenFree(() => categoriseAll(user.objectId)) ?? 0
   }
   const subs = Array.isArray(patch.subcategories) ? patch.subcategories : patch.subcategories?.__op === 'AddUnique' ? patch.subcategories.objects : []
   const suggestions = body?.suggest === true && (patch.category || subs.length)
