@@ -132,7 +132,9 @@ import Testing
     for v in [0.0, 15] {
       #expect(pendingQuestions([espp], mergeMemory([], MemoryChange(text: q.said(v), key: q.key.rawValue, value: v))).isEmpty)
     }
-    #expect(lots([espp], nil, 15)[0].market == 90 / (1 - 15.0 / 100))
+    // Typed first: as one #expect, the literals' types took the CI compiler past its time limit.
+    let atDiscount: Double = 90 / (1 - 15.0 / 100)
+    #expect(lots([espp], nil, 15)[0].market == atDiscount)
     #expect(quoted(holding(lots([espp], nil)), nil).value.isNaN)
   }
 
