@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { findCashAccount, flowsComplete, historyOf, investmentSummary, isIsin, mirrors, moneyWeighted, portfolioLinks, unitPrice, units, xirr, type PortfolioHolding } from '../shared/utils/investments'
+import { findCashAccount, flowsComplete, historyOf, investmentSummary, isIsin, mirrors, moneyWeighted, portfolioLinks, positionStats, unitPrice, units, xirr, type PortfolioHolding } from '../shared/utils/investments'
 import type { Account, Txn } from '../shared/utils/money'
 
 let n = 0
@@ -87,6 +87,25 @@ test('flowsComplete and moneyWeighted: a return only when the movements explain 
   expect(r.annual).toBeGreaterThan(0.07)
   expect(r.annual).toBeLessThan(0.11)
   expect(moneyWeighted(buys.map(t => ({ ...t, currency: 'USD' })), 132000, 'EUR', '2026-01-02')).toBeNull()
+})
+
+test('positionStats: one security\'s movements added up, its return only when they explain its units', () => {
+  const isin = 'IE00B4L5Y983'
+  const ts = [
+    tx({ account: 'tr', bookingDate: '2025-01-02', amount: -100000, kind: 'buy', isin, quantity: 10 }),
+    tx({ account: 'tr', bookingDate: '2025-10-01', amount: 30000, kind: 'sell', isin, quantity: 2.5 }),
+    tx({ account: 'tr', bookingDate: '2025-11-01', amount: 1200, kind: 'dividend', isin }),
+    tx({ account: 'tr', bookingDate: '2025-11-01', amount: -100, kind: 'tax', isin }),
+    tx({ account: 'tr', bookingDate: '2025-01-02', amount: -100, kind: 'fee', isin }),
+    tx({ account: 'tr', bookingDate: '2025-06-01', amount: -500, kind: 'buy', isin: 'US0378331005', quantity: 1 }), // another security
+    tx({ account: 'tr', bookingDate: '2025-12-01', amount: 900, kind: 'dividend', isin, currency: 'USD' }) // another currency
+  ]
+  const s = positionStats(hold({ isin, quantity: 7.5, price: 11000 }), ts, '2026-01-02')
+  expect(s).toMatchObject({ bought: 100000, sold: 30000, income: 1200, fees: 100, taxes: 100, first: '2025-01-02', other: 1 })
+  expect(s.mwr).toBeNull() // a dividend in dollars: no return
+  const eur = ts.slice(0, -1)
+  expect(positionStats(hold({ isin, quantity: 7.5, price: 11000 }), eur, '2026-01-02').mwr!.annual).toBeGreaterThan(0)
+  expect(positionStats(hold({ isin, quantity: 9, price: 11000 }), eur, '2026-01-02').mwr).toBeNull() // units bought before the history
 })
 
 test('investmentSummary: value, cost, gains, income and cash in euros; history from snapshots; a cash account once', () => {

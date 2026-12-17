@@ -176,6 +176,24 @@ export function moneyWeighted(ts: Pick<Txn, 'kind' | 'isin' | 'amount' | 'curren
   return { annual, period: (1 + annual) ** (days / 365) - 1, since, days }
 }
 
+/**
+ * What one position's movements add up to (Inversiones › a security): bought and sold, what it paid and cost, since
+ * when, and its money-weighted return when they explain the units held. In the holding's currency: a movement in
+ * another one isn't added up (`other` counts them).
+ */
+export function positionStats(h: Pick<PortfolioHolding, 'isin' | 'quantity' | 'value' | 'currency'>, ts: Pick<Txn, 'kind' | 'isin' | 'quantity' | 'amount' | 'currency' | 'bookingDate'>[], today: string) {
+  const mine = ts.filter(t => t.isin === h.isin && isInvestmentKind(t.kind))
+  const same = mine.filter(t => t.currency === h.currency)
+  const total = (...kinds: TxnKind[]) => same.filter(t => kinds.includes(t.kind)).reduce((n, t) => n + t.amount, 0)
+  return {
+    bought: -total('buy'), sold: total('sell'), income: total('dividend', 'interest'), fees: -total('fee'), taxes: -total('tax'),
+    first: mine.reduce<string | undefined>((d, t) => !d || t.bookingDate < d ? t.bookingDate : d, undefined),
+    other: mine.length - same.length,
+    mwr: flowsComplete([h], mine) ? moneyWeighted(mine, h.value, h.currency, today) : null
+  }
+}
+export type PositionStats = ReturnType<typeof positionStats>
+
 // ---- The page ----
 type Snapshot = { account: string, date: string, balance: number }
 

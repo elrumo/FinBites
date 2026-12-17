@@ -303,7 +303,7 @@ const empty = computed(() => inv.value && !inv.value.portfolios.length)
           <p v-if="!p.holdings.length" class="px-4 py-6 text-center text-sm text-muted sm:px-6">
             {{ t('Sin posiciones.') }}
           </p>
-          <UTable v-else :data="p.holdings" :columns="columns" class="text-sm" />
+          <UTable v-else :data="p.holdings" :columns="columns" class="text-sm" :ui="{ tr: 'cursor-pointer' }" @select="(_e: Event, row: any) => navigateTo(`/inversion/${row.original.id}`)" />
           <p v-if="p.holdings.some(h => h.priceSource !== 'provider')" class="px-4 pb-3 text-xs text-muted sm:px-6">
             {{ t('* Precio de Yahoo Finance o del extracto: pasa el ratón por encima para ver de cuándo es.') }}
           </p>

@@ -1767,5 +1767,14 @@
   "Una app de este ordenador, como Claude Code, quiere leer tus datos de FinBites": "Ordenagailu honetako aplikazio batek, Claude Codek adibidez, zure FinBites datuak irakurri nahi ditu",
   "Claude quiere leer tus datos de FinBites": "Claudek zure FinBites datuak irakurri nahi ditu",
   "Verá las cuentas, movimientos, análisis, pagos periódicos, inversiones, nóminas y renta de {email}, sin poder cambiar nada.": "{email} kontuaren kontuak, mugimenduak, azterketa, aldizkako ordainketak, inbertsioak, nominak eta errenta ikusiko ditu, ezer aldatu ezin izanda.",
-  "Permitir": "Baimendu"
+  "Permitir": "Baimendu",
+  "Comprado": "Erosita",
+  "Vendido": "Salduta",
+  "Comisiones": "Komisioak",
+  "1 mes": "Hilabete 1",
+  "6 meses": "6 hilabete",
+  "1 año": "Urte 1",
+  "5 años": "5 urte",
+  "Sin movimientos de este valor.": "Balore honen mugimendurik ez.",
+  "Yahoo Finance no tiene su histórico.": "Yahoo Finance-k ez du haren historikorik."
 }

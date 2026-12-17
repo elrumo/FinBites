@@ -1767,5 +1767,14 @@
   "Una app de este ordenador, como Claude Code, quiere leer tus datos de FinBites": "Unha app deste ordenador, como Claude Code, quere ler os teus datos de FinBites",
   "Claude quiere leer tus datos de FinBites": "Claude quere ler os teus datos de FinBites",
   "Verá las cuentas, movimientos, análisis, pagos periódicos, inversiones, nóminas y renta de {email}, sin poder cambiar nada.": "Verá as contas, movementos, análise, pagamentos periódicos, investimentos, nóminas e renda de {email}, sen poder cambiar nada.",
-  "Permitir": "Permitir"
+  "Permitir": "Permitir",
+  "Comprado": "Mercado",
+  "Vendido": "Vendido",
+  "Comisiones": "Comisións",
+  "1 mes": "1 mes",
+  "6 meses": "6 meses",
+  "1 año": "1 ano",
+  "5 años": "5 anos",
+  "Sin movimientos de este valor.": "Sen movementos deste valor.",
+  "Yahoo Finance no tiene su histórico.": "Yahoo Finance non ten o seu histórico."
 }

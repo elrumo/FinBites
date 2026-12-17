@@ -1767,5 +1767,14 @@
   "Una app de este ordenador, como Claude Code, quiere leer tus datos de FinBites": "Ua aplicacion d’aguest ordinador, coma Claude Code, vò liéger es tues donades de FinBites",
   "Claude quiere leer tus datos de FinBites": "Claude vò liéger es tues donades de FinBites",
   "Verá las cuentas, movimientos, análisis, pagos periódicos, inversiones, nóminas y renta de {email}, sin poder cambiar nada.": "Veirà es compdes, moviments, analisi, pagaments periodics, inversions, nòmines e renda de {email}, sense poder cambiar arren.",
-  "Permitir": "Permeter"
+  "Permitir": "Permeter",
+  "Comprado": "Crompat",
+  "Vendido": "Venut",
+  "Comisiones": "Comissions",
+  "1 mes": "1 mes",
+  "6 meses": "6 mesi",
+  "1 año": "1 an",
+  "5 años": "5 ans",
+  "Sin movimientos de este valor.": "Sense moviments d’aguest valor.",
+  "Yahoo Finance no tiene su histórico.": "Yahoo Finance non n’a er istoric."
 }

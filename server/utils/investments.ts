@@ -1,6 +1,6 @@
 import { createError } from 'h3'
 import { balancesOf, cleanAccount, foreign, fromMinor, type Account } from '../../shared/utils/money'
-import { findCashAccount, investmentSummary, isIsin, unitPrice, units, vested, worth, type PortfolioHolding } from '../../shared/utils/investments'
+import { findCashAccount, investmentSummary, isIsin, positionStats, unitPrice, units, vested, worth, type PortfolioHolding } from '../../shared/utils/investments'
 import { positionKey } from '../../shared/utils/brokerStatements'
 
 // Portfolios in Parse: an `Account` of type brokerage, its positions as `PortfolioHolding` objects (one per security, replaced
@@ -190,6 +190,27 @@ export async function revalueDue(limit = 20) {
   for (const [id, userId] of due) {
     const account = await ownedAccount(userId, id).catch(() => null)
     if (account && !account.archived) await withLock(`account:${id}`, 10 * 60_000, () => revalue(userId, account, { yahoo: true })).catch(e => console.warn(`[investments] revalue ${id}: ${e?.message || e}`))
+  }
+}
+
+/**
+ * A position's page (Inversiones › a security): the holding, its value in euros (null without a rate), its portfolio,
+ * every movement of that security there (newest first) and what they add up to, and its Yahoo symbol for the price
+ * chart (/api/market/quote), found by ISIN when it has none yet.
+ */
+export async function holdingPageFor(userId: string, id: string) {
+  const h = toHolding(await ownedObject('Holding', userId, id, 'Posición no encontrada'))
+  const [account, txns, rates, symbol] = await Promise.all([
+    ownedAccount(userId, h.account),
+    ownedAll('Transaction', userId, { account: h.account, isin: h.isin }, undefined, '-bookingDate').then(r => r.map(toTxn)),
+    eurRates([h.currency]),
+    h.symbol || symbolFor(h.isin)
+  ])
+  const rate = h.currency === 'EUR' ? 1 : rates[h.currency]
+  return {
+    holding: { ...h, symbol: symbol || undefined, unvested: !vested(h, today()), eur: rate ? Math.round(fromMinor(h.value, h.currency) * rate * 100) : null },
+    portfolio: { id: account.id, name: account.customName || account.name, provider: account.provider },
+    txns, stats: positionStats(h, txns, today())
   }
 }
 
