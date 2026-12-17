@@ -39,6 +39,7 @@ for platform in ${FB_PLATFORMS:-ios mac}; do
   xcodebuild archive -project FinBites.xcodeproj -scheme "$SCHEME" -configuration Release \
     -destination "$DEST" -archivePath "$ARCHIVE" "${AUTH[@]}" -quiet
   asc xcode export --archive-path "$ARCHIVE" "--$KIND-path" "$FILE" --overwrite --output table "${FLAGS[@]}"
-  asc builds upload --app "$APP_ID" "--$KIND" "$FILE" --wait --output table
+  # A Mac PKG carries no version asc can read, so both say it.
+  asc builds upload --app "$APP_ID" "--$KIND" "$FILE" --version "$VERSION" --build-number "$BUILD" --wait --output table
   rm -f "$FILE" "${ARCHIVE%.xcarchive}"-ExportOptions-*.plist
 done
