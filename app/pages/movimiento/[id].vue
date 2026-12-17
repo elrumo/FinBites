@@ -93,16 +93,16 @@ async function save() {
       </section>
       <div v-else class="grid items-start gap-5 sm:gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)]">
         <div class="space-y-5 sm:space-y-6">
-          <UCard>
+          <UCard class="morph-on">
             <button type="button" class="pressable -m-1 mb-3 flex max-w-full items-center gap-3 rounded-xl p-1 text-start hover:bg-elevated/50" :aria-label="t('Cambiar el nombre, el logo o el contacto de {payee}', { payee })" @click="editingPayee = true">
-              <PayeeAvatar :profile="profile" :icon="cats.find(m.category)?.icon || 'i-lucide-store'" />
+              <PayeeAvatar :profile="profile" :icon="cats.find(m.category)?.icon || 'i-lucide-store'" class="morph-avatar" />
               <span class="min-w-0">
-                <span class="block truncate font-semibold text-highlighted">{{ payee }}</span>
+                <span class="morph-title block truncate font-semibold text-highlighted">{{ payee }}</span>
                 <span v-if="payee !== payeeOf(m)" class="block truncate text-xs text-muted">{{ payeeOf(m) }}</span>
               </span>
               <UIcon name="i-lucide-pencil" class="size-3.5 shrink-0 text-dimmed" aria-hidden="true" />
             </button>
-            <p class="num display text-3xl" :class="m.amount > 0 ? 'text-success' : 'text-highlighted'">
+            <p class="morph-amount num display w-fit text-3xl" :class="m.amount > 0 ? 'text-success' : 'text-highlighted'">
               {{ fmtMoney(m.amount, m.currency, true) }}
             </p>
             <p v-if="m.original" class="num mt-1 text-sm text-muted">

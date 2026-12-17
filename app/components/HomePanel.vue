@@ -11,9 +11,13 @@ const profiles = useProfiles()
 useHead({ title: `${t('Inicio')} · FinBites` })
 const { data: acc } = useAccounts()
 const { data: payslips, all } = usePayslips()
-const { data: an } = useFetch<Analysis & { accounts: number, ai: boolean }>('/api/analysis', { key: 'home-analysis' })
-const { data: txns } = useFetch<TxnPage>('/api/transactions', { key: 'home-txns', default: () => ({ items: [], total: 0, sums: {} }) })
+// Awaited, so the page arrives whole: a row the user comes back to morphs back into place (useMorph).
+const [{ data: an }, { data: txns }] = await Promise.all([
+  useFetch<Analysis & { accounts: number, ai: boolean }>('/api/analysis', { key: 'home-analysis' }),
+  useFetch<TxnPage>('/api/transactions', { key: 'home-txns', default: () => ({ items: [], total: 0, sums: {} }) })
+])
 const { items: addItems, uploading, add } = useAdd()
+const morph = useMorph()
 
 const accounts = computed(() => acc.value.accounts.filter(a => !a.archived))
 const hasAccounts = computed(() => accounts.value.length > 0)
@@ -131,7 +135,7 @@ const askIt = () => navigateTo({ path: '/asistente', query: question.value.trim(
 
       <div v-else class="grid shrink-0 gap-5 sm:gap-6 lg:grid-cols-3">
         <!-- Patrimonio -->
-        <section v-if="hasAccounts" class="surface rise relative overflow-hidden p-5 sm:p-6" aria-labelledby="nw-title">
+        <section v-if="hasAccounts" class="surface rise relative overflow-hidden p-5 sm:p-6" style="view-transition-name: card-networth; view-transition-class: card" aria-labelledby="nw-title">
           <div aria-hidden="true" class="pointer-events-none absolute -top-28 -left-16 size-64 rounded-full bg-primary/8 blur-3xl" />
           <div class="relative flex h-full flex-col">
             <h2 id="nw-title" class="text-sm font-medium text-muted">
@@ -267,29 +271,31 @@ const askIt = () => navigateTo({ path: '/asistente', query: question.value.trim(
         <!-- Últimos movimientos -->
         <HomeCard v-if="hasAccounts && latest.length" :title="t('Últimos movimientos')" to="/movimientos" :more="t('Ver todos')" :class="upcoming.length ? 'lg:col-span-2' : 'lg:col-span-3'">
           <ul class="-mx-2">
-            <li v-for="m in latest" :key="m.id" class="flex items-center gap-3 rounded-lg px-2 py-2">
-              <PayeeAvatar :profile="profiles.of(payeeKey(m))" :icon="catOf(m.category)?.icon || (m.amount > 0 ? 'i-lucide-arrow-down-left' : 'i-lucide-arrow-up-right')" />
-              <span class="min-w-0 flex-1">
-                <span class="block truncate text-sm font-medium text-highlighted">{{ profiles.of(payeeKey(m))?.name || m.counterparty || m.description }}</span>
-                <span class="block truncate text-xs text-muted">{{ shortDate(`${m.bookingDate}T12:00:00`) }} · {{ t(catOf(m.category)?.label || 'Sin categoría') }} · {{ nameOf(m.account) }}</span>
-              </span>
-              <span class="num shrink-0 text-sm font-semibold" :class="m.amount > 0 ? 'text-success' : 'text-highlighted'">{{ fmtMoney(m.amount, m.currency, true) }}</span>
+            <li v-for="m in latest" :key="m.id">
+              <NuxtLink :to="`/movimiento/${m.id}`" class="pressable flex items-center gap-3 rounded-lg px-2 py-2 hover:bg-elevated/50" :class="{ 'morph-on': morph === `txn:${m.id}` }">
+                <PayeeAvatar :profile="profiles.of(payeeKey(m))" :icon="catOf(m.category)?.icon || (m.amount > 0 ? 'i-lucide-arrow-down-left' : 'i-lucide-arrow-up-right')" class="morph-avatar" />
+                <span class="min-w-0 flex-1">
+                  <span class="morph-title block truncate text-sm font-medium text-highlighted">{{ profiles.of(payeeKey(m))?.name || m.counterparty || m.description }}</span>
+                  <span class="block truncate text-xs text-muted">{{ shortDate(`${m.bookingDate}T12:00:00`) }} · {{ t(catOf(m.category)?.label || 'Sin categoría') }} · {{ nameOf(m.account) }}</span>
+                </span>
+                <span class="morph-amount num shrink-0 text-sm font-semibold" :class="m.amount > 0 ? 'text-success' : 'text-highlighted'">{{ fmtMoney(m.amount, m.currency, true) }}</span>
+              </NuxtLink>
             </li>
           </ul>
         </HomeCard>
 
-        <!-- Próximos pagos -->
-        <HomeCard v-if="upcoming.length" :title="t('Próximos pagos')" :hint="t('{amount} al mes en pagos periódicos', { amount: fmtMoney(monthly) })" to="/periodicos" :more="t('Ver todos')" :class="{ 'lg:col-span-3': !hasAccounts || !latest.length }">
+        <!-- Próximos pagos: each to its payee's page; one the user added (no movements of its own) to Pagos periódicos. -->
+        <HomeCard v-if="upcoming.length" :title="t('Próximos pagos')" :hint="t('{amount} al mes en pagos periódicos', { amount: fmtMoney(monthly) })" to="/periodicos" :more="t('Ver todos')" style="view-transition-name: card-upcoming; view-transition-class: card" :class="{ 'lg:col-span-3': !hasAccounts || !latest.length }">
           <ul class="-mx-2">
-            <li v-for="r in upcoming" :key="r.key" class="flex items-center gap-3 rounded-lg px-2 py-2">
-              <span class="grid size-9 shrink-0 place-items-center rounded-xl bg-elevated text-toned">
-                <UIcon :name="catOf(r.category)?.icon || 'i-lucide-repeat'" class="size-4" aria-hidden="true" />
-              </span>
-              <span class="min-w-0 flex-1">
-                <span class="block truncate text-sm font-medium text-highlighted">{{ r.payee }}</span>
-                <span class="block truncate text-xs" :class="days(r.next) <= 2 ? 'font-medium text-warning' : 'text-muted'">{{ when(r.next) }}</span>
-              </span>
-              <span class="num shrink-0 text-sm font-semibold text-highlighted">{{ fmtMoney(r.amount) }}</span>
+            <li v-for="r in upcoming" :key="r.key">
+              <NuxtLink :to="r.key.startsWith('sub:') ? '/periodicos' : `/comercio/${encodeURIComponent(r.key)}`" class="pressable flex items-center gap-3 rounded-lg px-2 py-2 hover:bg-elevated/50" :class="{ 'morph-on': morph === `payee:${r.key}` }">
+                <PayeeAvatar :profile="profiles.of(r.key)" :icon="catOf(r.category)?.icon || 'i-lucide-repeat'" class="morph-avatar" />
+                <span class="min-w-0 flex-1">
+                  <span class="morph-title block truncate text-sm font-medium text-highlighted">{{ profiles.of(r.key)?.name || r.payee }}</span>
+                  <span class="block truncate text-xs" :class="days(r.next) <= 2 ? 'font-medium text-warning' : 'text-muted'">{{ when(r.next) }}</span>
+                </span>
+                <span class="num shrink-0 text-sm font-semibold text-highlighted">{{ fmtMoney(r.amount) }}</span>
+              </NuxtLink>
             </li>
           </ul>
         </HomeCard>
@@ -314,7 +320,7 @@ const askIt = () => navigateTo({ path: '/asistente', query: question.value.trim(
         </HomeCard>
 
         <!-- Tu sueldo -->
-        <HomeCard :title="t('Tu sueldo')" :to="last ? '/sueldo' : undefined" :more="t('Ver sueldo')" :class="{ 'lg:col-span-2': !hasAccounts }">
+        <HomeCard :title="t('Tu sueldo')" :to="last ? '/sueldo' : undefined" :more="t('Ver sueldo')" style="view-transition-name: card-pay; view-transition-class: card" :class="{ 'lg:col-span-2': !hasAccounts }">
           <template v-if="last && year">
             <p class="eyebrow">
               {{ t('Última nómina') }} · {{ period(last) }}
@@ -354,7 +360,7 @@ const askIt = () => navigateTo({ path: '/asistente', query: question.value.trim(
         </HomeCard>
 
         <!-- Tu renta -->
-        <HomeCard v-if="year" :title="t('Tu renta {year}', { year: year.year })" :hint="t('Estimada con tus nóminas')" to="/renta" :more="t('Ver renta')">
+        <HomeCard v-if="year" :title="t('Tu renta {year}', { year: year.year })" :hint="t('Estimada con tus nóminas')" to="/renta" :more="t('Ver renta')" style="view-transition-name: card-renta; view-transition-class: card">
           <p class="text-sm font-medium" :class="refund >= 0 ? 'text-success' : 'text-error'">
             {{ refund >= 0 ? t('A devolver') : t('A pagar') }}
           </p>
@@ -367,7 +373,7 @@ const askIt = () => navigateTo({ path: '/asistente', query: question.value.trim(
         </HomeCard>
 
         <!-- Pregunta a FinBites -->
-        <form class="surface flex items-center gap-3 p-2 ps-4 lg:col-span-3" @submit.prevent="askIt">
+        <form class="surface flex items-center gap-3 p-2 ps-4 lg:col-span-3" style="view-transition-name: ask; view-transition-class: card" @submit.prevent="askIt">
           <UIcon name="i-lucide-sparkles" class="size-5 shrink-0 text-primary" aria-hidden="true" />
           <label for="home-ask" class="sr-only">{{ t('Pregunta a FinBites') }}</label>
           <input id="home-ask" v-model="question" type="text" class="min-w-0 flex-1 bg-transparent py-2 text-sm text-highlighted outline-none placeholder:text-dimmed" :placeholder="t('¿Cuánto me devolverá la renta?')">

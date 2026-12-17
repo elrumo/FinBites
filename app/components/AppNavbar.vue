@@ -19,10 +19,10 @@ useHead({ bodyAttrs: { class: computed(() => privacy.value ? 'privacy' : '') } }
       <UDashboardSidebarCollapse class="hit max-lg:hidden -ms-1.5" />
       <slot name="leading" />
       <div class="min-w-0">
-        <h1 class="truncate text-[1.0625rem] font-semibold tracking-tight text-highlighted lg:text-base">
+        <h1 class="page-title truncate text-[1.0625rem] font-semibold tracking-tight text-highlighted lg:text-base">
           {{ title }}
         </h1>
-        <p v-if="description" class="truncate text-xs text-muted max-lg:hidden">
+        <p v-if="description" class="page-description truncate text-xs text-muted max-lg:hidden">
           {{ description }}
         </p>
       </div>

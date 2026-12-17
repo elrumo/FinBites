@@ -228,7 +228,7 @@ const menu = (a: Account): DropdownMenuItem[][] => [
 
       <template v-else>
         <dl class="grid shrink-0 grid-cols-3 gap-2 sm:gap-3">
-          <div class="surface rise px-4 py-3 sm:px-5 sm:py-4">
+          <div class="surface rise px-4 py-3 sm:px-5 sm:py-4" style="view-transition-name: card-networth; view-transition-class: card">
             <dt class="text-xs text-muted sm:text-sm">
               {{ t('Patrimonio') }}
             </dt>

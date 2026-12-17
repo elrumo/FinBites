@@ -251,7 +251,7 @@ async function removeChat(id: string) {
 
     <template #footer>
       <UContainer class="max-w-3xl pb-4 max-lg:pb-[calc(var(--tabbar)+0.75rem)]">
-        <UChatPrompt ref="prompt" v-model="input" v-model:files="files" :accept="ATTACHABLE" :error="error ? new Error(error) : undefined" :placeholder="t('Pregunta sobre tus nóminas, acciones o divisas…')" :disabled="!data.length" class="shadow-(--app-raised-shadow)" @submit="ask()">
+        <UChatPrompt ref="prompt" v-model="input" v-model:files="files" :accept="ATTACHABLE" :error="error ? new Error(error) : undefined" :placeholder="t('Pregunta sobre tus nóminas, acciones o divisas…')" :disabled="!data.length" class="shadow-(--app-raised-shadow)" style="view-transition-name: ask; view-transition-class: card" @submit="ask()">
           <UTooltip :text="t('Adjuntar imágenes, PDF o archivos de texto')">
             <UButton icon="i-lucide-paperclip" color="neutral" variant="ghost" :aria-label="t('Adjuntar archivos')" :disabled="!data.length" @click="prompt?.open()" />
           </UTooltip>

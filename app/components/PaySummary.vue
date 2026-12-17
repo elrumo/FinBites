@@ -80,7 +80,7 @@ const pick = (y: number) => { year.value = y }
   <template v-else-if="a">
     <MemoryQuestions />
     <!-- The year in one figure: what reached the account, and where the rest of the gross went. -->
-    <section class="surface rise relative shrink-0 overflow-hidden p-5 sm:p-7" aria-labelledby="hero-title">
+    <section class="surface rise relative shrink-0 overflow-hidden p-5 sm:p-7" style="view-transition-name: card-pay; view-transition-class: card" aria-labelledby="hero-title">
       <div aria-hidden="true" class="pointer-events-none absolute -top-32 -left-20 size-80 rounded-full bg-primary/8 blur-3xl" />
       <div class="relative grid gap-7 lg:grid-cols-[minmax(0,1fr)_minmax(0,21rem)] lg:gap-12">
         <div class="min-w-0">

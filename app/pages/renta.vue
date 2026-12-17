@@ -63,7 +63,7 @@ const good = computed(() => r.value.refund >= 0)
       <NoData v-if="!data.length" />
       <template v-else-if="a">
         <!-- The answer first, then the three lines it comes from. -->
-        <section class="surface rise relative shrink-0 overflow-hidden p-5 sm:p-7" aria-labelledby="renta-title">
+        <section class="surface rise relative shrink-0 overflow-hidden p-5 sm:p-7" style="view-transition-name: card-renta; view-transition-class: card" aria-labelledby="renta-title">
           <div aria-hidden="true" class="pointer-events-none absolute -top-32 -left-20 size-80 rounded-full blur-3xl" :class="good ? 'bg-success/10' : 'bg-error/10'" />
           <div class="relative grid gap-7 lg:grid-cols-[minmax(0,1fr)_minmax(0,25rem)] lg:gap-12">
             <div class="min-w-0">

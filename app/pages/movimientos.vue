@@ -24,7 +24,7 @@ watch(search, (v) => { clearTimeout(typing); typing = setTimeout(() => setFilter
 
 const pages = ref(1)
 watch(filters, () => { pages.value = 1; selected.value = new Set() })
-const { data, status } = useFetch<TxnPage>('/api/transactions', { query: computed(() => ({ ...filters.value })), default: () => ({ items: [], total: 0, sums: {} }) })
+const { data, status } = await useFetch<TxnPage>('/api/transactions', { query: computed(() => ({ ...filters.value })), default: () => ({ items: [], total: 0, sums: {} }) })
 // More pages, appended: the first page comes from useFetch (server-rendered), the rest as asked for.
 const more = ref<Txn[]>([])
 const loadingMore = ref(false)
@@ -64,6 +64,7 @@ const dayLabel = (d: string) => {
 // The app's categories and the user's own; '-' is "no category", '*' "any".
 const { find: category, label: categoryLabel, items: categoryItems } = useCategories()
 const profiles = useProfiles()
+const morph = useMorph()
 
 const accountItems = computed(() => [{ value: '*', label: t('Todas las cuentas') }, ...accounts.value.map(a => ({ value: a.id, label: shownName(a) }))])
 const dirItems = [{ value: '*', label: t('Todo') }, { value: 'in', label: t('Entradas') }, { value: 'out', label: t('Salidas') }]
@@ -174,11 +175,11 @@ const exportUrl = (format: 'csv' | 'json') => `/api/transactions/export?${new UR
           <ul class="surface divide-y divide-default overflow-hidden">
             <li v-for="m in d.list" :key="m.id" class="flex items-center gap-2 ps-3">
               <UCheckbox :model-value="selected.has(m.id)" :aria-label="t('Seleccionar {name}', { name: m.description })" @update:model-value="toggle(m.id)" />
-              <NuxtLink :to="`/movimiento/${m.id}`" class="pressable flex min-w-0 flex-1 items-center gap-3 py-2.5 pe-4 text-start hover:bg-elevated/40 active:bg-elevated/60">
-                <PayeeAvatar :profile="profiles.of(payeeKey(m))" :icon="category(m.category)?.icon || (m.amount > 0 ? 'i-lucide-arrow-down-left' : 'i-lucide-arrow-up-right')" />
+              <NuxtLink :to="`/movimiento/${m.id}`" class="pressable flex min-w-0 flex-1 items-center gap-3 py-2.5 pe-4 text-start hover:bg-elevated/40 active:bg-elevated/60" :class="{ 'morph-on': morph === `txn:${m.id}` }">
+                <PayeeAvatar :profile="profiles.of(payeeKey(m))" :icon="category(m.category)?.icon || (m.amount > 0 ? 'i-lucide-arrow-down-left' : 'i-lucide-arrow-up-right')" class="morph-avatar" />
                 <span class="min-w-0 flex-1">
                   <span class="flex items-center gap-1.5">
-                    <span class="truncate font-medium text-highlighted">{{ profiles.of(payeeKey(m))?.name || m.counterparty || m.description }}</span>
+                    <span class="morph-title truncate font-medium text-highlighted">{{ profiles.of(payeeKey(m))?.name || m.counterparty || m.description }}</span>
                     <UBadge v-if="m.status === 'pending'" :label="t('Pendiente')" color="warning" variant="subtle" size="sm" />
                   </span>
                   <span class="block truncate text-xs text-muted">
@@ -186,7 +187,7 @@ const exportUrl = (format: 'csv' | 'json') => `/api/transactions/export?${new UR
                   </span>
                 </span>
                 <span class="num shrink-0 text-right font-semibold" :class="m.amount > 0 ? 'text-success' : 'text-highlighted'">
-                  {{ fmtMoney(m.amount, m.currency, true) }}
+                  <span class="morph-amount">{{ fmtMoney(m.amount, m.currency, true) }}</span>
                   <span v-if="m.currency !== 'EUR' && m.eur !== undefined" class="block text-xs font-normal text-muted">≈ {{ fmtMoney(m.eur, 'EUR', true) }}</span>
                 </span>
               </NuxtLink>

@@ -13,9 +13,10 @@ type View = {
 const { t, month: monthName, shortMonth, shortDate } = useI18n()
 const toast = useToast()
 const cats = useCategories()
+const morph = useMorph()
 useHead({ title: () => `${t('Pagos periódicos')} · FinBites` })
 
-const { data, status, error } = useFetch<View>('/api/recurring')
+const { data, status, error } = await useFetch<View>('/api/recurring')
 const money = (c: number) => fmtMoney(c)
 const whole = (v: number) => v.toLocaleString('es-ES', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 })
 const EVERY: Record<Every, string> = { week: t('Semanal'), month: t('Mensual'), quarter: t('Trimestral'), year: t('Anual') }
@@ -99,7 +100,7 @@ const dayTitle = computed(() => {
           <StatCard :label="t('Al año')" icon="i-lucide-calendar-range" :value="whole(data.monthly * 12 / 100)" :hint="t('Si siguen igual')" />
         </div>
 
-        <UCard>
+        <UCard style="view-transition-name: card-upcoming; view-transition-class: card">
           <template #header>
             <h2 class="card-title">
               {{ t('Próximos pagos') }}
@@ -156,11 +157,11 @@ const dayTitle = computed(() => {
           </p>
           <ul>
             <li v-for="r in data.items" :key="r.key" class="flex items-center gap-1">
-              <NuxtLink :to="`/comercio/${encodeURIComponent(r.key)}`" class="row-line pressable hover:bg-elevated/50 -ms-2 min-w-0 flex-1 rounded-lg px-2">
+              <NuxtLink :to="`/comercio/${encodeURIComponent(r.key)}`" class="row-line pressable hover:bg-elevated/50 -ms-2 min-w-0 flex-1 rounded-lg px-2" :class="{ 'morph-on': morph === `payee:${r.key}` }">
                 <span class="flex min-w-0 items-center gap-2.5">
-                  <UIcon :name="cats.find(r.category)?.icon || 'i-lucide-repeat'" class="size-4 shrink-0 text-muted" />
+                  <UIcon :name="cats.find(r.category)?.icon || 'i-lucide-repeat'" class="morph-avatar size-4 shrink-0 text-muted" />
                   <span class="min-w-0">
-                    <span class="block truncate">{{ r.payee }}</span>
+                    <span class="morph-title block truncate">{{ r.payee }}</span>
                     <span class="block text-xs text-muted">
                       {{ EVERY[r.every] }} · {{ t('próximo hacia el {date}', { date: shortDate(`${r.next}T12:00:00`) }) }}
                       <UBadge v-if="r.source === 'user'" :label="t('Lo marcaste tú')" variant="subtle" size="sm" class="ms-1" />

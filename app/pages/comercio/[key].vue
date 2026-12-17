@@ -11,7 +11,7 @@ const router = useRouter()
 const cats = useCategories()
 const profiles = useProfiles()
 const key = computed(() => String(route.params.key))
-const { data, status, error, refresh } = useFetch<{ payee: PayeeHistory, txns: Txn[], keys: string[], profile: PayeeProfile | null }>(() => `/api/payees/${encodeURIComponent(key.value)}`)
+const { data, status, error, refresh } = await useFetch<{ payee: PayeeHistory, txns: Txn[], keys: string[], profile: PayeeProfile | null }>(() => `/api/payees/${encodeURIComponent(key.value)}`)
 const p = computed(() => data.value?.payee)
 const profile = computed(() => profiles.of(key.value))
 const name = computed(() => profile.value?.name || p.value?.payee || '')
@@ -41,10 +41,10 @@ const back = () => import.meta.client && window.history.state?.back ? router.bac
       </section>
       <UCard v-else class="mx-auto w-full max-w-4xl">
         <template #header>
-          <div class="flex flex-wrap items-center gap-3">
-            <PayeeAvatar :profile="profile" :icon="cats.find(p.category)?.icon || 'i-lucide-store'" large />
+          <div class="morph-on flex flex-wrap items-center gap-3">
+            <PayeeAvatar :profile="profile" :icon="cats.find(p.category)?.icon || 'i-lucide-store'" large class="morph-avatar" />
             <div class="min-w-0">
-              <h2 class="card-title truncate">
+              <h2 class="morph-title card-title truncate">
                 {{ name }}
               </h2>
               <p class="flex flex-wrap items-center gap-1.5 text-xs text-muted">
