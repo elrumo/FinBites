@@ -52,15 +52,15 @@ struct MacRootView: View {
         .toolbar {
           if model.isDemo { ToolbarItem(placement: .navigation) { DemoMenu() } }
           // Single items, not a group: SwiftUI makes a group again on every change, its menu form included.
-          if Self.yearTabs.contains(model.tab) { ToolbarItem(id: "year", placement: .primaryAction) { YearMenu() } }
-          ToolbarItem(id: "hide", placement: .primaryAction) {
+          if Self.yearTabs.contains(model.tab) { ToolbarItem(placement: .primaryAction) { YearMenu() } }
+          ToolbarItem(placement: .primaryAction) {
             Toggle(isOn: $model.hideAmounts) {
               Label("Ocultar cifras", systemImage: model.hideAmounts ? "eye.slash" : "eye")
             }
             .help("Ocultar cifras")
           }
           ToolbarSpacer(.fixed, placement: .primaryAction)
-          ToolbarItem(id: "add", placement: .primaryAction) { AddMenu() }
+          ToolbarItem(placement: .primaryAction) { AddMenu() }
         }
         .inspector(isPresented: Binding(get: { model.openAccount != nil }, set: { if !$0 { model.openAccount = nil } })) {
           Group { if let id = model.openAccount { AccountDetail(id: id).id(id) } }

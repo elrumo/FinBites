@@ -159,7 +159,7 @@ struct MovimientosView: View {
         #endif
         // One item each, not a group: the Mac's toolbar remakes a group every time the window draws, which made
         // switching sections slow.
-        ToolbarItem(id: "period", placement: .primaryAction) {
+        ToolbarItem(placement: .primaryAction) {
           Menu {
             Picker("Periodo", selection: $period.animation(.snappy)) {
               ForEach(TxnPeriod.allCases) { Text($0.label).tag($0) }
@@ -168,10 +168,10 @@ struct MovimientosView: View {
             Label("Periodo", systemImage: "calendar.day.timeline.left")
           }
         }
-        ToolbarItem(id: "calendar", placement: .primaryAction) {
+        ToolbarItem(placement: .primaryAction) {
           Button("Calendario", systemImage: "calendar") { calendar = true }
         }
-        ToolbarItem(id: "filter", placement: .primaryAction) {
+        ToolbarItem(placement: .primaryAction) {
           Menu {
             Picker("Dirección", selection: $dir) {
               Label("Entradas y salidas", systemImage: "arrow.left.arrow.right").tag("")
