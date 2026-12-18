@@ -15,7 +15,7 @@ struct RecurringView: View {
 
   var body: some View {
     LiveJSON(path: "/api/recurring") { r, reload in
-      let mark = { (key: String, every: JSONValue) in Task { await set(key, every, reload) } }
+      let mark = { (key: String, every: JSONValue) in Task { await model.markRecurring(key, every) } }
       // One the user added: its editor (it has no movements to show).
       let edit = { (key: String) in editing = (r["items"]?.array ?? []).first { $0["key"]?.string == key }.map(SubscriptionDraft.init) }
       ScrollView {
@@ -41,6 +41,7 @@ struct RecurringView: View {
       }
       .background(Color.canvas)
       .refreshable { await reload() }
+      .onChange(of: model.recurringChanges) { Task { await reload() } }
       .toolbar {
         ToolbarItem(placement: .primaryAction) {
           Button("Añadir un pago periódico", systemImage: "plus") { editing = SubscriptionDraft(start: String(isoString(.now).prefix(10))) }
@@ -50,14 +51,18 @@ struct RecurringView: View {
     }
     .navigationTitle("Pagos periódicos")
   }
+}
 
-  func set(_ key: String, _ every: JSONValue, _ reload: () async -> Void) async {
-    guard let s = model.store as? ServerStore else { return }
+extension AppModel {
+  /// How often a payee's payments come, `.null` for not a recurring payment, "auto" for as the app finds it
+  /// (PUT /api/recurring); the screens that show them then read them again.
+  func markRecurring(_ key: String, _ every: JSONValue) async {
+    guard let s = store as? ServerStore else { return }
     do {
       _ = try await s.web("PUT", "/api/recurring", json: ["key": .string(key), "every": every])
-      await reload()
+      recurringChanges += 1
     } catch {
-      model.toast = Toast(text: error.localizedDescription, isError: true)
+      toast = Toast(text: error.localizedDescription, isError: true)
     }
   }
 }
@@ -258,6 +263,7 @@ private struct RecurringCalendar: View {
   var body: some View {
     let items = r["items"]?.array ?? []
     let every = Dictionary(items.map { ($0["key"]?.string ?? "", $0["every"]?.string ?? "") }) { a, _ in a }
+    let item = Dictionary(items.map { ($0["key"]?.string ?? "", $0) }) { a, _ in a }
     let due = Dictionary(grouping: r["upcoming"]?.array ?? []) { $0["date"]?.string ?? "" }
     // The user's own ones charged before today: they have no movement to show.
     let done = Dictionary(grouping: (r["past"]?.array ?? []).filter { $0["key"]?.string?.hasPrefix("sub:") == true }) { $0["date"]?.string ?? "" }
@@ -321,7 +327,8 @@ private struct RecurringCalendar: View {
         let key = u["key"]?.string ?? ""
         let line = everyLabel(every[key, default: ""])
         RecurringLink(key: key, edit: edit) {
-          HStack {
+          HStack(spacing: 12) {
+            PayeeAvatar(key: key, icon: model.category(item[key]?["category"]?.string)?.icon ?? "repeat", domain: item[key]?["domain"]?.string)
             VStack(alignment: .leading, spacing: 2) {
               Text(verbatim: model.payeeName(key: key, u["payee"]?.string ?? "")).font(.body.weight(.medium)).lineLimit(1)
               Text(n < dueToday.count ? "Previsto · \(line)" : "Pagado · \(line)").font(.footnote).foregroundStyle(.secondary)
@@ -332,15 +339,24 @@ private struct RecurringCalendar: View {
           .contentShape(.rect)
         }
       }
+      // A payment that went out: its payee's page (every payment to it, and whether it repeats); the button marks it.
       ForEach(ts) { t in
         let key = merchantKey(t)
-        HStack {
-          VStack(alignment: .leading, spacing: 2) {
-            Text(verbatim: payeeOf(t)).font(.body.weight(.medium)).lineLimit(1)
-            Text(model.categoryName(t.category)).font(.footnote).foregroundStyle(.secondary)
+        let cat = model.category(t.category)
+        HStack(spacing: 12) {
+          NavigationLink { PayeeView(key: payeeKey(t)) } label: {
+            HStack(spacing: 12) {
+              PayeeAvatar(key: payeeKey(t), icon: cat?.icon ?? "circle-dashed", tint: cat == nil ? .secondary : .accentColor)
+              VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: model.payeeName(t)).font(.body.weight(.medium)).lineLimit(1)
+                Text(model.categoryName(t.category)).font(.footnote).foregroundStyle(.secondary)
+              }
+              Spacer(minLength: 8)
+              MoneyText(minor: t.amount, currency: t.currency).font(.body.weight(.semibold))
+            }
+            .contentShape(.rect)
           }
-          Spacer(minLength: 8)
-          MoneyText(minor: t.amount, currency: t.currency).font(.body.weight(.semibold))
+          .buttonStyle(.plain)
           if !key.isEmpty {
             Menu {
               recurringItems(every: every[key], said: r["rules"]?[key]) { mark(key, $0) }
@@ -361,8 +377,9 @@ private struct RecurringCalendar: View {
   }
 }
 
-/// A recurring payment's row: its payee's page, or the editor of one the user added (`sub:` keys, no movements).
-private struct RecurringLink<Label: View>: View {
+/// A recurring payment's row: its payee's page (with its payments and whether it repeats), or the editor of one the
+/// user added (`sub:` keys, no movements).
+struct RecurringLink<Label: View>: View {
   let key: String
   let edit: (String) -> Void
   @ViewBuilder let label: Label

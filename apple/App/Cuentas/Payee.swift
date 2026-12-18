@@ -521,6 +521,9 @@ struct TxnDetailView: View {
     #if os(iOS)
     .navigationBarTitleDisplayMode(.inline)
     #endif
+    .toolbar {
+      if let t = page?.txn { ToolbarItem(placement: .primaryAction) { AskAboutButton(about: model.question(about: t)) } }
+    }
     .task(id: model.store.transactions.first { $0.id == id }) { await load() }
   }
 
@@ -790,6 +793,8 @@ struct PayeeView: View {
   @State private var error: String?
   @State private var loaded = false
   @State private var editing: ProfileEditor?
+  /// The server's recurring payments (`GET /api/recurring`), to say whether this one is one and change it.
+  @State private var recurring: JSONValue?
 
   var body: some View {
     Group {
@@ -807,6 +812,7 @@ struct PayeeView: View {
               Text(model.categoryName(page.history.category)).font(.subheadline).foregroundStyle(.secondary)
             }
             .frame(maxWidth: .infinity)
+            if let r = recurring, page.txns.contains(where: { merchantKey($0) == key }) { repeats(r) }
             PayeeHistoryCards(h: page.history)
             VStack(alignment: .leading, spacing: 4) {
               SectionHeader(title: String(localized: "Todos los movimientos"))
@@ -837,6 +843,7 @@ struct PayeeView: View {
     .navigationBarTitleDisplayMode(.inline)
     #endif
     .toolbar {
+      if let h = page?.history { ToolbarItem(placement: .primaryAction) { AskAboutButton(about: model.question(about: h, key: key)) } }
       ToolbarItem(placement: .primaryAction) {
         Button("Editar", systemImage: "pencil") { editing = ProfileEditor(key: key) }
       }
@@ -844,11 +851,39 @@ struct PayeeView: View {
     .sheet(item: $editing) { $0 }
     // A new contact or website can bring other payees in.
     .task(id: model.profile(key)) { await load() }
+    .task(id: model.recurringChanges) {
+      if let s = model.store as? ServerStore { recurring = try? await s.web("GET", "/api/recurring") }
+    }
   }
 
   func load() async {
     do { page = try await model.payeePage(key); error = nil } catch { self.error = error.localizedDescription }
     loaded = true
+  }
+
+  /// Whether its payments repeat, and how often: changed here, or taken out (`AppModel.markRecurring`).
+  func repeats(_ r: JSONValue) -> some View {
+    let item = (r["items"]?.array ?? []).first { $0["key"]?.string == key }
+    let every = item?["every"]?.string
+    return HStack(spacing: 12) {
+      IconBadge(lucide: "repeat", tint: every == nil ? .secondary : .accentColor)
+      VStack(alignment: .leading, spacing: 2) {
+        Text("Pago periódico").font(.headline)
+        if let every {
+          Text("\(everyLabel(every)) · próximo \(shortDay(item?["next"]?.string ?? ""))").font(.subheadline).foregroundStyle(.secondary)
+        } else {
+          Text("No es un pago periódico").font(.subheadline).foregroundStyle(.secondary)
+        }
+      }
+      Spacer(minLength: 8)
+      Menu {
+        recurringItems(every: every, said: r["rules"]?[key]) { e in Task { await model.markRecurring(key, e) } }
+      } label: {
+        Text("Cambiar")
+      }
+      .menuStyle(.button).buttonStyle(.bordered).controlSize(.small).fixedSize()
+    }
+    .cardStyle()
   }
 }
 

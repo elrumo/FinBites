@@ -12,6 +12,7 @@ struct InicioView: View {
   @Environment(\.openURL) private var openURL
   @State private var analysis: JSONValue?
   @State private var showRecurring = false
+  @State private var subscription: SubscriptionDraft?
 
   static var thisMonth: String { String(isoString(.now).prefix(7)) }
   var server: ServerStore? { model.store as? ServerStore }
@@ -64,6 +65,8 @@ struct InicioView: View {
       }
       .task(id: server != nil) { await loadAnalysis(); await model.loadProfiles() }
       .navigationDestination(isPresented: $showRecurring) { RecurringView() }
+      .sheet(item: $subscription) { SubscriptionEditor(d: $0) { await loadAnalysis() } }
+      .onChange(of: model.recurringChanges) { Task { await loadAnalysis() } }
     }
   }
 
@@ -207,14 +210,22 @@ struct InicioView: View {
     if !soon.isEmpty {
       let monthly = all.reduce(0) { $0 + Int($1["monthly"]?.number ?? 0) }
       HomeCard(title: String(localized: "Próximos pagos"), link: ("Ver todos", { showRecurring = true })) {
+        // Each opens its payee's page, or the editor of one the user added.
         ForEach(Array(soon.prefix(5).enumerated()), id: \.offset) { _, r in
-          FlexStack {
-            VStack(alignment: .leading, spacing: 2) {
-              Text(verbatim: model.payeeName(key: r["key"]?.string ?? "", r["payee"]?.string ?? "")).font(.body.weight(.medium)).lineLimit(1)
-              Text(when(r["next"]?.string ?? "", today: today)).font(.footnote).foregroundStyle(.secondary)
+          let key = r["key"]?.string ?? ""
+          RecurringLink(key: key, edit: { _ in subscription = SubscriptionDraft(r) }) {
+            FlexStack {
+              HStack(spacing: 12) {
+                PayeeAvatar(key: key, icon: model.category(r["category"]?.string)?.icon ?? "repeat", domain: r["domain"]?.string)
+                VStack(alignment: .leading, spacing: 2) {
+                  Text(verbatim: model.payeeName(key: key, r["payee"]?.string ?? "")).font(.body.weight(.medium)).lineLimit(1)
+                  Text(when(r["next"]?.string ?? "", today: today)).font(.footnote).foregroundStyle(.secondary)
+                }
+              }
+              Spacer(minLength: 8)
+              MoneyText(minor: Int(r["amount"]?.number ?? 0)).font(.body.weight(.semibold))
             }
-            Spacer(minLength: 8)
-            MoneyText(minor: Int(r["amount"]?.number ?? 0)).font(.body.weight(.semibold))
+            .contentShape(.rect)
           }
         }
         Text("\(fmtMoney(monthly)) al mes en pagos periódicos").font(.footnote).foregroundStyle(.secondary).privateAmount()
@@ -243,7 +254,9 @@ struct InicioView: View {
       .sorted { abs(accountInEuros($0, rates).eur) > abs(accountInEuros($1, rates).eur) }
     if !list.isEmpty {
       HomeCard(title: String(localized: "Cuentas"), link: ("Ver todas", { model.tab = .cuentas })) {
-        ForEach(list.prefix(6)) { AccountRow(a: $0) }
+        ForEach(list.prefix(6)) { a in
+          Button { model.openAccount = a.id } label: { AccountRow(a: a) }.buttonStyle(.plain)
+        }
       }
     }
   }
@@ -426,10 +439,7 @@ private struct AskField: View {
     let q = text.trimmingCharacters(in: .whitespacesAndNewlines)
     guard !q.isEmpty else { return }
     text = ""
-    model.chatSession.new()
-    model.chatSession.send(q)
-    model.pushed[.asistente] = nil   // the conversation, not a pushed Tableros
-    model.tab = .asistente
+    model.ask(q)
   }
 }
 
