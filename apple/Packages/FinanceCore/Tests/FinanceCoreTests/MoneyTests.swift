@@ -153,6 +153,12 @@ import Testing
     for c in fx["companyKeys"]!.array! {
       #expect(companyKeys(c[0]!.array!.map { $0.string! }, c[1]!.string!) == c[2]!.array!.map { $0.string! }, "\(c[1]!)")
     }
+    // A search's payees by name («CARREF AUGUSTA», named Carrefour): sameCompany is companyKeys over every key at once.
+    let keys: Set = ["carref", "carref augusta", "carref madrid", "carrefour", "uber eats", "ana garcia"]
+    for named: Set in [["carref augusta"], ["uber eats", "ana garcia"], ["carrefour"], ["carref"]] {
+      #expect(keys.filter(sameCompany(as: named, among: keys)) == Set(named.flatMap { companyKeys(keys, $0) }), "\(named)")
+    }
+    #expect(keys.filter(sameCompany(as: ["carref augusta"], among: keys)) == Set(["carref", "carref augusta", "carref madrid"]))
     let ts: [Txn] = decode(fx["similarTxns"]!["ts"])
     let keysOf = { companyKeys(ts.map(payeeKey), $0) }
     for c in fx["similarTxns"]!["cases"]!.array! {

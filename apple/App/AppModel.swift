@@ -347,6 +347,8 @@ final class AppModel {
     var counted: [Txn]
     var text: [String: String]
     var month: LocalMonth?
+    /// Each movement's payeeKey, worked out on the first search that needs it.
+    var payee: [String: String]?
   }
   @ObservationIgnored private var movements: Movements?
 
@@ -371,9 +373,21 @@ final class AppModel {
     movements?.month = l
     return l
   }
-  /// Whether a movement's concept, counterparty or note has `folded` (already `jsFold`ed) in it.
-  func matches(_ t: Txn, folded: String) -> Bool {
-    folded.isEmpty || currentMovements.text[t.id]?.contains(folded) == true
+  /// A search of the movements for `folded` (already `jsFold`ed): in their concept, counterparty or note, or in the name
+  /// or website of their payee's profile and of the rest of its company (analysis.ts profilesNamed, namedTxnIds), so
+  /// «carrefour» finds «CARREF AUGUSTA». ponytail: unlike payeeKeys, a payee sharing only a contact or website with a
+  /// named one isn't taken in; its own name or website matches nearly always.
+  func search(_ folded: String) -> (Txn) -> Bool {
+    if folded.isEmpty { return { _ in true } }
+    let m = currentMovements
+    let named = Set(payeeProfiles.keys).union(localProfiles.keys).filter { k in
+      profile(k).map { jsFold($0.name).contains(folded) || $0.domain?.contains(folded) == true } ?? false
+    }
+    if named.isEmpty { return { m.text[$0.id]?.contains(folded) == true } }
+    let payee = m.payee ?? Dictionary(m.transactions.map { ($0.id, payeeKey($0)) }) { a, _ in a }
+    movements?.payee = payee
+    let company = sameCompany(as: named, among: Set(payee.values))
+    return { t in m.text[t.id]?.contains(folded) == true || payee[t.id].map(company) == true }
   }
 
   var grouped: [(year: Int, payslips: [Payslip])] { currentFigures.grouped }

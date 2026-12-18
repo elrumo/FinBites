@@ -31,13 +31,14 @@ struct MovimientosView: View {
     let q = jsFold(query.trimmingCharacters(in: .whitespaces))
     let all = model.countedTransactions
     if account.isEmpty && dir.isEmpty && model.txnCategory == "*" && q.isEmpty { return all }
+    let found = model.search(q)
     return all.filter { t in
       (account.isEmpty || t.account == account)
         && (dir.isEmpty || (dir == "in" ? t.amount > 0 : t.amount < 0))
         // A category is the main one or a secondary one; none ("") is no main one.
         && (model.txnCategory == "*" || (model.txnCategory.isEmpty ? (t.category ?? "").isEmpty
           : t.category == model.txnCategory || t.subcategories?.contains(model.txnCategory) == true))
-        && model.matches(t, folded: q)
+        && found(t)
     }
   }
 

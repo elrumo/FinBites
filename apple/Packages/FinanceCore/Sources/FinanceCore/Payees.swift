@@ -35,6 +35,14 @@ public func companyKeys(_ keys: some Sequence<String>, _ key: String) -> [String
   return all.filter { $0 == head || $0.utf16.starts(with: (head + " ").utf16) }
 }
 
+/// Whether a payee key, among `keys`, is of the same company as one of `named` (companyKeys turned around, to test every
+/// movement of a search at once): one of them, or one whose first word is a one-word key among `keys` that heads one.
+public func sameCompany(as named: Set<String>, among keys: Set<String>) -> (String) -> Bool {
+  func head(_ k: String) -> Substring { k.prefix { $0 != " " } }
+  let heads = Set(named.map(head).filter { !$0.isEmpty && keys.contains(String($0)) })
+  return { named.contains($0) || heads.contains(head($0)) }
+}
+
 /// The movements like `ids` (the same payee: `keysOf`, analysis.ts payeeKeys) that giving them `category` and the
 /// secondary `subcategories` would change, newest first: what to offer filing the same way (similarTxns).
 public func similarTxns(_ ts: [Txn], _ ids: [String], category: String?, subcategories: [String] = [], keysOf: (String) -> [String]) -> [Txn] {

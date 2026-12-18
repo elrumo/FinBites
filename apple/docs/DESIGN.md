@@ -502,8 +502,8 @@ Footers:
   "Renovar"), then the accounts by type. A row's menu: Editar, Importar extracto, Ocultar en movimientos, Archivar,
   Borrar (manual accounts). The + menu: Añadir una cuenta, Importar extracto and, with a server that has Enable
   Banking, Conectar un banco (the bank's login opens in the browser; read-only).
-- **Movimientos:** by month, `.searchable` over concept, payee and note, a filter menu (account, in or out,
-  category), the totals of what's shown (money between the user's own accounts apart, «Entre tus cuentas»). A
+- **Movimientos:** by month, `.searchable` over concept, payee and note, and the payee's profile name or website
+  («carrefour» finds «CARREF AUGUSTA»), a filter menu (account, in or out, category), the totals of what's shown (money between the user's own accounts apart, «Entre tus cuentas»). A
   movement opens its page (`TxnDetailView`: its editor, how it got its category, its payee's history); a long press
   has Categoría (with «Nueva categoría…»), its payee's page and «Seleccionar varios», to file many at once.
 - **Pagos periódicos** (`RecurringView`, `periodicos.vue`, from Inicio's «Próximos pagos» and Análisis): what they
