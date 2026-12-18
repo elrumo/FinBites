@@ -27,8 +27,7 @@ struct SueldoView: View {
               YearsCard()
             }
             .padding()
-            .frame(maxWidth: 1100)
-            .frame(maxWidth: .infinity)
+            .pageColumn("sueldo")
           }
           .background(Color.canvas)
         }

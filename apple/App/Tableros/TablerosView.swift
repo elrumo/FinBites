@@ -112,8 +112,7 @@ struct TablerosView: View {
         if let error { Label(error, systemImage: "exclamationmark.circle").font(.footnote).foregroundStyle(.red) }
       }
       .padding()
-      .frame(maxWidth: 1200)
-      .frame(maxWidth: .infinity)
+      .pageColumn("tableros")
     }
     .background(Color.canvas)
     .safeAreaInset(edge: .bottom) { promptBar }

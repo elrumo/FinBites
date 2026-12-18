@@ -75,9 +75,10 @@ private struct PayslipList: View {
     }
   }
 
-  /// Mac and iPad (DESIGN.md › Nóminas): sortable columns, totals in a footer.
+  /// Mac and iPad (DESIGN.md › Nóminas): sortable columns, totals in a footer; on the Mac, the totals as tiles over
+  /// the table in a card.
   func table(_ list: [Payslip], review: Int) -> some View {
-    Table(list.sorted(using: order), selection: $selection, sortOrder: $order) {
+    let table = Table(list.sorted(using: order), selection: $selection, sortOrder: $order) {
       TableColumn("Periodo", value: \.period) { p in
         HStack(spacing: 4) {
           Text(periodName(p))
@@ -113,7 +114,25 @@ private struct PayslipList: View {
     .contextMenu(forSelectionType: String.self) { ids in
       if multipleWindows, let id = ids.first { Button("Abrir en una ventana nueva", systemImage: "macwindow.badge.plus") { openWindow(value: id) } }
     }
-    .safeAreaInset(edge: .bottom) {
+    #if os(macOS)
+    let gross = sum(list) { $0.gross }, net = sum(list) { $0.net }
+    return VStack(spacing: 16) {
+      CardRow {
+        Tile(title: "Bruto", icon: "banknote") { AmountText(gross) } detail: { Text("\(list.count) nóminas") }
+        Tile(title: "Deducciones", icon: "minus.circle", tint: .orange) { AmountText(sum(list) { $0.ded }) }
+        Tile(title: "Líquido", icon: "checkmark.seal", tint: .green) { AmountText(net) } detail: {
+          if gross > 0 { Text(pct(net / gross * 100)) }
+        }
+        Tile(title: "Estado", icon: review > 0 ? "exclamationmark.triangle" : "checkmark.circle", tint: review > 0 ? .orange : .green) {
+          if review > 0 { Text("\(review) por revisar") } else { Text("Cuadra") }
+        }
+      }
+      table.scrollContentBackground(.hidden).cardPanel()
+    }
+    .padding(16)
+    .canvasBackground()
+    #else
+    return table.safeAreaInset(edge: .bottom) {
       // Narrow: the review count and the gross go first.
       ViewThatFits(in: .horizontal) {
         footer(list, review: review, full: true)
@@ -123,6 +142,7 @@ private struct PayslipList: View {
       .padding(.horizontal).padding(.vertical, 10)
       .background(.bar)
     }
+    #endif
   }
 
   func footer(_ list: [Payslip], review: Int, full: Bool) -> some View {

@@ -9,6 +9,8 @@ struct RentaView: View {
   var embedded = false
   @Environment(AppModel.self) private var model
   @State private var edits: [WritableKeyPath<TaxInput, Double>: Double] = [:]
+  /// Room for the brackets beside the notes (the Mac, an iPad across).
+  @State private var wide = false
 
   var body: some View {
     if embedded { content } else { NavigationStack { content } }
@@ -26,21 +28,20 @@ struct RentaView: View {
             VStack(spacing: 20) {
               Outcome(year: a.year, form: form, r: r)
               RentaWizard(year: a.year)
-              ViewThatFits(in: .horizontal) {
-                HStack(alignment: .top, spacing: 20) {
-                  Fields(year: a.year, form: form, edits: $edits).frame(width: 400)
-                  VStack(spacing: 20) { Brackets(law: law, r: r); Notes(law: law, year: a.year) }
-                }
-                VStack(spacing: 20) {
-                  Fields(year: a.year, form: form, edits: $edits)
+              Fields(year: a.year, form: form, edits: $edits)
+              if wide {
+                CardRow(spacing: 20, equalHeights: false) {
                   Brackets(law: law, r: r)
                   Notes(law: law, year: a.year)
                 }
+              } else {
+                Brackets(law: law, r: r)
+                Notes(law: law, year: a.year)
               }
             }
             .padding()
-            .frame(maxWidth: 1100)
-            .frame(maxWidth: .infinity)
+            .onGeometryChange(for: Bool.self) { $0.size.width >= 860 } action: { wide = $0 }
+            .pageColumn("renta")
           }
           .background(Color.canvas)
           .onChange(of: a.year) { edits = [:] }
@@ -126,6 +127,9 @@ private struct Fields: View {
     (\.withheld, "Retenciones e ingresos a cuenta", "Lo que ya te han retenido, y deducciones reembolsables (maternidad)", false),
   ]
 
+  /// Fields side by side where there's room: two across, three on a wide window.
+  @State private var columns = 1
+
   var body: some View {
     VStack(alignment: .leading, spacing: 16) {
       HStack(alignment: .top) {
@@ -133,22 +137,35 @@ private struct Fields: View {
         Button("Restablecer", systemImage: "arrow.counterclockwise") { edits = [:] }
           .buttonStyle(.borderless).disabled(edits.isEmpty)
       }
-      ForEach(Self.fields, id: \.0) { key, label, help, negative in
-        VStack(alignment: .leading, spacing: 4) {
-          Text(label).font(.subheadline.weight(.medium))
-          Text(help).font(.caption).foregroundStyle(.secondary)
-          TextField(label, value: Binding(get: { form[keyPath: key] }, set: { edits[key] = negative ? $0 : max(0, $0) }),
-                    format: .currency(code: "EUR").locale(Locale(identifier: "es_ES")))
-            .textFieldStyle(.roundedBorder)
-            .monospacedDigit()
-            #if os(iOS)
-            .keyboardType(negative ? .numbersAndPunctuation : .decimalPad)
-            #endif
-            .privateAmount()
+      // A row's boxes line up: each sits at the bottom of its cell, under however many lines its help takes.
+      Grid(alignment: .topLeading, horizontalSpacing: 24, verticalSpacing: 18) {
+        ForEach(Array(stride(from: 0, to: Self.fields.count, by: columns)), id: \.self) { start in
+          GridRow {
+            ForEach(start..<min(start + columns, Self.fields.count), id: \.self) { i in field(Self.fields[i]) }
+          }
         }
       }
     }
+    .onGeometryChange(for: Int.self) { $0.size.width >= 1000 ? 3 : $0.size.width >= 600 ? 2 : 1 } action: { columns = $0 }
     .cardStyle()
+  }
+
+  func field(_ f: (WritableKeyPath<TaxInput, Double>, LocalizedStringKey, LocalizedStringKey, Bool)) -> some View {
+    let (key, label, help, negative) = f
+    return VStack(alignment: .leading, spacing: 4) {
+      Text(label).font(.subheadline.weight(.medium))
+      Text(help).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+      Spacer(minLength: 2)
+      TextField(label, value: Binding(get: { form[keyPath: key] }, set: { edits[key] = negative ? $0 : max(0, $0) }),
+                format: .currency(code: "EUR").locale(Locale(identifier: "es_ES")))
+        .textFieldStyle(.roundedBorder)
+        .monospacedDigit()
+        #if os(iOS)
+        .keyboardType(negative ? .numbersAndPunctuation : .decimalPad)
+        #endif
+        .privateAmount()
+    }
+    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
   }
 }
 

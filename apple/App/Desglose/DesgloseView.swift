@@ -7,6 +7,8 @@ struct DesgloseView: View {
   /// Pushed from Sueldo (iPhone) rather than a tab of its own.
   var embedded = false
   @Environment(AppModel.self) private var model
+  /// Room for the split beside the concepts (the Mac, an iPad across).
+  @State private var wide = false
 
   var body: some View {
     if embedded { content } else { NavigationStack { content } }
@@ -20,12 +22,19 @@ struct DesgloseView: View {
         ScrollView {
           VStack(spacing: 20) {
             Stats(a: a)
-            Split(a: a)
-            Concepts(year: a.year)
+            if wide {
+              CardRow(spacing: 20, equalHeights: false) {
+                Split(a: a).span(2)
+                Concepts(year: a.year).span(3)
+              }
+            } else {
+              Split(a: a)
+              Concepts(year: a.year)
+            }
           }
           .padding()
-          .frame(maxWidth: 1100)
-          .frame(maxWidth: .infinity)
+          .onGeometryChange(for: Bool.self) { $0.size.width >= 1000 } action: { wide = $0 }
+          .pageColumn("desglose")
         }
         .background(Color.canvas)
       }
@@ -44,13 +53,17 @@ private struct Stats: View {
     return model.quote != nil && t.shares != 0 ? String(localized: "Hoy valen \(eur(t.value)) (\((t.pct >= 0 ? "+" : "") + pct(t.pct)))") : fallback
   }
 
+  /// Four across, two or one: never three, which leaves one alone (an adaptive grid also left an empty column).
+  @State private var across = 2
+
   var body: some View {
-    LazyVGrid(columns: [GridItem(.adaptive(minimum: 220), spacing: 12)], spacing: 12) {
+    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: across), spacing: 12) {
       StatCard(label: String(localized: "Acciones ESPP"), value: eur(a.espp), hint: today(.espp, String(localized: "Aportado desde la nómina")), icon: "chart-candlestick")
       StatCard(label: String(localized: "RSU devengadas"), value: eur(a.rsu), hint: today(.rsu, String(localized: "Bruto en especie, no acciones netas")), icon: "gem")
       StatCard(label: String(localized: "Cotiza la empresa"), value: eur(a.employerSS), hint: String(localized: "Lo paga aparte: no sale de tu sueldo"), icon: "building-2")
       StatCard(label: String(localized: "Plan de pensiones"), value: eur(a.pension), hint: String(localized: "Aportación de la empresa"), icon: "piggy-bank")
     }
+    .onGeometryChange(for: Int.self) { $0.size.width >= 4 * 220 ? 4 : $0.size.width >= 2 * 160 ? 2 : 1 } action: { across = $0 }
   }
 }
 

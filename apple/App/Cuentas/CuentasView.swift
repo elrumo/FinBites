@@ -34,6 +34,9 @@ struct CuentasView: View {
           Button("Importar extracto") { model.adding = .statement(account: nil) }
         }
       } else {
+        #if os(macOS)
+        board(accounts, archived: archived)
+        #else
         List {
           Section { NetWorthHeader(worth: netWorth(accounts, model.rates)) }
           if !connections.isEmpty {
@@ -58,6 +61,7 @@ struct CuentasView: View {
             Toggle("Mostrar archivadas (\(archived))", isOn: $showArchived)
           }
         }
+        #endif
       }
     }
     .navigationTitle("Cuentas")
@@ -76,6 +80,64 @@ struct CuentasView: View {
       Text("Se borran también todos sus movimientos. No se puede deshacer.")
     }
   }
+
+  #if os(macOS)
+  /// The Mac's page: net worth and its two halves as tiles, the bank connections, then a card for each kind of
+  /// account with what they add up to, side by side where there's room.
+  func board(_ accounts: [Account], archived: Int) -> some View {
+    let worth = netWorth(accounts, model.rates)
+    return ScrollView {
+      VStack(alignment: .leading, spacing: 16) {
+        CardRow {
+          Tile(title: "Patrimonio", icon: "chart.line.uptrend.xyaxis") { MoneyText(minor: worth.total) } detail: {
+            if !worth.missing.isEmpty { Text("Sin cambio a euros para \(worth.missing.joined(separator: ", ")): no cuentan.") }
+          }
+          .span(2)
+          Tile(title: "Tienes", icon: "arrow.down.left", tint: .green) { MoneyText(minor: worth.assets) }
+          Tile(title: "Debes", icon: "arrow.up.right", tint: .red) { MoneyText(minor: -worth.debts) }
+        }
+        if !connections.isEmpty {
+          VStack(alignment: .leading, spacing: 4) {
+            Text("Bancos conectados").font(.headline).padding(.bottom, 6)
+            ForEach(Array(connections.enumerated()), id: \.offset) { i, c in
+              if i > 0 { Divider() }
+              ConnectionRow(c: c) { model.act(on: $0, $1, open: openURL) }
+            }
+          }
+          .cardStyle()
+        }
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 360), spacing: 16, alignment: .top)], alignment: .leading, spacing: 16) {
+          ForEach(ACCOUNT_ORDER, id: \.self) { type in
+            let list = accounts.filter { $0.type == type && (showArchived || !$0.archived) }
+            if !list.isEmpty {
+              VStack(alignment: .leading, spacing: 0) {
+                HStack(alignment: .firstTextBaseline) {
+                  Text(loc(type.label)).font(.headline)
+                  Spacer(minLength: 8)
+                  if list.count > 1 { MoneyText(minor: netWorth(list, model.rates).total).font(.subheadline).foregroundStyle(.secondary) }
+                }
+                .padding(.bottom, 8)
+                ForEach(list) { a in
+                  if a.id != list.first?.id { Divider().padding(.leading, 44) }
+                  Button { model.openAccount = a.id } label: { AccountRow(a: a).padding(.vertical, 8) }
+                    .buttonStyle(.plain)
+                    .contextMenu { menu(a) }
+                }
+              }
+              .cardStyle()
+            }
+          }
+        }
+        if archived > 0 {
+          Toggle("Mostrar archivadas (\(archived))", isOn: $showArchived).toggleStyle(.switch).padding(.horizontal, 4)
+        }
+      }
+      .padding()
+      .pageColumn("cuentas")
+    }
+    .canvasBackground()
+  }
+  #endif
 
   @ViewBuilder func menu(_ a: Account) -> some View {
     Button("Editar", systemImage: "pencil") { editing = a }

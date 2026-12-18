@@ -69,8 +69,7 @@ struct AnalisisView: View {
               }
             }
             .padding()
-            .frame(maxWidth: 1100)
-            .frame(maxWidth: .infinity)
+            .pageColumn("analisis")
           }
           .background(Color.canvas)
           .refreshable { await reload() }
