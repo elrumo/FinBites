@@ -533,6 +533,8 @@ struct TxnDetailView: View {
   @State private var page: (txn: Txn, pair: Txn?, payee: PayeePage?)?
   @State private var error: String?
   @State private var profile: ProfileEditor?
+  /// GET /api/recurring, with a server: the recurring payment its payee is (TxnRecurringCard).
+  @State private var recurring: JSONValue?
   @Environment(\.dynamicTypeSize) private var typeSize
   @ScaledMetric(relativeTo: .subheadline) private var labelWidth = 118
   @ScaledMetric(relativeTo: .title3) private var avatar = 60
@@ -548,6 +550,9 @@ struct TxnDetailView: View {
       }
     }
     .task(id: model.store.transactions.first { $0.id == id }) { await load() }
+    .task(id: model.recurringChanges) {
+      if let s = model.store as? ServerStore { recurring = try? await s.web("GET", "/api/recurring") }
+    }
     if pane {
       shown.overlay(alignment: .topTrailing) {
         if let t = page?.txn {
@@ -585,6 +590,7 @@ struct TxnDetailView: View {
           }
         }
         .cardStyle()
+        if let recurring, TxnRecurringCard.shows(t) { TxnRecurringCard(t: t, r: recurring) }
         if let payee, payee.history.count > 1 { history(t, payee) }
       }
       .padding()
