@@ -1,6 +1,7 @@
 import AppKit
 import FinanceCore
 import SwiftUI
+import UserNotifications
 
 /// FinBites on the Mac: a native AppKit-backed app (not Catalyst, not the iPad app), on the same model and screens as
 /// iPhone and iPad, with the Mac's own window, sidebar, menus and Settings.
@@ -13,6 +14,8 @@ struct FinBitesMacApp: App {
     let model = AppModel.launched()
     _model = State(initialValue: model)
     AppDelegate.model = model
+    UNUserNotificationCenter.current().delegate = ReminderPresenter.shared
+    ReminderPresenter.model = model
   }
 
   var body: some Scene {

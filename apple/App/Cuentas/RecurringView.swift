@@ -30,6 +30,7 @@ struct RecurringView: View {
             RecurringCalendar(r: r, mark: { mark($0, $1) }, edit: edit, add: { editing = SubscriptionDraft(start: $0) })
           } else {
             RecurringSummary(r: r)
+            RecurringByAccount(items: r["items"]?.array ?? [])
             Upcoming(list: r["upcoming"]?.array ?? [], edit: edit)
             RecurringHistory(months: r["months"]?.array ?? [], years: r["years"]?.array ?? [])
             RecurringList(r: r, mark: { mark($0, $1) }, edit: edit)
@@ -99,6 +100,48 @@ func when(_ day: String, today: String) -> String {
   }
   if said != nil {
     Button("Como lo detecta la app", systemImage: "arrow.uturn.backward") { mark(.string("auto")) }
+  }
+}
+
+/// What leaves each account a month in recurring payments (each one's `account`: its last charge's, or the one the user
+/// said for one they added), most first, those with none last; a tap opens the account.
+private struct RecurringByAccount: View {
+  let items: [JSONValue]
+  @Environment(AppModel.self) private var model
+
+  var body: some View {
+    let known = Set(model.store.accounts.map(\.id))
+    let sums = Dictionary(grouping: items) { i in i["account"]?.string.flatMap { known.contains($0) ? $0 : nil } ?? "" }
+      .map { (id: $0.key, monthly: $0.value.reduce(0) { $0 + cents($1["monthly"]) }, count: $0.value.count) }
+      .sorted { ($0.id.isEmpty ? 1 : 0, -$0.monthly) < ($1.id.isEmpty ? 1 : 0, -$1.monthly) }
+    let top = max(1, sums.map(\.monthly).max() ?? 1)
+    if sums.contains(where: { !$0.id.isEmpty }) {
+      VStack(alignment: .leading, spacing: 14) {
+        SectionHeader(title: String(localized: "Por cuenta"), hint: String(localized: "Lo que sale de cada una al mes"))
+        ForEach(sums, id: \.id) { s in
+          let a = model.store.accounts.first { $0.id == s.id }
+          Button { model.openAccount = a?.id } label: {
+            HStack(spacing: 12) {
+              IconBadge(lucide: a?.type.icon ?? "i-lucide-circle-help", tint: a == nil ? .secondary : .accentColor)
+              VStack(alignment: .leading, spacing: 4) {
+                HStack(alignment: .firstTextBaseline) {
+                  Text(verbatim: a?.shownName ?? String(localized: "Sin cuenta")).font(.body.weight(.medium)).lineLimit(1)
+                  Spacer(minLength: 8)
+                  MoneyText(minor: s.monthly).font(.body.weight(.semibold))
+                }
+                ProgressView(value: Double(s.monthly), total: Double(top)).tint(a == nil ? .secondary : .accentColor)
+                Text("\(s.count) pagos").font(.footnote).foregroundStyle(.secondary)
+              }
+            }
+            .contentShape(.rect)
+          }
+          .buttonStyle(.plain)
+          .disabled(a == nil)
+        }
+      }
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .cardStyle()
+    }
   }
 }
 
@@ -491,6 +534,8 @@ struct SubscriptionDraft: Identifiable {
   var start = Date.now
   var category = ""
   var domain = ""
+  /// The account it comes out of ("" none).
+  var account = ""
 
   init(start: String) { self.start = parseISODate(start + "T12:00:00.000Z") ?? .now }
   init(_ i: JSONValue) {
@@ -501,6 +546,7 @@ struct SubscriptionDraft: Identifiable {
     start = parseISODate((i["first"]?.string ?? "") + "T12:00:00.000Z") ?? .now
     category = i["category"]?.string ?? ""
     domain = i["domain"]?.string ?? ""
+    account = i["account"]?.string ?? ""
   }
 }
 
@@ -550,8 +596,15 @@ struct SubscriptionEditor: View {
               Text("Sin categoría").tag("")
               ForEach(model.allCategories) { Text(model.categoryName($0.id)).tag($0.id) }
             }
+            // The one it comes out of: Pagos periódicos adds them up by account.
+            Picker("Cuenta", selection: $d.account) {
+              Text("Ninguna").tag("")
+              ForEach(model.store.accounts.filter { (!$0.hidden && $0.type != .brokerage && $0.type != .loan) || $0.id == d.account }) {
+                Text(verbatim: $0.shownName).tag($0.id)
+              }
+            }
           } footer: {
-            Text("Para uno que no sale de ninguna cuenta de la app, o que aún no ha empezado.")
+            Text("Para uno que aún no está en tus movimientos: de una cuenta que no está en la app, o que todavía no ha empezado.")
           }
           Section {
             HStack(spacing: 12) {
@@ -581,7 +634,8 @@ struct SubscriptionEditor: View {
           ToolbarItem(placement: .confirmationAction) {
             Button("Guardar") {
               let body = JSONObject([("id", d.sub.map(JSONValue.string)), ("name", .string(d.name.trimmingCharacters(in: .whitespaces))), ("amount", .number(Double(cents))),
-                                     ("every", .string(d.every)), ("start", .string(localDay(d.start))), ("category", .string(d.category)), ("domain", .string(domain))])
+                                     ("every", .string(d.every)), ("start", .string(localDay(d.start))), ("category", .string(d.category)), ("domain", .string(domain)),
+                                     ("account", .string(d.account))])
               Task { await send(.object(body)) }
             }
             .disabled(saving || d.name.trimmingCharacters(in: .whitespaces).isEmpty || cents <= 0)

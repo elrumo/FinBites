@@ -128,3 +128,20 @@ test('profiles keep links, finds and skipped movements, cleaned', () => {
   expect(p.skipped).toEqual(['c'])
   expect(Object.keys(cleanProfile({ year: 2025 }))).toEqual(['year', 'facts', 'items', 'next', 'summary'])
 })
+
+test('a save leaves the links, finds and skipped movements a client did not send; sent empty, they are cleared', async () => {
+  // An Apple build from before these fields saves its profile without them: they must stay on the server.
+  const puts: any[] = []
+  const g = globalThis as any
+  const before = g.parseRequest
+  g.parseRequest = async (_path: string, o: any) => { if (o?.method === 'PUT') puts.push(o.body); return { results: [{ objectId: 't1' }] } }
+  try {
+    const { saveProfile } = await import('../server/utils/renta')
+    await saveProfile('u1', cleanProfile({ year: 2025, facts: ['Vive de alquiler'] }))
+    await saveProfile('u1', cleanProfile({ year: 2025, links: {}, found: [], skipped: [] }))
+  } finally {
+    g.parseRequest = before
+  }
+  expect(['links', 'found', 'skipped'].filter(k => k in puts[0])).toEqual([])
+  expect([puts[1].links, puts[1].found, puts[1].skipped]).toEqual([{}, [], []])
+})

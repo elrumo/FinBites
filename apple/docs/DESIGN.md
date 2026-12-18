@@ -531,7 +531,8 @@ Footers:
   DNI or NAF; a payee's page has it too); a long press
   has Categoría (with «Nueva categoría…»), its payee's page and «Seleccionar varios», to file many at once.
 - **Pagos periódicos** (`RecurringView`, `periodicos.vue`, from Inicio's «Próximos pagos» and Análisis): what they
-  cost a month and a year, the next 90 days', month by month or year by year, and every one (a long press, or the web's
+  cost a month and a year, «Por cuenta» (in the app: what leaves each account a month, a bar each, the most first and
+  those with no account last; a tap opens the account), the next 90 days', month by month or year by year, and every one (a long press, or the web's
   menu: how often, «No es un pago periódico», «Como lo detecta la app»). «Calendario»: a month with what its recurring
   payments add up to under its name; each day says its own (shaded the more it is, like Movimientos' calendar), a grey
   dot where only something else went out; a day lists what's due and what went out, and any payment there can be
@@ -539,7 +540,8 @@ Footers:
   by day, what was paid and what's still due, and their total; each has its avatar and opens its payee's page, which says whether its
   payments repeat and changes it («No es un pago periódico» too). The user's say is kept by payee (`merchantKey`) on their user. «+» (and «Añadir
   un pago periódico este día» under a day of the calendar) adds one by hand, like a subscription app: name, amount,
-  how often, first charge, category, website (its logo); it joins the totals, the history, the next ones and the
+  how often, first charge, category, «Cuenta» (the one it comes out of, in the app; one found in the movements has its
+  last charge's), website (its logo); it joins the totals, the history, the next ones and the
   calendar, marked «Lo añadiste tú», and tapping it opens the same editor, with «Borrar» (`PUT /api/recurring/own`).
   In the app, a new one can instead be «Elegir uno de tus movimientos» (`RecurringFromMove.swift`): a payment out of any
   account or card, searched as in Movimientos; then how often (guessed from its payee's payments of that price),
@@ -555,7 +557,7 @@ Footers:
   los que elija», each with its switch. While they're on, a payment's menu (and the «Cambiar» menu on its payee's page)
   has «Avisarme». Each device schedules its own notifications from `upcoming` at 9:00 that many days before (the soonest
   60), again when the app comes to the front and after any change; title the payee, «Pago periódico», then when and
-  how much (no amount with «Ocultar cifras»). The server emails what's due once a day, never the same one twice.
+  how much (no amount with «Ocultar cifras»); tapping one opens Pagos periódicos on Inicio, the app closed or not. The server emails what's due once a day, never the same one twice.
 - **Comercios y personas** (`Profiles.swift`, `PayeeAvatar.vue`, `PayeeProfileEditor.vue`): every movement shows its
   payee's profile, its clean name and picture (a contact's photo, a business's logo from logo.dev, a person's
   initials, else the category's icon), the bank's text below where it differs. The server's AI names the payees nobody

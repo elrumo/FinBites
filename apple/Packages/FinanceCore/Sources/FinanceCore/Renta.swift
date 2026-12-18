@@ -84,9 +84,10 @@ public struct TaxProfile: Sendable, Hashable, Codable {
   public var json: JSONValue {
     var o = JSONObject([("year", JSONValue(year)), ("facts", .array(facts.map(JSONValue.string))), ("items", .array(items.map(\.json))),
                         ("next", next?.json ?? .null), ("summary", .string(summary))])
-    if let links, !links.isEmpty { o["links"] = .object(JSONObject(links.sorted { $0.key < $1.key }.map { ($0.key, .string($0.value)) })) }
-    if let found, !found.isEmpty { o["found"] = .array(found.map(\.json)) }
-    if let skipped, !skipped.isEmpty { o["skipped"] = .array(skipped.map(JSONValue.string)) }
+    // Sent empty: the server clears them. Left out (nil): it keeps what it has.
+    if let links { o["links"] = .object(JSONObject(links.sorted { $0.key < $1.key }.map { ($0.key, .string($0.value)) })) }
+    if let found { o["found"] = .array(found.map(\.json)) }
+    if let skipped { o["skipped"] = .array(skipped.map(JSONValue.string)) }
     return .object(o)
   }
 }
@@ -147,7 +148,8 @@ public func cleanProfile(_ p: JSONValue?) throws(FinanceError) -> TaxProfile {
   let found = cleanFound(p?["found"]), skipped = ids(p?["skipped"], 2000)
   return TaxProfile(year: Int(year), facts: Array(facts.suffix(80)), items: cleanRentaItems(p?["items"]),
                     next: cleanRentaQuestion(p?["next"]), summary: jsStr(p?["summary"], 1500),
-                    links: links.isEmpty ? nil : links, found: found.isEmpty ? nil : found, skipped: skipped.isEmpty ? nil : skipped)
+                    links: links.isEmpty && p?["links"] == nil ? nil : links, found: found.isEmpty && p?["found"] == nil ? nil : found,
+                    skipped: skipped.isEmpty && p?["skipped"] == nil ? nil : skipped)
 }
 
 /// A list of untrusted profiles → the valid ones.
