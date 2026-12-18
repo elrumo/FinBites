@@ -2011,5 +2011,22 @@
   "No hay cotización de ese día para saber cuántas acciones eran.": "No hi ha cotització d’aquell dia per saber quantes accions eren.",
   "No sé lo que costaron: añade sus compras (importa el extracto del bróker) o súmalo a mano.": "No sé el que van costar: afegeix-ne les compres (importa l’extracte del bròker) o suma-ho a mà.",
   "Parte de las acciones son de antes de lo que tiene la app: cuestan lo que dice el precio medio de tu bróker.": "Part de les accions són d’abans del que té l’app: costen el que diu el preu mitjà del teu bròker.",
-  "Falta el cambio de divisa de ese día.": "Falta el canvi de divisa d’aquell dia."
+  "Falta el cambio de divisa de ese día.": "Falta el canvi de divisa d’aquell dia.",
+  "Avisos de pagos": "Avisos de pagaments",
+  "Avisarme": "Avisa’m",
+  "Te avisamos antes de cada pago periódico, por la mañana.": "T’avisem abans de cada pagament periòdic, al matí.",
+  "Notificaciones en la app": "Notificacions a l’app",
+  "En tu iPhone, iPad y Mac con la app de FinBites.": "Al teu iPhone, iPad i Mac amb l’app de FinBites.",
+  "Por email": "Per correu electrònic",
+  "A la dirección de tu cuenta.": "A l’adreça del teu compte.",
+  "Este servidor no envía emails.": "Aquest servidor no envia correus electrònics.",
+  "Días antes": "Dies abans",
+  "El mismo día del pago.": "El mateix dia del pagament.",
+  "De qué pagos": "De quins pagaments",
+  "Todos los pagos periódicos": "Tots els pagaments periòdics",
+  "También los que aparezcan más adelante.": "També els que apareguin més endavant.",
+  "Solo los que elija": "Només els que triï",
+  "Estos pagos periódicos llegan pronto:": "Aquests pagaments periòdics arriben aviat:",
+  "Ver tus pagos periódicos": "Mira els teus pagaments periòdics",
+  "Te escribimos porque activaste los avisos por email de tus pagos periódicos en FinBites. Puedes cambiarlos en Pagos periódicos › Avisos de pagos.": "Et escrivim perquè vas activar els avisos per correu electrònic dels teus pagaments periòdics a FinBites. Els pots canviar a Pagaments periòdics › Avisos de pagaments."
 }

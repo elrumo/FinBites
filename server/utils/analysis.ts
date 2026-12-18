@@ -2,6 +2,7 @@ import { analyse, analysisItems, cardPayers, merchantCategories, cleanDeposits, 
 import { cleanCategories, foreign, owes, TXN_CATEGORIES, type Account, type Txn } from '../../shared/utils/money'
 import { portfolioLinks } from '../../shared/utils/investments'
 import type { PayeeProfile } from '../../shared/utils/profiles'
+import { cleanReminders } from '../../shared/utils/reminders'
 
 // Análisis on the server: the user's movements, payslips, rules and name (to tell transfers to themself) through the
 // pure core (shared/utils/analysis.ts), and the categories it finds written back (categoriseAll).
@@ -9,7 +10,7 @@ const today = () => new Date().toISOString().slice(0, 10)
 
 async function rulesAndName(userId: string) {
   const u = await parseRequest<any>(`/users/${userId}`, { master: true })
-  return { rules: cleanRules(u?.categoryRules), userName: String(u?.name || ''), categories: cleanCategories(u?.categories), recurring: cleanRecurringRules(u?.recurring), subscriptions: cleanSubscriptions(u?.subscriptions), deposits: cleanDeposits(u?.payDeposits) }
+  return { rules: cleanRules(u?.categoryRules), userName: String(u?.name || ''), categories: cleanCategories(u?.categories), recurring: cleanRecurringRules(u?.recurring), subscriptions: cleanSubscriptions(u?.subscriptions), deposits: cleanDeposits(u?.payDeposits), reminders: cleanReminders(u?.recurringReminders) }
 }
 
 /**
@@ -59,9 +60,10 @@ export async function depositFor(userId: string, id: string, pick?: { txn: unkno
   return { match, manual: id in options.deposits, candidates: depositCandidates(p, ts) }
 }
 
+/** The recurring payments page: recurringView, the user's say on them and their reminders (and whether email can go). */
 export async function recurringFor(userId: string) {
-  const { ts, options } = await analysisInput(userId)
-  return { ...recurringView(ts, options), rules: options.recurring }
+  const { ts, options, reminders } = await analysisInput(userId)
+  return { ...recurringView(ts, options), rules: options.recurring, reminders: { ...reminders, canEmail: mailReady() } }
 }
 
 /** The user's own categories (shared/utils/money.ts cleanCategories), on their Parse user like the rules. */
@@ -126,12 +128,12 @@ export async function learnRules(userId: string, ids: string[], category: string
  * moves to savings and brokerage accounts are saving; a linked portfolio's events count through its cash account.
  */
 async function analysisInput(userId: string, period?: string) {
-  const [accounts, ts, payslips, { rules, userName, categories, recurring, subscriptions, deposits }, profiles] = await Promise.all([listAccounts(userId), allTxns(userId, {}), listPayslips(userId), rulesAndName(userId), listPayeeProfiles(userId)])
+  const [accounts, ts, payslips, { rules, userName, categories, recurring, subscriptions, deposits, reminders }, profiles] = await Promise.all([listAccounts(userId), allTxns(userId, {}), listPayslips(userId), rulesAndName(userId), listPayeeProfiles(userId)])
   const other = ts.filter(t => foreign(t.currency))
   const rates = await eurHistory(other.map(t => t.currency), other.reduce((d, t) => t.bookingDate < d ? t.bookingDate : d, today()))
   const skip = new Set(accounts.filter(a => a.hidden).map(a => a.id))
   const savings = new Set(accounts.filter(a => a.type === 'savings' || a.type === 'brokerage').map(a => a.id))
-  return { ts, accounts, categories, options: { rules, recurring, subscriptions, payslips, deposits, userName, rates, period, skip, savings, portfolios: portfolioLinks(accounts), cards: cardsOf(accounts), accounts, profiles, today: today() } }
+  return { ts, accounts, categories, reminders, options: { rules, recurring, subscriptions, payslips, deposits, userName, rates, period, skip, savings, portfolios: portfolioLinks(accounts), cards: cardsOf(accounts), accounts, profiles, today: today() } }
 }
 
 /** A period from a query string: 'YYYY-MM', 'YYYY', '12m' or 'all'; anything else is this month. */

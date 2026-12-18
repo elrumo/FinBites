@@ -2011,5 +2011,22 @@
   "No hay cotización de ese día para saber cuántas acciones eran.": "Non hai cotización dese día para saber cantas accións eran.",
   "No sé lo que costaron: añade sus compras (importa el extracto del bróker) o súmalo a mano.": "Non sei o que custaron: engade as súas compras (importa o extracto do bróker) ou súmao á man.",
   "Parte de las acciones son de antes de lo que tiene la app: cuestan lo que dice el precio medio de tu bróker.": "Parte das accións son de antes do que ten a app: custan o que di o prezo medio do teu bróker.",
-  "Falta el cambio de divisa de ese día.": "Falta o cambio de divisa dese día."
+  "Falta el cambio de divisa de ese día.": "Falta o cambio de divisa dese día.",
+  "Avisos de pagos": "Avisos de pagamentos",
+  "Avisarme": "Avisarme",
+  "Te avisamos antes de cada pago periódico, por la mañana.": "Avisámoste antes de cada pagamento periódico, pola mañá.",
+  "Notificaciones en la app": "Notificacións na app",
+  "En tu iPhone, iPad y Mac con la app de FinBites.": "No teu iPhone, iPad e Mac coa app de FinBites.",
+  "Por email": "Por correo electrónico",
+  "A la dirección de tu cuenta.": "Ao enderezo da túa conta.",
+  "Este servidor no envía emails.": "Este servidor non envía correos electrónicos.",
+  "Días antes": "Días antes",
+  "El mismo día del pago.": "O mesmo día do pagamento.",
+  "De qué pagos": "De que pagamentos",
+  "Todos los pagos periódicos": "Todos os pagamentos periódicos",
+  "También los que aparezcan más adelante.": "Tamén os que aparezan máis adiante.",
+  "Solo los que elija": "Só os que escolla",
+  "Estos pagos periódicos llegan pronto:": "Estes pagamentos periódicos chegan pronto:",
+  "Ver tus pagos periódicos": "Ver os teus pagamentos periódicos",
+  "Te escribimos porque activaste los avisos por email de tus pagos periódicos en FinBites. Puedes cambiarlos en Pagos periódicos › Avisos de pagos.": "Escribímosche porque activaches os avisos por correo electrónico dos teus pagamentos periódicos en FinBites. Podes cambialos en Pagamentos periódicos › Avisos de pagamentos."
 }

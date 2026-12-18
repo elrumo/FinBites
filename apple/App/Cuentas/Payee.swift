@@ -1062,6 +1062,7 @@ struct PayeeView: View {
       Spacer(minLength: 8)
       Menu {
         recurringItems(every: every, said: r["rules"]?[key]) { e in Task { await model.markRecurring(key, e) } }
+        if every != nil { ReminderToggle(key: key, r: r) }
       } label: {
         Text("Cambiar")
       }

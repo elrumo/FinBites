@@ -126,6 +126,7 @@ struct AppChrome: ViewModifier {
         }
       }
       .onChange(of: model.snapshot, initial: true) { _, s in model.publish(s) }
+      .modifier(ReminderScheduler())
       .onChange(of: model.shareContext, initial: true) { _, c in ShareContext.save(c) }
       .environment(\.vueRenderer, vueRenderer)
       .task(id: model.isDemo ? [] : model.store.payslips.map(\.id)) { await model.indexPayslips() }

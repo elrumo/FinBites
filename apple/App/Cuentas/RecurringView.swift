@@ -43,6 +43,7 @@ struct RecurringView: View {
       .refreshable { await reload() }
       .onChange(of: model.recurringChanges) { Task { await reload() } }
       .toolbar {
+        ToolbarItem(placement: .primaryAction) { RemindersButton(r: r) }
         ToolbarItem(placement: .primaryAction) {
           Button("Añadir un pago periódico", systemImage: "plus") { editing = SubscriptionDraft(start: String(isoString(.now).prefix(10))) }
         }
@@ -252,6 +253,7 @@ private struct RecurringList: View {
           } else {
             recurringItems(every: i["every"]?.string, said: r["rules"]?[key]) { mark(key, $0) }
           }
+          ReminderToggle(key: key, r: r)
         }
       }
     }

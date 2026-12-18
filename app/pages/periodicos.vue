@@ -2,15 +2,17 @@
 import { fmtMoney, type Txn } from '../../shared/utils/money'
 import { merchantKey, payeeOf, shiftMonth, type Every, type Recurring } from '../../shared/utils/analysis'
 import { logoUrl } from '../../shared/utils/profiles'
+import { reminded, type Reminders } from '../../shared/utils/reminders'
 
 // Pagos periódicos: those found by their rhythm, those the user marked and those they added by hand (a subscription,
 // PUT /api/recurring/own), what they cost, the next 90 days', month by month and year by year (GET /api/recurring); and
 // a calendar where any payment of a day can be marked as recurring, a found one taken out (PUT /api/recurring), or a
-// new one added.
+// new one added; and their reminders, by notification in the app and by email (RecurringReminders).
 type View = {
   items: Recurring[], monthly: number, upcoming: { date: string, key: string, payee: string, amount: number }[]
   months: { month: string, total: number, count: number }[], years: { year: string, total: number, count: number }[]
   past: { date: string, key: string, payee: string, amount: number, id?: string }[], rules: Record<string, Every | null>
+  reminders: Reminders & { canEmail: boolean }
 }
 const { t, month: monthName, shortMonth, shortDate } = useI18n()
 const toast = useToast()
@@ -51,6 +53,20 @@ async function mark(key: string, every: Every | null | 'auto') {
 }
 const everyOf = computed(() => new Map((data.value?.items ?? []).map(r => [r.key, r.every])))
 
+// Reminders: their settings, and one payment on or off from its menu while they're on.
+const reminding = ref(false)
+const remindersOn = computed(() => !!data.value && (data.value.reminders.app || data.value.reminders.email))
+async function remind(key: string, on: boolean) {
+  saving.value = true
+  try {
+    data.value = await $fetch<View>('/api/recurring/reminders', { method: 'PUT', body: { key, on } })
+  } catch (e) {
+    toast.add({ title: errorText(e), color: 'error', icon: 'i-lucide-circle-alert' })
+  } finally {
+    saving.value = false
+  }
+}
+
 // The ones the user added (`sub:` keys): no movements, so their editor instead of a payee's page.
 const own = (key: string) => key.startsWith('sub:')
 const editing = ref(false)
@@ -66,7 +82,10 @@ const menu = (key: string) => [
   [
     ...(everyOf.value.has(key) ? [{ label: t('No es un pago periódico'), icon: 'i-lucide-x', color: 'error' as const, onSelect: () => mark(key, null) }] : []),
     ...(data.value?.rules && key in data.value.rules ? [{ label: t('Como lo detecta la app'), icon: 'i-lucide-undo-2', onSelect: () => mark(key, 'auto') }] : [])
-  ]
+  ],
+  remindersOn.value && everyOf.value.has(key)
+    ? [{ label: t('Avisarme'), icon: 'i-lucide-bell', type: 'checkbox' as const, checked: reminded(data.value!.reminders, key), onUpdateChecked: (on: boolean) => remind(key, on) }]
+    : []
 ].filter(g => g.length)
 
 // The calendar: a month's days, a dot where a recurring payment went out or is due; a day lists both and what else
@@ -96,6 +115,7 @@ const dayTitle = computed(() => {
     <template #header>
       <AppNavbar :title="t('Pagos periódicos')" :description="t('Suscripciones, recibos y cuotas: los que encuentra la app y los que marcas tú.')" :years="false">
         <UTabs v-model="view" :items="VIEWS" :content="false" size="sm" :aria-label="t('Vista')" :ui="{ label: 'max-sm:sr-only' }" />
+        <UButton :icon="remindersOn ? 'i-lucide-bell-ring' : 'i-lucide-bell'" :label="t('Avisos de pagos')" color="neutral" variant="soft" class="hit" :ui="{ label: 'max-sm:sr-only' }" :disabled="!data" @click="reminding = true" />
         <UButton icon="i-lucide-plus" :label="t('Añadir')" class="hit" :ui="{ label: 'max-sm:sr-only' }" @click="add()" />
       </AppNavbar>
     </template>
@@ -277,6 +297,7 @@ const dayTitle = computed(() => {
         </UCard>
       </div>
       <SubscriptionEditor v-model:open="editing" :item="edited" :start="startOn" @saved="data = $event" />
+      <RecurringReminders v-if="data" v-model:open="reminding" :reminders="data.reminders" :items="data.items" :name-of="nameOf" @saved="data = $event" />
     </template>
   </UDashboardPanel>
 </template>

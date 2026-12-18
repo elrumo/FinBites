@@ -2011,5 +2011,22 @@
   "No hay cotización de ese día para saber cuántas acciones eran.": "Ez dago egun horretako kotizaziorik zenbat akzio ziren jakiteko.",
   "No sé lo que costaron: añade sus compras (importa el extracto del bróker) o súmalo a mano.": "Ez dakit zenbat kostatu ziren: gehitu haien erosketak (inportatu brokerraren kontu-laburpena) edo gehitu eskuz.",
   "Parte de las acciones son de antes de lo que tiene la app: cuestan lo que dice el precio medio de tu bróker.": "Akzioetako batzuk aplikazioak dituenak baino lehenagokoak dira: zure brokerraren batez besteko prezioak dioena kostatzen dute.",
-  "Falta el cambio de divisa de ese día.": "Egun horretako dibisa-truke tasa falta da."
+  "Falta el cambio de divisa de ese día.": "Egun horretako dibisa-truke tasa falta da.",
+  "Avisos de pagos": "Ordainketen oharrak",
+  "Avisarme": "Gogorarazi",
+  "Te avisamos antes de cada pago periódico, por la mañana.": "Aldizkako ordainketa bakoitzaren aurretik abisatzen dizugu, goizean.",
+  "Notificaciones en la app": "Jakinarazpenak aplikazioan",
+  "En tu iPhone, iPad y Mac con la app de FinBites.": "FinBites aplikazioa duten zure iPhone, iPad eta Mac-ean.",
+  "Por email": "Posta elektronikoz",
+  "A la dirección de tu cuenta.": "Zure kontuaren helbidera.",
+  "Este servidor no envía emails.": "Zerbitzari honek ez du mezu elektronikorik bidaltzen.",
+  "Días antes": "Egun lehenago",
+  "El mismo día del pago.": "Ordainketaren egunean bertan.",
+  "De qué pagos": "Zein ordainketaz",
+  "Todos los pagos periódicos": "Aldizkako ordainketa guztiak",
+  "También los que aparezcan más adelante.": "Aurrerago agertzen direnak ere bai.",
+  "Solo los que elija": "Nik aukeratutakoak bakarrik",
+  "Estos pagos periódicos llegan pronto:": "Aldizkako ordainketa hauek laster datoz:",
+  "Ver tus pagos periódicos": "Ikusi zure aldizkako ordainketak",
+  "Te escribimos porque activaste los avisos por email de tus pagos periódicos en FinBites. Puedes cambiarlos en Pagos periódicos › Avisos de pagos.": "Mezu hau jasotzen duzu FinBites-en zure aldizkako ordainketen oharrak posta elektronikoz aktibatu zenituelako. Aldizkako ordainketak › Ordainketen oharrak atalean alda ditzakezu."
 }

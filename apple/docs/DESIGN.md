@@ -534,6 +534,13 @@ Footers:
   un pago periódico este día» under a day of the calendar) adds one by hand, like a subscription app: name, amount,
   how often, first charge, category, website (its logo); it joins the totals, the history, the next ones and the
   calendar, marked «Lo añadiste tú», and tapping it opens the same editor, with «Borrar» (`PUT /api/recurring/own`).
+  The bell («Avisos de pagos», `RecurringReminders.swift`, `RecurringReminders.vue`) sets the reminders, the same on the
+  web and every device (`PUT /api/recurring/reminders`): «Notificaciones en la app» and «Por email» (off when the server
+  has no Mailgun), «Días antes» (2 to start with, 0 to 30), and «De qué pagos»: every one, those to come too, or «Solo
+  los que elija», each with its switch. While they're on, a payment's menu (and the «Cambiar» menu on its payee's page)
+  has «Avisarme». Each device schedules its own notifications from `upcoming` at 9:00 that many days before (the soonest
+  60), again when the app comes to the front and after any change; title the payee, «Pago periódico», then when and
+  how much (no amount with «Ocultar cifras»). The server emails what's due once a day, never the same one twice.
 - **Comercios y personas** (`Profiles.swift`, `PayeeAvatar.vue`, `PayeeProfileEditor.vue`): every movement shows its
   payee's profile, its clean name and picture (a contact's photo, a business's logo from logo.dev, a person's
   initials, else the category's icon), the bank's text below where it differs. The server's AI names the payees nobody
