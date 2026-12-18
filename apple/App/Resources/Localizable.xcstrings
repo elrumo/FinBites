@@ -7165,6 +7165,40 @@
         }
       }
     },
+    "Este pago no cuenta como uno de ellos." : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aquest pagament no compta com un d'ells."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This payment doesn't count as one of them."
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ordainketa hau ez da horietako bat bezala zenbatzen."
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este pagamento non conta como un deles."
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aqueste pagament compta pas coma un d'aqueles."
+          }
+        }
+      }
+    },
     "Falta el cambio de divisa de ese día." : {
       "localizations" : {
         "ca" : {

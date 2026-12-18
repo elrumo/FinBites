@@ -523,9 +523,12 @@ Footers:
   Banking, Conectar un banco (the bank's login opens in the browser; read-only).
 - **Movimientos:** by month, `.searchable` over concept, payee and note, and the payee's profile name or website
   («carrefour» finds «CARREF AUGUSTA»), the accounts as compact liquid glass pills scrolling edge to edge (all on to start with; a tap takes one out, a long press shows only it), and in the toolbar, beside the filter menu (in or out, category, each with its icon), «Periodo» (Todo · Año · Mes · Semana · Día; other than Todo, a ‹ period › row under the pills, and a swipe across the list moves to the one before or after) and «Calendario» (a month, each day with what was spent on it and shaded by it; a day moves the period there), the totals of what's shown (money between the user's own accounts apart, «Entre tus cuentas»). A
-  movement opens its page (`TxnDetailView`: its editor, how it got its category, its payee's history, and «Preguntar a la
-  IA»: three questions to start from or one's own, asked in a new conversation after a line saying what the movement
-  is, the bank's text without IBAN, DNI or NAF; a payee's page has it too); a long press
+  movement opens its page (`TxnDetailView`: its editor, how it got its category, with a server the recurring payment
+  its payee is (`TxnRecurringCard`: how often and the next, «Cambiar», what it has cost in all and a bar for each payment,
+  this one in full colour; for a payment out that is none, «Marcar como periódico» opens `RecurringFromMove` for it, its
+  earlier payments of that price counting too), its payee's history, and «Preguntar a la IA»: three questions to start
+  from or one's own, asked in a new conversation after a line saying what the movement is, the bank's text without IBAN,
+  DNI or NAF; a payee's page has it too); a long press
   has Categoría (with «Nueva categoría…»), its payee's page and «Seleccionar varios», to file many at once.
 - **Pagos periódicos** (`RecurringView`, `periodicos.vue`, from Inicio's «Próximos pagos» and Análisis): what they
   cost a month and a year, the next 90 days', month by month or year by year, and every one (a long press, or the web's
