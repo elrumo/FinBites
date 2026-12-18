@@ -503,7 +503,7 @@ Footers:
   Borrar (manual accounts). The + menu: Añadir una cuenta, Importar extracto and, with a server that has Enable
   Banking, Conectar un banco (the bank's login opens in the browser; read-only).
 - **Movimientos:** by month, `.searchable` over concept, payee and note, and the payee's profile name or website
-  («carrefour» finds «CARREF AUGUSTA»), a filter menu (account, in or out, category), the totals of what's shown (money between the user's own accounts apart, «Entre tus cuentas»). A
+  («carrefour» finds «CARREF AUGUSTA»), the accounts as compact liquid glass pills scrolling edge to edge (all on to start with; a tap takes one out, a long press shows only it), and in the toolbar, beside the filter menu (in or out, category, each with its icon), «Periodo» (Todo · Año · Mes · Semana · Día; other than Todo, a ‹ period › row under the pills, and a swipe across the list moves to the one before or after) and «Calendario» (a month, each day with what was spent on it and shaded by it; a day moves the period there), the totals of what's shown (money between the user's own accounts apart, «Entre tus cuentas»). A
   movement opens its page (`TxnDetailView`: its editor, how it got its category, its payee's history); a long press
   has Categoría (with «Nueva categoría…»), its payee's page and «Seleccionar varios», to file many at once.
 - **Pagos periódicos** (`RecurringView`, `periodicos.vue`, from Inicio's «Próximos pagos» and Análisis): what they

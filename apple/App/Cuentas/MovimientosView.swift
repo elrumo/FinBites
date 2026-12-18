@@ -3,16 +3,25 @@ import FinanceData
 import FinanceUI
 import SwiftUI
 
-/// Movimientos (movimientos.vue): every movement of the accounts not hidden, by month, with search and filters.
-/// Tapping one opens its page (Payee.swift); holding it gives its category (or a new one), its editor and its payee;
-/// «Seleccionar» files many at once. A category chosen here is the user's: nothing (a sync, a rule, the AI) changes it.
+/// Movimientos (movimientos.vue): every movement of the accounts not hidden, by month, with search and filters: the
+/// accounts as pills, a period (everything, a year, a month, a week or a day) with a calendar to move it, and the
+/// direction and category in the menu. Tapping one opens its page (Payee.swift); holding it gives its category (or a
+/// new one), its editor and its payee; «Seleccionar» files many at once. A category chosen here is the user's: nothing
+/// (a sync, a rule, the AI) changes it.
 struct MovimientosView: View {
   var embedded = false
   @Environment(AppModel.self) private var model
   @State private var query = ""
-  /// The account shown ("" for all): opened on one from the assistant's link (ChatLink).
-  @State var account = ""
+  /// The accounts picked in the pills; none picked is all of them, new ones too. The assistant's link (ChatLink)
+  /// opens it on one.
+  @State private var picked: Set<String>
   @State private var dir = ""
+  /// The period shown: everything, or the year, month, week or day around `anchor`.
+  @State private var period = TxnPeriod.all
+  @State private var anchor = Date.now
+  @State private var calendar = false
+  /// The list's side margin, where the filter bar starts.
+  @State private var edge: CGFloat = 16
   @State private var editing: Txn?
   @State private var selecting = false
   @State private var selection = Set<String>()
@@ -24,17 +33,30 @@ struct MovimientosView: View {
   @State private var opened: String?
   #endif
 
+  init(embedded: Bool = false, account: String = "") {
+    self.embedded = embedded
+    _picked = State(initialValue: account.isEmpty ? [] : [account])
+  }
+
   var body: some View {
     if embedded { content } else { NavigationStack { content } }
   }
 
+  /// What's shown: the movements that pass the filters, in the period.
   var shown: [Txn] {
+    let list = filtered
+    guard let days = period.days(around: anchor) else { return list }
+    return list.filter { let d = String($0.bookingDate.prefix(10)); return d >= days.from && d <= days.to }
+  }
+
+  /// Every filter but the period (the calendar adds these up, day by day).
+  var filtered: [Txn] {
     let q = jsFold(query.trimmingCharacters(in: .whitespaces))
     let all = model.countedTransactions
-    if account.isEmpty && dir.isEmpty && model.txnCategory == "*" && q.isEmpty { return all }
+    if picked.isEmpty && dir.isEmpty && model.txnCategory == "*" && q.isEmpty { return all }
     let found = model.search(q)
     return all.filter { t in
-      (account.isEmpty || t.account == account)
+      (picked.isEmpty || picked.contains(t.account))
         && (dir.isEmpty || (dir == "in" ? t.amount > 0 : t.amount < 0))
         // A category is the main one or a secondary one; none ("") is no main one.
         && (model.txnCategory == "*" || (model.txnCategory.isEmpty ? (t.category ?? "").isEmpty
@@ -62,10 +84,20 @@ struct MovimientosView: View {
         table(list, names: names)
         #else
         List(selection: $selection) {
-          Section { Totals(list: list) }
-          if list.isEmpty {
-            ContentUnavailableView.search(text: query)
+          if model.store.accounts.count(where: { !$0.hidden }) > 1 || period != .all {
+            Section {
+              filterBar(edge: edge)
+                // ponytail: UIKit's list margin by width (16 pt, 20 from 414 pt); read it from the list if one differs.
+                .onGeometryChange(for: Bool.self) { $0.size.width >= 414 } action: { edge = $0 ? 20 : 16 }
+            }
+            // Edge to edge, so the pills scroll to the screen's edges and not just the row's.
+            .listSectionMargins(.horizontal, 0)
+            .listSectionSeparator(.hidden)
+            .listRowSeparator(.hidden)
+            .listRowBackground(Color.clear)
+            .listRowInsets(EdgeInsets(top: 2, leading: 0, bottom: 2, trailing: 0))
           }
+          if list.isEmpty { empty } else { Section { Totals(list: list) } }
           ForEach(months, id: \.key) { month, ts in
             Section(monthTitle(month)) {
               ForEach(ts) { t in
@@ -88,6 +120,13 @@ struct MovimientosView: View {
         }
         .environment(\.editMode, .constant(selecting ? .active : .inactive))
         .searchable(text: $query, prompt: Text("Busca por concepto, comercio o nota"))
+        // A swipe across the list: to the period before (→) or after (←). Not from the left edge: that's «back».
+        .simultaneousGesture(DragGesture(minimumDistance: 30).onEnded { v in
+          let dx = v.translation.width
+          guard period != .all, v.startLocation.x > 30, abs(dx) > 80, abs(dx) > 2 * abs(v.translation.height) else { return }
+          step(dx < 0 ? 1 : -1)
+        })
+        .sensoryFeedback(.selection, trigger: anchor)
         #endif
       }
     }
@@ -114,28 +153,36 @@ struct MovimientosView: View {
           }
         }
       } else {
+        #if os(iOS)
+        // Apart from the account button, which comes first.
+        ToolbarSpacer(.fixed, placement: .primaryAction)
+        #endif
         ToolbarItemGroup(placement: .primaryAction) {
           Menu {
-            Picker("Cuenta", selection: $account) {
-              Text("Todas las cuentas").tag("")
-              ForEach(model.store.accounts.filter { !$0.hidden }) { Text($0.shownName).tag($0.id) }
+            Picker("Periodo", selection: $period.animation(.snappy)) {
+              ForEach(TxnPeriod.allCases) { Text($0.label).tag($0) }
             }
+          } label: {
+            Label("Periodo", systemImage: "calendar.day.timeline.left")
+          }
+          Button("Calendario", systemImage: "calendar") { calendar = true }
+          Menu {
             Picker("Dirección", selection: $dir) {
-              Text("Entradas y salidas").tag("")
-              Text("Lo que entra").tag("in")
-              Text("Lo que sale").tag("out")
+              Label("Entradas y salidas", systemImage: "arrow.left.arrow.right").tag("")
+              Label("Lo que entra", systemImage: "arrow.down.left").tag("in")
+              Label("Lo que sale", systemImage: "arrow.up.right").tag("out")
             }
             Picker("Categoría", selection: $model.txnCategory) {
-              Text("Todas las categorías").tag("*")
-              Text("Sin categoría").tag("")
-              ForEach(model.allCategories) { Text(model.categoryName($0.id)).tag($0.id) }
+              Label("Todas las categorías", systemImage: "square.grid.2x2").tag("*")
+              Label("Sin categoría", systemImage: "circle.dashed").tag("")
+              ForEach(model.allCategories) { Label(model.categoryName($0.id), systemImage: LucideSymbols.symbol($0.icon)).tag($0.id) }
             }
             #if os(iOS)
             Divider()
             Button("Seleccionar", systemImage: "checkmark.circle") { selecting = true }
             #endif
           } label: {
-            Label("Filtrar", systemImage: account.isEmpty && dir.isEmpty && model.txnCategory == "*" ? "line.3.horizontal.decrease.circle" : "line.3.horizontal.decrease.circle.fill")
+            Label("Filtrar", systemImage: dir.isEmpty && model.txnCategory == "*" ? "line.3.horizontal.decrease.circle" : "line.3.horizontal.decrease.circle.fill")
           }
         }
         ToolbarSpacer(.fixed, placement: .primaryAction)
@@ -151,8 +198,258 @@ struct MovimientosView: View {
     .navigationDestination(item: $opened) { TxnDetailView(id: $0) }
     #endif
     .sheet(item: $profileOf) { $0 }
+    .sheet(isPresented: $calendar) {
+      TxnCalendar(list: filtered, period: $period, anchor: $anchor).presentationDetents([.height(580), .large])
+    }
     .newCategoryAlert(for: $newCategory)
     .onChange(of: model.store.transactions) { if selecting { selection = selection.intersection(Set(model.store.transactions.map(\.id))) } }
+  }
+
+  /// Nothing to show: a search that finds nothing, or a period, accounts or filters without movements.
+  @ViewBuilder var empty: some View {
+    if query.isEmpty {
+      ContentUnavailableView("Ningún movimiento", systemImage: "calendar",
+                             description: Text("Prueba con otro periodo, otras cuentas u otros filtros."))
+    } else {
+      ContentUnavailableView.search(text: query)
+    }
+  }
+
+  /// The accounts as liquid glass pills, all on to start with: a tap takes one out or puts it back, holding one shows
+  /// only it. Then, for a year, month, week or day (the toolbar's «Periodo»), that period, with arrows to the one before
+  /// or after and the calendar. The pills scroll edge to edge but start at `edge`, the list's margin.
+  func filterBar(edge: CGFloat) -> some View {
+    let accounts = model.store.accounts.filter { !$0.hidden }
+    let ids = accounts.map(\.id)
+    return VStack(alignment: .leading, spacing: 10) {
+      if accounts.count > 1 {
+        ScrollView(.horizontal, showsIndicators: false) {
+          GlassEffectContainer(spacing: 6) {
+            HStack(spacing: 6) {
+              ForEach(accounts) { a in
+                let on = picked.isEmpty || picked.contains(a.id)
+                Button { withAnimation(.snappy) { toggle(a.id, of: ids) } } label: {
+                  HStack(spacing: 5) {
+                    Image(systemName: LucideSymbols.symbol(a.type.icon)).imageScale(.small)
+                    Text(a.shownName)
+                  }
+                  .font(.subheadline.weight(.medium)).lineLimit(1)
+                  .foregroundStyle(on ? Color.white : Color.primary)
+                  .padding(.horizontal, 12).padding(.vertical, 7)
+                  .contentShape(.capsule)
+                }
+                .buttonStyle(.plain)
+                .glassEffect(on ? .regular.tint(.accentColor).interactive() : .regular.interactive(), in: .capsule)
+                .accessibilityAddTraits(on ? .isSelected : [])
+                .contextMenu {
+                  Button("Solo esta cuenta", systemImage: "scope") { picked = [a.id] }
+                  Button("Todas las cuentas", systemImage: "checkmark.circle") { picked = [] }
+                }
+              }
+            }
+          }
+        }
+        .contentMargins(.horizontal, edge, for: .scrollContent)
+        .scrollClipDisabled()
+      }
+      if period != .all {
+        HStack(spacing: 8) {
+          Button { step(-1) } label: { Image(systemName: "chevron.left").frame(width: 20, height: 20) }
+            .buttonStyle(.glass).buttonBorderShape(.circle).accessibilityLabel("Periodo anterior")
+          Button { calendar = true } label: {
+            Text(period.title(around: anchor)).font(.subheadline.weight(.semibold)).lineLimit(1).frame(maxWidth: .infinity)
+          }
+          .buttonStyle(.glass)
+          Button { step(1) } label: { Image(systemName: "chevron.right").frame(width: 20, height: 20) }
+            .buttonStyle(.glass).buttonBorderShape(.circle).accessibilityLabel("Periodo siguiente")
+            .disabled(atLatest)
+        }
+        .padding(.horizontal, edge)
+        .transition(.opacity)
+      }
+    }
+  }
+
+  /// The period shown takes in today: there's none after it.
+  var atLatest: Bool { period.interval(around: anchor).map { $0.end > .now } ?? true }
+
+  /// A pill tapped: from all on, all but it; the last one off, all again; all on again, none picked (so all).
+  func toggle(_ id: String, of all: [String]) {
+    var p = picked.isEmpty ? Set(all) : picked
+    if p.contains(id) { p.remove(id) } else { p.insert(id) }
+    picked = p.isEmpty || p == Set(all) ? [] : p
+  }
+
+  /// The period before (-1) or after (1).
+  func step(_ n: Int) {
+    guard let unit = period.unit, n < 0 || !atLatest else { return }
+    withAnimation(.snappy) { anchor = Calendar.current.date(byAdding: unit, value: n, to: anchor) ?? anchor }
+  }
+}
+
+/// Movimientos' period: everything, or the year, month, week or day around a date (as the user's calendar has them:
+/// a week starts on their first weekday).
+enum TxnPeriod: String, CaseIterable, Identifiable {
+  case all, year, month, week, day
+  var id: Self { self }
+
+  var label: LocalizedStringKey {
+    switch self {
+    case .all: "Todo"
+    case .year: "Año"
+    case .month: "Mes"
+    case .week: "Semana"
+    case .day: "Día"
+    }
+  }
+
+  var unit: Calendar.Component? {
+    switch self {
+    case .all: nil
+    case .year: .year
+    case .month: .month
+    case .week: .weekOfYear
+    case .day: .day
+    }
+  }
+
+  func interval(around date: Date) -> DateInterval? { unit.flatMap { Calendar.current.dateInterval(of: $0, for: date) } }
+
+  /// Its first and last days (YYYY-MM-DD); nil for everything.
+  func days(around date: Date) -> (from: String, to: String)? {
+    interval(around: date).map { (localDay($0.start), localDay($0.end.addingTimeInterval(-1))) }
+  }
+
+  /// «2026», «Diciembre de 2026», «15–21 dic 2026», «Jueves, 18 de diciembre de 2026».
+  func title(around date: Date) -> String {
+    guard let i = interval(around: date) else { return String(localized: "Todo") }
+    let s = switch self {
+    case .year: i.start.formatted(.dateTime.year())
+    case .month: i.start.formatted(.dateTime.month(.wide).year())
+    case .week: (i.start..<i.end.addingTimeInterval(-1)).formatted(.interval.day().month(.abbreviated).year())
+    default: i.start.formatted(.dateTime.weekday(.wide).day().month(.wide).year())
+    }
+    return s.prefix(1).uppercased() + s.dropFirst()
+  }
+}
+
+/// Movimientos' calendar: a month, each day with what was spent on it (in the accounts and with the filters picked),
+/// shaded the more it was; the period shown is outlined. A day moves the list to its period (from «Todo», to the day).
+private struct TxnCalendar: View {
+  let list: [Txn]
+  @Binding var period: TxnPeriod
+  @Binding var anchor: Date
+  @Environment(AppModel.self) private var model
+  @Environment(\.dismiss) private var dismiss
+  @State private var month: String
+
+  init(list: [Txn], period: Binding<TxnPeriod>, anchor: Binding<Date>) {
+    self.list = list
+    _period = period
+    _anchor = anchor
+    _month = State(initialValue: String(localDay(anchor.wrappedValue).prefix(7)))
+  }
+
+  /// What was spent each day of the month, in euros (as Totals): not what moved between accounts, was saved or invested.
+  var spent: [String: Int] {
+    let rates: DayRates = model.rates.mapValues { [(day: "", rate: $0)] }
+    var out: [String: Int] = [:]
+    for t in list where t.bookingDate.hasPrefix(month) && bucketOf(t, t.category) == .spending {
+      if let eur = inEuros(t, rates) { out[String(t.bookingDate.prefix(10)), default: 0] -= eur }
+    }
+    return out
+  }
+
+  var body: some View {
+    let spent = spent
+    let top = max(1, spent.values.max() ?? 1)
+    let total = spent.values.filter { $0 > 0 }.reduce(0, +)
+    let today = localDay(.now)
+    let shown = period.days(around: anchor)
+    let years = Set(list.compactMap { Int($0.bookingDate.prefix(4)) } + [Int(today.prefix(4)) ?? 0]).sorted(by: >)
+    let cal = Calendar.current
+    let first = parseISODate("\(month)-01T12:00:00.000Z") ?? .now
+    let days = cal.range(of: .day, in: .month, for: first)?.count ?? 30
+    let lead = (cal.component(.weekday, from: first) - cal.firstWeekday + 7) % 7
+    let symbols = cal.veryShortStandaloneWeekdaySymbols
+    let weekdays = Array(symbols[(cal.firstWeekday - 1)...] + symbols[..<(cal.firstWeekday - 1)])
+    let title = monthTitle(month)
+
+    NavigationStack {
+      VStack(spacing: 16) {
+        HStack {
+          Button { month = shiftMonth(month, -1) } label: { Image(systemName: "chevron.left").frame(width: 20, height: 20) }
+            .buttonStyle(.glass).buttonBorderShape(.circle).accessibilityLabel("Mes anterior")
+          Spacer()
+          VStack(spacing: 2) {
+            Menu {
+              ForEach(years, id: \.self) { y in Button(String(y)) { month = "\(y)-\(month.suffix(2))" } }
+            } label: {
+              HStack(spacing: 4) {
+                Text(verbatim: title.prefix(1).uppercased() + title.dropFirst()).font(.headline)
+                Image(systemName: "chevron.up.chevron.down").font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
+              }
+              .foregroundStyle(.primary)
+            }
+            .accessibilityHint(Text("Elige el año"))
+            Text("Gastado: \(fmtMoney(total))").font(.caption).foregroundStyle(.secondary).privateAmount()
+          }
+          Spacer()
+          Button { month = shiftMonth(month, 1) } label: { Image(systemName: "chevron.right").frame(width: 20, height: 20) }
+            .buttonStyle(.glass).buttonBorderShape(.circle).accessibilityLabel("Mes siguiente")
+            .disabled(month >= String(today.prefix(7)))
+        }
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: 7), spacing: 4) {
+          ForEach(Array(weekdays.enumerated()), id: \.offset) { _, s in
+            Text(s).font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
+          }
+          ForEach(0..<lead, id: \.self) { _ in Color.clear.frame(height: 50) }
+          ForEach(1...days, id: \.self) { n in
+            let d = "\(month)-\(n < 10 ? "0" : "")\(n)"
+            let s = spent[d] ?? 0
+            let inShown = shown.map { d >= $0.from && d <= $0.to } ?? false
+            Button { go(d) } label: {
+              VStack(spacing: 2) {
+                Text(verbatim: "\(n)").font(.callout.weight(d == today ? .bold : .medium))
+                  .foregroundStyle(d == today ? Color.accentColor : d > today ? Color.secondary : Color.primary)
+                Text(verbatim: s > 0 ? "\(esNumber(max(1, (Double(s) / 100).rounded()), min: 0, max: 0))\u{00A0}€" : " ")
+                  .font(.caption2.weight(.medium)).monospacedDigit().foregroundStyle(.secondary)
+                  .lineLimit(1).minimumScaleFactor(0.6).privateAmount()
+              }
+              .frame(maxWidth: .infinity, minHeight: 50)
+              // ponytail: shaded by the square root of its share of the month's top day, so one rent day doesn't wash
+              // the rest out.
+              .background(Color.accentColor.opacity(s > 0 ? 0.08 + 0.34 * (Double(s) / Double(top)).squareRoot() : 0), in: .rect(cornerRadius: 10))
+              .overlay { if inShown { RoundedRectangle(cornerRadius: 10).strokeBorder(Color.accentColor, lineWidth: 2) } }
+              .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(s > 0 ? "\(shortDay(d)): \(fmtMoney(s))" : shortDay(d))
+            .accessibilityAddTraits(inShown ? .isSelected : [])
+          }
+        }
+        Spacer(minLength: 0)
+      }
+      .padding()
+      .navigationTitle("Calendario")
+      #if os(iOS)
+      .navigationBarTitleDisplayMode(.inline)
+      #endif
+      .toolbar {
+        ToolbarItem(placement: .cancellationAction) { Button("Hoy") { go(today) } }
+        ToolbarItem(placement: .confirmationAction) { Button("Listo") { dismiss() } }
+      }
+    }
+    .frame(minWidth: 380, minHeight: 500)
+  }
+
+  /// The list to a day's period, or to the day itself from «Todo».
+  func go(_ day: String) {
+    withAnimation(.snappy) {
+      anchor = parseISODate(day + "T12:00:00.000Z") ?? anchor
+      if period == .all { period = .day }
+    }
+    dismiss()
   }
 }
 
@@ -163,7 +460,8 @@ extension MovimientosView {
   func table(_ list: [Txn], names: [String: String]) -> some View {
     let rows = sort == [KeyPathComparator(\Txn.bookingDate, order: .reverse)] ? list : list.sorted(using: sort)
     return VStack(spacing: 0) {
-      Totals(list: list).padding(.horizontal, 20).padding(.vertical, 8).frame(maxWidth: .infinity, alignment: .leading)
+      filterBar(edge: 20).padding(.top, 12).padding(.bottom, 4)
+      if !list.isEmpty { Totals(list: list).padding(.horizontal, 20).padding(.vertical, 8).frame(maxWidth: .infinity, alignment: .leading) }
       Divider()
       Table(rows, selection: $selection, sortOrder: $sort) {
         TableColumn("Fecha", value: \.bookingDate) { t in Text(shortDay(t.bookingDate)).monospacedDigit().foregroundStyle(.secondary) }
@@ -207,7 +505,7 @@ extension MovimientosView {
         if ids.count == 1 { opened = ids.first }
       }
       .searchable(text: $query, prompt: Text("Busca por concepto, comercio o nota"))
-      .overlay { if list.isEmpty { ContentUnavailableView.search(text: query) } }
+      .overlay { if list.isEmpty { empty } }
     }
   }
 }
