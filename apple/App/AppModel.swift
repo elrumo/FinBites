@@ -63,6 +63,8 @@ final class AppModel {
   var adding: AddSheet?
   /// Movimientos' category filter ("*": all, "": none), so «Clasificar» can open it on what has none.
   var txnCategory = "*"
+  /// A movement to show selected when Movimientos opens (Inicio's latest movements on the Mac).
+  var focusTxn: String?
   /// The server's `GET /api/accounts` (euro rates, bank connections, whether it can connect banks); nil on the device.
   var bankLive: JSONValue? { store is ServerStore ? accountsLive : nil }
   private var accountsLive: JSONValue?
@@ -222,8 +224,22 @@ final class AppModel {
 
   func loadBankLive() async {
     guard let server = store as? ServerStore else { return }
-    if let j = try? await server.web("GET", "/api/accounts") { accountsLive = j }
+    if let j = try? await server.web("GET", "/api/accounts"), j != accountsLive { accountsLive = j }
   }
+
+  /// When a section last asked the server for what it shows on opening (profiles, categories, the accounts' live data,
+  /// Inicio's analysis): at most once a minute, so going back and forth between sections doesn't fetch and redraw it
+  /// each time. Pulling to refresh and the sync still fetch at once.
+  @ObservationIgnored private var lastFetch: [String: ContinuousClock.Instant] = [:]
+  func due(_ what: String, every: Duration = .seconds(60)) -> Bool {
+    let now = ContinuousClock.now
+    if let t = lastFetch[what], now - t < every { return false }
+    lastFetch[what] = now
+    return true
+  }
+
+  /// Inicio's analysis of a month from the server (`/api/analysis`), kept between visits so Inicio opens whole.
+  var monthAnalysis: (period: String, value: JSONValue)?
 
   func loadServerInfo() async {
     guard storage == .server, let a = account else { serverInfo = nil; return }

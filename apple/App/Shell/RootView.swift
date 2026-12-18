@@ -107,6 +107,8 @@ struct DataScreen: ViewModifier {
     content
       .navigationTitle(title)
       .navigationSubtitle(subtitle)
+      #if os(iOS)
+      // The Mac's window has these once for every section (MacRootView).
       .toolbar {
         ToolbarItemGroup(placement: .primaryAction) {
           YearMenu()
@@ -121,6 +123,7 @@ struct DataScreen: ViewModifier {
           ToolbarItem(placement: .navigation) { DemoMenu() }
         }
       }
+      #endif
       .refreshable { await model.store.refresh() }
   }
 }

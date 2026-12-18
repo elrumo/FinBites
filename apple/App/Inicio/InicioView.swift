@@ -10,12 +10,15 @@ struct InicioView: View {
   @Environment(AppModel.self) private var model
   @Environment(\.isCompact) private var compact
   @Environment(\.openURL) private var openURL
-  @State private var analysis: JSONValue?
   @State private var showRecurring = false
+  /// The content column's width: from 900 points, summary tiles over two columns of cards.
+  @State private var width: CGFloat = 0
   @State private var subscription: SubscriptionDraft?
 
   static var thisMonth: String { String(isoString(.now).prefix(7)) }
   var server: ServerStore? { model.store as? ServerStore }
+  /// The server's analysis of this month (kept in AppModel between visits).
+  var analysis: JSONValue? { server == nil ? nil : model.monthAnalysis.flatMap { $0.period == Self.thisMonth ? $0.value : nil } }
   var connections: [JSONValue] { model.bankLive?["connections"]?.array ?? [] }
   /// The device's own reckoning, when there's no server (kept by AppModel until the movements change).
   var local: LocalMonth? { server == nil ? model.localMonth(today: String(isoString(.now).prefix(10))) : nil }
@@ -29,6 +32,21 @@ struct InicioView: View {
             Welcome()
           } else if compact {
             VStack(spacing: 16) { worth; month; review; upcoming; latest; accounts; pay; renta; ask }
+          } else if width >= 900 {
+            // Wide (the Mac, an iPad across): how it's going in four tiles of one height, then what to look at.
+            VStack(spacing: 16) {
+              CardRow {
+                worthTile
+                monthTile
+                payTile
+                rentaTile
+              }
+              CardRow(equalHeights: false) {
+                VStack(spacing: 16) { review; latest }.span(3)
+                VStack(spacing: 16) { upcoming; accounts }.span(2)
+              }
+              ask
+            }
           } else {
             VStack(spacing: 16) {
               HStack(alignment: .top, spacing: 16) {
@@ -40,16 +58,16 @@ struct InicioView: View {
           }
         }
         .padding()
-        .frame(maxWidth: 1100)
-        .frame(maxWidth: .infinity)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+        .pageColumn("inicio", ideal: 1240)
       }
       .background(Color.canvas)
       .navigationTitle("Inicio")
       .navigationSubtitle(String(localized: "Cómo va tu dinero hoy"))
+      #if os(iOS)
+      // The Mac's window has these once for every section (MacRootView).
       .toolbar {
-        #if os(iOS)
         if compact { ToolbarItem(placement: .topBarLeading) { AccountButton() } }
-        #endif
         if model.isDemo { ToolbarItem(placement: .navigation) { DemoMenu() } }
         ToolbarItem(placement: .primaryAction) {
           Toggle(isOn: $model.hideAmounts) { Label("Ocultar cifras", systemImage: model.hideAmounts ? "eye.slash" : "eye") }
@@ -58,12 +76,16 @@ struct InicioView: View {
         ToolbarSpacer(.fixed, placement: .primaryAction)
         ToolbarItem(placement: .primaryAction) { AddMenu() }
       }
+      #endif
       .refreshable {
         await model.store.refresh()
         await model.loadBankLive()
         await loadAnalysis()
       }
-      .task(id: server != nil) { await loadAnalysis(); await model.loadProfiles() }
+      .task(id: server != nil) {
+        if model.due("analysis") { await loadAnalysis() }
+        if model.due("profiles") { await model.loadProfiles() }
+      }
       .navigationDestination(isPresented: $showRecurring) { RecurringView() }
       .sheet(item: $subscription) { SubscriptionEditor(d: $0) { await loadAnalysis() } }
       .onChange(of: model.recurringChanges) { Task { await loadAnalysis() } }
@@ -71,8 +93,11 @@ struct InicioView: View {
   }
 
   func loadAnalysis() async {
-    guard let server else { analysis = nil; return }
-    if let a = try? await server.web("GET", "/api/analysis?period=\(Self.thisMonth)") { analysis = a }
+    guard let server else { return }
+    if let a = try? await server.web("GET", "/api/analysis?period=\(Self.thisMonth)"),
+       model.monthAnalysis?.period != Self.thisMonth || model.monthAnalysis?.value != a {
+      model.monthAnalysis = (Self.thisMonth, a)
+    }
   }
 
   /// Movimientos, on everything or on what has no category.
@@ -106,14 +131,20 @@ struct InicioView: View {
 
   // MARK: 2. Este mes
 
-  @ViewBuilder var month: some View {
+  /// This month's money in and out, the usual month's spending and when the payslip should come, if there's any.
+  var monthFigures: (income: Int, spending: Int, usual: Int?, payday: String?)? {
     let figures: (income: Int, spending: Int, usual: Int?, payday: String?)? = if let a = analysis {
       (Int(a["summary"]?["income"]?.number ?? 0), Int(a["summary"]?["spending"]?.number ?? 0),
        a["base"]?["spending"]?.number.map { Int($0) }, a["pay"]?["next"]?.string)
     } else if let l = local, l.any {
       (l.income, l.spending, l.usual, nil)
     } else { nil }
-    if let f = figures, f.income != 0 || f.spending != 0 || f.usual != nil {
+    guard let f = figures, f.income != 0 || f.spending != 0 || f.usual != nil else { return nil }
+    return f
+  }
+
+  @ViewBuilder var month: some View {
+    if let f = monthFigures {
       HomeCard(title: String(localized: "Este mes"), subtitle: monthTitle(Self.thisMonth).capitalizedFirst,
                link: server == nil ? nil : (LocalizedStringKey("Ver análisis"), { model.tab = .analisis })) {
         HStack(alignment: .top) {
@@ -134,6 +165,83 @@ struct InicioView: View {
         if let day = f.payday {
           Label("Tu nómina debería llegar hacia el \(shortDay(day))", systemImage: "calendar.badge.clock")
             .font(.footnote).foregroundStyle(.secondary)
+        }
+      }
+    }
+  }
+
+  // MARK: Wide: the four tiles
+
+  @ViewBuilder var worthTile: some View {
+    let all = model.store.accounts
+    if all.isEmpty {
+      worth
+    } else {
+      let w = netWorth(all, model.rates)
+      let open = all.filter { !$0.archived }.count
+      Tile(title: "Patrimonio", icon: "wallet.bifold", action: { model.tab = .cuentas }) {
+        MoneyText(minor: w.total)
+      } detail: {
+        VStack(alignment: .leading, spacing: 3) {
+          HStack(spacing: 4) { Text("Tienes"); MoneyText(minor: w.assets).foregroundStyle(.primary) }
+          if w.debts != 0 { HStack(spacing: 4) { Text("Debes"); MoneyText(minor: -w.debts).foregroundStyle(.primary) } }
+          Text("\(open) cuentas")
+        }
+      }
+    }
+  }
+
+  @ViewBuilder var monthTile: some View {
+    if let f = monthFigures {
+      let left = f.income - f.spending
+      Tile(title: "Este mes", icon: "calendar", action: server == nil ? nil : { model.tab = .analisis }) {
+        MoneyText(minor: left, signed: true).moneyTone(left)
+      } detail: {
+        VStack(alignment: .leading, spacing: 6) {
+          HStack(spacing: 10) {
+            HStack(spacing: 4) { Image(systemName: "arrow.down.left").foregroundStyle(.green); MoneyText(minor: f.income).foregroundStyle(.primary) }
+            HStack(spacing: 4) { Image(systemName: "arrow.up.right"); MoneyText(minor: f.spending).foregroundStyle(.primary) }
+          }
+          .fixedSize()
+          .accessibilityElement(children: .combine)
+          if let usual = f.usual, usual > 0 {
+            ProgressView(value: Double(min(f.spending, usual)), total: Double(usual))
+              .tint(f.spending > usual ? .orange : .accentColor).accessibilityHidden(true)
+            Text("Llevas \(fmtMoney(f.spending)) de unos \(fmtMoney(usual)) al mes").privateAmount()
+          }
+          if let day = f.payday { Text("Tu nómina debería llegar hacia el \(shortDay(day))") }
+        }
+      }
+    }
+  }
+
+  @ViewBuilder var payTile: some View {
+    if let p = stableSorted(model.store.payslips, by: byPeriod).last {
+      Tile(title: "Tu sueldo", icon: "banknote", tint: .green, action: { model.tab = .sueldo }) {
+        AmountText(p.net)
+      } detail: {
+        VStack(alignment: .leading, spacing: 3) {
+          Text("de \(eur(p.gross)) brutos").privateAmount()
+          Text(verbatim: String(localized: "Última nómina") + " · " + periodName(p))
+          if let y = model.summary(p.year) {
+            Text("En \(String(y.year)): \(eur(y.net)) netos, te quedas el \(pct(y.gross != 0 ? y.net / y.gross * 100 : 0)).").privateAmount()
+          }
+        }
+      }
+    } else {
+      pay
+    }
+  }
+
+  @ViewBuilder var rentaTile: some View {
+    if let a = model.current {
+      let good = a.estimate.refund >= 0
+      Tile(title: "Tu renta \(String(a.year))", icon: "building.columns", tint: good ? .green : .red, action: { model.tab = .renta }) {
+        AmountText(abs(a.estimate.refund)).foregroundStyle(good ? .green : .red)
+      } detail: {
+        VStack(alignment: .leading, spacing: 3) {
+          Text(good ? "A devolver" : "A pagar").foregroundStyle(.primary)
+          Text("Estimada con tus nóminas")
         }
       }
     }
@@ -237,11 +345,19 @@ struct InicioView: View {
   // MARK: 5. Últimos movimientos
 
   @ViewBuilder var latest: some View {
-    let ts = model.countedTransactions.prefix(6)
+    let ts = model.countedTransactions.prefix(width >= 900 ? 8 : 6)
     if !ts.isEmpty {
       let names = Dictionary(model.store.accounts.map { ($0.id, $0.shownName) }) { a, _ in a }
       HomeCard(title: String(localized: "Últimos movimientos"), link: ("Ver todos", { movements() })) {
+        #if os(macOS)
+        // Each opens Movimientos with it selected, its page beside the list.
+        ForEach(Array(ts)) { t in
+          Button { model.focusTxn = t.id; movements() } label: { TxnRow(t: t, account: names[t.account]) }
+            .buttonStyle(.plain)
+        }
+        #else
         ForEach(Array(ts)) { t in TxnRow(t: t, account: names[t.account]) }
+        #endif
       }
     }
   }

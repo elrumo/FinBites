@@ -37,12 +37,31 @@ struct MacSection {
 struct MacRootView: View {
   @Environment(AppModel.self) private var model
 
+  /// The sections that show one year of payslips: the year menu is theirs.
+  static let yearTabs: Set<AppTab> = [.sueldo, .nominas, .desglose, .renta]
+
   var body: some View {
+    @Bindable var model = model
     NavigationSplitView {
       MacSidebar()
         .navigationSplitViewColumnWidth(min: 190, ideal: 220, max: 300)
     } detail: {
       screen(model.tab)
+        // The window's own buttons, the same on every section: AppKit then keeps its toolbar as it is instead of
+        // building it again on each switch (half of a switch's time went there). The screens add only their own.
+        .toolbar {
+          if model.isDemo { ToolbarItem(placement: .navigation) { DemoMenu() } }
+          // Single items, not a group: SwiftUI makes a group again on every change, its menu form included.
+          if Self.yearTabs.contains(model.tab) { ToolbarItem(id: "year", placement: .primaryAction) { YearMenu() } }
+          ToolbarItem(id: "hide", placement: .primaryAction) {
+            Toggle(isOn: $model.hideAmounts) {
+              Label("Ocultar cifras", systemImage: model.hideAmounts ? "eye.slash" : "eye")
+            }
+            .help("Ocultar cifras")
+          }
+          ToolbarSpacer(.fixed, placement: .primaryAction)
+          ToolbarItem(id: "add", placement: .primaryAction) { AddMenu() }
+        }
         .inspector(isPresented: Binding(get: { model.openAccount != nil }, set: { if !$0 { model.openAccount = nil } })) {
           Group { if let id = model.openAccount { AccountDetail(id: id).id(id) } }
             .inspectorColumnWidth(min: 360, ideal: 460, max: 680)
@@ -50,6 +69,22 @@ struct MacRootView: View {
         .onChange(of: model.tab) { model.openAccount = nil }
     }
     .modifier(AppChrome())
+    #if DEBUG
+    // `-FBCycleTabs YES`: every section in turn, twice, printing how long each switch keeps the main thread busy.
+    .task {
+      guard UserDefaults.standard.bool(forKey: "FBCycleTabs") else { return }
+      try? await Task.sleep(for: .seconds(4))
+      for round in 1...2 {
+        for s in MacSection.all {
+          let start = ContinuousClock.now
+          model.tab = s.tab
+          try? await Task.sleep(for: .milliseconds(1))
+          FileHandle.standardError.write(Data("FBCycleTabs \(round) \(s.tab) \(ContinuousClock.now - start)\n".utf8))
+          try? await Task.sleep(for: .milliseconds(600))
+        }
+      }
+    }
+    #endif
   }
 
   @ViewBuilder func screen(_ tab: AppTab) -> some View {
@@ -72,9 +107,12 @@ struct MacRootView: View {
 
 private struct MacSidebar: View {
   @Environment(AppModel.self) private var model
+  /// The row picked, apart from `model.tab`: the highlight moves at once, and the section follows a frame later, so
+  /// a click never waits for the screen it opens.
+  @State private var selection: AppTab?
 
   var body: some View {
-    List(selection: Binding(get: { model.tab }, set: { if let t = $0 { model.tab = t } })) {
+    List(selection: $selection) {
       row(MacSection.search)
       ForEach(MacSection.groups.indices, id: \.self) { i in
         Section {
@@ -86,6 +124,15 @@ private struct MacSidebar: View {
     }
     .listStyle(.sidebar)
     .safeAreaInset(edge: .bottom, spacing: 0) { Footer() }
+    .onChange(of: model.tab, initial: true) { _, t in if selection != t { selection = t } }
+    .onChange(of: selection) { _, t in
+      guard let t, t != model.tab else { return }
+      Task {
+        // ponytail: a few ms, so the run loop draws the highlight before the new screen; only the latest pick counts.
+        try? await Task.sleep(for: .milliseconds(8))
+        if selection == t { model.tab = t }
+      }
+    }
   }
 
   func row(_ s: MacSection) -> some View {

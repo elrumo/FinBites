@@ -185,13 +185,18 @@ struct MovimientosView: View {
             Label("Filtrar", systemImage: dir.isEmpty && model.txnCategory == "*" ? "line.3.horizontal.decrease.circle" : "line.3.horizontal.decrease.circle.fill")
           }
         }
+        #if os(iOS)
         ToolbarSpacer(.fixed, placement: .primaryAction)
-        ToolbarItem(placement: .primaryAction) { AddMenu() }
+        ToolbarItem(placement: .primaryAction) { AddMenu() }  // the Mac's window has it (MacRootView)
+        #endif
       }
     }
     .accountButton()
     .refreshable { await model.store.refresh() }
-    .task { await model.loadCategories(); await model.loadProfiles() }
+    .task {
+      if model.due("categories") { await model.loadCategories() }
+      if model.due("profiles") { await model.loadProfiles() }
+    }
     .sheet(item: $editing) { t in TxnEditor(txn: t, account: names[t.account]) }
     .navigationDestination(item: $openPayee) { PayeeView(key: $0) }
     #if os(macOS)

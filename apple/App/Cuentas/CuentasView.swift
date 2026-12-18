@@ -62,9 +62,11 @@ struct CuentasView: View {
     }
     .navigationTitle("Cuentas")
     .navigationSubtitle(String(localized: "Tus bancos, tarjetas e inversiones"))
-    .toolbar { ToolbarItem(placement: .primaryAction) { AddMenu() } }
+    #if os(iOS)
+    .toolbar { ToolbarItem(placement: .primaryAction) { AddMenu() } }  // the Mac's window has it (MacRootView)
+    #endif
     .refreshable { await model.store.refresh(); await model.loadBankLive() }
-    .task { await model.loadBankLive() }
+    .task { if model.due("bankLive") { await model.loadBankLive() } }
     .sheet(item: $editing) { a in AccountEditor(account: a) }
     .confirmationDialog(Text("¿Borrar \(deleting?.shownName ?? "")?"), isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }), titleVisibility: .visible) {
       Button("Borrar la cuenta y sus movimientos", role: .destructive) {

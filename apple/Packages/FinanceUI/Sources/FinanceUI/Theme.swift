@@ -19,8 +19,10 @@ public extension Color {
   static let card = Color(uiColor: .secondarySystemGroupedBackground)
   static let canvas = Color(uiColor: .systemGroupedBackground)
   #else
-  static let card = Color(nsColor: .controlBackgroundColor)
-  static let canvas = Color(nsColor: .windowBackgroundColor)
+  // macOS 26 paints windows and controls the same (white, or #1E1E1E in dark), so a card on the window vanished. The
+  // canvas is the page's grey and the card sits on it, a step lighter in dark as elevated surfaces are.
+  static let card = Color(nsColor: NSColor(name: nil) { $0.isDark ? .underPageBackgroundColor : .controlBackgroundColor })
+  static let canvas = Color(nsColor: NSColor(name: nil) { $0.isDark ? .windowBackgroundColor : .underPageBackgroundColor })
   #endif
 
   init(hex: UInt32) {
@@ -64,13 +66,51 @@ public extension ShownCard.Tone {
   var color: Color { self == .success ? .green : .red }
 }
 
-/// A rounded content card: the web's `surface`.
+#if os(macOS)
+private extension NSAppearance {
+  var isDark: Bool { bestMatch(from: [.aqua, .darkAqua]) == .darkAqua }
+}
+#endif
+
+public extension EnvironmentValues {
+  /// Inside a card: a card in it is a panel of it (the Mac's), and the page's canvas isn't painted again.
+  @Entry var insideCard = false
+}
+
+/// A rounded content card: the web's `surface`. On the Mac, a block on the page's canvas with a hairline and a soft
+/// shadow; one inside another card is a tinted panel of it instead.
 public struct CardBackground: ViewModifier {
+  @Environment(\.insideCard) private var inside
+
   public func body(content: Content) -> some View {
+    #if os(macOS)
+    if inside {
+      content.padding(14).frame(maxWidth: .infinity, alignment: .leading)
+        .background(.quaternary.opacity(0.45), in: .rect(cornerRadius: 10))
+    } else {
+      content.padding(18).frame(maxWidth: .infinity, alignment: .leading)
+        .background {
+          RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.card)
+            .shadow(color: .black.opacity(0.06), radius: 2, y: 1)
+            .overlay { RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(.separator, lineWidth: 0.5) }
+        }
+        .environment(\.insideCard, true)
+    }
+    #else
     content.padding().frame(maxWidth: .infinity, alignment: .leading).background(Color.card, in: .rect(cornerRadius: 16))
+    #endif
+  }
+}
+
+/// A page's background: the canvas, or nothing inside a card (a movement's page in Movimientos' detail card).
+public struct CanvasBackground: ViewModifier {
+  @Environment(\.insideCard) private var inside
+  public func body(content: Content) -> some View {
+    content.background(inside ? Color.clear : Color.canvas)
   }
 }
 
 public extension View {
   func cardStyle() -> some View { modifier(CardBackground()) }
+  func canvasBackground() -> some View { modifier(CanvasBackground()) }
 }
