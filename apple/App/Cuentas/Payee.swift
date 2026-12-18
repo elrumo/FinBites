@@ -472,6 +472,9 @@ struct PayeeHistoryCards: View {
   var chart: some View {
     let bins = byWeek ? (h.weeks ?? []) : h.months
     let out = h.dir == "out"
+    let unit: Calendar.Component = byWeek ? .weekOfYear : .month
+    // One label per bar, or per few bars: at most six, each under its bar, so none repeats.
+    let step = max(1, Int((Double(bins.count) / 6).rounded(.up)))
     return VStack(alignment: .leading, spacing: 8) {
       HStack {
         SectionHeader(title: byWeek ? String(localized: "Semana a semana") : String(localized: "Mes a mes"))
@@ -486,11 +489,22 @@ struct PayeeHistoryCards: View {
       }
       Chart(bins) { b in
         let day = parseISODate((b.month.map { "\($0)-15" } ?? b.week ?? "") + "T12:00:00.000Z") ?? .now
-        BarMark(x: .value("Fecha", day, unit: byWeek ? .weekOfYear : .month), y: .value("Importe", fromMinor(out ? b.out : b.in, h.currency)))
+        BarMark(x: .value("Fecha", day, unit: unit), y: .value("Importe", fromMinor(out ? b.out : b.in, h.currency)))
           .foregroundStyle(out ? Color.accentColor : .green)
           .cornerRadius(3)
       }
-      .chartXAxis { AxisMarks(values: .automatic(desiredCount: 6)) { _ in AxisGridLine(); AxisValueLabel(format: byWeek ? .dateTime.day().month(.abbreviated) : .dateTime.month(.abbreviated).year(.twoDigits)) } }
+      .chartXAxis {
+        AxisMarks(values: .stride(by: unit, count: step)) { v in
+          AxisGridLine()
+          AxisValueLabel(centered: true) {
+            if let d = v.as(Date.self) {
+              // «nov», and the year on the first one and on January: «oct 2026 · nov · dic · ene 2027».
+              let year = v.index == 0 || Calendar.current.component(.month, from: d) == 1
+              Text(byWeek ? d.formatted(.dateTime.day().month(.abbreviated)) : year ? d.formatted(.dateTime.month(.abbreviated).year()) : d.formatted(.dateTime.month(.abbreviated)))
+            }
+          }
+        }
+      }
       .frame(height: 180)
       .privateAmount()
     }
@@ -506,6 +520,9 @@ struct TxnDetailView: View {
   @State private var page: (txn: Txn, pair: Txn?, payee: PayeePage?)?
   @State private var error: String?
   @State private var profile: ProfileEditor?
+  @Environment(\.dynamicTypeSize) private var typeSize
+  @ScaledMetric(relativeTo: .subheadline) private var labelWidth = 118
+  @ScaledMetric(relativeTo: .title3) private var avatar = 60
 
   var body: some View {
     Group {
@@ -531,90 +548,22 @@ struct TxnDetailView: View {
     do { page = try await model.txnPage(id); error = nil } catch { self.error = error.localizedDescription }
   }
 
+  // Three parts, top to bottom: the movement itself (who, how much, when, what the bank says), how it's filed, and
+  // everything with its payee.
   func content(_ t: Txn, _ pair: Txn?, _ payee: PayeePage?) -> some View {
-    let account = model.store.accounts.first { $0.id == t.account }?.shownName
-    let cat = model.category(t.category)
-    return ScrollView {
-      VStack(spacing: 16) {
-        // The hero: who, how much, when.
-        VStack(spacing: 10) {
-          Button { profile = ProfileEditor(key: payeeKey(t)) } label: {
-            VStack(spacing: 10) {
-              PayeeAvatar(key: payeeKey(t), icon: cat?.icon ?? "circle-dashed", tint: cat == nil ? .secondary : .accentColor, size: 52).padding(.bottom, 2)
-              HStack(spacing: 4) {
-                Text(verbatim: model.payeeName(t)).font(.title3.weight(.semibold)).multilineTextAlignment(.center)
-                Image(systemName: "pencil.circle.fill").foregroundStyle(.tertiary).accessibilityHidden(true)
-              }
-            }
-          }
-          .buttonStyle(.plain)
-          .accessibilityHint(Text("Cambia su nombre, su logo o su contacto"))
-          MoneyText(minor: t.amount, currency: t.currency, signed: true).font(.largeTitle.bold()).moneyTone(t.amount)
-          if let o = t.original { Text("Pagado en \(o.currency): \(fmtMoney(o.amount, o.currency))").font(.subheadline).foregroundStyle(.secondary).privateAmount() }
-          HStack(spacing: 6) {
-            Text(shortDay(t.bookingDate))
-            if let account { Text(verbatim: "· \(account)") }
-            if t.status == "pending" { Text("· pendiente").foregroundStyle(.orange) }
-          }
-          .font(.subheadline).foregroundStyle(.secondary)
-        }
-        .frame(maxWidth: .infinity)
-        .cardStyle()
-
+    ScrollView {
+      VStack(alignment: .leading, spacing: 28) {
+        movement(t, pair)
         // How it's filed, and changing it: saved as it changes.
         VStack(alignment: .leading, spacing: 12) {
           TxnClassifier(txn: t).id(t.id)
-          if bucketOf(t, t.category) == .transfer {
+          if pair == nil, bucketOf(t, t.category) == .transfer {
             Label("Entre tus cuentas: no cuenta como gasto ni como ingreso.", systemImage: "arrow.left.arrow.right")
               .font(.footnote).foregroundStyle(.secondary)
           }
         }
         .cardStyle()
-
-        // What the bank says.
-        VStack(alignment: .leading, spacing: 8) {
-          LabeledContent("Concepto") { Text(verbatim: t.description).multilineTextAlignment(.trailing).textSelection(.enabled) }
-          if !t.counterparty.isEmpty { LabeledContent("Comercio o persona") { Text(verbatim: t.counterparty).textSelection(.enabled) } }
-          LabeledContent("Tipo de movimiento", value: loc(t.kind.label))
-          if let v = t.valueDate, v != t.bookingDate { LabeledContent("Fecha valor", value: shortDay(v)) }
-        }
-        .font(.subheadline)
-        .cardStyle()
-
-        if let pair {
-          NavigationLink { TxnDetailView(id: pair.id) } label: {
-            HStack {
-              IconBadge(lucide: "arrow-left-right")
-              VStack(alignment: .leading) {
-                Text("La otra parte").font(.caption).foregroundStyle(.secondary)
-                Text(model.store.accounts.first { $0.id == pair.account }?.shownName ?? payeeOf(pair)).font(.headline)
-              }
-              Spacer()
-              MoneyText(minor: pair.amount, currency: pair.currency, signed: true).moneyTone(pair.amount)
-              Image(systemName: "chevron.right").foregroundStyle(.tertiary)
-            }
-            .contentShape(.rect)
-          }
-          .buttonStyle(.plain)
-          .cardStyle()
-        }
-
-        if let payee, payee.history.count > 1 {
-          HStack {
-            SectionHeader(title: String(localized: "Con \(model.payeeName(key: payee.history.key, payee.history.payee))"))
-            Spacer()
-            NavigationLink("Ver todo") { PayeeView(key: payee.history.key) }.font(.subheadline)
-          }
-          PayeeHistoryCards(h: payee.history)
-          VStack(alignment: .leading, spacing: 4) {
-            SectionHeader(title: String(localized: "Otros movimientos"))
-            ForEach(payee.txns.filter { $0.id != t.id }.prefix(8)) { o in
-              NavigationLink { TxnDetailView(id: o.id) } label: { TxnRow(t: o, account: nil) }.buttonStyle(.plain)
-              Divider()
-            }
-          }
-          .cardStyle()
-        }
+        if let payee, payee.history.count > 1 { history(t, payee) }
       }
       .padding()
       .frame(maxWidth: 800)
@@ -624,6 +573,122 @@ struct TxnDetailView: View {
     .sheet(item: $profile) { $0 }
     .refreshable { await load() }
   }
+
+  /// Who, how much and when, then what the bank says, in full, and the other side of a move between the user's accounts.
+  func movement(_ t: Txn, _ pair: Txn?) -> some View {
+    let cat = model.category(t.category)
+    let moving = bucketOf(t, t.category) == .transfer
+    let name = model.payeeName(t), bank = payeeOf(t)
+    let account = model.store.accounts.first { $0.id == t.account }?.shownName
+    return VStack(spacing: 0) {
+      VStack(spacing: 6) {
+        Button { profile = ProfileEditor(key: payeeKey(t)) } label: {
+          VStack(spacing: 6) {
+            PayeeAvatar(key: payeeKey(t), icon: moving ? "arrow-left-right" : cat?.icon ?? "circle-dashed",
+                        tint: moving || cat == nil ? .secondary : .accentColor, size: min(avatar, 96))
+              .padding(.bottom, 4)
+            HStack(spacing: 4) {
+              Text(verbatim: name).font(.title3.weight(.semibold)).multilineTextAlignment(.center)
+              Image(systemName: "pencil.circle.fill").foregroundStyle(.tertiary).accessibilityHidden(true)
+            }
+            if name != bank { Text(verbatim: bank).font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center) }
+          }
+          .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint(Text("Cambia su nombre, su logo o su contacto"))
+        MoneyText(minor: t.amount, currency: t.currency, signed: true).font(.largeTitle.bold()).moneyTone(t.amount).padding(.top, 6)
+        if let o = t.original { Text("Pagado en \(o.currency): \(fmtMoney(o.amount, o.currency))").font(.subheadline).foregroundStyle(.secondary).privateAmount() }
+        if t.status == "pending" {
+          Label("Pendiente", systemImage: "clock").font(.caption.weight(.semibold)).foregroundStyle(.orange)
+            .padding(.horizontal, 10).padding(.vertical, 4).background(.orange.opacity(0.12), in: .capsule).padding(.top, 4)
+        }
+      }
+      .frame(maxWidth: .infinity)
+      .padding(.bottom, 16)
+      Divider()
+      // What the bank says, never cut.
+      VStack(alignment: .leading, spacing: 10) {
+        detail("Fecha", longDay(t.bookingDate))
+        if let v = t.valueDate, v != t.bookingDate { detail("Fecha valor", longDay(v)) }
+        if let account { detail("Cuenta", account) }
+        detail("Concepto", t.description)
+        if !t.counterparty.isEmpty, t.counterparty != t.description { detail("Comercio o persona", t.counterparty) }
+      }
+      .padding(.top, 16)
+      if let pair { pairLink(pair).padding(.top, 16) }
+    }
+    .cardStyle()
+  }
+
+  /// One of the bank's facts: its name, and its text in full beside it (under it at accessibility sizes).
+  func detail(_ label: LocalizedStringKey, _ value: String) -> some View {
+    FlexStack(alignment: .firstTextBaseline, spacing: 12) {
+      Text(label).foregroundStyle(.secondary).frame(width: typeSize.isAccessibilitySize ? nil : labelWidth, alignment: .leading)
+      Text(verbatim: value).textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading)
+    }
+    .font(.subheadline)
+  }
+
+  /// The other side of money moving between the user's accounts (movimiento/[id].vue's link).
+  func pairLink(_ pair: Txn) -> some View {
+    let account = model.store.accounts.first { $0.id == pair.account }?.shownName ?? payeeOf(pair)
+    return NavigationLink { TxnDetailView(id: pair.id) } label: {
+      HStack(spacing: 12) {
+        IconBadge(lucide: "arrow-left-right", tint: .secondary)
+        FlexStack(spacing: 8) {
+          VStack(alignment: .leading, spacing: 2) {
+            Text(pair.amount > 0 ? "Llegó a \(account)" : "Salió de \(account)").font(.subheadline.weight(.semibold))
+            Text("Dinero entre tus cuentas: no es gasto ni ingreso.").font(.caption).foregroundStyle(.secondary)
+          }
+          .frame(maxWidth: .infinity, alignment: .leading)
+          MoneyText(minor: pair.amount, currency: pair.currency, signed: true).font(.subheadline.weight(.semibold)).moneyTone(pair.amount)
+        }
+        Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.tertiary).accessibilityHidden(true)
+      }
+      .padding(12)
+      .background(Color.canvas, in: .rect(cornerRadius: 12))
+      .contentShape(.rect)
+    }
+    .buttonStyle(.plain)
+  }
+
+  /// Everything with its payee: what it adds up to, how often, month by month, and its other movements.
+  func history(_ t: Txn, _ payee: PayeePage) -> some View {
+    let h = payee.history
+    let others = Array(payee.txns.filter { $0.id != t.id }.prefix(8))
+    return VStack(alignment: .leading, spacing: 12) {
+      HStack(alignment: .firstTextBaseline, spacing: 12) {
+        SectionHeader(title: String(localized: "Con \(model.payeeName(key: h.key, h.payee))"),
+                      hint: String(localized: "Todo lo que has pagado y recibido, y lo que viene."))
+        NavigationLink { PayeeView(key: h.key) } label: {
+          HStack(spacing: 2) { Text("Ver todo"); Image(systemName: "chevron.right").font(.caption.weight(.semibold)) }
+        }
+        .font(.subheadline)
+      }
+      PayeeHistoryCards(h: h)
+      if !others.isEmpty {
+        VStack(alignment: .leading, spacing: 0) {
+          Text("Otros movimientos").font(.headline).padding(.bottom, 4)
+          ForEach(others) { o in
+            Divider()
+            NavigationLink { TxnDetailView(id: o.id) } label: { TxnRow(t: o, account: nil).padding(.vertical, 8) }.buttonStyle(.plain)
+          }
+          if h.count > others.count + 1 {
+            Divider()
+            NavigationLink { PayeeView(key: h.key) } label: { Text("Ver los \(h.count) movimientos").font(.subheadline) }.padding(.top, 12)
+          }
+        }
+        .cardStyle()
+      }
+    }
+  }
+}
+
+/// "martes, 16 dic 2026" from YYYY-MM-DD.
+private func longDay(_ day: String) -> String {
+  guard let d = parseISODate(day + "T12:00:00.000Z") else { return day }
+  return d.formatted(.dateTime.weekday(.wide).day().month(.abbreviated).year())
 }
 
 /// What the user may change on a movement (movimiento/[id].vue): its category and secondary ones, kind, note and tags.
