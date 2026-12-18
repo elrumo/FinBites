@@ -63,6 +63,16 @@ public struct ImportRecord: Codable, Sendable, Hashable {
   }
 }
 
+/// A card's: the account that paid it last (`from`) and on which day (`last`, YYYY-MM-DD). analysis.ts cardPayers.
+public struct Repay: Codable, Sendable, Hashable {
+  public var from: String
+  public var last: String
+  public init(from: String, last: String) { self.from = from; self.last = last }
+}
+
+/// A card or a loan: its balance is what's owed, negative.
+public func owes(_ type: AccountType?) -> Bool { type == .card || type == .loan }
+
 public struct Account: Codable, Sendable, Hashable, Identifiable {
   public var id: String
   /// BankConnection it comes from; none for an account kept by hand.
@@ -88,6 +98,10 @@ public struct Account: Codable, Sendable, Hashable, Identifiable {
   public var archived = false
   /// A portfolio's cash account.
   public var cashAccount: String?
+  /// The user chose its type (a bank's account otherwise gets the bank's, or a card for an issuer like Amex).
+  public var typeByUser: Bool?
+  /// A card's: what paid it last, for its next charge (`nextCharge`). The server learns it from paired payments.
+  public var repay: Repay?
   public var imports: [ImportRecord]?
   public var updatedAt: String?
 
@@ -369,13 +383,17 @@ public func keyRows(_ rows: [Incoming]) -> [Incoming] {
   }
 }
 
+/// How many days month `m` (1…12) of year `y` has.
+func daysIn(_ y: Int, _ m: Int) -> Int {
+  let leap = (y % 4 == 0 && y % 100 != 0) || y % 400 == 0
+  return [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][m - 1]
+}
+
 /// YYYY-MM-DD → days since 1970-01-01 (`Date.parse(d) / 86 400 000`); nil when it isn't a real day.
 public func dayNumber(_ d: String) -> Int? {
   let p = d.split(separator: "-", omittingEmptySubsequences: false)
   guard d.utf8.count == 10, p.count == 3, let y = Int(p[0]), let m = Int(p[1]), let day = Int(p[2]),
-        (1...12).contains(m), (1...31).contains(day) else { return nil }
-  let leap = (y % 4 == 0 && y % 100 != 0) || y % 400 == 0
-  guard day <= [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][m - 1] else { return nil }
+        (1...12).contains(m), (1...31).contains(day), day <= daysIn(y, m) else { return nil }
   // Howard Hinnant's days_from_civil.
   let yy = m <= 2 ? y - 1 : y
   let era = (yy >= 0 ? yy : yy - 399) / 400
@@ -623,4 +641,29 @@ public func cleanTxnEdit(_ x: JSONValue?) throws(FinanceError) -> JSONObject {
   }
   if out.count == 0 { throw FinanceError("Nada que cambiar") }
   return out
+}
+
+/// A card's next charge to the account that pays it (`from`): what it owes now, on `date` (YYYY-MM-DD).
+public struct NextCharge: Sendable, Hashable {
+  public var amount: Int
+  public var currency: String
+  public var date: String
+  public var from: String
+  public var json: JSONValue { ["amount": JSONValue(amount), "currency": .string(currency), "date": .string(date), "from": .string(from)] }
+}
+
+/// A card's next charge: what it owes now, around the day of the month it was paid last (the first such day from
+/// `today` on). Nil for one that owes nothing or was never seen paid.
+/// ponytail: monthly and the whole debt (an Amex-like charge card); a revolving card's minimum isn't known.
+public func nextCharge(_ a: Account, today: String) -> NextCharge? {
+  guard owes(a.type), let repay = a.repay, let balance = a.balance, balance < 0, dayNumber(repay.last) != nil else { return nil }
+  let p = repay.last.split(separator: "-").map { Int($0)! }
+  var (y, m) = (p[0], p[1])
+  var date = repay.last
+  while date <= today || date == repay.last {
+    m += 1
+    if m > 12 { (y, m) = (y + 1, 1) }
+    date = String(format: "%04d-%02d-%02d", y, m, min(p[2], daysIn(y, m)))
+  }
+  return NextCharge(amount: -balance, currency: a.currency, date: date, from: repay.from)
 }

@@ -45,6 +45,15 @@ export function moneyFixtures(tryIt: TryIt) {
     row({ externalId: 'e6', status: 'pending', amount: -800, bookingDate: '2026-11-11', valueDate: '2026-11-12', description: 'Pendiente', isin: 'IE00BK5BQT80' }),
     row({ externalId: 'e10', amount: -300, bookingDate: '2026-11-16', description: 'TAXI' })
   ]
+  // tests/money.test.ts's cases, then the end of February, a leap year, a repay dated after today and a long gap.
+  const amex = account('amex', { type: 'card', balance: -37_200, repay: { from: 'bbva', last: '2026-10-31' } })
+  const paid = (last: string) => ({ ...amex, repay: { from: 'bbva', last } })
+  const nextCharges: [money.Account, string][] = [
+    [amex, '2026-11-15'], [amex, '2026-12-01'], [paid('2026-12-05'), '2026-12-05'], [{ ...amex, balance: 0 }, '2026-11-15'],
+    [{ ...amex, repay: undefined }, '2026-11-15'], [{ ...amex, type: 'checking' }, '2026-11-15'], [{ ...amex, balance: null }, '2026-11-15'],
+    [{ ...amex, type: 'loan' }, '2026-11-15'], [paid('2027-01-31'), '2027-02-01'], [paid('2028-01-30'), '2028-02-10'],
+    [paid('2026-12-20'), '2026-12-19'], [paid('2026-01-15'), '2026-11-20'], [{ ...amex, currency: 'USD' }, '2026-11-15']
+  ]
   const rows = [
     row({ description: 'CAFÉ Bar Pepe' }), row({ description: 'café  bar pepe!' }), row({ description: 'Otro', externalId: 'ya-tiene' }), row({ description: 'CAFÉ Bar Pepe' })
   ]
@@ -90,6 +99,7 @@ export function moneyFixtures(tryIt: TryIt) {
     inEuros: foreignTs.map(t => money.inEuros(t, dayRates) ?? null),
     inOutEuros: money.inOutEuros(foreignTs, dayRates),
     foreign: ['EUR', 'USD', 'XXX', 'usd', 'US', 'GBP'].map(c => [c, money.foreign(c)]),
+    nextCharge: nextCharges.map(([a, today]) => [a, today, money.nextCharge(a, today)]),
     cleanAccount: ([
       [{ name: '  Efectivo  ', type: 'cash', currency: 'eur', balance: 5000 }, false], [{ name: 'Sin tipo' }, false], [{ name: '', type: 'cash' }, false],
       [{ name: 'x'.repeat(90), type: 'card', currency: 'usd', balance: null, hidden: 1, archived: '', inNetWorth: 'sí', customName: null }, false],

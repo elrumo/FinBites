@@ -119,7 +119,7 @@ r = await call('POST', '/api/accounts', { token, json: { name: 'Efectivo', type:
 const cash = r.body
 ok(r.status === 200 && cash.id && cash.balance === 5000 && cash.provider === 'manual', 'a manual account, with the bearer token', r.body)
 const csv = 'Fecha;Concepto;Importe\n03/11/2026;COMPRA MERCADONA;-12,30\n05/11/2026;NOMINA ACME;2.200,00\n05/11/2026;CAFE BAR PEPE;-1,50\n'
-const statement = (account: string) => { const f = new FormData(); f.append('file', new File([csv], 'extracto.csv', { type: 'text/csv' })); f.append('account', account); return f }
+const statement = (account: string, text = csv) => { const f = new FormData(); f.append('file', new File([text], 'extracto.csv', { type: 'text/csv' })); f.append('account', account); return f }
 r = await call('POST', '/api/imports/preview', { token, form: statement(cash.id) })
 ok(r.status === 200 && r.body.format === 'csv' && r.body.count === 3 && r.body.duplicates === 0 && r.body.rows[0].amount === -1230, 'import preview: a CSV read, nothing stored yet', r.body)
 r = await call('POST', '/api/imports/commit', { token, form: statement(cash.id) })
@@ -214,6 +214,14 @@ ok((await call('DELETE', `/api/accounts/${other.id}`, { token })).status === 200
 r = await call('PUT', '/api/categories', { token, json: [{ label: 'Mascotas', icon: 'i-lucide-dog' }, { label: 'Ocio' }] })
 ok(r.status === 200 && r.body.length === 1 && r.body[0].id === 'mascotas', 'the user\'s own categories: one new, one the app has', r.body)
 ok((await call('GET', '/api/categories', { token })).body[0]?.label === 'Mascotas', 'read them back')
+// A card paid from another account: the server pairs the two, and the card learns what pays it (`repay`, nextCharge).
+const paidCard = (await call('POST', '/api/accounts', { token, json: { name: 'Tarjeta', type: 'card', currency: 'EUR', balance: -41580 } })).body
+await call('POST', '/api/imports/commit', { token, form: statement(paidCard.id, 'Fecha;Concepto;Importe\n27/11/2026;PAGO RECIBIDO GRACIAS;372,00\n') })
+await call('POST', '/api/imports/commit', { token, form: statement(cash.id, 'Fecha;Concepto;Importe\n30/11/2026;RECIBO TARJETA;-372,00\n') })
+r = await call('GET', v1('/sync'), { token })
+const repaid = r.body.accounts.find((a: any) => a.id === paidCard.id)
+ok(repaid?.repay?.from === cash.id && repaid.repay.last === '2026-11-30', 'sync carries what pays a card', r.body.accounts)
+ok((await call('DELETE', `/api/accounts/${paidCard.id}`, { token })).status === 200, 'delete the card')
 ok((await call('DELETE', `/api/accounts/${cash.id}`, { token })).status === 200, 'delete the account and its movements')
 r = await call('GET', v1(`/sync?since=${encodeURIComponent(moneySync.serverTime)}`), { token })
 ok(r.body.accounts.length === 0 && r.body.transactions.ids.length === 0, 'sync since: the account and its movements are gone', r.body)

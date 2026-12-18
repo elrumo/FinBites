@@ -23,6 +23,8 @@ struct CuentasView: View {
   var content: some View {
     let accounts = model.store.accounts
     let archived = accounts.filter(\.archived).count
+    let today = Date.now.formatted(Date.ISO8601FormatStyle(timeZone: .current).year().month().day())
+    let charges = accounts.compactMap { a in nextCharge(a, today: today).map { (card: a, next: $0) } }
     return Group {
       if accounts.isEmpty && connections.isEmpty {
         ContentUnavailableView {
@@ -50,7 +52,7 @@ struct CuentasView: View {
             if !list.isEmpty {
               Section(loc(type.label)) {
                 ForEach(list) { a in
-                  Button { model.openAccount = a.id } label: { AccountRow(a: a) }
+                  Button { model.openAccount = a.id } label: { AccountRow(a: a, notes: chargeNotes(a, charges, accounts)) }
                     .buttonStyle(.plain)
                     .contextMenu { menu(a) }
                     .swipeActions { if a.provider == "manual" { Button("Borrar", systemImage: "trash", role: .destructive) { deleting = a } } }
@@ -160,6 +162,19 @@ struct CuentasView: View {
   func run(_ op: () async throws -> Void) async {
     do { try await op() } catch { model.toast = Toast(text: error.localizedDescription, isError: true) }
   }
+
+  /// Each card's next charge (nextCharge), as cuentas.vue says it: on the card, and on the account it'll come out of.
+  func chargeNotes(_ a: Account, _ charges: [(card: Account, next: NextCharge)], _ accounts: [Account]) -> [String] {
+    var out: [String] = []
+    if let c = charges.first(where: { $0.card.id == a.id })?.next {
+      let from = accounts.first { $0.id == c.from }?.shownName ?? String(localized: "otra cuenta")
+      out.append(String(localized: "Próximo cargo ≈ \(fmtMoney(c.amount, c.currency)) hacia el \(dayMonth(c.date)) en \(from)"))
+    }
+    for (card, c) in charges where c.from == a.id {
+      out.append(String(localized: "Cargo previsto de \(card.shownName) ≈ \(fmtMoney(-c.amount, c.currency)) hacia el \(dayMonth(c.date))"))
+    }
+    return out
+  }
 }
 
 extension AppModel {
@@ -221,6 +236,8 @@ private struct NetWorthHeader: View {
 
 struct AccountRow: View {
   let a: Account
+  /// Lines under its name with amounts in them (Cuentas: a card's next charge).
+  var notes: [String] = []
 
   var detail: String {
     var parts: [String] = []
@@ -240,6 +257,7 @@ struct AccountRow: View {
             if a.hidden { Image(systemName: "eye.slash").font(.caption).foregroundStyle(.secondary).accessibilityLabel("Oculta en movimientos") }
           }
           if !detail.isEmpty { Text(detail).font(.footnote).foregroundStyle(.secondary) }
+          ForEach(notes, id: \.self) { Text($0).font(.footnote).foregroundStyle(.secondary).privateAmount() }
         }
       }
       Spacer(minLength: 8)
@@ -315,8 +333,8 @@ struct ConnectionRow: View {
   }
 }
 
-/// A new manual account, or an edit: name, type, currency and balance (a bank's account keeps the bank's), and
-/// whether it counts.
+/// A new manual account, or an edit: name, type, currency and balance (a bank's account keeps the bank's name and
+/// balance, but its type is the user's to correct), and whether it counts.
 struct AccountEditor: View {
   let account: Account?
   @Environment(AppModel.self) private var model
@@ -338,9 +356,7 @@ struct AccountEditor: View {
         if manual {
           Section {
             TextField("Nombre", text: $name)
-            Picker("Tipo de cuenta", selection: $type) {
-              ForEach(AccountType.allCases, id: \.self) { Label(loc($0.label), systemImage: LucideSymbols.symbol($0.icon)).tag($0) }
-            }
+            typePicker
             LabeledContent("Divisa") { TextField("Divisa", text: $currency).multilineTextAlignment(.trailing) }
               .autocorrectionDisabled()
               #if os(iOS)
@@ -357,8 +373,13 @@ struct AccountEditor: View {
           Section {
             LabeledContent("Banco", value: a.institution?.name ?? a.provider)
             TextField("Nombre que ves", text: $customName, prompt: Text(a.name))
+            typePicker
           } footer: {
-            Text("El nombre, el tipo y el saldo de una cuenta conectada los da el banco.")
+            if type != a.type && owes(type) {
+              Text("Su saldo pasa a ser lo que debes, en negativo.")
+            } else {
+              Text("El nombre y el saldo de una cuenta conectada los da el banco.")
+            }
           }
         }
         Section {
@@ -384,6 +405,12 @@ struct AccountEditor: View {
     .frame(minWidth: 380, minHeight: 360)
   }
 
+  var typePicker: some View {
+    Picker("Tipo de cuenta", selection: $type) {
+      ForEach(AccountType.allCases, id: \.self) { Label(loc($0.label), systemImage: LucideSymbols.symbol($0.icon)).tag($0) }
+    }
+  }
+
   func save() {
     var body = JSONObject()
     if manual {
@@ -400,6 +427,7 @@ struct AccountEditor: View {
       }
     } else {
       body["customName"] = .string(customName)
+      body["type"] = .string(type.rawValue)
     }
     body["inNetWorth"] = .bool(inNetWorth)
     saving = true
