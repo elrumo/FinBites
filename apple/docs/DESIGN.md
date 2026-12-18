@@ -83,11 +83,12 @@ same sections and words; each platform shows them its own way.
 | **Movimientos** | `/movimientos` | `arrow.left.arrow.right` | Everything in and out |
 | **Análisis** | `/analisis` | `chart.bar` | Where the money goes, month by month; recurring payments; payslips against deposits |
 | **Inversiones** | `/inversiones` | `chart.xyaxis.line` | Portfolios, what they're worth and what they've made |
+| **Documentos** | `/documentos` | `folder` | Every file uploaded (statements, a broker's PDFs, payslips, work documents), what each brought, its file; removing one asks whether what it brought goes too. Web only so far |
 | **Sueldo** | `/sueldo` | `banknote` | The payslip dashboard (what used to be «Resumen»), with **Nóminas** and **Desglose** under it |
 | **Renta** | `/renta` | `building.columns` | The tax return estimate |
 | **Asistente** | `/asistente` | `sparkles` | Ask about your money, with **Tableros** under it |
 
-Sidebar groups (web, iPad, Mac): «Tu dinero» (Inicio, Cuentas, Movimientos, Análisis, Inversiones), «Sueldo e
+Sidebar groups (web, iPad, Mac): «Tu dinero» (Inicio, Cuentas, Movimientos, Análisis, Inversiones; Documentos on the web), «Sueldo e
 impuestos» (Sueldo, Nóminas, Desglose, Renta on iPad/Mac; Sueldo and Renta on the web, where Nóminas and Desglose are
 tabs at the top of Sueldo) and «Con IA» (Asistente, Tableros; on the web Tableros is a tab at the top of Asistente).
 Ajustes is in the account menu at the bottom of the sidebar (the web, iPad), the Settings scene (Mac, ⌘,) or the
@@ -107,8 +108,8 @@ Datos, Inteligencia, Privacidad.
 - Settings open from the account button (`person.crop.circle`, top leading on Inicio, top trailing elsewhere) as a
   sheet, like the App Store's. In demo mode it gets a dot.
 
-**Phone web tab bar:** Inicio · Movimientos · Análisis · Sueldo · Más (Cuentas, Inversiones, Renta, Asistente,
-Tableros, Ajustes and the preferences). The lite web image, which has payslips only: Inicio (the payslip dashboard) ·
+**Phone web tab bar:** Inicio · Movimientos · Análisis · Sueldo · Más (Cuentas, Inversiones, Documentos, Renta,
+Asistente, Tableros, Ajustes and the preferences). The lite web image, which has payslips only: Inicio (the payslip dashboard) ·
 Nóminas · Renta · Asistente · Más.
 
 **Adding things.** One «Añadir» menu everywhere (the sidebar's main button on the web; `plus` in the toolbar natively):
@@ -515,8 +516,11 @@ Footers:
 - **Cuentas:** Patrimonio, Tienes and Debes (`netWorth`, with the server's euro rates in server mode), the bank
   connections and their health ("Permiso caducado", "Error al leer", "Leyendo…", "Caduca en N d", "Al día", with
   "Renovar"), a notice for each card statement stored the wrong way round (`BackwardsImports`: «Darles la vuelta»
-  turns it round, `/api/transactions/flip`), then the accounts by type. A row's menu: Editar, Importar extracto,
-  Ocultar en movimientos, Archivar, Borrar (manual accounts). Tapping an account (here, on Inicio's «Cuentas», or a portfolio in Inversiones) opens its
+  turns it round, `/api/transactions/flip`), then the accounts by type. A card the server has seen paid (`repay`) says
+  its next charge (`nextCharge`): "Próximo cargo ≈ X hacia el D en <cuenta>" on the card, "Cargo previsto de
+  <tarjeta> ≈ −X hacia el D" on the account that pays it. A row's menu: Editar (a bank's account: its name for you and
+  its type; a card or loan's balance turns negative), Importar extracto, Ocultar en movimientos, Archivar, Borrar
+  (manual accounts). Tapping an account (here, on Inicio's «Cuentas», or a portfolio in Inversiones) opens its
   page (`AccountDetail`, `AppModel.openAccount`): a sheet on iPhone and iPad, the inspector beside the screen on the Mac.
   It has the balance, what came in and went out in the last 12 months and month by month, a brokerage account's
   portfolio and holdings (the server's), its movements by month, and «Editar». The + menu: Añadir una cuenta, Importar extracto and, with a server that has Enable

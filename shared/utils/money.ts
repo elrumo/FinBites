@@ -49,10 +49,23 @@ export type Account = {
   typeByUser?: boolean
   /** A card's: the account that paid it last and when (analysis.ts cardPayers), for its next charge (nextCharge). */
   repay?: { from: string, last: string }
-  /** The last statements imported into it, newest first. */
-  imports?: { at: string, fileName: string, imported: number, skipped: number, id?: string, created?: boolean }[]
+  /** The statements (and broker's PDFs) imported into it, newest first: the documents of Documentos. */
+  imports?: AccountImport[]
   updatedAt?: string
 }
+
+/**
+ * A file imported into an account. `id` is the `importId` its new movements carry (older broker imports have none:
+ * their movements can't be told apart). `stored`: where its files were kept (payslips.ts storePdf; a broker's import
+ * can have several), all of `type`; none for imports from before files were kept, or a broker's sent by the Apple app.
+ * `broker`: a broker's or a stock plan's PDFs, read whole.
+ */
+export type AccountImport = {
+  at: string, fileName: string, imported: number, skipped: number, id?: string, created?: boolean, broker?: boolean,
+  stored?: { pdfKey?: string, file?: { name: string }, fileName: string }[], type?: string
+}
+/** An import's id in Documentos: its `importId`, or when it was made (an older one without). */
+export const importKey = (i: Pick<AccountImport, 'id' | 'at'>) => i.id || i.at
 
 export type TxnKind = 'payment' | 'transfer' | 'buy' | 'sell' | 'dividend' | 'interest' | 'fee' | 'tax'
 /** Each kind's name, a key for the web's t() (a movement's page, a security's page). */
@@ -93,6 +106,8 @@ export type Txn = Incoming & {
   tags: string[]
   note: string
   importId?: string
+  /** 'bank': brought by a bank's (or Trade Republic's) sync, kept after the bank is disconnected. Older ones have none. */
+  source?: 'bank'
   updatedAt?: string
   /** Not stored: in euros at its day's rate (inEuros), for a movement in another currency. */
   eur?: number

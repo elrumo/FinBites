@@ -1,3 +1,4 @@
+import { createHash, randomUUID } from 'node:crypto'
 import { createError, readMultipartFormData, type H3Event } from 'h3'
 import { holdingsOf, mergeReadings, positionsFrom, readBrokerAnswer, redactAccounts, type Position, type Reading } from '../../shared/utils/brokerStatements'
 import { worth } from '../../shared/utils/investments'
@@ -59,7 +60,8 @@ export async function readBrokerPdf(bytes: Uint8Array, fileName = 'PDF') {
   return two && size(two) >= size(one) && two.problems.length < one.problems.length ? two : one
 }
 
-type Sealed = { userId: string, until: number, reading: Reading, files: string[] }
+type Sealed = { userId: string, until: number, reading: Reading, files: string[], hashes?: string[] }
+const sha = (data: Buffer) => createHash('sha256').update(data).digest('hex')
 
 /** Read the uploaded PDFs as one reading, sealed for the commit, with how many of its movements are already stored. */
 export async function previewBrokerImport(userId: string, files: { data: Buffer, filename?: string }[]) {
@@ -68,15 +70,25 @@ export async function previewBrokerImport(userId: string, files: { data: Buffer,
   const ids = reading.transactions.map(t => t.externalId)
   const duplicates = ids.length ? (await ownedAll('Transaction', userId, { externalId: { $in: ids } }, 'objectId')).length : 0
   const names = files.map(f => (f.filename || 'documento.pdf').slice(0, 120))
-  return { ...reading, duplicates, token: seal(JSON.stringify({ userId, until: Date.now() + PREVIEW_FOR, reading, files: names } satisfies Sealed)) }
+  return { ...reading, duplicates, token: seal(JSON.stringify({ userId, until: Date.now() + PREVIEW_FOR, reading, files: names, hashes: files.map(f => sha(f.data)) } satisfies Sealed)) }
+}
+
+/** A portfolio's holdings worked out again from its statement's positions (`base`) and every trade since. → how many. */
+export async function rebuildHoldings(userId: string, account: Account, base?: { asOf: string, positions: Position[] }) {
+  const trades = await allTxns(userId, { accounts: [account.id] })
+  const positions = positionsFrom(base, trades)
+  const last = [base?.asOf, ...trades.map(t => t.bookingDate)].filter(Boolean).sort().at(-1) ?? new Date().toISOString().slice(0, 10)
+  await replaceHoldings(userId, account.id, holdingsOf(positions, { asOf: last, source: account.provider === 'manual' ? 'statement' : account.provider, pricedAt: `${last}T00:00:00.000Z` }))
+  return positions.length
 }
 
 /**
  * Save a preview into a portfolio (`account`: an id, or 'new' with a name): its movements merged in, the latest
  * statement's positions kept on the account as the base, the holdings worked out from it and every trade since, a
- * snapshot on the statement's day, then today's prices.
+ * snapshot on the statement's day, then today's prices. `uploads`: the PDFs sent again (the web does), kept for
+ * Documentos when they're the ones that were read.
  */
-export async function commitBrokerImport(userId: string, body: { token?: unknown, account?: unknown, name?: unknown }) {
+export async function commitBrokerImport(userId: string, body: { token?: unknown, account?: unknown, name?: unknown }, uploads: { data: Buffer, filename?: string }[] = []) {
   let s: Sealed
   try { s = JSON.parse(unseal(String(body.token || ''))) } catch { throw createError({ statusCode: 400, statusMessage: 'La vista previa no es válida: vuelve a subir los PDF' }) }
   if (s.userId !== userId || s.until < Date.now()) throw createError({ statusCode: 400, statusMessage: 'La vista previa ha caducado: vuelve a subir los PDF' })
@@ -100,14 +112,18 @@ export async function commitBrokerImport(userId: string, body: { token?: unknown
     const old = stored.statement as { asOf: string, positions: Position[] } | undefined
     const base = reading.statementDate && (!old || reading.statementDate >= old.asOf) ? { asOf: reading.statementDate, positions: reading.positions } : old
     const first = reading.transactions.reduce((d, t) => t.bookingDate < d ? t.bookingDate : d, reading.statementDate || new Date().toISOString().slice(0, 10))
-    const counts = await saveIncoming(userId, account.id, reading.transactions, first)
-    const trades = await allTxns(userId, { accounts: [account.id] })
-    const positions = positionsFrom(base, trades)
-    const last = [base?.asOf, ...trades.map(t => t.bookingDate)].filter(Boolean).sort().at(-1)!
-    await replaceHoldings(userId, account.id, holdingsOf(positions, { asOf: last, source: account.provider === 'manual' ? 'statement' : account.provider, pricedAt: `${last}T00:00:00.000Z` }))
+    const same = uploads.length === s.files.length && uploads.every((f, i) => sha(f.data) === s.hashes?.[i])
+    const kept = same ? await Promise.all(uploads.map(f => storePdf(f, sha(f.data)))) : []
+    const importId = randomUUID()
+    const counts = await saveIncoming(userId, account.id, reading.transactions, first, { importId })
+    const holdings = await rebuildHoldings(userId, account, base)
+    // Every import kept, as with statements (imports.ts commitStatement).
     await editAccount(userId, account.id, {
       ...(base !== old && { statement: base }),
-      imports: [{ at: new Date().toISOString(), fileName: s.files.join(', ').slice(0, 200), imported: counts.inserted, skipped: reading.transactions.length - counts.inserted }, ...(stored.imports || [])].slice(0, 10)
+      imports: [{
+        at: new Date().toISOString(), fileName: s.files.join(', ').slice(0, 200), imported: counts.inserted, skipped: reading.transactions.length - counts.inserted,
+        id: importId, broker: true, ...(kept.length > 0 && { stored: kept.map(storedRef), type: 'application/pdf' })
+      }, ...(stored.imports || [])]
     })
     // ponytail: a statement in another currency (a US stock plan's dollars) gets no snapshot on its day, only today's
     // from revalue; convert at eurHistory's rate for that day if its history matters.
@@ -116,7 +132,7 @@ export async function commitBrokerImport(userId: string, body: { token?: unknown
       await saveSnapshot(userId, account.id, base.asOf, value, undefined, { holdingsValue: value })
     }
     await revalue(userId, account, { yahoo: true })
-    return { account: account.id, inserted: counts.inserted, updated: counts.updated, holdings: positions.length }
+    return { account: account.id, inserted: counts.inserted, updated: counts.updated, holdings, importId }
   })
   if (result.inserted || result.updated) await categoriseQuietly(userId)
   return result

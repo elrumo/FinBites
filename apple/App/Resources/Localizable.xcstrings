@@ -14255,6 +14255,40 @@
         }
       }
     },
+    "Cargo previsto de %@ ≈ %@ hacia el %@" : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Càrrec previst de %1$@ ≈ %2$@ cap al %3$@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Expected %1$@ charge ≈ %2$@ around %3$@"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aurreikusitako kargua (%1$@) ≈ %2$@, %3$@ aldera"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cargo previsto de %1$@ ≈ %2$@ cara ao %3$@"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cargament previst de %1$@ ≈ %2$@ cap ath %3$@"
+          }
+        }
+      }
+    },
     "Cargos periódicos" : {
       "localizations" : {
         "ca" : {
@@ -20845,6 +20879,40 @@
         }
       }
     },
+    "El nombre y el saldo de una cuenta conectada los da el banco." : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El nom i el saldo d’un compte connectat els dona el banc."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A connected account’s name and balance come from the bank."
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Konektatutako kontu baten izena eta saldoa bankuak ematen ditu."
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O nome e o saldo dunha conta conectada dáos o banco."
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eth nòm e eth sòlde d’un compde connectat les da era banca."
+          }
+        }
+      }
+    },
     "El nombre y la foto de los contactos que asignes, para verlos también en la web" : {
       "localizations" : {
         "ca" : {
@@ -20875,40 +20943,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Eth nom e era fòto des contactes qu’assignes, entà veder-les tanben en web"
-          }
-        }
-      }
-    },
-    "El nombre, el tipo y el saldo de una cuenta conectada los da el banco." : {
-      "localizations" : {
-        "ca" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El nom, el tipus i el saldo d’un compte connectat els dona el banc."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A connected account’s name, type and balance come from the bank."
-          }
-        },
-        "eu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Konektatutako kontu baten izena, mota eta saldoa bankuak ematen ditu."
-          }
-        },
-        "gl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "O nome, o tipo e o saldo dunha conta conectada dáos o banco."
-          }
-        },
-        "oc" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Eth nom, eth tipe e eth sòlde d’un compde connectat les balhe eth banc."
           }
         }
       }
@@ -39864,6 +39898,40 @@
         }
       }
     },
+    "Próximo cargo ≈ %@ hacia el %@ en %@" : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Proper càrrec ≈ %1$@ cap al %2$@ a %3$@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next charge ≈ %1$@ around %2$@ from %3$@"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hurrengo kargua ≈ %1$@, %2$@ aldera (%3$@)"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Próximo cargo ≈ %1$@ cara ao %2$@ en %3$@"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pròxim cargament ≈ %1$@ cap ath %2$@ en %3$@"
+          }
+        }
+      }
+    },
     "Préstamo" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -44504,6 +44572,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sonque lectura: eth tòn servidor ve era tua cartèra e es tòns moviments, jamès non da ordres. Eth PIN non s’enregistre."
+          }
+        }
+      }
+    },
+    "Su saldo pasa a ser lo que debes, en negativo." : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El seu saldo passa a ser el que deus, en negatiu."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Its balance becomes what you owe, as a negative amount."
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bere saldoa zor duzuna izango da, negatiboan."
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O seu saldo pasa a ser o que debes, en negativo."
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eth sòn sòlde passe a èster çò que deues, en negatiu."
           }
         }
       }
@@ -52442,6 +52544,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "nets, de %@ bruts. Te guardes eth %@."
+          }
+        }
+      }
+    },
+    "otra cuenta" : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "un altre compte"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "another account"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "beste kontu bat"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "outra conta"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "un aute compde"
           }
         }
       }

@@ -1,4 +1,8 @@
 {
+  "{n} documentos": {
+    "one": "{n} documento",
+    "other": "{n} documentos"
+  },
   "Concepto|movimiento": "Concepto",
   "Conectado: {n} modelos": {
     "one": "Conectado: {n} modelo",
@@ -12,6 +16,14 @@
     "one": "Conozco tu nómina, concepto a concepto, recuerdo lo que me cuentas ({memory}) y consulto cotizaciones y tipos de cambio en tiempo real. Prueba con una de estas:",
     "other": "Conozco tus {n} nóminas, concepto a concepto, recuerdo lo que me cuentas ({memory}) y consulto cotizaciones y tipos de cambio en tiempo real. Prueba con una de estas:"
   },
+  "Documento y {n} movimientos eliminados": {
+    "one": "Documento y {n} movimiento eliminados",
+    "other": "Documento y {n} movimientos eliminados"
+  },
+  "Documento y {n} nóminas eliminados": {
+    "one": "Documento y su nómina eliminados",
+    "other": "Documento y {n} nóminas eliminados"
+  },
   "Importar {n} movimientos": {
     "one": "Importar {n} movimiento",
     "other": "Importar {n} movimientos"
@@ -23,6 +35,14 @@
   "Leer {n} PDF": {
     "one": "Leer {n} PDF",
     "other": "Leer {n} PDF"
+  },
+  "Se leyeron {n} nóminas de este PDF. ¿Las eliminas también, o las dejas sin el PDF?": {
+    "one": "Se leyó una nómina de este PDF. ¿La eliminas también, o la dejas sin el PDF?",
+    "other": "Se leyeron {n} nóminas de este PDF. ¿Las eliminas también, o las dejas sin el PDF?"
+  },
+  "Trajo {n} movimientos que siguen aquí. ¿Los eliminas también, o los dejas?": {
+    "one": "Trajo {n} movimiento que sigue aquí. ¿Lo eliminas también, o lo dejas?",
+    "other": "Trajo {n} movimientos que siguen aquí. ¿Los eliminas también, o los dejas?"
   },
   "Tus {n} nóminas": {
     "one": "Tu nómina",

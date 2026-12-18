@@ -408,10 +408,11 @@ private struct TxnCalendar: View {
             .disabled(month >= String(today.prefix(7)))
         }
         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: 7), spacing: 4) {
-          ForEach(Array(weekdays.enumerated()), id: \.offset) { _, s in
-            Text(s).font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
+          // Negative ids, apart from the days' 1…31: a LazyVGrid keeps one cell per id, and the repeats hid days 1 to 6.
+          ForEach(-7 ..< 0, id: \.self) { i in
+            Text(weekdays[i + 7]).font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
           }
-          ForEach(0..<lead, id: \.self) { _ in Color.clear.frame(height: 50) }
+          ForEach(-7 - lead ..< -7, id: \.self) { _ in Color.clear.frame(height: 50) }
           ForEach(1...days, id: \.self) { n in
             let d = "\(month)-\(n < 10 ? "0" : "")\(n)"
             let s = spent[d] ?? 0

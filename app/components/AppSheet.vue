@@ -63,7 +63,7 @@ const mobile = useIsMobile()
     :dismissible="dismissible"
     :ui="{ content: width, footer: props.footer, title: 'display text-xl leading-tight' }"
   >
-    <template #body>
+    <template v-if="$slots.body" #body>
       <slot name="body" />
     </template>
     <template v-if="$slots.footer" #footer>
@@ -79,7 +79,7 @@ const mobile = useIsMobile()
     :dismissible="dismissible"
     :ui="{ content: width, footer: props.footer, title: 'display text-xl leading-tight' }"
   >
-    <template #body>
+    <template v-if="$slots.body" #body>
       <slot name="body" />
     </template>
     <template v-if="$slots.footer" #footer>

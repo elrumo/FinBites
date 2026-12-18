@@ -12,6 +12,7 @@ export function useNav() {
     movimientos: { label: t('Movimientos'), icon: 'i-lucide-arrow-left-right', to: '/movimientos', hint: t('Todo lo que entra y sale') },
     analisis: { label: t('Análisis'), icon: 'i-lucide-chart-column', to: '/analisis', hint: t('A dónde va tu dinero, mes a mes') },
     inversiones: { label: t('Inversiones'), icon: 'i-lucide-chart-candlestick', to: '/inversiones', hint: t('Tus carteras, lo que valen y lo que han dado') },
+    documentos: { label: t('Documentos'), icon: 'i-lucide-folder-open', to: '/documentos', hint: t('Todo lo que has subido y lo que trajo cada uno') },
     sueldo: { label: t('Sueldo'), icon: 'i-lucide-banknote', to: lite ? '/' : '/sueldo', hint: t('Lo que cobras, lo que pagas y cómo cambia') },
     nominas: { label: t('Nóminas'), icon: 'i-lucide-receipt-text', to: '/nominas', hint: t('Cada nómina y sus conceptos') },
     desglose: { label: t('Desglose'), icon: 'i-lucide-chart-pie', to: '/desglose', hint: t('Cada concepto del año y tus acciones') },
@@ -30,7 +31,7 @@ export function useNav() {
         [s.ajustes]
       ]
     : [
-        [{ label: t('Tu dinero'), type: 'label' as const }, s.inicio, s.cuentas, s.movimientos, s.analisis, s.inversiones],
+        [{ label: t('Tu dinero'), type: 'label' as const }, s.inicio, s.cuentas, s.movimientos, s.analisis, s.inversiones, s.documentos],
         [{ label: t('Sueldo e impuestos'), type: 'label' as const }, { ...s.sueldo, active: at('/sueldo', '/nominas', '/desglose') }, s.renta],
         [{ label: t('Con IA'), type: 'label' as const }, { ...s.asistente, active: at('/asistente', '/tableros') }],
         [s.ajustes]
@@ -41,7 +42,7 @@ export function useNav() {
   const tabs = lite
     ? [tab(s.inicio), tab(s.nominas), tab(s.renta), tab(s.asistente, ['/tableros'])]
     : [tab(s.inicio), tab(s.movimientos), tab(s.analisis), tab(s.sueldo, ['/nominas', '/desglose'])]
-  const more = lite ? [s.desglose, s.tableros, s.ajustes] : [s.cuentas, s.inversiones, s.renta, s.asistente, s.tableros, s.ajustes]
+  const more = lite ? [s.desglose, s.tableros, s.ajustes] : [s.cuentas, s.inversiones, s.documentos, s.renta, s.asistente, s.tableros, s.ajustes]
 
   // The tabs at the top of a section with pages under it. Lite lists Nóminas and Desglose in the sidebar instead.
   const sectionTabs = {
