@@ -687,7 +687,7 @@ struct TxnDetailView: View {
       Divider()
       // What the bank says, never cut.
       VStack(alignment: .leading, spacing: 10) {
-        detail("Fecha", longDay(t.bookingDate))
+        detail("Fecha", longDay(t.bookingDate) + atTime(t))
         if let v = t.valueDate, v != t.bookingDate { detail("Fecha valor", longDay(v)) }
         if let account { detail("Cuenta", account) }
         detail("Concepto", t.description)

@@ -739,7 +739,7 @@ struct TxnEditor: View {
               Text("Pagado en \(o.currency): \(fmtMoney(o.amount, o.currency))").font(.subheadline).foregroundStyle(.secondary).privateAmount()
             }
           }
-          LabeledContent("Fecha", value: shortDay(txn.bookingDate))
+          LabeledContent("Fecha", value: shortDay(txn.bookingDate) + atTime(txn))
           if let v = txn.valueDate, v != txn.bookingDate { LabeledContent("Fecha valor", value: shortDay(v)) }
           if let account { LabeledContent("Cuenta", value: account) }
           LabeledContent("Concepto") { Text(verbatim: txn.description).multilineTextAlignment(.trailing) }

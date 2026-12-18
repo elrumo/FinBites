@@ -184,6 +184,8 @@ public struct Txn: Codable, Sendable, Hashable, Identifiable {
   public var currency: String = "EUR"
   public var original: Money?
   public var bookingDate: String
+  /// When it happened, to the second (ISO, UTC), from a provider that says: Trade Republic. Banks give the day only.
+  public var bookedAt: String?
   public var valueDate: String?
   public var description: String = ""
   public var counterparty: String = ""
@@ -226,6 +228,7 @@ public struct Txn: Codable, Sendable, Hashable, Identifiable {
     currency = try c.decodeIfPresent(String.self, forKey: .currency) ?? "EUR"
     original = try c.decodeIfPresent(Money.self, forKey: .original)
     bookingDate = try c.decode(String.self, forKey: .bookingDate)
+    bookedAt = try c.decodeIfPresent(String.self, forKey: .bookedAt)
     valueDate = try c.decodeIfPresent(String.self, forKey: .valueDate)
     description = try c.decodeIfPresent(String.self, forKey: .description) ?? ""
     counterparty = try c.decodeIfPresent(String.self, forKey: .counterparty) ?? ""

@@ -50,6 +50,14 @@ func shortDay(_ day: String) -> String {
   return d.formatted(.dateTime.day().month(.abbreviated).year())
 }
 
+/// " · 13:45" when its provider said when (Trade Republic), in Madrid like its day; "" otherwise.
+func atTime(_ t: Txn) -> String {
+  guard let s = t.bookedAt, let d = parseISODate(s) else { return "" }
+  var f = Date.FormatStyle(date: .omitted, time: .shortened)
+  f.timeZone = TimeZone(identifier: "Europe/Madrid") ?? .current
+  return " · " + d.formatted(f)
+}
+
 /// "30 nov" from YYYY-MM-DD.
 func dayMonth(_ day: String) -> String {
   guard let d = parseISODate(day + "T12:00:00.000Z") else { return day }

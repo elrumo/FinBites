@@ -88,7 +88,7 @@ export function fromTrEvents(events: TrEvent[]): Incoming[] {
     } else continue
     const name = (e.title || '').trim() || e.isin || 'Trade Republic'
     out.push({
-      externalId: `tr:${e.id}`, kind, status: 'booked', amount, currency: 'EUR', bookingDate: madridDay(e.date),
+      externalId: `tr:${e.id}`, kind, status: 'booked', amount, currency: 'EUR', bookingDate: madridDay(e.date), bookedAt: new Date(e.date).toISOString(),
       description: `${e.type === 'SAVEBACK' ? 'Saveback' : KIND_TEXT[kind]} · ${name}${e.isin ? ` (${e.isin})` : ''}`,
       counterparty: 'Trade Republic', isin: e.isin || undefined, quantity, price
     })
