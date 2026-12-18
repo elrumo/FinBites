@@ -99,45 +99,58 @@ Para cada uno di:
 - "kind": "business" (un comercio, una empresa, un organismo) o "person" (una persona).
 - "domain": la web de la marca, solo si es una marca conocida y estás seguro ("amazon.es", "mercadona.es", "netflix.com"); si
   no, null. Nunca para una persona.
+- "category": la categoría de sus movimientos, según el sentido del dinero ("gasto" o "ingreso"), solo si estás bastante
+  seguro ("CARREF MADRID" es Carrefour, un supermercado); si no (una persona sin más, un nombre que no reconoces), null.
+  Usa solo estos identificadores: {categorias}.
 
 Responde SOLO con un objeto JSON que asigne a cada número de la lista lo suyo, por ejemplo
-{"0":{"name":"Mercadona","kind":"business","domain":"mercadona.es"},"1":{"name":"Juan Perez Garcia","kind":"person","domain":null}}.`
+{"0":{"name":"Mercadona","kind":"business","domain":"mercadona.es","category":"supermercado"},"1":{"name":"Juan Perez Garcia","kind":"person","domain":null,"category":null}}.`
 
 /**
  * The server's AI names the payees nobody named (the 120 with most movements, one question): the payee and one concept
- * each, with IBANs, IDs and long numbers taken out. → how many it named.
+ * each, with IBANs, IDs and long numbers taken out. Its category, when it's fairly sure, goes to the payee's movements
+ * nobody filed ('ai', like categoriseWithAi's). → how many it named.
  */
 export async function nameWithAi(userId: string, model?: string) {
-  const [ps, ts] = await Promise.all([listPayeeProfiles(userId), allTxns(userId, {})])
+  const [ps, ts, own] = await Promise.all([listPayeeProfiles(userId), allTxns(userId, {}), readCategories(userId)])
   const known = new Set(ps.map(p => p.key))
-  const groups = new Map<string, { payee: string, sample: string, n: number }>()
+  const categories = [...TXN_CATEGORIES, ...own]
+  const ids = new Set(categories.map(c => c.id))
+  const groups = new Map<string, { payee: string, sample: string, out: boolean, n: number, unfiled: string[] }>()
   for (const t of ts) {
     const key = payeeKey(t)
     if (!key || known.has(key)) continue
-    const g = groups.get(key) ?? groups.set(key, { payee: payeeOf(t), sample: t.description, n: 0 }).get(key)!
+    const g = groups.get(key) ?? groups.set(key, { payee: payeeOf(t), sample: t.description, out: t.amount < 0, n: 0, unfiled: [] }).get(key)!
     g.n++
+    if (!t.category && t.categorySource !== 'user') g.unfiled.push(t.id)
   }
   const list = [...groups.entries()].sort((a, b) => b[1].n - a[1].n).slice(0, 120)
   if (!list.length) return 0
   const hide = (s: string) => redactIds(s).replace(/\d{6,}/g, '#').slice(0, 80)
   const { text } = await llmChat([
-    { role: 'system', content: NAMES_PROMPT },
-    { role: 'user', content: JSON.stringify(list.map(([, g], i) => ({ i, payee: hide(g.payee), concepto: hide(g.sample) }))) }
-  ], { model, maxTokens: 6000 })
+    { role: 'system', content: NAMES_PROMPT.replace('{categorias}', categories.map(c => `${c.id} (${c.label})`).join(', ')) },
+    { role: 'user', content: JSON.stringify(list.map(([, g], i) => ({ i, payee: hide(g.payee), concepto: hide(g.sample), sentido: g.out ? 'gasto' : 'ingreso' }))) }
+  ], { model, maxTokens: 8000 })
   let picks: Record<string, any> = {}
   try {
     picks = JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1))
   } catch {
     throw createError({ statusCode: 502, statusMessage: 'La IA no devolvió nombres válidos: prueba otra vez' })
   }
-  const writes = list.flatMap(([key], i) => {
-    const p = cleanPayeeProfile({ ...picks[i], key, source: 'ai', photo: undefined, contact: undefined })
+  let named = 0
+  const writes = list.flatMap(([key, g], i) => {
+    const p = cleanPayeeProfile({ ...picks[i], key, source: 'ai', photo: undefined, contact: undefined, categories: undefined })
     if (!p) return []
+    named++
     const body = { key, name: p.name, kind: p.kind, source: 'ai', ...(p.kind === 'business' && p.domain && { domain: p.domain }), owner: owner(userId), ACL: { [userId]: { read: true, write: true } } }
-    return [{ method: 'POST' as const, path: '/classes/PayeeProfile', body }]
+    const category = p.kind === 'business' ? String(picks[i]?.category ?? '') : ''
+    return [
+      { method: 'POST' as const, path: '/classes/PayeeProfile', body },
+      ...ids.has(category) ? g.unfiled.map(id => ({ method: 'PUT' as const, path: `/classes/Transaction/${id}`, body: { category, categorySource: 'ai' } })) : []
+    ]
   })
   if (writes.length) await parseBatch(writes)
-  return writes.length
+  return named
 }
 
 const WEB_PROMPT = `Averiguas quién es un pagador o cobrador de los movimientos bancarios de una persona en España, buscando en la

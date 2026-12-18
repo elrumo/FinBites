@@ -264,7 +264,7 @@ async function save() {
 
       <NewCategory v-model:open="creating" @created="draft.category = $event" />
       <SimilarSuggest ref="similar" @applied="reload" />
-      <PayeeProfileEditor v-if="m" v-model:open="editingPayee" :payee-key="payeeKey(m)" :bank="payeeOf(m)" @saved="refresh()" />
+      <PayeeProfileEditor v-if="m" v-model:open="editingPayee" :payee-key="payeeKey(m)" :bank="payeeOf(m)" :usual="data?.payee?.category" @saved="refresh()" />
     </template>
   </UDashboardPanel>
 </template>

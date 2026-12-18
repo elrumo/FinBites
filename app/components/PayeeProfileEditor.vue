@@ -3,8 +3,8 @@ import { cleanDomain, logoUrl } from '../../shared/utils/profiles'
 
 // A payee's name, whether it's a business (its website, for its logo) or a person (a contact the iPhone or Mac app
 // linked), its own categories (and whether its movements, past and to come, get them), and going back to what the bank
-// writes. PUT /api/profiles.
-const props = defineProps<{ payeeKey: string, bank: string }>()
+// writes. PUT /api/profiles. `usual`: the category its movements have, shown when it has none of its own.
+const props = defineProps<{ payeeKey: string, bank: string, usual?: string }>()
 const open = defineModel<boolean>('open', { default: false })
 const emit = defineEmits<{ saved: [] }>()
 const { t } = useI18n()
@@ -16,7 +16,7 @@ const p = computed(() => of(props.payeeKey))
 // Categories: '-' is none (then no secondary ones, and nothing goes to its movements).
 const form = reactive({ name: '', person: false, domain: '', unlink: false, category: '-', subcategories: [] as string[], applyAll: false })
 watch(open, (v) => {
-  const [category = '-', ...subcategories] = p.value?.categories ?? []
+  const [category = props.usual || '-', ...subcategories] = p.value?.categories ?? []
   if (v) Object.assign(form, { name: p.value?.name || props.bank, person: p.value?.kind === 'person', domain: p.value?.domain || '', unlink: false, category, subcategories, applyAll: !!p.value?.applyAll })
 }, { immediate: true })
 const secondaryItems = computed(() => allCategories.value.filter(c => c.id !== form.category).map(c => ({ value: c.id, label: c.label, icon: c.icon })))
@@ -67,7 +67,10 @@ const save = () => run(() => edit(props.payeeKey, {
   kind: form.person ? 'person' : 'business',
   domain: form.person ? null : cleanDomain(form.domain) ?? null,
   ...(form.unlink || !form.person ? { contact: null } : {}),
-  categories: form.category === '-' ? null : [form.category, ...form.subcategories.filter(s => s !== form.category)],
+  // Its movements' category, left as it was, isn't the user's choice: it isn't saved.
+  categories: form.category === '-' || (!p.value?.categories && form.category === props.usual && !form.subcategories.length && !form.applyAll)
+    ? null
+    : [form.category, ...form.subcategories.filter(s => s !== form.category)],
   applyAll: form.category !== '-' && form.applyAll
 }))
 const reset = () => run(() => edit(props.payeeKey, { reset: true }))

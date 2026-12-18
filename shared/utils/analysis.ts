@@ -98,29 +98,39 @@ const tokens = (s = '') => new Set(plain(s).split(/[^a-z0-9]+/).filter(Boolean))
 // Payees well known in Spain, by category, in order: the first that matches wins, so «Uber Eats» is a restaurant
 // before «Uber» is transport, «Amazon Prime» a subscription before «Amazon» is shopping and «Repsol Luz» a bill
 // before «Repsol» is fuel. Words that also mean other things («dia», «normal») aren't here.
-const KNOWN: [string, RegExp][] = [
-  ['ingresos', words('nomina', 'nominas', 'salario', 'sueldo', 'payroll', 'salary', 'haberes', 'pension', 'prestacion', 'sepe')],
-  ['impuestos', words('agencia tributaria', 'aeat', 'hacienda', 'impuesto*', 'ibi', 'tributo*', 'dgt', 'multa', 'tgss', 'seguridad social', 'ayuntamiento', 'ajuntament', 'generalitat')],
-  ['inversion', words('indexa', 'myinvestor', 'degiro', 'trade republic', 'interactive brokers', 'ibkr', 'scalable', 'finizens', 'inbestme', 'renta 4', 'bit2me', 'coinbase', 'binance', 'kraken', 'etoro', 'upvest', 'urbanitae')],
-  ['ahorro', words('hucha', 'ahorro', 'savings', 'space', 'spaces')],
-  ['suscripciones', words('netflix', 'spotify', 'hbo', 'max.com', 'disney', 'prime video', 'primevideo', 'amazon prime', 'amzn prime', 'youtube', 'apple.com/bill', 'itunes', 'icloud', 'apple music', 'apple one', 'google one', 'google storage', 'google play', 'chatgpt', 'openai', 'anthropic', 'claude.ai', 'adobe', 'microsoft*', 'dropbox', 'github', 'notion', 'audible', 'kindle', 'dazn', 'movistar+', 'movistar plus', 'filmin', 'skyshowtime', 'atresplayer', 'crunchyroll', 'patreon', 'twitch', 'tidal', 'deezer', 'nordvpn', '1password', 'canva', 'duolingo', 'strava', 'linkedin')],
-  ['vivienda', words('alquiler', 'hipoteca', 'comunidad de propietarios', 'comunidad prop*', 'iberdrola', 'endesa', 'naturgy', 'holaluz', 'repsol luz', 'repsol electricidad', 'totalenergies', 'octopus', 'som energia', 'lucera', 'canal de isabel', 'canal isabel', 'aigues', 'aguas', 'emasesa', 'agbar', 'vodafone', 'movistar', 'telefonica', 'orange', 'jazztel', 'masmovil', 'yoigo', 'digi', 'simyo', 'pepephone', 'lowi', 'finetwork', 'euskaltel', 'parlem', 'securitas', 'prosegur')],
-  ['restaurantes', words('restaurant*', 'bar', 'bares', 'cafeteria*', 'cafe', 'caffe', 'coffee', 'taberna', 'tasca', 'meson', 'pizzeria', 'pizza*', 'burger*', 'mcdonald*', 'kfc', 'telepizza', 'domino*', 'starbucks', 'glovo', 'just eat', 'justeat', 'deliveroo', 'uber eats', 'ubereats', 'five guys', 'goiko', 'montaditos', 'vips', 'foster', 'ginos', 'udon', 'wok', 'sushi*', 'kebab', 'bodega*', 'cerveceria', 'granja', 'panaderia', 'pasteleria', 'churreria', 'heladeria', 'tapas', 'braseria', 'asador', 'sidreria', 'marisqueria', 'bocadillo*', 'tgb', 'popeyes', 'taco bell', 'tim hortons', 'rodilla')],
-  ['salud', words('farmacia*', 'parafarmacia', 'clinica*', 'dental', 'dentist*', 'hospital*', 'hm hospitales', 'sanitas', 'adeslas', 'dkv', 'asisa', 'mapfre salud', 'optica*', 'opticalia', 'fisio*', 'psicolog*', 'medic*', 'quiron*', 'vithas', 'laboratorio*', 'gimnasio*', 'gym', 'basic-fit', 'basic fit', 'dreamfit', 'altafit', 'vivagym', 'mcfit', 'anytime fitness', 'holmes place', 'go fit', 'synergym', 'fitness')],
-  ['supermercado', words('mercadona', 'carrefour', 'lidl', 'aldi', 'dia retail', 'supermercados dia', 'supermercado*', 'eroski', 'alcampo', 'consum', 'caprabo', 'bonpreu', 'bon preu', 'condis', 'hipercor', 'supercor', 'ahorramas', 'gadis', 'froiz', 'el arbol', 'bm supermercados', 'mas y mas', 'spar', 'coviran', 'simply', 'sorli', 'ametller', 'veritas', 'leclerc', 'costco', 'makro', 'primaprix', 'plusfresc')],
-  ['transporte', words('renfe', 'cabify', 'uber', 'bolt', 'freenow', 'free now', 'blablacar', 'metro', 'tmb', 'emt', 'fgc', 'alsa', 'avanza', 'monbus', 'tram', 'bicing', 'bicimad', 'valenbisi', 'parking', 'aparcamiento', 'saba', 'empark', 'telpark', 'peaje', 'autopista*', 'via-t', 'repsol', 'cepsa', 'moeve', 'bp', 'galp', 'shell', 'petronor', 'gasolinera', 'ballenoil', 'plenoil', 'petroprix', 'carburante*', 'itv', 'taller*', 'zity', 'share now', 'cooltra', 'lime', 'dott', 'taxi', 'euskotren', 'tussam')],
-  ['viajes', words('ryanair', 'vueling', 'iberia', 'air europa', 'easyjet', 'volotea', 'binter', 'lufthansa', 'klm', 'air france', 'british airways', 'tap air', 'norwegian', 'wizz', 'booking', 'airbnb', 'hotel*', 'hostal', 'hostel', 'expedia', 'edreams', 'trainline', 'ouigo', 'iryo', 'avlo', 'rumbo', 'logitravel', 'parador*', 'destinia', 'atrapalo', 'skyscanner', 'aena', 'vrbo', 'rentalcars', 'europcar', 'hertz', 'sixt', 'goldcar', 'vuelo*')],
-  ['ocio', words('cine*', 'cinesa', 'yelmo', 'kinepolis', 'ocine', 'teatro*', 'concierto*', 'ticketmaster', 'entradas', 'eventbrite', 'fever', 'steam', 'playstation', 'nintendo', 'xbox', 'epic games', 'museo*', 'casa del libro', 'libreria*', 'bowling', 'padel', 'playtomic', 'discoteca', 'festival*', 'zoo', 'oceanografic', 'portaventura', 'port aventura')],
-  ['compras', words('amazon', 'amzn', 'aliexpress', 'shein', 'temu', 'ebay', 'zara', 'bershka', 'pull&bear', 'pull and bear', 'stradivarius', 'massimo dutti', 'oysho', 'lefties', 'mango', 'primark', 'h&m', 'uniqlo', 'decathlon', 'ikea', 'leroy merlin', 'bricomart', 'bauhaus', 'mediamarkt', 'media markt', 'fnac', 'pccomponentes', 'el corte ingles', 'corte ingles', 'apple store', 'apple.com', 'worten', 'sprinter', 'jd sports', 'foot locker', 'nike', 'adidas', 'sephora', 'druni', 'primor', 'douglas', 'flying tiger', 'wallapop', 'vinted', 'miravia', 'kiabi', 'c&a', 'springfield', 'cortefiel', 'tezenis', 'calzedonia', 'intimissimi', 'lush', 'tiendanimal', 'kiwoko', 'zooplus', 'conforama', 'zara home', 'juguete*', 'ferreteria', 'papeleria', 'estanco')],
-  ['otros', words('cajero', 'reintegro', 'retirada de efectivo', 'retirada efectivo', 'atm', 'cash withdrawal', 'comision*')]
+const KNOWN: [string, string[]][] = [
+  ['ingresos', ['nomina', 'nominas', 'salario', 'sueldo', 'payroll', 'salary', 'haberes', 'pension', 'prestacion', 'sepe']],
+  ['impuestos', ['agencia tributaria', 'aeat', 'hacienda', 'impuesto*', 'ibi', 'tributo*', 'dgt', 'multa', 'tgss', 'seguridad social', 'ayuntamiento', 'ajuntament', 'generalitat']],
+  ['inversion', ['indexa', 'myinvestor', 'degiro', 'trade republic', 'interactive brokers', 'ibkr', 'scalable', 'finizens', 'inbestme', 'renta 4', 'bit2me', 'coinbase', 'binance', 'kraken', 'etoro', 'upvest', 'urbanitae']],
+  ['ahorro', ['hucha', 'ahorro', 'savings', 'space', 'spaces']],
+  ['suscripciones', ['netflix', 'spotify', 'hbo', 'max.com', 'disney', 'prime video', 'primevideo', 'amazon prime', 'amzn prime', 'youtube', 'apple.com/bill', 'itunes', 'icloud', 'apple music', 'apple one', 'google one', 'google storage', 'google play', 'chatgpt', 'openai', 'anthropic', 'claude.ai', 'adobe', 'microsoft*', 'dropbox', 'github', 'notion', 'audible', 'kindle', 'dazn', 'movistar+', 'movistar plus', 'filmin', 'skyshowtime', 'atresplayer', 'crunchyroll', 'patreon', 'twitch', 'tidal', 'deezer', 'nordvpn', '1password', 'canva', 'duolingo', 'strava', 'linkedin']],
+  ['vivienda', ['alquiler', 'hipoteca', 'comunidad de propietarios', 'comunidad prop*', 'iberdrola', 'endesa', 'naturgy', 'holaluz', 'repsol luz', 'repsol electricidad', 'totalenergies', 'octopus', 'som energia', 'lucera', 'canal de isabel', 'canal isabel', 'aigues', 'aguas', 'emasesa', 'agbar', 'vodafone', 'movistar', 'telefonica', 'orange', 'jazztel', 'masmovil', 'yoigo', 'digi', 'simyo', 'pepephone', 'lowi', 'finetwork', 'euskaltel', 'parlem', 'securitas', 'prosegur']],
+  ['restaurantes', ['restaurant*', 'bar', 'bares', 'cafeteria*', 'cafe', 'caffe', 'coffee', 'taberna', 'tasca', 'meson', 'pizzeria', 'pizza*', 'burger*', 'mcdonald*', 'kfc', 'telepizza', 'domino*', 'starbucks', 'glovo', 'just eat', 'justeat', 'deliveroo', 'uber eats', 'ubereats', 'five guys', 'goiko', 'montaditos', 'vips', 'foster', 'ginos', 'udon', 'wok', 'sushi*', 'kebab', 'bodega*', 'cerveceria', 'granja', 'panaderia', 'pasteleria', 'churreria', 'heladeria', 'tapas', 'braseria', 'asador', 'sidreria', 'marisqueria', 'bocadillo*', 'tgb', 'popeyes', 'taco bell', 'tim hortons', 'rodilla']],
+  ['salud', ['farmacia*', 'parafarmacia', 'clinica*', 'dental', 'dentist*', 'hospital*', 'hm hospitales', 'sanitas', 'adeslas', 'dkv', 'asisa', 'mapfre salud', 'optica*', 'opticalia', 'fisio*', 'psicolog*', 'medic*', 'quiron*', 'vithas', 'laboratorio*', 'gimnasio*', 'gym', 'basic-fit', 'basic fit', 'dreamfit', 'altafit', 'vivagym', 'mcfit', 'anytime fitness', 'holmes place', 'go fit', 'synergym', 'fitness']],
+  ['supermercado', ['mercadona', 'carrefour', 'lidl', 'aldi', 'dia retail', 'supermercados dia', 'supermercado*', 'eroski', 'alcampo', 'consum', 'caprabo', 'bonpreu', 'bon preu', 'condis', 'hipercor', 'supercor', 'ahorramas', 'gadis', 'froiz', 'el arbol', 'bm supermercados', 'mas y mas', 'spar', 'coviran', 'simply', 'sorli', 'ametller', 'veritas', 'leclerc', 'costco', 'makro', 'primaprix', 'plusfresc']],
+  ['transporte', ['renfe', 'cabify', 'uber', 'bolt', 'freenow', 'free now', 'blablacar', 'metro', 'tmb', 'emt', 'fgc', 'alsa', 'avanza', 'monbus', 'tram', 'bicing', 'bicimad', 'valenbisi', 'parking', 'aparcamiento', 'saba', 'empark', 'telpark', 'peaje', 'autopista*', 'via-t', 'repsol', 'cepsa', 'moeve', 'bp', 'galp', 'shell', 'petronor', 'gasolinera', 'ballenoil', 'plenoil', 'petroprix', 'carburante*', 'itv', 'taller*', 'zity', 'share now', 'cooltra', 'lime', 'dott', 'taxi', 'euskotren', 'tussam']],
+  ['viajes', ['ryanair', 'vueling', 'iberia', 'air europa', 'easyjet', 'volotea', 'binter', 'lufthansa', 'klm', 'air france', 'british airways', 'tap air', 'norwegian', 'wizz', 'booking', 'airbnb', 'hotel*', 'hostal', 'hostel', 'expedia', 'edreams', 'trainline', 'ouigo', 'iryo', 'avlo', 'rumbo', 'logitravel', 'parador*', 'destinia', 'atrapalo', 'skyscanner', 'aena', 'vrbo', 'rentalcars', 'europcar', 'hertz', 'sixt', 'goldcar', 'vuelo*']],
+  ['ocio', ['cine*', 'cinesa', 'yelmo', 'kinepolis', 'ocine', 'teatro*', 'concierto*', 'ticketmaster', 'entradas', 'eventbrite', 'fever', 'steam', 'playstation', 'nintendo', 'xbox', 'epic games', 'museo*', 'casa del libro', 'libreria*', 'bowling', 'padel', 'playtomic', 'discoteca', 'festival*', 'zoo', 'oceanografic', 'portaventura', 'port aventura']],
+  ['compras', ['amazon', 'amzn', 'aliexpress', 'shein', 'temu', 'ebay', 'zara', 'bershka', 'pull&bear', 'pull and bear', 'stradivarius', 'massimo dutti', 'oysho', 'lefties', 'mango', 'primark', 'h&m', 'uniqlo', 'decathlon', 'ikea', 'leroy merlin', 'bricomart', 'bauhaus', 'mediamarkt', 'media markt', 'fnac', 'pccomponentes', 'el corte ingles', 'corte ingles', 'apple store', 'apple.com', 'worten', 'sprinter', 'jd sports', 'foot locker', 'nike', 'adidas', 'sephora', 'druni', 'primor', 'douglas', 'flying tiger', 'wallapop', 'vinted', 'miravia', 'kiabi', 'c&a', 'springfield', 'cortefiel', 'tezenis', 'calzedonia', 'intimissimi', 'lush', 'tiendanimal', 'kiwoko', 'zooplus', 'conforama', 'zara home', 'juguete*', 'ferreteria', 'papeleria', 'estanco']],
+  ['otros', ['cajero', 'reintegro', 'retirada de efectivo', 'retirada efectivo', 'atm', 'cash withdrawal', 'comision*']]
 ]
+const KNOWN_RE = KNOWN.map(([cat, list]) => [cat, words(...list)] as const)
+// Shops' one-word names, for a payee a card terminal cut short («CARREF MADRID», «MERCAD 1234»): its first word, of
+// 6 letters or more, at least 60 % of the name and 2 letters short of it («entrada» isn't «entradas»). Not taxes,
+// income or savings: there a cut word is too loose.
+// ponytail: «EUSKAL…» reads as Euskaltel; name such a payee in KNOWN if one shows up.
+const SHOPS = KNOWN.filter(([cat]) => !['ingresos', 'impuestos', 'inversion', 'ahorro', 'otros'].includes(cat))
+  .flatMap(([cat, list]) => list.map(w => [cat, w.replace(/\*$/, '')] as const).filter(([, w]) => /^[a-z]{7,}$/.test(w)))
 const BY_KIND: Partial<Record<Txn['kind'], string>> = { transfer: 'transferencias', buy: 'inversion', sell: 'inversion', dividend: 'ingresos', interest: 'ingresos', tax: 'impuestos', fee: 'otros' }
 
 /** A category from the movement's kind, else from who it's with; undefined: nothing known. Salary words only for money in. */
 export function guessCategory(t: Pick<Txn, 'amount' | 'kind' | 'counterparty' | 'description'>): string | undefined {
   if (BY_KIND[t.kind]) return BY_KIND[t.kind]
   const text = textOf(t)
-  return KNOWN.find(([cat, re]) => (cat !== 'ingresos' || t.amount > 0) && re.test(text))?.[0]
+  const known = KNOWN_RE.find(([cat, re]) => (cat !== 'ingresos' || t.amount > 0) && re.test(text))?.[0]
+  if (known) return known
+  const cut = merchantKey(t).split(' ')[0]!
+  return cut.length >= 6 ? SHOPS.find(([, w]) => w.length >= cut.length + 2 && w.startsWith(cut) && cut.length >= w.length * 0.6)?.[0] : undefined
 }
 
 // ---- Dates (YYYY-MM-DD, as stored) ----
@@ -365,12 +375,15 @@ export function cleanRules(x: unknown): CategoryRule[] {
 
 /** `portfolios`: each portfolio linked to a cash account → that account (investments.ts portfolioLinks); `cards`:
  *  the ids of the user's cards and loans (money.ts owes); `accounts`: the user's accounts, for the cards' issuers. */
-export type PlanOptions = { rules?: CategoryRule[], recurring?: RecurringRules, subscriptions?: Subscription[], payslips?: Payslip[], deposits?: Record<string, string>, userName?: string, today: string, portfolios?: Map<string, string>, cards?: Set<string>, accounts?: Pick<Account, 'id' | 'type' | 'name' | 'customName' | 'institution'>[] }
+export type PlanOptions = { rules?: CategoryRule[], recurring?: RecurringRules, subscriptions?: Subscription[], payslips?: Payslip[], deposits?: Record<string, string>, userName?: string, today: string, portfolios?: Map<string, string>, cards?: Set<string>, accounts?: Pick<Account, 'id' | 'type' | 'name' | 'customName' | 'institution'>[],
+  /** Who payees are (their names and websites): a known payee by its profile when the bank's text doesn't say. */
+  profiles?: PayeeProfile[] }
 
 /**
  * The category each movement nobody filed by hand should have, in this order: a linked portfolio's event it is the
  * cash side of (a buy is inversion, a dividend ingresos), the user's rule for its payee, an own transfer (paired, to
- * the user by name or paying a card in the app), a payslip's deposit (ingresos), its kind, a known payee. Nothing
+ * the user by name or paying a card in the app), a payslip's deposit (ingresos), its kind, a known payee by the bank's
+ * text, else by its profile («CARREF MADRID» named Carrefour, carrefour.es). Nothing
  * found: what it has stays (an AI's pick, say). → only the ones that change, plus what was found on the way. A linked
  * portfolio's own movements pair with nothing: they're mirrors.
  */
@@ -388,11 +401,16 @@ export function planCategories(ts: Txn[], o: PlanOptions) {
   const byId = new Map(cash.map(t => [t.id, t]))
   const picked = new Map(Object.entries(o.deposits || {}).flatMap(([p, id]) => byId.has(id) ? [[p, byId.get(id)!] as const] : []))
   const pay = matchPayslips(o.payslips || [], cash.filter(t => !pairs.has(t.id) && !cardRepaid(t, cards) && !moving(t)), o.today, picked)
+  const named = new Map((o.profiles || []).filter(p => p.kind === 'business').map(p => [p.key, p]))
+  const guess = (t: Txn) => {
+    const p = named.get(payeeKey(t))
+    return guessCategory(t) ?? (p && guessCategory({ ...t, counterparty: p.name, description: p.domain ?? '' }))
+  }
   const changes = new Map<string, string>()
   for (const t of ts) {
     if (t.categorySource === 'user') continue
     const event = mirrored.get(t.id)
-    const want = (event && BY_KIND[event.kind]) || (rules.get(merchantKey(t)) ?? (pairs.has(t.id) || cardRepaid(t, cards) || moving(t) ? 'transferencias' : pay.salaryDeposits.has(t.id) ? 'ingresos' : guessCategory(t)))
+    const want = (event && BY_KIND[event.kind]) || (rules.get(merchantKey(t)) ?? (pairs.has(t.id) || cardRepaid(t, cards) || moving(t) ? 'transferencias' : pay.salaryDeposits.has(t.id) ? 'ingresos' : guess(t)))
     if (want && want !== t.category) changes.set(t.id, want)
   }
   return { changes, pairs, pay, mirrored }

@@ -67,7 +67,7 @@ const back = () => import.meta.client && window.history.state?.back ? router.bac
         </template>
         <PayeeDetail :payee="p" :txns="data.txns" @changed="refresh()" />
       </UCard>
-      <PayeeProfileEditor v-if="p" v-model:open="editing" :payee-key="key" :bank="p.payee" @saved="refresh()" />
+      <PayeeProfileEditor v-if="p" v-model:open="editing" :payee-key="key" :bank="p.payee" :usual="p.category" @saved="refresh()" />
     </template>
   </UDashboardPanel>
 </template>

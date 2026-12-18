@@ -360,6 +360,8 @@ struct ProfileEditor: View, @MainActor Identifiable {
   @State private var loaded = false
   /// Its categories: "" is none (then no secondary ones, and nothing goes to its movements).
   @State private var category = ""
+  /// The category most of its movements have, shown when it has none of its own.
+  @State private var usual = ""
   @State private var subcategories: [String] = []
   @State private var applyAll = false
 
@@ -482,7 +484,9 @@ struct ProfileEditor: View, @MainActor Identifiable {
         name = p?.name ?? bank
         person = p?.person ?? false
         domain = p?.domain ?? ""
-        category = p?.categories?.first ?? ""
+        let theirs = model.store.transactions.filter { payeeKey($0) == key }.compactMap(\.category).filter { !$0.isEmpty }
+        usual = Dictionary(grouping: theirs) { $0 }.max { $0.value.count < $1.value.count }?.key ?? ""
+        category = p?.categories?.first ?? usual
         subcategories = Array((p?.categories ?? []).dropFirst())
         applyAll = p?.applyAll == true
         if !person, domain.isEmpty, model.profileSupport.search, name.count >= 2 { Task { await search() } }
@@ -511,7 +515,9 @@ struct ProfileEditor: View, @MainActor Identifiable {
     let d = domain.trimmingCharacters(in: .whitespaces).lowercased()
     var edit: [String: JSONValue] = ["name": .string(name.trimmingCharacters(in: .whitespaces)), "kind": .string(person ? "person" : "business")]
     edit["domain"] = person || d.isEmpty ? .null : .string(d)
-    edit["categories"] = category.isEmpty ? .null : .array(([category] + subcategories.filter { $0 != category }).map(JSONValue.string))
+    // Its movements' category, left as it was, isn't the user's choice: it isn't saved.
+    let chosen = model.profile(key)?.categories != nil || category != usual || !subcategories.isEmpty || applyAll
+    edit["categories"] = category.isEmpty || !chosen ? .null : .array(([category] + subcategories.filter { $0 != category }).map(JSONValue.string))
     edit["applyAll"] = .bool(!category.isEmpty && applyAll)
     if let filed = await model.editProfiles([(key, edit)]), filed > 0 { model.toast = Toast(text: String(localized: "\(filed) movimientos actualizados")) }
     if let contact {

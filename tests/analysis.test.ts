@@ -34,6 +34,30 @@ test('guessCategory: known payees in order, salary words only for money in', () 
   expect(g('Juan García')).toBeUndefined()
   expect(g('Recibo del dia 5')).toBeUndefined() // «dia» alone isn't the supermarket
   expect(guessCategory({ counterparty: 'X', description: '', amount: -100, kind: 'buy' })).toBe('inversion')
+  // Cut short by a card terminal: the first word, 6 letters or more and most of a shop's name.
+  expect(g('CARREF MADRID', -1996, 'PMNT')).toBe('supermercado')
+  expect(g('COMPRA TARJ 5402XXXX1234 MERCAD 0423')).toBe('supermercado')
+  expect(g('RESTAU LA PLAZA')).toBe('restaurantes')
+  expect(g('DECATH ALCOBENDAS')).toBe('compras')
+  expect(g('CARRE MADRID')).toBeUndefined() // too short to tell
+  expect(g('TICKET BAI')).toBeUndefined() // not most of Ticketmaster
+  expect(g('CONSUMO ELECTRICO')).toBeUndefined() // a longer word than Consum isn't Consum
+  expect(g('GENERAL PEREZ SL')).toBeUndefined() // not taxes (Generalitat): only shops
+})
+
+test('planCategories: a payee the bank\'s text doesn\'t name is known by its profile', () => {
+  const t1 = tx({ bookingDate: '2026-10-13', amount: -1996, counterparty: 'CRF EXP 0234' })
+  const t2 = tx({ bookingDate: '2026-10-14', amount: -2500, counterparty: 'SQ PEPE' })
+  const t3 = tx({ bookingDate: '2026-10-15', amount: -900, counterparty: 'XYZ CORNER' })
+  const profiles = [
+    { key: 'crf exp', name: 'Carrefour Express', kind: 'business' as const, domain: 'carrefour.es', source: 'ai' as const },
+    { key: 'sq pepe', name: 'Mercadona', kind: 'person' as const, source: 'user' as const }, // a person: never a shop
+    { key: 'xyz corner', name: 'Xyz Corner', kind: 'business' as const, source: 'ai' as const }
+  ]
+  const { changes } = planCategories([t1, t2, t3], { today: '2026-12-16', profiles })
+  expect(changes.get(t1.id)).toBe('supermercado')
+  expect(changes.has(t2.id)).toBe(false)
+  expect(changes.has(t3.id)).toBe(false)
 })
 
 test('ownTransfers: the same money out of one account and into another', () => {

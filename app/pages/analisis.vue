@@ -151,13 +151,6 @@ const recurringMonthly = computed(() => (a.value?.recurring ?? []).reduce((n, r)
 
 const PAY = { ok: { label: t('Cuadra'), color: 'success' }, diff: { label: t('Diferencia'), color: 'warning' }, missing: { label: t('Sin ingreso'), color: 'error' }, waiting: { label: t('Por llegar'), color: 'neutral' } } as const
 
-// What the server worked out but hasn't written yet goes to the movements, once a visit.
-let filed = false
-watch(() => a.value?.unsaved, (n) => {
-  if (!import.meta.client || !n || filed) return
-  filed = true
-  $fetch('/api/transactions/categorise', { method: 'POST' }).catch(() => {})
-}, { immediate: true })
 // The AI files what it knows, then looks the rest up on the web (when the server has a search model): what it found shows in a sheet.
 type WebFound = { key: string, about: string, category: string | null, count: number, profile: ShownProfile }
 const aiBusy = ref(false)
