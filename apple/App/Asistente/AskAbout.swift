@@ -46,7 +46,8 @@ struct AskAbout {
 }
 
 /// «Preguntar a la IA» on a movement's or a payee's page: a few questions to start from, or one's own, sent to the
-/// Asistente after a line that says what the page is about (it reads the movements itself with its tools).
+/// Asistente with a line under it that says what the page is about (it reads the movements itself with its tools). The
+/// question goes first: it names the conversation.
 struct AskAboutButton: View {
   let about: AskAbout
   /// A sheet the button is in, closed with it.
@@ -108,7 +109,7 @@ private struct AskAboutSheet: View {
     let q = q.trimmingCharacters(in: .whitespacesAndNewlines)
     guard !q.isEmpty else { return }
     (dismissAlso ?? dismiss)()
-    let model = model, question = "\(about.context)\n\n\(q)"
+    let model = model, question = "\(q)\n\n\(about.context)"
     Task { try? await Task.sleep(for: .milliseconds(400)); model.ask(question) }
   }
 }
