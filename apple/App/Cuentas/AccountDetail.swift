@@ -15,6 +15,7 @@ struct AccountDetail: View {
   @Environment(AppModel.self) private var model
   @State private var editing: Account?
   @State private var limit = 60
+  @AppStorage("chart.account") private var kind = ChartKind.bar
 
   var body: some View {
     NavigationStack {
@@ -76,14 +77,17 @@ struct AccountDetail: View {
 
           if inflow > 0 || outflow > 0 {
             VStack(alignment: .leading, spacing: 8) {
-              SectionHeader(title: String(localized: "Mes a mes"), hint: String(localized: "Lo que entra, arriba; lo que sale, abajo"))
+              HStack(alignment: .firstTextBaseline) {
+                SectionHeader(title: String(localized: "Mes a mes"), hint: String(localized: "Lo que entra, arriba; lo que sale, abajo"))
+                ChartKindMenu($kind)
+              }
               Chart {
                 ForEach(months, id: \.self) { m in
                   let list = (byMonth[m] ?? []).compactMap(value)
                   let day = midMonth(m)
-                  BarMark(x: .value("Mes", day, unit: .month), y: .value("Importe", fromMinor(list.filter { $0 > 0 }.reduce(0, +), cur)))
+                  KindMark(kind, x: .value("Mes", day, unit: .month), y: .value("Importe", fromMinor(list.filter { $0 > 0 }.reduce(0, +), cur)), series: .value("Serie", "in"))
                     .foregroundStyle(.green).cornerRadius(3)
-                  BarMark(x: .value("Mes", day, unit: .month), y: .value("Importe", fromMinor(list.filter { $0 < 0 }.reduce(0, +), cur)))
+                  KindMark(kind, x: .value("Mes", day, unit: .month), y: .value("Importe", fromMinor(list.filter { $0 < 0 }.reduce(0, +), cur)), series: .value("Serie", "out"))
                     .foregroundStyle(Color.accentColor).cornerRadius(3)
                 }
               }

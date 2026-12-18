@@ -218,21 +218,25 @@ private struct Insights: View {
 
 private struct MonthsChart: View {
   let months: [JSONValue]
+  @AppStorage("chart.analysis") private var kind = ChartKind.bar
   var body: some View {
     if months.count > 1 {
       // A label every 1, 2, 3 or 6 months, so 24 (or every month there is) never overlap; the year when it spans more than one.
       let step = months.count <= 8 ? 1 : months.count <= 16 ? 2 : months.count <= 36 ? 3 : 6
       VStack(alignment: .leading, spacing: 8) {
-        SectionHeader(title: String(localized: "Mes a mes"), hint: String(localized: "Lo que entra y lo que sale cada mes"))
+        HStack(alignment: .firstTextBaseline) {
+          SectionHeader(title: String(localized: "Mes a mes"), hint: String(localized: "Lo que entra y lo que sale cada mes"))
+          ChartKindMenu($kind)
+        }
         Chart {
           ForEach(Array(months.enumerated()), id: \.offset) { _, m in
             let month = midMonth(m["month"]?.string ?? "")
-            BarMark(x: .value("Mes", month, unit: .month), y: .value("Importe", Double(euros(m["income"])) / 100))
+            KindMark(kind, x: .value("Mes", month, unit: .month), y: .value("Importe", Double(euros(m["income"])) / 100), series: .value("Tipo", String(localized: "Ingresos")))
               .foregroundStyle(by: .value("Tipo", String(localized: "Ingresos")))
-              .position(by: .value("Tipo", String(localized: "Ingresos")))
-            BarMark(x: .value("Mes", month, unit: .month), y: .value("Importe", Double(euros(m["spending"])) / 100))
+              .position(by: .value("Tipo", kind == .bar ? String(localized: "Ingresos") : ""))
+            KindMark(kind, x: .value("Mes", month, unit: .month), y: .value("Importe", Double(euros(m["spending"])) / 100), series: .value("Tipo", String(localized: "Gastos")))
               .foregroundStyle(by: .value("Tipo", String(localized: "Gastos")))
-              .position(by: .value("Tipo", String(localized: "Gastos")))
+              .position(by: .value("Tipo", kind == .bar ? String(localized: "Gastos") : ""))
           }
         }
         .chartForegroundStyleScale([String(localized: "Ingresos"): Color.green, String(localized: "Gastos"): Color.accentColor])

@@ -248,16 +248,20 @@ private struct MonthlyCard: View {
   let year: Int
   @Environment(AppModel.self) private var model
   @State private var mode = MonthlyChart.Mode.cats
+  @AppStorage("chart.monthly") private var kind = ChartKind.bar
 
   var body: some View {
     VStack(alignment: .leading, spacing: 12) {
-      SectionHeader(title: String(localized: "Mes a mes"), hint: (mode == .cats ? String(localized: "A dónde fue el bruto de cada nómina.") : String(localized: "Lo que ganaste y lo que llegó a tu cuenta."))
-                    + " " + String(localized: "Pulsa un mes para ver sus cifras y abrir su nómina."))
+      HStack(alignment: .firstTextBaseline) {
+        SectionHeader(title: String(localized: "Mes a mes"), hint: (mode == .cats ? String(localized: "A dónde fue el bruto de cada nómina.") : String(localized: "Lo que ganaste y lo que llegó a tu cuenta."))
+                      + " " + String(localized: "Pulsa un mes para ver sus cifras y abrir su nómina."))
+        ChartKindMenu($kind)
+      }
       Picker("Vista", selection: $mode) {
         ForEach(MonthlyChart.Mode.allCases) { Text(LocalizedStringKey($0.rawValue)).tag($0) }
       }
       .pickerStyle(.segmented).fixedSize()
-      MonthlyChart(model.list, mode: mode) { model.open($0) }
+      MonthlyChart(model.list, mode: mode, kind: kind) { model.open($0) }
         .frame(height: 260)
         .accessibilityLabel("Nóminas de \(String(year)), mes a mes")
     }
@@ -368,6 +372,9 @@ private struct TrendCard: View {
   @Environment(AppModel.self) private var model
   @State private var months = false
   @State private var compare = Compare.value
+  /// The kinds picked for Evolución and Tipo de retención; none, lines by month and bars by year.
+  @AppStorage("chart.trend") private var trendKind = ""
+  @AppStorage("chart.rate") private var rateKind = ""
 
   var picked: [Metric] {
     (model.settings.trendMetrics ?? ["gross", "net", "tax", "espp"]).compactMap(Metric.init(rawValue:))
@@ -388,7 +395,10 @@ private struct TrendCard: View {
     let rateHint = compare != .value ? points[base] : months ? String(localized: "IRPF retenido sobre el bruto, y el tipo que figura en la nómina.")
       : String(localized: "IRPF retenido sobre el bruto, y el tipo que figura en la nómina (media ponderada por el bruto).")
     VStack(alignment: .leading, spacing: 12) {
-      SectionHeader(title: String(localized: "Evolución"), hint: hint)
+      HStack(alignment: .firstTextBaseline) {
+        SectionHeader(title: String(localized: "Evolución"), hint: hint)
+        ChartKindMenu(kindBinding($trendKind))
+      }
       HStack {
         Picker("Periodo", selection: $months) { Text("Años").tag(false); Text("Meses").tag(true) }
           .pickerStyle(.segmented).fixedSize()
@@ -419,16 +429,24 @@ private struct TrendCard: View {
         }
       }
       .scrollIndicators(.hidden)
-      TrendChart(rows: rows, metrics: picked, months: months, compare: compare) { id in
+      TrendChart(rows: rows, metrics: picked, months: months, compare: compare, kind: kindBinding($trendKind).wrappedValue) { id in
         if let p = ps.first(where: { $0.id == id }) { model.open(p) }
       }
       .frame(height: 260)
       Divider().padding(.vertical, 4)
-      SectionHeader(title: String(localized: "Tipo de retención"), hint: rateHint)
-      RateChart(rows: rows, months: months, compare: compare).frame(height: 180)
+      HStack(alignment: .firstTextBaseline) {
+        SectionHeader(title: String(localized: "Tipo de retención"), hint: rateHint)
+        ChartKindMenu(kindBinding($rateKind))
+      }
+      RateChart(rows: rows, months: months, compare: compare, kind: kindBinding($rateKind).wrappedValue).frame(height: 180)
     }
     .cardStyle()
     .onChange(of: months) { _, m in if !m && compare == .mom { compare = .yoy } }
+  }
+
+  /// A stored kind, or the chart's own (lines by month, bars by year) while none is.
+  func kindBinding(_ stored: Binding<String>) -> Binding<ChartKind> {
+    Binding { ChartKind(rawValue: stored.wrappedValue) ?? (months ? .line : .bar) } set: { stored.wrappedValue = $0.rawValue }
   }
 
   func toggle(_ m: Metric) {

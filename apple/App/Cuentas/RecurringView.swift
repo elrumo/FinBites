@@ -157,6 +157,7 @@ private struct RecurringHistory: View {
   let months: [JSONValue]
   let years: [JSONValue]
   @State private var byYear = false
+  @AppStorage("chart.recurring") private var kind = ChartKind.bar
   var body: some View {
     if months.contains(where: { cents($0["total"]) > 0 }) {
       VStack(alignment: .leading, spacing: 10) {
@@ -165,11 +166,12 @@ private struct RecurringHistory: View {
           Spacer()
           Picker("Periodo", selection: $byYear) { Text("Meses").tag(false); Text("Años").tag(true) }
             .pickerStyle(.segmented).fixedSize().labelsHidden()
+          ChartKindMenu($kind)
         }
         Group {
           if byYear {
             Chart(Array(years.enumerated()), id: \.offset) { _, y in
-              BarMark(x: .value("Año", y["year"]?.string ?? ""), y: .value("Importe", Double(cents(y["total"])) / 100))
+              KindMark(kind, x: .value("Año", y["year"]?.string ?? ""), y: .value("Importe", Double(cents(y["total"])) / 100))
                 .foregroundStyle(Color.accentColor.gradient)
             }
             .chartValues(at: years.map { $0["year"]?.string ?? "" }) { year in
@@ -177,8 +179,8 @@ private struct RecurringHistory: View {
             }
           } else {
             Chart(Array(months.enumerated()), id: \.offset) { _, m in
-              BarMark(x: .value("Mes", midMonth(m["month"]?.string ?? ""), unit: .month),
-                      y: .value("Importe", Double(cents(m["total"])) / 100))
+              KindMark(kind, x: .value("Mes", midMonth(m["month"]?.string ?? ""), unit: .month),
+                       y: .value("Importe", Double(cents(m["total"])) / 100))
                 .foregroundStyle(Color.accentColor.gradient)
             }
             .chartXAxis {

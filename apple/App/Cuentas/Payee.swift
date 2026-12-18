@@ -407,6 +407,7 @@ private func every(_ e: Every?) -> String {
 struct PayeeHistoryCards: View {
   let h: PayeeHistory
   @State private var byWeek = false
+  @AppStorage("chart.payee") private var kind = ChartKind.bar
   /// A tile's narrowest: one a row at accessibility sizes.
   @ScaledMetric(relativeTo: .title2) private var tile = 150
 
@@ -489,9 +490,10 @@ struct PayeeHistoryCards: View {
           }
           .pickerStyle(.segmented).fixedSize()
         }
+        ChartKindMenu($kind)
       }
       Chart(bins) { b in
-        BarMark(x: .value("Fecha", dayOf(b), unit: unit), y: .value("Importe", fromMinor(out ? b.out : b.in, h.currency)))
+        KindMark(kind, x: .value("Fecha", dayOf(b), unit: unit), y: .value("Importe", fromMinor(out ? b.out : b.in, h.currency)))
           .foregroundStyle(out ? Color.accentColor : .green)
           .cornerRadius(3)
       }

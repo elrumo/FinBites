@@ -63,6 +63,11 @@ again, or the pill, hides it; where a bar is something to open (a payslip on Res
 has a chevron and opens it. Ring charts (`sectorTap`) dim the other parts and say the one tapped in the middle, in place
 of the total. Resumen's split bar doesn't: its legend says each part.
 
+**A chart's kind.** A button at a chart's top right, beside its title (`ChartKindMenu`), draws it as bars, lines or an
+area (`KindMark`), and a split of a whole (Reparto del bruto, an Asistente chart of one series) as a ring too. Each
+chart keeps the choice (`@AppStorage("chart.<name>")`); Evolución and Tipo de retención, until one is picked, use
+lines by month and bars by year. An Asistente chart keeps it while it's on screen.
+
 ## Structure
 
 ### Navigation
