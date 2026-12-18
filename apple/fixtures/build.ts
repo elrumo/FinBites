@@ -228,7 +228,9 @@ export async function fixtures(): Promise<Record<string, unknown>> {
       { year: 2026, links: { '2026-03:espp': 'US4592001014', '2026-06:rsu': 'IBM', '2026-07:nope': 'IBM', '2026-08:rsu': 'lower', 'x': 'IBM' },
         found: [{ kind: 'savings', label: 'Venta de acciones', amount: 5230.5, note: 'n', ids: ['a1', 'a1', 'b-2', 'bad id'], sale: true, security: 'IBM' },
           { kind: 'extraDed', label: 'Donativos', amount: 200, ids: ['c3'], sale: 'yes', security: 'not one' }, { kind: 'general', label: 'Sin movimientos', amount: 10, ids: [] }],
-        skipped: ['d4', 'd4', 'e5', '$'] }
+        skipped: ['d4', 'd4', 'e5', '$'] },
+      // Sent empty (or null, or nothing valid) they stay, so a save clears them; not sent, they're left out and the server keeps its own
+      { year: 2026, links: {}, found: [], skipped: [] }, { year: 2026, links: null, found: [{ kind: 'general', label: 'x', amount: 1, ids: [] }], skipped: ['$'] }
     ].map(input => [input, tryIt(() => renta.cleanProfile(input))]),
     cleanProfiles: [[profiles[0], { year: 3000 }, 'x', profiles[1]], renta.cleanProfiles([profiles[0], { year: 3000 }, 'x', profiles[1]])],
     mergeProfile: [

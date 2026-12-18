@@ -317,7 +317,7 @@ struct RentaMoves: View {
   private func linkProfile(_ y: Int, _ keys: [String], _ sec: String) -> TaxProfile {
     var next = profile(y), links = next.links ?? [:]
     for k in keys { links[k] = sec == AUTO ? nil : sec }
-    next.links = links.isEmpty ? nil : links
+    next.links = links // empty, not nil: the server then clears the last link
     return next
   }
   /// A lot's link lives in the profile of the year of its payslips (`YYYY-MM:espp`).

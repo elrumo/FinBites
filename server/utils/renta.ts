@@ -25,9 +25,8 @@ export async function saveProfile(userId: string, p: TaxProfile): Promise<TaxPro
   const where = encodeURIComponent(JSON.stringify({ owner: owner(userId), year: p.year }))
   const { results } = await parseRequest<{ results: any[] }>(`/classes/TaxProfile?where=${where}&order=-updatedAt&keys=year&limit=1`, { master: true })
   const id = results[0]?.objectId
-  // A field cleanProfile leaves out when empty is taken off the stored one too (the last link, the last find).
-  const gone = Object.fromEntries(['links', 'found', 'skipped'].filter(k => !(k in p)).map(k => [k, { __op: 'Delete' }]))
-  if (id) await parseRequest(`/classes/TaxProfile/${id}`, { method: 'PUT', body: { ...p, ...gone }, master: true })
+  // A PUT changes only the fields sent: links, found and skipped a client left out stay as they are.
+  if (id) await parseRequest(`/classes/TaxProfile/${id}`, { method: 'PUT', body: p, master: true })
   else await parseRequest('/classes/TaxProfile', { body: { ...p, owner: owner(userId), ACL: { [userId]: { read: true, write: true } } }, master: true })
   return p
 }

@@ -283,6 +283,55 @@
           ]
         }
       }
+    ],
+    [
+      {
+        "year": 2026,
+        "links": {},
+        "found": [],
+        "skipped": []
+      },
+      {
+        "value": {
+          "year": 2026,
+          "facts": [],
+          "items": [],
+          "next": null,
+          "summary": "",
+          "links": {},
+          "found": [],
+          "skipped": []
+        }
+      }
+    ],
+    [
+      {
+        "year": 2026,
+        "links": null,
+        "found": [
+          {
+            "kind": "general",
+            "label": "x",
+            "amount": 1,
+            "ids": []
+          }
+        ],
+        "skipped": [
+          "$"
+        ]
+      },
+      {
+        "value": {
+          "year": 2026,
+          "facts": [],
+          "items": [],
+          "next": null,
+          "summary": "",
+          "links": {},
+          "found": [],
+          "skipped": []
+        }
+      }
     ]
   ],
   "cleanProfiles": [

@@ -82,9 +82,10 @@ export function cleanProfile(p: any): TaxProfile {
     items: cleanRentaItems(p.items),
     next: cleanRentaQuestion(p.next),
     summary: str(p.summary, 1500),
-    ...(Object.keys(links).length && { links }),
-    ...(found.length && { found }),
-    ...(skipped.length && { skipped })
+    // Sent empty: cleared. Not sent (an app build that doesn't know them): left as stored (saveProfile).
+    ...((Object.keys(links).length || 'links' in p) && { links }),
+    ...((found.length || 'found' in p) && { found }),
+    ...((skipped.length || 'skipped' in p) && { skipped })
   }
 }
 
