@@ -1740,7 +1740,6 @@
   "Cambiar el nombre, el logo o el contacto de {payee}": "Cambiar o nome, o logo ou o contacto de {payee}",
   "Pago periódico": "Pagamento periódico",
   "Nuevo pago periódico": "Novo pagamento periódico",
-  "Para uno que no sale de ninguna cuenta de la app, o que aún no ha empezado. Si ya está en tus movimientos, márcalo como periódico desde el calendario.": "Para un que non sae de ningunha conta da app, ou que aínda non comezou. Se xa está nos teus movementos, márcao como periódico dende o calendario.",
   "Cada cuánto": "Cada canto",
   "Primer cargo": "Primeiro cargo",
   "Aún no hay pagos periódicos: márcalos desde el calendario o añade uno con +.": "Aínda non hai pagamentos periódicos: márcaos dende o calendario ou engade un con +.",
@@ -2028,5 +2027,14 @@
   "Solo los que elija": "Só os que escolla",
   "Estos pagos periódicos llegan pronto:": "Estes pagamentos periódicos chegan pronto:",
   "Ver tus pagos periódicos": "Ver os teus pagamentos periódicos",
-  "Te escribimos porque activaste los avisos por email de tus pagos periódicos en FinBites. Puedes cambiarlos en Pagos periódicos › Avisos de pagos.": "Escribímosche porque activaches os avisos por correo electrónico dos teus pagamentos periódicos en FinBites. Podes cambialos en Pagamentos periódicos › Avisos de pagamentos."
+  "Te escribimos porque activaste los avisos por email de tus pagos periódicos en FinBites. Puedes cambiarlos en Pagos periódicos › Avisos de pagos.": "Escribímosche porque activaches os avisos por correo electrónico dos teus pagamentos periódicos en FinBites. Podes cambialos en Pagamentos periódicos › Avisos de pagamentos.",
+  "Por cuenta": "Por conta",
+  "Lo que sale de cada una al mes": "O que sae de cada unha ao mes",
+  "Sin cuenta": "Sen conta",
+  "{n} pagos": {
+    "one": "{n} pagamento",
+    "other": "{n} pagamentos"
+  },
+  "De la que sale: Pagos periódicos suma lo de cada una.": "Da que sae: Pagamentos periódicos suma o de cada unha.",
+  "Para uno que aún no está en tus movimientos: de una cuenta que no está en la app, o que todavía no ha empezado. Si ya está, márcalo como periódico desde el calendario.": "Para un que aínda non está nos teus movementos: dunha conta que non está na app, ou que aínda non comezou. Se xa está, márcao como periódico dende o calendario."
 }

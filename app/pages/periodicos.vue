@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { fmtMoney, type Txn } from '../../shared/utils/money'
+import { ACCOUNT_TYPES, fmtMoney, shownName, type Txn } from '../../shared/utils/money'
 import { merchantKey, payeeOf, shiftMonth, type Every, type Recurring, type RecurringRule } from '../../shared/utils/analysis'
 import { logoUrl } from '../../shared/utils/profiles'
 import { reminded, type Reminders } from '../../shared/utils/reminders'
@@ -52,6 +52,21 @@ async function mark(key: string, every: Every | null | 'auto') {
   }
 }
 const everyOf = computed(() => new Map((data.value?.items ?? []).map(r => [r.key, r.every])))
+
+// What leaves each account a month (each one's `account`: its last charge's, or the one said for one added by hand),
+// most first, those with none last.
+const { byId } = useAccounts()
+const byAccount = computed(() => {
+  const sums = new Map<string, { id: string, monthly: number, count: number }>()
+  for (const r of data.value?.items ?? []) {
+    const id = r.account && byId.value.has(r.account) ? r.account : ''
+    const s = sums.get(id) ?? sums.set(id, { id, monthly: 0, count: 0 }).get(id)!
+    s.monthly += r.monthly
+    s.count++
+  }
+  return [...sums.values()].sort((a, b) => Number(!a.id) - Number(!b.id) || b.monthly - a.monthly)
+})
+const topAccount = computed(() => Math.max(1, ...byAccount.value.map(s => s.monthly)))
 
 // Reminders: their settings, and one payment on or off from its menu while they're on.
 const reminding = ref(false)
@@ -178,6 +193,36 @@ const dayTitle = computed(() => {
             </div>
           </template>
           <UChart :key="by" type="bar" :data="chart" index="x" :categories="[{ key: 'total', label: t('Pagos periódicos'), color: 'var(--chart-2)' }]" :legend="false" :format="whole" :height="220" :aria-label="t('Lo que te cuestan')" />
+        </UCard>
+
+        <UCard v-if="byAccount.some(s => s.id)" class="lg:col-span-2">
+          <template #header>
+            <h2 class="card-title">
+              {{ t('Por cuenta') }}
+            </h2>
+            <p class="card-hint">
+              {{ t('Lo que sale de cada una al mes') }}
+            </p>
+          </template>
+          <ul>
+            <li v-for="s in byAccount" :key="s.id">
+              <component :is="s.id ? NuxtLink : 'div'" v-bind="s.id ? { to: `/movimientos?account=${s.id}` } : {}" class="-mx-2 flex items-center gap-3 rounded-lg px-2 py-2" :class="{ 'pressable hover:bg-elevated/50': s.id }">
+                <span class="grid size-9 shrink-0 place-items-center rounded-lg bg-elevated">
+                  <UIcon :name="s.id ? ACCOUNT_TYPES[byId.get(s.id)!.type].icon : 'i-lucide-circle-help'" class="size-4" :class="s.id ? 'text-primary' : 'text-muted'" />
+                </span>
+                <span class="min-w-0 flex-1">
+                  <span class="flex items-baseline justify-between gap-2">
+                    <span class="truncate">{{ s.id ? shownName(byId.get(s.id)!) : t('Sin cuenta') }}</span>
+                    <span class="num shrink-0 font-medium text-highlighted">{{ money(s.monthly) }}</span>
+                  </span>
+                  <span class="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-elevated">
+                    <span class="block h-full rounded-full" :class="s.id ? 'bg-primary' : 'bg-accented'" :style="{ width: `${s.monthly / topAccount * 100}%` }" />
+                  </span>
+                  <span class="mt-1 block text-xs text-muted">{{ t('{n} pagos', { n: s.count }) }}</span>
+                </span>
+              </component>
+            </li>
+          </ul>
         </UCard>
 
         <UCard class="lg:col-span-2">

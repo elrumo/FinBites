@@ -245,5 +245,9 @@
   "Acciones de tus nóminas ({n} lotes)": {
     "one": "Acciones de tus nóminas ({n} lote)",
     "other": "Acciones de tus nóminas ({n} lotes)"
+  },
+  "{n} pagos": {
+    "one": "{n} pago",
+    "other": "{n} pagos"
   }
 }

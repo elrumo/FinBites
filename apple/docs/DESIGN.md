@@ -531,8 +531,8 @@ Footers:
   DNI or NAF; a payee's page has it too); a long press
   has Categoría (with «Nueva categoría…»), its payee's page and «Seleccionar varios», to file many at once.
 - **Pagos periódicos** (`RecurringView`, `periodicos.vue`, from Inicio's «Próximos pagos» and Análisis): what they
-  cost a month and a year, «Por cuenta» (in the app: what leaves each account a month, a bar each, the most first and
-  those with no account last; a tap opens the account), the next 90 days', month by month or year by year, and every one (a long press, or the web's
+  cost a month and a year, «Por cuenta» (what leaves each account a month, a bar each, the most first and those with
+  no account last; a tap opens the account, on the web its movements), the next 90 days', month by month or year by year, and every one (a long press, or the web's
   menu: how often, «No es un pago periódico», «Como lo detecta la app»). «Calendario»: a month with what its recurring
   payments add up to under its name; each day says its own (shaded the more it is, like Movimientos' calendar), a grey
   dot where only something else went out; a day lists what's due and what went out, and any payment there can be
@@ -540,8 +540,7 @@ Footers:
   by day, what was paid and what's still due, and their total; each has its avatar and opens its payee's page, which says whether its
   payments repeat and changes it («No es un pago periódico» too). The user's say is kept by payee (`merchantKey`) on their user. «+» (and «Añadir
   un pago periódico este día» under a day of the calendar) adds one by hand, like a subscription app: name, amount,
-  how often, first charge, category, «Cuenta» (the one it comes out of, in the app; one found in the movements has its
-  last charge's), website (its logo); it joins the totals, the history, the next ones and the
+  how often, first charge, category, «Cuenta» (the one it comes out of; one found in the movements has its last charge's), website (its logo); it joins the totals, the history, the next ones and the
   calendar, marked «Lo añadiste tú», and tapping it opens the same editor, with «Borrar» (`PUT /api/recurring/own`).
   In the app, a new one can instead be «Elegir uno de tus movimientos» (`RecurringFromMove.swift`): a payment out of any
   account or card, searched as in Movimientos; then how often (guessed from its payee's payments of that price),

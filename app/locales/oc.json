@@ -1740,7 +1740,6 @@
   "Cambiar el nombre, el logo o el contacto de {payee}": "Cambiar eth nom, eth logo o eth contacte de {payee}",
   "Pago periódico": "Pagament periodic",
   "Nuevo pago periódico": "Nau pagament periodic",
-  "Para uno que no sale de ninguna cuenta de la app, o que aún no ha empezado. Si ya está en tus movimientos, márcalo como periódico desde el calendario.": "Entà un que non ges de cap compde dera aplicacion, o que encara non a començat. Se ja ei enes tòns moviments, marca-lo coma periodic dempús eth calendari.",
   "Cada cuánto": "Cada quant",
   "Primer cargo": "Prumèr cargue",
   "Aún no hay pagos periódicos: márcalos desde el calendario o añade uno con +.": "Encara non i a pagaments periodics: marca-les dempús eth calendari o apond-ne un damb +.",
@@ -2028,5 +2027,14 @@
   "Solo los que elija": "Solament es que trie",
   "Estos pagos periódicos llegan pronto:": "Aguesti pagaments periodics arriben lèu:",
   "Ver tus pagos periódicos": "Veir es tòns pagaments periodics",
-  "Te escribimos porque activaste los avisos por email de tus pagos periódicos en FinBites. Puedes cambiarlos en Pagos periódicos › Avisos de pagos.": "T’escriuem pr’amor qu’activères es avisos per corrèu electronic des tòns pagaments periodics en FinBites. Les pòdes cambiar en Pagaments periodics › Avisos de pagaments."
+  "Te escribimos porque activaste los avisos por email de tus pagos periódicos en FinBites. Puedes cambiarlos en Pagos periódicos › Avisos de pagos.": "T’escriuem pr’amor qu’activères es avisos per corrèu electronic des tòns pagaments periodics en FinBites. Les pòdes cambiar en Pagaments periodics › Avisos de pagaments.",
+  "Por cuenta": "Per compde",
+  "Lo que sale de cada una al mes": "Çò que ges de cada un eth mes",
+  "Sin cuenta": "Sense compde",
+  "{n} pagos": {
+    "one": "{n} pagament",
+    "other": "{n} pagaments"
+  },
+  "De la que sale: Pagos periódicos suma lo de cada una.": "D'a on ges: Pagaments periodics sume çò de cada un.",
+  "Para uno que aún no está en tus movimientos: de una cuenta que no está en la app, o que todavía no ha empezado. Si ya está, márcalo como periódico desde el calendario.": "Entà un que encara non ei enes tòns moviments: d'un compde que non ei ena aplicacion, o que encara non a començat. Se ja i ei, marca-lo coma periodic dempús eth calendari."
 }

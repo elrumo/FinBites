@@ -1740,7 +1740,6 @@
   "Cambiar el nombre, el logo o el contacto de {payee}": "Canvia el nom, el logo o el contacte de {payee}",
   "Pago periódico": "Pagament periòdic",
   "Nuevo pago periódico": "Nou pagament periòdic",
-  "Para uno que no sale de ninguna cuenta de la app, o que aún no ha empezado. Si ya está en tus movimientos, márcalo como periódico desde el calendario.": "Per a un que no surt de cap compte de l'app, o que encara no ha començat. Si ja és als teus moviments, marca'l com a periòdic des del calendari.",
   "Cada cuánto": "Cada quant",
   "Primer cargo": "Primer càrrec",
   "Aún no hay pagos periódicos: márcalos desde el calendario o añade uno con +.": "Encara no hi ha pagaments periòdics: marca'ls des del calendari o afegeix-ne un amb +.",
@@ -2028,5 +2027,14 @@
   "Solo los que elija": "Només els que triï",
   "Estos pagos periódicos llegan pronto:": "Aquests pagaments periòdics arriben aviat:",
   "Ver tus pagos periódicos": "Mira els teus pagaments periòdics",
-  "Te escribimos porque activaste los avisos por email de tus pagos periódicos en FinBites. Puedes cambiarlos en Pagos periódicos › Avisos de pagos.": "Et escrivim perquè vas activar els avisos per correu electrònic dels teus pagaments periòdics a FinBites. Els pots canviar a Pagaments periòdics › Avisos de pagaments."
+  "Te escribimos porque activaste los avisos por email de tus pagos periódicos en FinBites. Puedes cambiarlos en Pagos periódicos › Avisos de pagos.": "Et escrivim perquè vas activar els avisos per correu electrònic dels teus pagaments periòdics a FinBites. Els pots canviar a Pagaments periòdics › Avisos de pagaments.",
+  "Por cuenta": "Per compte",
+  "Lo que sale de cada una al mes": "El que surt de cadascun al mes",
+  "Sin cuenta": "Sense compte",
+  "{n} pagos": {
+    "one": "{n} pagament",
+    "other": "{n} pagaments"
+  },
+  "De la que sale: Pagos periódicos suma lo de cada una.": "D'on surt: Pagaments periòdics suma el de cadascun.",
+  "Para uno que aún no está en tus movimientos: de una cuenta que no está en la app, o que todavía no ha empezado. Si ya está, márcalo como periódico desde el calendario.": "Per a un que encara no és als teus moviments: d'un compte que no és a l'app, o que encara no ha començat. Si ja hi és, marca'l com a periòdic des del calendari."
 }
