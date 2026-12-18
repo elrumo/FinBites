@@ -110,6 +110,40 @@
         }
       }
     },
+    "%@ del total" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ of the total"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ del total"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guztizkoaren %@"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ do total"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ deth totau"
+          }
+        }
+      }
+    },
     "%@ Pagas un %@ de media; tu último euro, un %@." : {
       "localizations" : {
         "ca" : {
@@ -6315,6 +6349,40 @@
         }
       }
     },
+    "Aplicar a movimientos parecidos…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apply to similar transactions…"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aplica als moviments semblants…"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aplikatu antzeko mugimenduei…"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aplicar a movementos parecidos…"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aplicar as moviments semblants…"
+          }
+        }
+      }
+    },
     "Arrastra para cambiar el ancho; doble clic para volver al de siempre" : {
       "localizations" : {
         "ca" : {
@@ -8287,6 +8355,40 @@
         }
       }
     },
+    "No hay movimientos parecidos por clasificar así" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No similar transactions left to file this way"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No hi ha moviments semblants per classificar així"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ez dago horrela sailkatzeko antzeko mugimendurik"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non hai movementos parecidos por clasificar así"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non i a moviments semblants per classificar atau"
+          }
+        }
+      }
+    },
     "No hay ventas, dividendos ni intereses de %@ en tus cuentas. Busca con la IA otros ingresos y deducciones en tus movimientos." : {
       "localizations" : {
         "ca" : {
@@ -8797,6 +8899,40 @@
         }
       }
     },
+    "Por movimiento" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per transaction"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per moviment"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mugimenduko"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Por movemento"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per moviment"
+          }
+        }
+      }
+    },
     "Previsto" : {
       "localizations" : {
         "ca" : {
@@ -8895,6 +9031,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ensajatz un autre periòde, d’autres compdes o d’autres filtres."
+          }
+        }
+      }
+    },
+    "Próximo, hacia el %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next, around %@"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El proper, cap al %@"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hurrengoa, %@ inguruan"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Próximo, cara ao %@"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eth pròxim, cap ath %@"
           }
         }
       }
@@ -9575,6 +9745,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tanben %@"
+          }
+        }
+      }
+    },
+    "Todo el historial" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All history"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tot l’historial"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Historia osoa"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todo o historial"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tot er istoric"
           }
         }
       }
@@ -39521,40 +39725,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Prèst"
-          }
-        }
-      }
-    },
-    "Próximo, hacia el %@:" : {
-      "localizations" : {
-        "ca" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El proper, cap al %@:"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Next, around %@:"
-          }
-        },
-        "eu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hurrengoa, %@ inguruan:"
-          }
-        },
-        "gl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Próximo, cara ao %@:"
-          }
-        },
-        "oc" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Eth pròxim, cap ath %@:"
           }
         }
       }

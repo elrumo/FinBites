@@ -89,17 +89,8 @@ extension AppModel {
       let j = try await store.edit(transactions: ids, .object(body))
       if let done { toast = Toast(text: done) }
       guard let offer, offer.category != nil || !offer.add.isEmpty else { return true }
-      var list: [Txn]
-      let ts = store.transactions, picked = Set(ids)
-      if store is ServerStore {
-        list = (try? decodeJSON(j["suggestions"])) ?? []
-      } else {
-        let hidden = Set(store.accounts.filter(\.hidden).map(\.id))
-        let keys = payeeKeys(ts.filter { picked.contains($0.id) }.map(payeeKey), in: ts)
-        list = similarTxns(ts, ids, category: offer.category, subcategories: offer.add, keysOf: { keys[$0] ?? [$0] }).filter { !hidden.contains($0.account) }
-      }
-      similar = list.isEmpty ? nil : SimilarOffer(txns: Array(list.prefix(200)), category: offer.category, add: offer.add, from: ids,
-                                                  origins: ts.filter { picked.contains($0.id) })
+      let list: [Txn] = store is ServerStore ? (try? decodeJSON(j["suggestions"])) ?? [] : similarHere(ids, category: offer.category, add: offer.add)
+      similar = self.offer(list, category: offer.category, add: offer.add, from: ids)
       return true
     } catch {
       toast = Toast(text: error.localizedDescription, isError: true)
@@ -109,6 +100,21 @@ extension AppModel {
 
   /// What an offer files them under: «Transporte, Trabajo».
   func what(_ o: SimilarOffer) -> String { categoryNames((o.category.map { [$0] } ?? []) + o.add) }
+
+  /// similarTxns over the movements here, but for those in hidden accounts. A server's cache has them all.
+  func similarHere(_ ids: [String], category: String?, add: [String]) -> [Txn] {
+    let ts = store.transactions, picked = Set(ids)
+    let hidden = Set(store.accounts.filter(\.hidden).map(\.id))
+    let keys = payeeKeys(ts.filter { picked.contains($0.id) }.map(payeeKey), in: ts)
+    return similarTxns(ts, ids, category: category, subcategories: add, keysOf: { keys[$0] ?? [$0] }).filter { !hidden.contains($0.account) }
+  }
+
+  /// `list` as an offer, with the movements first filed (`from`); nil when it's empty.
+  func offer(_ list: [Txn], category: String?, add: [String], from: [String]) -> SimilarOffer? {
+    let picked = Set(from)
+    return list.isEmpty ? nil : SimilarOffer(txns: Array(list.prefix(200)), category: category, add: add, from: from,
+                                             origins: store.transactions.filter { picked.contains($0.id) })
+  }
 
   /// Files the offer's `picked` movements the same way. All of them with `future`: also the rule for their payees'
   /// movements to come (`similar`, with the ones first filed; a server's).
@@ -357,6 +363,7 @@ struct SimilarSheet: View {
   @State private var picked: Set<String>
   @State private var future = true
   @State private var busy = false
+  @Environment(\.dismiss) private var dismiss
 
   init(offer: SimilarOffer) {
     self.offer = offer
@@ -405,10 +412,14 @@ struct SimilarSheet: View {
       .navigationBarTitleDisplayMode(.inline)
       #endif
       .toolbar {
-        ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { model.similarOpen = false; model.similar = nil } }
+        ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { model.similarOpen = false; model.similar = nil; dismiss() } }
         ToolbarItem(placement: .confirmationAction) {
           Button("Aplicar a \(chosen.count)") {
-            Task { busy = true; await model.applySimilar(offer, picked: chosen, future: future && match == .payee); busy = false }
+            Task {
+              busy = true
+              if await model.applySimilar(offer, picked: chosen, future: future && match == .payee) { dismiss() }
+              busy = false
+            }
           }
           .disabled(chosen.isEmpty || busy)
         }
@@ -514,17 +525,16 @@ struct PayeeHistoryCards: View {
   var body: some View {
     let out = h.dir == "out"
     VStack(spacing: 12) {
+      // Four tiles of one size: a title, the figure and a line on what it covers, each on one line.
       LazyVGrid(columns: [GridItem(.adaptive(minimum: tile), spacing: 12)], spacing: 12) {
-        stat(out ? "Total pagado" : "Total recibido", out ? h.out : h.in, "sum")
-        stat("Este año", h.thisYear, "calendar")
-        stat("De media", h.average, "divide")
-        VStack(alignment: .leading, spacing: 6) {
-          Label("Movimientos", systemImage: "number").font(.subheadline).foregroundStyle(.secondary)
-          Text("\(h.count)").font(.title2.bold())
-          Text("\(shortDay(h.first)) – \(shortDay(h.last))").font(.caption).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.8)
+        let total = out ? h.out : h.in
+        tile(out ? "Total pagado" : "Total recibido", "sum", Text("Todo el historial")) { MoneyText(minor: total, currency: h.currency) }
+        tile("Este año", "calendar",
+             Text("\(Text(Double(h.thisYear) / Double(max(total, 1)), format: .percent.precision(.fractionLength(0)))) del total")) {
+          MoneyText(minor: h.thisYear, currency: h.currency)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .cardStyle()
+        tile("De media", "divide", Text("Por movimiento")) { MoneyText(minor: h.average, currency: h.currency) }
+        tile("Movimientos", "number", Text("\(shortDay(h.first)) – \(shortDay(h.last))")) { Text("\(h.count)") }
       }
       if (out ? h.in : h.out) > 0 {
         Label {
@@ -537,37 +547,52 @@ struct PayeeHistoryCards: View {
     }
   }
 
-  func stat(_ title: LocalizedStringKey, _ minor: Int, _ icon: String) -> some View {
-    VStack(alignment: .leading, spacing: 6) {
-      Label(title, systemImage: icon).font(.subheadline).foregroundStyle(.secondary)
-      MoneyText(minor: minor, currency: h.currency).font(.title2.bold()).lineLimit(1).minimumScaleFactor(0.6)
+  /// A tile: its title with a tinted icon, the figure, and what it covers.
+  func tile(_ title: LocalizedStringKey, _ icon: String, _ caption: Text, @ViewBuilder value: () -> some View) -> some View {
+    VStack(alignment: .leading, spacing: 4) {
+      Label { Text(title) } icon: { Image(systemName: icon).foregroundStyle(.tint) }
+        .font(.footnote.weight(.medium)).foregroundStyle(.secondary)
+      value().font(.title2.bold()).minimumScaleFactor(0.6).padding(.top, 2)
+      caption.font(.caption).foregroundStyle(.secondary).minimumScaleFactor(0.8)
     }
+    .lineLimit(1)
     .frame(maxWidth: .infinity, alignment: .leading)
     .cardStyle()
   }
 
+  /// How often, and when the next one comes and how much, beside it; what it adds up to in a year under a rule.
   var rhythm: some View {
-    HStack(alignment: .top, spacing: 12) {
-      IconBadge(lucide: h.every == nil ? "shuffle" : "repeat", tint: h.active == true ? .accentColor : .secondary)
-      VStack(alignment: .leading, spacing: 4) {
-        Text(every(h.every)).font(.headline)
-        if let n = h.next {
-          HStack(spacing: 4) {
-            Text("Próximo, hacia el \(shortDay(n.date)):")
-            MoneyText(minor: n.amount, currency: h.currency).fontWeight(.semibold)
+    VStack(alignment: .leading, spacing: 12) {
+      HStack(spacing: 12) {
+        IconBadge(lucide: h.every == nil ? "shuffle" : "repeat", tint: h.active == true ? .accentColor : .secondary)
+        FlexStack(spacing: 8) {
+          VStack(alignment: .leading, spacing: 2) {
+            Text(every(h.every)).font(.headline)
+            Group {
+              if let n = h.next {
+                Text("Próximo, hacia el \(shortDay(n.date))")
+              } else if h.every != nil {
+                Text("Ya no parece que siga: el último fue el \(shortDay(h.last)).")
+              } else {
+                Text("Importes o fechas sin un patrón: no se puede prever el siguiente.")
+              }
+            }
+            .font(.subheadline).foregroundStyle(.secondary)
           }
-          .font(.subheadline)
-          if let y = h.yearly {
-            HStack(spacing: 4) { Text("Al año, unos"); MoneyText(minor: y, currency: h.currency) }
-              .font(.footnote).foregroundStyle(.secondary)
-          }
-        } else if h.every != nil {
-          Text("Ya no parece que siga: el último fue el \(shortDay(h.last)).").font(.subheadline).foregroundStyle(.secondary)
-        } else {
-          Text("Importes o fechas sin un patrón: no se puede prever el siguiente.").font(.subheadline).foregroundStyle(.secondary)
+          .frame(maxWidth: .infinity, alignment: .leading)
+          if let n = h.next { MoneyText(minor: n.amount, currency: h.currency).font(.title3.weight(.semibold)) }
         }
       }
-      Spacer(minLength: 0)
+      if h.next != nil, let y = h.yearly {
+        Divider().padding(.leading, 46)
+        HStack {
+          Text("Al año, unos").foregroundStyle(.secondary)
+          Spacer()
+          MoneyText(minor: y, currency: h.currency).fontWeight(.medium)
+        }
+        .font(.subheadline)
+        .padding(.leading, 46)
+      }
     }
     .cardStyle()
   }
@@ -837,6 +862,8 @@ struct TxnClassifier: View {
   @State private var name = ""
   /// The categories it most likely goes in, for one tap.
   @State private var likely: [String] = []
+  /// Its payee's other movements to file the same way («Aplicar a movimientos parecidos…»).
+  @State private var similar: SimilarOffer?
   @Environment(\.dynamicTypeSize) private var typeSize
 
   struct Draft: Equatable {
@@ -890,6 +917,7 @@ struct TxnClassifier: View {
       timer = Task { try? await Task.sleep(for: .milliseconds(700)); if !Task.isCancelled { flush() } }
     }
     .onDisappear { timer?.cancel(); flush() }
+    .sheet(item: $similar) { SimilarSheet(offer: $0) }
     .alert("Nueva categoría", isPresented: $naming) {
       TextField("Nombre", text: $name)
       Button("Cancelar", role: .cancel) { name = "" }
@@ -1020,6 +1048,20 @@ struct TxnClassifier: View {
     field("Nota") { TextField("Nota", text: $draft.note, prompt: Text("Ninguna"), axis: .vertical).multilineTextAlignment(trailing) }
     divider
     field("Etiquetas") { TextField("Etiquetas", text: $draft.tags, prompt: Text("vacaciones, regalo")).multilineTextAlignment(trailing) }
+    divider
+    Button("Aplicar a movimientos parecidos…", systemImage: "sparkles.rectangle.stack", action: offerSimilar)
+      .buttonStyle(.borderless)
+      .disabled(draft.category.isEmpty && draft.subcategories.isEmpty)
+  }
+
+  /// Its payee's other movements not filed as it is now (its category and secondary ones), to pick from; saved first.
+  func offerSimilar() {
+    timer?.cancel()
+    flush()
+    let category = draft.category.isEmpty ? nil : draft.category
+    let add = draft.subcategories.filter { $0 != draft.category }
+    similar = model.offer(model.similarHere([txn.id], category: category, add: add), category: category, add: add, from: [txn.id])
+    if similar == nil { model.toast = Toast(text: String(localized: "No hay movimientos parecidos por clasificar así")) }
   }
 
   @ViewBuilder var divider: some View { if !inForm { Divider() } }
