@@ -46,7 +46,7 @@ struct CuentasView: View {
             if !list.isEmpty {
               Section(loc(type.label)) {
                 ForEach(list) { a in
-                  Button { editing = a } label: { AccountRow(a: a) }
+                  Button { model.openAccount = a.id } label: { AccountRow(a: a) }
                     .buttonStyle(.plain)
                     .contextMenu { menu(a) }
                     .swipeActions { if a.provider == "manual" { Button("Borrar", systemImage: "trash", role: .destructive) { deleting = a } } }

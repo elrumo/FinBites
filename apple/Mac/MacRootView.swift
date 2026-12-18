@@ -43,6 +43,11 @@ struct MacRootView: View {
         .navigationSplitViewColumnWidth(min: 190, ideal: 220, max: 300)
     } detail: {
       screen(model.tab)
+        .inspector(isPresented: Binding(get: { model.openAccount != nil }, set: { if !$0 { model.openAccount = nil } })) {
+          Group { if let id = model.openAccount { AccountDetail(id: id).id(id) } }
+            .inspectorColumnWidth(min: 360, ideal: 460, max: 680)
+        }
+        .onChange(of: model.tab) { model.openAccount = nil }
     }
     .modifier(AppChrome())
   }

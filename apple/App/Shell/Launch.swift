@@ -84,6 +84,9 @@ struct AppChrome: ViewModifier {
         case .account: AccountEditor(account: nil)
         }
       }
+      #if os(iOS)
+      .sheet(item: Binding(get: { model.openAccount.map(OpenAccount.init) }, set: { model.openAccount = $0?.id })) { AccountDetail(id: $0.id) }
+      #endif
       .overlay(alignment: .top) { VStack(spacing: 8) { ToastBanner(); SimilarBanner() } }
       .sheet(isPresented: $model.similarOpen) { if let o = model.similar { SimilarSheet(offer: o) } }
       .modifier(Onboarding(show: !model.onboarded))

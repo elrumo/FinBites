@@ -152,28 +152,13 @@ private struct PortfolioSection: View {
   let p: JSONValue
   /// A hand-typed holding tapped: its sheet.
   let edit: (JSONValue) -> Void
+  @Environment(AppModel.self) private var model
   var body: some View {
     Section {
-      FlexStack {
-        VStack(alignment: .leading) {
-          Text(p["name"]?.string ?? "").font(.headline)
-          if let i = p["institution"]?["name"]?.string { Text(i).font(.footnote).foregroundStyle(.secondary) }
-        }
-        Spacer()
-        VStack(alignment: .trailing) {
-          MoneyText(minor: euros(p["value"])).font(.headline)
-          if p["costKnown"]?.bool == true {
-            MoneyText(minor: euros(p["gain"]), signed: true).font(.footnote).moneyTone(euros(p["gain"]))
-          }
-          if euros(p["unvested"]) != 0 {
-            HStack(spacing: 4) {
-              MoneyText(minor: euros(p["unvested"]))
-              Text("sin consolidar")
-            }
-            .font(.footnote).foregroundStyle(.secondary)
-          }
-        }
-      }
+      // The portfolio's account: its movements and summary (AccountDetail).
+      Button { model.openAccount = p["id"]?.string } label: { header.contentShape(.rect) }
+        .buttonStyle(.plain)
+        .accessibilityHint(Text("Abre la cuenta: sus movimientos y su resumen"))
       ForEach(Array((p["holdings"]?.array ?? []).enumerated()), id: \.offset) { _, h in
         let link = NavigationLink { InversionView(id: h["id"]?.string ?? "") } label: { HoldingRow(h: h) }
         if h["source"]?.string == "manual" {
@@ -189,9 +174,32 @@ private struct PortfolioSection: View {
       }
     }
   }
+
+  var header: some View {
+    FlexStack {
+      VStack(alignment: .leading) {
+        Text(p["name"]?.string ?? "").font(.headline)
+        if let i = p["institution"]?["name"]?.string { Text(i).font(.footnote).foregroundStyle(.secondary) }
+      }
+      Spacer()
+      VStack(alignment: .trailing) {
+        MoneyText(minor: euros(p["value"])).font(.headline)
+        if p["costKnown"]?.bool == true {
+          MoneyText(minor: euros(p["gain"]), signed: true).font(.footnote).moneyTone(euros(p["gain"]))
+        }
+        if euros(p["unvested"]) != 0 {
+          HStack(spacing: 4) {
+            MoneyText(minor: euros(p["unvested"]))
+            Text("sin consolidar")
+          }
+          .font(.footnote).foregroundStyle(.secondary)
+        }
+      }
+    }
+  }
 }
 
-private struct HoldingRow: View {
+struct HoldingRow: View {
   let h: JSONValue
   var body: some View {
     let unvested = h["unvested"]?.bool == true

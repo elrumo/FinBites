@@ -69,6 +69,10 @@ final class AppModel {
   var canConnectBank: Bool { bankLive?["banking"]?.bool == true }
   /// The payslip open in Nóminas.
   var openPayslip: String?
+  /// The account open from any screen: a sheet on iPhone and iPad (AppChrome), the inspector on the Mac (MacRootView).
+  var openAccount: String?
+  /// Bumped when a payment is marked recurring or not, so the screens that show them read them again.
+  var recurringChanges = 0
   var showSettings = false
   var toast: Toast?
   /// After filing movements: their payees' other movements to file the same way (Payee.swift SimilarBanner), and
