@@ -123,7 +123,7 @@ export async function readStatement(event: H3Event, userId: string) {
   const { account: statement, ...rest } = parsed
   // `statement`: what a Norma 43 file says about its account; `target`: the account it goes into (none: a new one);
   // `broker`: a PDF that's a broker's or a stock plan's (Inversiones reads those whole: positions, what they cost).
-  return { ...rest, statement, target: account, fileName: (file.filename || 'extracto').slice(0, 200), from: dates[0] || '', to: dates.at(-1) || '', field, broker: parts?.some(p => p.broker === true) ?? false }
+  return { ...rest, statement, target: account, fileName: (file.filename || 'extracto').slice(0, 200), from: dates[0] || '', to: dates.at(-1) || '', field, broker: parts?.some(p => p.broker === true) ?? false, file }
 }
 export type Statement = Awaited<ReturnType<typeof readStatement>>
 
@@ -149,10 +149,14 @@ export async function commitStatement(userId: string, s: Statement) {
     name: s.field('name') || n43?.name || 'Cuenta importada', type: s.field('type') || 'checking', currency: s.field('currency') || n43?.currency || s.rows[0]!.currency
   }), { ...(n43 && { mask: n43.mask }), ...(s.field('institution').trim() && { institution: { name: s.field('institution').trim().slice(0, 80) } }) })
   return lockedOr409(`account:${account.id}`, 5 * 60_000, async () => {
+    // The file itself first, so Documentos can open it. ponytail: every import is kept on the account (no cap, so
+    // none loses its file unseen); move them to their own class if an account ever gets hundreds.
+    const type = s.format === 'pdf' ? 'application/pdf' : s.format === 'csv' ? 'text/csv' : 'text/plain'
+    const stored = await storePdf(s.file, createHash('sha256').update(s.file.data).digest('hex'), type, s.format === 'n43' ? 'txt' : s.format)
     const importId = randomUUID()
     const counts = await saveIncoming(userId, account.id, s.rows, s.from, { importId })
     const patch: Record<string, unknown> = {
-      imports: [{ at: new Date().toISOString(), fileName: s.fileName, imported: counts.inserted, skipped: s.rows.length - counts.inserted, id: importId, ...(!s.target && { created: true }) }, ...(account.imports || [])].slice(0, 20)
+      imports: [{ at: new Date().toISOString(), fileName: s.fileName, imported: counts.inserted, skipped: s.rows.length - counts.inserted, id: importId, stored: [storedRef(stored)], type, ...(!s.target && { created: true }) }, ...(account.imports || [])]
     }
     if (n43 && !account.mask) patch.mask = n43.mask
     // The statement's closing balance: the account's balance if it's the newest known, and a point in its history.
@@ -166,19 +170,33 @@ export async function commitStatement(userId: string, s: Statement) {
   })
 }
 
+/** Where an import's file went (storePdf), as kept on the account's import: plain fields, no Parse File. */
+export const storedRef = (o: { pdfKey: string | null, file: { name: string } | null, fileName: string }) =>
+  o.pdfKey ? { pdfKey: o.pdfKey, fileName: o.fileName } : { file: { name: o.file!.name }, fileName: o.fileName }
+
 /**
- * Imports into an account undone: the movements they added deleted, and the account too when one of them made it and
- * nothing else is left in it. A balance a Norma 43 statement set stays.
+ * Imports into an account undone: the movements they added deleted (`keep`: left, only the imports and their files
+ * go), and the account too when one of them made it and nothing else is left in it. A balance a Norma 43 statement
+ * set stays. In a portfolio, its holdings are worked out again from what's left.
  */
-export async function undoImports(userId: string, accountId: string, ids: string[]) {
+export async function undoImports(userId: string, accountId: string, ids: string[], o: { keep?: boolean } = {}) {
   const account = await ownedAccount(userId, accountId)
   return lockedOr409(`account:${account.id}`, 5 * 60_000, async () => {
-    const added = ids.length ? await ownedAll('Transaction', userId, { account: account.id, importId: { $in: ids } }, 'objectId') : []
+    const added = ids.length && !o.keep ? await ownedAll('Transaction', userId, { account: account.id, importId: { $in: ids } }, 'objectId') : []
     await parseBatch(added.map(o => ({ method: 'DELETE' as const, path: `/classes/Transaction/${o.objectId}` })))
-    const imports = (account.imports || []).filter(i => !ids.includes(i.id!))
-    const made = account.imports?.some(i => i.created && ids.includes(i.id!))
+    const gone = (account.imports || []).filter(i => ids.includes(importKey(i)))
+    for (const f of gone.flatMap(i => i.stored ?? [])) await dropStoredFile(f)
+    const imports = (account.imports || []).filter(i => !gone.includes(i))
+    const made = gone.some(i => i.created)
     if (made && !imports.length && !(await ownedAll('Transaction', userId, { account: account.id }, 'objectId')).length) await dropAccount(userId, account.id)
-    else await editAccount(userId, account.id, { imports })
+    else {
+      await editAccount(userId, account.id, { imports })
+      // A connected portfolio gets its holdings from the broker (its sync).
+      if (added.length && account.type === 'brokerage' && !account.connection) {
+        await rebuildHoldings(userId, account, (await ownedObject('Account', userId, account.id)).statement)
+        await revalue(userId, account, { yahoo: true })
+      }
+    }
     return { removed: added.length }
   })
 }

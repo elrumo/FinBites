@@ -21,7 +21,7 @@ export function useAccounts() {
 }
 
 /** What a movement filter looks like in the URL (the movements page reads and writes it). */
-export type TxnFilters = { account?: string, from?: string, to?: string, q?: string, dir?: 'in' | 'out', status?: 'pending', category?: string }
+export type TxnFilters = { account?: string, from?: string, to?: string, q?: string, dir?: 'in' | 'out', status?: 'pending', category?: string, import?: string }
 
 /**
  * `eur`: in and out in euros, other currencies at each movement's day's rate (`converted`; `missing`: none to be had),

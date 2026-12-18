@@ -99,7 +99,7 @@ export async function syncTradeRepublic(userId: string, connection: string, run:
       if (holdings.length || soldAll) await replaceHoldings(userId, a.objectId, holdings)
       else console.warn(`[traderepublic] ${a.objectId}: no positions from TR, keeping the ${stored.length} stored`)
       const first = incoming.reduce((d, t) => t.bookingDate < d ? t.bookingDate : d, day())
-      const n = await saveIncoming(userId, a.objectId, incoming, from || first)
+      const n = await saveIncoming(userId, a.objectId, incoming, from || first, { source: 'bank' })
       run.inserted += n.inserted
       run.updated += n.updated
       run.removed += n.removed

@@ -209,7 +209,7 @@ export function sync(userId: string, id: string, psu?: Psu) {
             const from = a.syncedAt ? day(Date.parse(a.syncedAt) - 10 * DAY) : undefined
             const incoming = fromEbTransactions(await ebTransactions(app, a.externalId, { from, psu }))
             const first = incoming.reduce((d, t) => t.bookingDate < d ? t.bookingDate : d, day())
-            const n = await saveIncoming(userId, a.objectId, incoming, from || first)
+            const n = await saveIncoming(userId, a.objectId, incoming, from || first, { source: 'bank' })
             run.inserted += n.inserted
             run.updated += n.updated
             run.removed += n.removed

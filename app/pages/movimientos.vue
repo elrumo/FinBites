@@ -14,8 +14,10 @@ const { accounts, byId } = useAccounts()
 const filters = computed<TxnFilters>(() => {
   const q = route.query
   const s = (k: string) => typeof q[k] === 'string' && q[k] ? q[k] as string : undefined
-  return { account: s('account'), from: s('from'), to: s('to'), q: s('q'), dir: s('dir') as TxnFilters['dir'], status: s('status') as TxnFilters['status'], category: typeof q.category === 'string' ? q.category : undefined }
+  return { account: s('account'), from: s('from'), to: s('to'), q: s('q'), dir: s('dir') as TxnFilters['dir'], status: s('status') as TxnFilters['status'], category: typeof q.category === 'string' ? q.category : undefined, import: s('import') }
 })
+// Opened from Documentos: what one document brought (its name from the account's imports).
+const fromDoc = computed(() => filters.value.import && (accounts.value.flatMap(a => a.imports ?? []).find(i => i.id === filters.value.import)?.fileName || t('un documento')))
 const setFilter = (patch: Partial<TxnFilters>) => router.replace({ query: Object.fromEntries(Object.entries({ ...filters.value, ...patch }).filter(([, v]) => v !== undefined && v !== null)) })
 const search = ref(filters.value.q || '')
 let typing: ReturnType<typeof setTimeout> | undefined
@@ -106,6 +108,11 @@ const exportUrl = (format: 'csv' | 'json') => `/api/transactions/export?${new UR
           <UInput type="date" :model-value="filters.from" class="w-38" :aria-label="t('Desde')" @update:model-value="setFilter({ from: String($event) || undefined })" />
           <UInput type="date" :model-value="filters.to" class="w-38" :aria-label="t('Hasta')" @update:model-value="setFilter({ to: String($event) || undefined })" />
           <UCheckbox :model-value="filters.status === 'pending'" :label="t('Pendientes')" @update:model-value="setFilter({ status: $event ? 'pending' : undefined })" />
+          <UBadge v-if="fromDoc" color="neutral" variant="subtle" size="lg" class="max-w-full gap-1.5">
+            <UIcon name="i-lucide-file-text" class="size-4 shrink-0" aria-hidden="true" />
+            <span class="truncate">{{ t('De «{name}»', { name: fromDoc }) }}</span>
+            <UButton icon="i-lucide-x" color="neutral" variant="link" size="xs" class="-me-1 p-0" :aria-label="t('Quitar filtro')" @click="setFilter({ import: undefined })" />
+          </UBadge>
           <UButton v-if="filtered" :label="t('Quitar filtros')" icon="i-lucide-x" color="neutral" variant="ghost" size="sm" @click="search = ''; router.replace({ query: {} })" />
         </div>
 
