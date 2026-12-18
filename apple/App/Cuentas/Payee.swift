@@ -524,6 +524,9 @@ struct PayeeHistoryCards: View {
 
 struct TxnDetailView: View {
   let id: String
+  /// In Movimientos' detail card on the Mac: no title or toolbar of its own (the window's stay Movimientos'), its
+  /// «Preguntar a la IA» in its corner instead.
+  var pane = false
   @Environment(AppModel.self) private var model
   @State private var page: (txn: Txn, pair: Txn?, payee: PayeePage?)?
   @State private var error: String?
@@ -533,7 +536,7 @@ struct TxnDetailView: View {
   @ScaledMetric(relativeTo: .title3) private var avatar = 60
 
   var body: some View {
-    Group {
+    let shown = Group {
       if let page {
         content(page.txn, page.pair, page.payee)
       } else if let error {
@@ -542,14 +545,23 @@ struct TxnDetailView: View {
         ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
       }
     }
-    .navigationTitle("Movimiento")
-    #if os(iOS)
-    .navigationBarTitleDisplayMode(.inline)
-    #endif
-    .toolbar {
-      if let t = page?.txn { ToolbarItem(placement: .primaryAction) { AskAboutButton(about: model.question(about: t)) } }
-    }
     .task(id: model.store.transactions.first { $0.id == id }) { await load() }
+    if pane {
+      shown.overlay(alignment: .topTrailing) {
+        if let t = page?.txn {
+          AskAboutButton(about: model.question(about: t)).labelStyle(.iconOnly).buttonStyle(.borderless).padding(14)
+        }
+      }
+    } else {
+      shown
+        .navigationTitle("Movimiento")
+        #if os(iOS)
+        .navigationBarTitleDisplayMode(.inline)
+        #endif
+        .toolbar {
+          if let t = page?.txn { ToolbarItem(placement: .primaryAction) { AskAboutButton(about: model.question(about: t)) } }
+        }
+    }
   }
 
   func load() async {
@@ -577,7 +589,7 @@ struct TxnDetailView: View {
       .frame(maxWidth: 800)
       .frame(maxWidth: .infinity)
     }
-    .background(Color.canvas)
+    .canvasBackground()
     .sheet(item: $profile) { $0 }
     .refreshable { await load() }
   }

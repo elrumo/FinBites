@@ -29,8 +29,8 @@ struct MovimientosView: View {
   @State private var openPayee: String?
   @State private var profileOf: ProfileEditor?
   #if os(macOS)
-  @State private var sort = [KeyPathComparator(\Txn.bookingDate, order: .reverse)]
-  @State private var opened: String?
+  /// The width of the Mac's list, beside the movement it shows.
+  @AppStorage("movimientosListWidth") private var listWidth = 420.0
   #endif
 
   init(embedded: Bool = false, account: String = "") {
@@ -81,7 +81,7 @@ struct MovimientosView: View {
         }
       } else {
         #if os(macOS)
-        table(list, names: names)
+        split(list, months: months, names: names)
         #else
         List(selection: $selection) {
           if model.store.accounts.count(where: { !$0.hidden }) > 1 || period != .all {
@@ -157,7 +157,9 @@ struct MovimientosView: View {
         // Apart from the account button, which comes first.
         ToolbarSpacer(.fixed, placement: .primaryAction)
         #endif
-        ToolbarItemGroup(placement: .primaryAction) {
+        // One item each, not a group: the Mac's toolbar remakes a group every time the window draws, which made
+        // switching sections slow.
+        ToolbarItem(id: "period", placement: .primaryAction) {
           Menu {
             Picker("Periodo", selection: $period.animation(.snappy)) {
               ForEach(TxnPeriod.allCases) { Text($0.label).tag($0) }
@@ -165,7 +167,11 @@ struct MovimientosView: View {
           } label: {
             Label("Periodo", systemImage: "calendar.day.timeline.left")
           }
+        }
+        ToolbarItem(id: "calendar", placement: .primaryAction) {
           Button("Calendario", systemImage: "calendar") { calendar = true }
+        }
+        ToolbarItem(id: "filter", placement: .primaryAction) {
           Menu {
             Picker("Dirección", selection: $dir) {
               Label("Entradas y salidas", systemImage: "arrow.left.arrow.right").tag("")
@@ -199,9 +205,6 @@ struct MovimientosView: View {
     }
     .sheet(item: $editing) { t in TxnEditor(txn: t, account: names[t.account]) }
     .navigationDestination(item: $openPayee) { PayeeView(key: $0) }
-    #if os(macOS)
-    .navigationDestination(item: $opened) { TxnDetailView(id: $0) }
-    #endif
     .sheet(item: $profileOf) { $0 }
     .sheet(isPresented: $calendar) {
       TxnCalendar(list: filtered, period: $period, anchor: $anchor).presentationDetents([.height(580), .large])
@@ -460,57 +463,84 @@ private struct TxnCalendar: View {
 
 #if os(macOS)
 extension MovimientosView {
-  /// The Mac's list: a table with sortable columns, many rows selected with ⌘ and ⇧ (⌘A for all), a context menu for
-  /// one row or the whole selection, and a double-click (or ↩) to open one.
-  func table(_ list: [Txn], names: [String: String]) -> some View {
-    let rows = sort == [KeyPathComparator(\Txn.bookingDate, order: .reverse)] ? list : list.sorted(using: sort)
-    return VStack(spacing: 0) {
-      filterBar(edge: 20).padding(.top, 12).padding(.bottom, 4)
-      if !list.isEmpty { Totals(list: list).padding(.horizontal, 20).padding(.vertical, 8).frame(maxWidth: .infinity, alignment: .leading) }
-      Divider()
-      Table(rows, selection: $selection, sortOrder: $sort) {
-        TableColumn("Fecha", value: \.bookingDate) { t in Text(shortDay(t.bookingDate)).monospacedDigit().foregroundStyle(.secondary) }
-          .width(min: 96, ideal: 104, max: 140)
-        TableColumn("Comercio o persona") { t in
-          let moving = bucketOf(t, t.category) == .transfer
-          let cat = model.category(t.category)
-          HStack(spacing: 8) {
-            PayeeAvatar(key: payeeKey(t), icon: moving ? "arrow-left-right" : cat?.icon ?? "circle-dashed", tint: moving || cat == nil ? .secondary : .accentColor, size: 20)
-            Text(verbatim: model.payeeName(t)).lineLimit(1)
-            if t.status == "pending" { Text("Pendiente").font(.caption).foregroundStyle(.secondary) }
-            if !t.note.isEmpty { Image(systemName: "note.text").foregroundStyle(.secondary).help(t.note) }
+  /// The Mac's list, as in Mail: the movements by month in a card on the left and the one selected in a card on the
+  /// right; with many selected (⌘ and ⇧, ⌘A for all), what they add up to and their category; with none, what the list
+  /// adds up to. The divider between the cards drags, and a double click puts it back.
+  func split(_ list: [Txn], months: [(key: String, value: [Txn])], names: [String: String]) -> some View {
+    HStack(spacing: 0) {
+      VStack(spacing: 0) {
+        if model.store.accounts.count(where: { !$0.hidden }) > 1 || period != .all {
+          filterBar(edge: 14).padding(.vertical, 12)
+          Divider()
+        }
+        ScrollViewReader { proxy in
+          List(selection: $selection) {
+            ForEach(months, id: \.key) { month, ts in
+              Section(monthTitle(month)) {
+                ForEach(ts) { t in TxnRow(t: t, account: names[t.account]).padding(.vertical, 2).tag(t.id).id(t.id) }
+              }
+            }
+          }
+          .scrollContentBackground(.hidden)
+          .contextMenu(forSelectionType: String.self) { ids in
+            if ids.count == 1, let t = list.first(where: { ids.contains($0.id) }) {
+              CategoryMenu(ids: [t.id], current: t.category) { newCategory = [t.id] }
+              Button("Nota, etiquetas y tipo…", systemImage: "pencil") { editing = t }
+              Button("Todo con \(model.payeeName(t))", systemImage: "storefront") { openPayee = payeeKey(t) }
+              Button("Comercio o persona…", systemImage: "person.crop.square") { profileOf = ProfileEditor(key: payeeKey(t)) }
+            } else if !ids.isEmpty {
+              CategoryMenu(ids: Array(ids)) { newCategory = Array(ids) }
+            }
+          }
+          .overlay { if list.isEmpty { empty } }
+          // A movement opened from elsewhere (Inicio): selected, and scrolled to.
+          .onChange(of: model.focusTxn, initial: true) { _, id in
+            guard let id else { return }
+            selection = [id]
+            model.focusTxn = nil
+            Task { proxy.scrollTo(id, anchor: .center) }
           }
         }
-        .width(min: 180, ideal: 280)
-        TableColumn("Categoría") { t in
-          Text(verbatim: bucketOf(t, t.category) == .transfer ? String(localized: "Entre tus cuentas") : model.categoryLine(t))
-            .foregroundStyle(t.category == nil ? .secondary : .primary).lineLimit(1)
-        }
-        .width(min: 110, ideal: 160)
-        TableColumn("Cuenta") { t in Text(verbatim: names[t.account] ?? "").foregroundStyle(.secondary).lineLimit(1) }
-          .width(min: 90, ideal: 140)
-        TableColumn("Importe", value: \.amount) { t in
-          MoneyText(minor: t.amount, currency: t.currency, signed: true).monospacedDigit()
-            .foregroundStyle(bucketOf(t, t.category) == .transfer ? AnyShapeStyle(.secondary) : t.amount > 0 ? AnyShapeStyle(.green) : AnyShapeStyle(.primary))
-            .frame(maxWidth: .infinity, alignment: .trailing)
-        }
-        .width(min: 90, ideal: 120, max: 180)
       }
-      .contextMenu(forSelectionType: String.self) { ids in
-        if ids.count == 1, let t = list.first(where: { ids.contains($0.id) }) {
-          Button("Abrir", systemImage: "arrow.up.forward.square") { opened = t.id }
-          CategoryMenu(ids: [t.id], current: t.category) { newCategory = [t.id] }
-          Button("Nota, etiquetas y tipo…", systemImage: "pencil") { editing = t }
-          Button("Todo con \(model.payeeName(t))", systemImage: "storefront") { openPayee = payeeKey(t) }
-          Button("Comercio o persona…", systemImage: "person.crop.square") { profileOf = ProfileEditor(key: payeeKey(t)) }
-        } else if !ids.isEmpty {
-          CategoryMenu(ids: Array(ids)) { newCategory = Array(ids) }
+      .frame(width: listWidth)
+      .cardPanel()
+      ResizeHandle(value: $listWidth, range: 320...720, reset: 420).padding(.horizontal, 3)
+      detail(list).frame(maxWidth: .infinity, maxHeight: .infinity).cardPanel()
+    }
+    .padding(16)
+    .canvasBackground()
+    .searchable(text: $query, prompt: Text("Busca por concepto, comercio o nota"))
+  }
+
+  @ViewBuilder func detail(_ list: [Txn]) -> some View {
+    if selection.count == 1, let id = selection.first {
+      TxnDetailView(id: id, pane: true).id(id)
+    } else {
+      let picked = list.filter { selection.contains($0.id) }
+      ScrollView {
+        VStack(alignment: .leading, spacing: 18) {
+          if picked.count > 1 {
+            HStack(alignment: .firstTextBaseline) {
+              Text("\(picked.count) seleccionados").font(.title2.bold())
+              Spacer(minLength: 12)
+              Menu {
+                CategoryMenu(ids: picked.map(\.id)) { newCategory = picked.map(\.id) }
+              } label: {
+                Label("Categoría para \(picked.count)", systemImage: "tag")
+              }
+              .fixedSize()
+            }
+            Totals(list: picked, stacked: true)
+          } else if !list.isEmpty {
+            Totals(list: list, stacked: true)
+            Label("Elige un movimiento para verlo aquí; con ⌘ o ⇧, varios a la vez.", systemImage: "cursorarrow.click")
+              .font(.footnote).foregroundStyle(.secondary)
+          }
         }
-      } primaryAction: { ids in
-        if ids.count == 1 { opened = ids.first }
+        .padding(24)
+        .frame(maxWidth: 620, alignment: .leading)
+        .frame(maxWidth: .infinity)
       }
-      .searchable(text: $query, prompt: Text("Busca por concepto, comercio o nota"))
-      .overlay { if list.isEmpty { empty } }
     }
   }
 }
@@ -521,12 +551,14 @@ extension MovimientosView {
 /// income minus spending: money saved, invested (a stock bought) or moved to another account is still the user's.
 private struct Totals: View {
   let list: [Txn]
+  /// One above the other even where there's room: the Mac's movement pane.
+  var stacked = false
   @Environment(AppModel.self) private var model
   #if os(iOS)
   @Environment(\.horizontalSizeClass) private var sizeClass
-  var wide: Bool { sizeClass == .regular }
+  var wide: Bool { sizeClass == .regular && !stacked }
   #else
-  let wide = true
+  var wide: Bool { !stacked }
   #endif
 
   var body: some View {

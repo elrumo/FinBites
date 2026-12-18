@@ -110,7 +110,22 @@ public struct CanvasBackground: ViewModifier {
   }
 }
 
+/// A card that holds a list or a whole page edge to edge: the card's look without its padding, its content clipped
+/// to it.
+public struct CardPanel: ViewModifier {
+  public func body(content: Content) -> some View {
+    let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
+    content
+      .environment(\.insideCard, true)
+      .background(Color.card)
+      .clipShape(shape)
+      .overlay { shape.strokeBorder(.separator, lineWidth: 0.5) }
+      .background { shape.fill(Color.card).shadow(color: .black.opacity(0.06), radius: 2, y: 1) }
+  }
+}
+
 public extension View {
   func cardStyle() -> some View { modifier(CardBackground()) }
+  func cardPanel() -> some View { modifier(CardPanel()) }
   func canvasBackground() -> some View { modifier(CanvasBackground()) }
 }

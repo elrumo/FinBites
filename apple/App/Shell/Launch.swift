@@ -25,6 +25,10 @@ extension AppModel {
     if args.bool(forKey: "FBDemo") { model.startDemo(); model.onboarded = true }
     if let tab = args.string(forKey: "FBTab").flatMap(AppTab.init) { model.tab = tab }
     if args.string(forKey: "FBPayslip") == "last" { model.openPayslip = model.list.last?.id }
+    // `-FBTxn first`: Movimientos with its newest movement open (once the demo has loaded).
+    if args.string(forKey: "FBTxn") == "first" {
+      Task { try? await Task.sleep(for: .seconds(1)); model.focusTxn = model.countedTransactions.first?.id }
+    }
     // `-FBSampleVue YES`: a board with an AI-style Vue widget, to check AIComponentView (data, data.shares, quote, no network).
     if args.bool(forKey: "FBSampleVue") {
       let vue = """
