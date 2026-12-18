@@ -407,11 +407,13 @@ private func every(_ e: Every?) -> String {
 struct PayeeHistoryCards: View {
   let h: PayeeHistory
   @State private var byWeek = false
+  /// A tile's narrowest: one a row at accessibility sizes.
+  @ScaledMetric(relativeTo: .title2) private var tile = 150
 
   var body: some View {
     let out = h.dir == "out"
     VStack(spacing: 12) {
-      LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 12)], spacing: 12) {
+      LazyVGrid(columns: [GridItem(.adaptive(minimum: tile), spacing: 12)], spacing: 12) {
         stat(out ? "Total pagado" : "Total recibido", out ? h.out : h.in, "sum")
         stat("Este año", h.thisYear, "calendar")
         stat("De media", h.average, "divide")
@@ -658,7 +660,7 @@ struct TxnDetailView: View {
     let h = payee.history
     let others = Array(payee.txns.filter { $0.id != t.id }.prefix(8))
     return VStack(alignment: .leading, spacing: 12) {
-      HStack(alignment: .firstTextBaseline, spacing: 12) {
+      FlexStack(alignment: .firstTextBaseline, spacing: 12) {
         SectionHeader(title: String(localized: "Con \(model.payeeName(key: h.key, h.payee))"),
                       hint: String(localized: "Todo lo que has pagado y recibido, y lo que viene."))
         NavigationLink { PayeeView(key: h.key) } label: {
@@ -707,6 +709,9 @@ struct TxnClassifier: View {
   @State private var saved = false
   @State private var naming = false
   @State private var name = ""
+  /// The categories it most likely goes in, for one tap.
+  @State private var likely: [String] = []
+  @Environment(\.dynamicTypeSize) private var typeSize
 
   struct Draft: Equatable {
     var category = "", subcategories: [String] = [], note = "", tags = "", kind = TxnKind.payment
@@ -729,18 +734,29 @@ struct TxnClassifier: View {
   var body: some View {
     Group {
       if inForm {
-        Section { rows } header: { HStack { Text("Clasificar"); Spacer(); status } } footer: { Text(source) }
-      } else {
-        VStack(alignment: .leading, spacing: 12) {
-          HStack { Text("Clasificar").font(.headline); Spacer(); status }
+        Section {
+          LabeledContent("Categoría") { Picker("Categoría", selection: pick) { categories }.labelsHidden() }
+          if !likely.isEmpty { shortcuts }
           rows
-          Text(source).font(.caption).foregroundStyle(.secondary)
+        } header: {
+          HStack { Text("Clasificar"); Spacer(); status }
+        } footer: {
+          Text(source)
+        }
+      } else {
+        VStack(alignment: .leading, spacing: 14) {
+          HStack { Text("Clasificar").font(.headline); Spacer(); status }
+          categoryMenu
+          if !likely.isEmpty { shortcuts }
+          Divider()
+          rows
         }
       }
     }
     .onAppear {
       guard base == nil else { return }
       base = txn
+      likely = likelyCategories(txn)
       draft = Draft(category: txn.category ?? "", subcategories: model.secondary(txn), note: txn.note, tags: txn.tags.joined(separator: ", "), kind: txn.kind)
     }
     .onChange(of: draft) {
@@ -762,22 +778,92 @@ struct TxnClassifier: View {
     }
   }
 
-  @ViewBuilder var rows: some View {
-    LabeledContent("Categoría") {
-      Picker("Categoría", selection: Binding(get: { draft.category }, set: { if $0 == "+" { naming = true } else { draft.category = $0 } })) {
-        Text("Sin categoría").tag("")
-        ForEach(model.allCategories) { Label(model.categoryName($0.id), systemImage: LucideSymbols.symbol($0.icon)).tag($0.id) }
-        Divider()
-        Label("Nueva categoría…", systemImage: "plus").tag("+")
+  /// The category, or «Nueva categoría…» ('+'), which asks its name first.
+  var pick: Binding<String> {
+    Binding(get: { draft.category }, set: { if $0 == "+" { naming = true } else { draft.category = $0 } })
+  }
+
+  @ViewBuilder var categories: some View {
+    Text("Sin categoría").tag("")
+    ForEach(model.allCategories) { Label(model.categoryName($0.id), systemImage: LucideSymbols.symbol($0.icon)).tag($0.id) }
+    Divider()
+    Label("Nueva categoría…", systemImage: "plus").tag("+")
+  }
+
+  /// The category, large, with how it got it; a tap lists them all.
+  var categoryMenu: some View {
+    let c = model.category(draft.category)
+    return Menu {
+      Picker("Categoría", selection: pick) { categories }.pickerStyle(.inline).labelsHidden()
+    } label: {
+      HStack(spacing: 12) {
+        // At accessibility sizes the name has the row: the shortcuts below show its icon.
+        if !typeSize.isAccessibilitySize { IconBadge(lucide: c?.icon ?? "circle-dashed", tint: c == nil ? .secondary : .accentColor) }
+        VStack(alignment: .leading, spacing: 2) {
+          Text(model.categoryName(draft.category)).font(.body.weight(.semibold)).foregroundStyle(.primary)
+          Text(how).font(.caption).foregroundStyle(.secondary)
+        }
+        .multilineTextAlignment(.leading)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        Image(systemName: "chevron.up.chevron.down").font(.footnote.weight(.semibold)).foregroundStyle(.tint).accessibilityHidden(true)
       }
-      .labelsHidden()
+      .contentShape(.rect)
     }
-    divider
+    .buttonStyle(.plain)
+    .accessibilityLabel(Text("Categoría"))
+    .accessibilityValue(Text(model.categoryName(draft.category)))
+    .accessibilityHint(Text(source))
+  }
+
+  /// The likely categories as buttons: one tap files it.
+  var shortcuts: some View {
+    FlowLayout(spacing: 8) {
+      ForEach(likely.prefix(typeSize.isAccessibilitySize ? 3 : 4), id: \.self) { id in
+        let label = Label(model.categoryName(id), systemImage: LucideSymbols.symbol(model.category(id)?.icon ?? "")).font(.subheadline)
+        if draft.category == id {
+          Button { } label: { label }.buttonStyle(.borderedProminent).accessibilityAddTraits(.isSelected)
+        } else {
+          Button { draft.category = id } label: { label }.buttonStyle(.bordered)
+        }
+      }
+    }
+    .buttonBorderShape(.capsule)
+  }
+
+  /// The categories its payee's other movements are in, then the ones most used for money going the same way.
+  func likelyCategories(_ t: Txn) -> [String] {
+    let key = payeeKey(t), spending = t.amount < 0
+    var mine: [String: Int] = [:], all: [String: Int] = [:]
+    for x in model.store.transactions where x.id != t.id && (x.amount < 0) == spending {
+      guard let c = x.category, model.category(c) != nil else { continue }
+      all[c, default: 0] += 1
+      if payeeKey(x) == key { mine[c, default: 0] += 1 }
+    }
+    let ranked = { (n: [String: Int]) in n.sorted { $0.value != $1.value ? $0.value > $1.value : $0.key < $1.key }.map(\.key) }
+    var out: [String] = []
+    for c in ranked(mine) + ranked(all) where !out.contains(c) { out.append(c) }
+    return Array(out.prefix(4))
+  }
+
+  /// A row: its name, and what it holds beside it (under it at accessibility sizes). In a Form, the Form's own.
+  @ViewBuilder func field<V: View>(_ title: LocalizedStringKey, @ViewBuilder value: () -> V) -> some View {
+    if inForm {
+      LabeledContent(title) { value() }
+    } else {
+      FlexStack(spacing: 12) {
+        Text(title).layoutPriority(1)
+        value().frame(maxWidth: .infinity, alignment: typeSize.isAccessibilitySize ? .leading : .trailing)
+      }
+    }
+  }
+
+  @ViewBuilder var rows: some View {
+    let trailing: TextAlignment = inForm || !typeSize.isAccessibilitySize ? .trailing : .leading
     NavigationLink { SecondaryPicker(selection: $draft.subcategories, main: draft.category) } label: {
-      LabeledContent("Categorías secundarias") {
+      field("Categorías secundarias") {
         HStack(spacing: 6) {
           let subs = draft.subcategories.filter { $0 != draft.category }
-          Text(subs.isEmpty ? String(localized: "Ninguna") : model.categoryNames(subs)).multilineTextAlignment(.trailing)
+          Text(subs.isEmpty ? String(localized: "Ninguna") : model.categoryNames(subs)).foregroundStyle(.secondary).multilineTextAlignment(trailing)
           if !inForm { Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.tertiary) }
         }
       }
@@ -785,16 +871,29 @@ struct TxnClassifier: View {
     }
     .buttonStyle(.plain)
     divider
-    LabeledContent("Tipo de movimiento") {
-      Picker("Tipo de movimiento", selection: $draft.kind) {
+    field("Tipo de movimiento") {
+      let kinds = Picker("Tipo de movimiento", selection: $draft.kind) {
         ForEach(TxnKind.allCases, id: \.self) { Text(loc($0.label)).tag($0) }
       }
       .labelsHidden()
+      if inForm {
+        kinds
+      } else {
+        // Its own label, which wraps and grows at accessibility sizes (the system one is cut).
+        Menu { kinds.pickerStyle(.inline) } label: {
+          HStack(spacing: 4) {
+            Text(loc(draft.kind.label)).multilineTextAlignment(trailing)
+            Image(systemName: "chevron.up.chevron.down").font(.footnote.weight(.semibold)).accessibilityHidden(true)
+          }
+        }
+        .accessibilityLabel(Text("Tipo de movimiento"))
+        .accessibilityValue(Text(loc(draft.kind.label)))
+      }
     }
     divider
-    LabeledContent("Nota") { TextField("Nota", text: $draft.note, prompt: Text("Ninguna"), axis: .vertical).multilineTextAlignment(.trailing) }
+    field("Nota") { TextField("Nota", text: $draft.note, prompt: Text("Ninguna"), axis: .vertical).multilineTextAlignment(trailing) }
     divider
-    LabeledContent("Etiquetas") { TextField("Etiquetas", text: $draft.tags, prompt: Text("viaje, regalo")).multilineTextAlignment(.trailing) }
+    field("Etiquetas") { TextField("Etiquetas", text: $draft.tags, prompt: Text("vacaciones, regalo")).multilineTextAlignment(trailing) }
   }
 
   @ViewBuilder var divider: some View { if !inForm { Divider() } }
@@ -814,6 +913,18 @@ struct TxnClassifier: View {
     case "rule": return String(localized: "Por una regla (un movimiento parecido que clasificaste, o una transferencia entre tus cuentas)")
     case "ai": return String(localized: "La eligió la IA")
     case "provider": return String(localized: "La dio tu banco")
+    default: return (t.category ?? "").isEmpty ? String(localized: "Aún sin clasificar") : String(localized: "Por el nombre del comercio")
+    }
+  }
+
+  /// How it got its category, in a few words (movimiento/[id].vue); `source` says it in full.
+  var how: String {
+    let t = base ?? txn
+    switch t.categorySource {
+    case "user": return String(localized: "Lo elegiste tú")
+    case "rule": return String(localized: "Por una regla")
+    case "ai": return String(localized: "Por la IA")
+    case "provider": return String(localized: "Por tu banco")
     default: return (t.category ?? "").isEmpty ? String(localized: "Aún sin clasificar") : String(localized: "Por el nombre del comercio")
     }
   }

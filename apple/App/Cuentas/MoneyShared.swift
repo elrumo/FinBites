@@ -31,6 +31,7 @@ struct IconBadge: View {
   var body: some View {
     Image(systemName: LucideSymbols.symbol(lucide))
       .font(.body)
+      .dynamicTypeSize(...DynamicTypeSize.xxLarge)  // the square doesn't grow, so the symbol stays inside it
       .foregroundStyle(tint)
       .frame(width: 34, height: 34)
       .background(tint.opacity(0.12), in: .rect(cornerRadius: 9))
