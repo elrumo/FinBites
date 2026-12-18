@@ -2011,5 +2011,22 @@
   "No hay cotización de ese día para saber cuántas acciones eran.": "Non i a cotizacion d’aqueth dia entà saber quantes accions èren.",
   "No sé lo que costaron: añade sus compras (importa el extracto del bróker) o súmalo a mano.": "Non sai çò que costèren: apon es sues crompes (importa er extracte deth brokèr) o apon-ac a man.",
   "Parte de las acciones son de antes de lo que tiene la app: cuestan lo que dice el precio medio de tu bróker.": "Part des accions son d’abans de çò qu’a era app: còsten çò que ditz eth prètz mejan deth tòn brokèr.",
-  "Falta el cambio de divisa de ese día.": "Manque eth cambi de divisa d’aqueth dia."
+  "Falta el cambio de divisa de ese día.": "Manque eth cambi de divisa d’aqueth dia.",
+  "Avisos de pagos": "Avisos de pagaments",
+  "Avisarme": "Avisar-me",
+  "Te avisamos antes de cada pago periódico, por la mañana.": "T’avisam abans de cada pagament periodic, peth maitin.",
+  "Notificaciones en la app": "Notificacions ena aplicacion",
+  "En tu iPhone, iPad y Mac con la app de FinBites.": "En tòn iPhone, iPad e Mac damb era aplicacion de FinBites.",
+  "Por email": "Per corrèu electronic",
+  "A la dirección de tu cuenta.": "Ara adreça deth tòn compde.",
+  "Este servidor no envía emails.": "Aguest servidor non mande corrèus electronics.",
+  "Días antes": "Dies abans",
+  "El mismo día del pago.": "Eth madeish dia deth pagament.",
+  "De qué pagos": "De quini pagaments",
+  "Todos los pagos periódicos": "Toti es pagaments periodics",
+  "También los que aparezcan más adelante.": "Tanben es que apareishen mès tard.",
+  "Solo los que elija": "Solament es que trie",
+  "Estos pagos periódicos llegan pronto:": "Aguesti pagaments periodics arriben lèu:",
+  "Ver tus pagos periódicos": "Veir es tòns pagaments periodics",
+  "Te escribimos porque activaste los avisos por email de tus pagos periódicos en FinBites. Puedes cambiarlos en Pagos periódicos › Avisos de pagos.": "T’escriuem pr’amor qu’activères es avisos per corrèu electronic des tòns pagaments periodics en FinBites. Les pòdes cambiar en Pagaments periodics › Avisos de pagaments."
 }

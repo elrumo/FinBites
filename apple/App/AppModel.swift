@@ -222,6 +222,10 @@ final class AppModel {
     open(all[i + d])
   }
 
+  /// Card statements stored the wrong way round (BackwardsImports, on Cuentas).
+  var backwards: [BackwardsImport] = []
+  func loadBackwards() async { backwards = (try? await store.backwardsImports()) ?? backwards }
+
   func loadBankLive() async {
     guard let server = store as? ServerStore else { return }
     if let j = try? await server.web("GET", "/api/accounts"), j != accountsLive { accountsLive = j }

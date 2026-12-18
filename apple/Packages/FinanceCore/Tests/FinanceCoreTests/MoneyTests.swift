@@ -124,6 +124,21 @@ import Testing
     let mapping: CsvMapping = decode(u["mapping"])
     expectSame(json(parseStatement(u["text"]!.string!, mapping: mapping, currency: u["currency"]!.string!)), u["output"])
     expectSame(json(parseStatement(fx["csv"]!["us"]!["text"]!.string!, currency: "USD")), fx["statementCurrency"])
+    // A card's file, and columns sent back with or without `negate`.
+    for (n, c) in fx["cards"]!.array!.enumerated() {
+      let m: CsvMapping? = c["mapping"] == .null ? nil : decode(c["mapping"])
+      expectSame(json(parseStatement(c["text"]!.string!, mapping: m, card: c["card"]!.bool!)), c["output"], "card \(n)")
+    }
+  }
+
+  @Test func backwards() {
+    let b = fx["backwards"]!
+    let ts = b["ts"]!.array!.map { t in (id: t["id"]!.string!, account: t["account"]!.string!, amount: t["amount"]!.int, importId: t["importId"]?.string, bookingDate: t["bookingDate"]!.string!) }
+    expectSame(try! JSONValue.parse(JSONEncoder().encode(backwardsImports(ts, cards: Set(b["cards"]!.array!.map { $0.string! })))), b["output"])
+    for c in fx["turnedRound"]!.array! {
+      let t = c[0]!, o = t["original"].flatMap { $0 == .null ? nil : Money(currency: $0["currency"]!.string!, amount: $0["amount"]!.int) }
+      expectSame(.object(turnedRound(amount: t["amount"]!.int, original: o, externalId: t["externalId"]?.string, bookingDate: t["bookingDate"]!.string!)), c[1], "\(t)")
+    }
   }
 
   @Test func datesAndText() {

@@ -37,6 +37,8 @@ public struct CsvMapping: Codable, Sendable, Hashable {
   public var dates: String = "dmy"
   /// n26 or degiro: a preset that also says each row's kind.
   public var preset: String?
+  /// The amount column has what's spent as positive and what comes in as negative (a card's file: Amex's).
+  public var negate: Bool?
 
   public init(header: Int, date: Int, description: Int, amount: Int? = nil) {
     self.header = header; self.date = date; self.description = description; self.amount = amount
@@ -48,7 +50,7 @@ public struct CsvMapping: Codable, Sendable, Hashable {
       ("header", JSONValue(header)), ("decimal", .string(decimal)), ("dates", .string(dates)), ("date", JSONValue(date)),
       ("valueDate", n(valueDate)), ("description", JSONValue(description)), ("counterparty", n(counterparty)), ("amount", n(amount)),
       ("debit", n(debit)), ("credit", n(credit)), ("currency", n(currency)), ("defaultCurrency", defaultCurrency.map(JSONValue.string)),
-      ("preset", preset.map(JSONValue.string)),
+      ("preset", preset.map(JSONValue.string)), ("negate", negate.map(JSONValue.bool)),
     ]))
   }
 }
@@ -236,8 +238,13 @@ private func squeeze(_ s: String) -> String {
   return jsTrim(String(out))
 }
 
+/// Amex's export, in Spanish or English: its column of how a charge shows on the statement.
+private let AMEX = #"^(aparece en su estado de cuenta como|appears on your statement as)$"#
+
 /// The header row (among the first 25: many banks put a title and the account first) and the columns in it, guessed.
-public func guessMapping(_ rows: [[String]]) -> CsvMapping? {
+/// `card`: the file goes into a credit card, whose movements are mostly purchases, so one amount column that is mostly
+/// positive has the signs the other way round (as Amex's always has).
+public func guessMapping(_ rows: [[String]], card: Bool = false) -> CsvMapping? {
   for h in 0..<min(rows.count, 25) {
     let cells = rows[h].map(squeeze)
     var m: [String: Int] = [:]
@@ -257,9 +264,24 @@ public func guessMapping(_ rows: [[String]]) -> CsvMapping? {
     if preset == "degiro", let a = out.amount { out.currency = a; out.amount = a + 1 }
     out.decimal = guessDecimal(body, [out.amount, out.debit, out.credit])
     out.dates = guessDates(body.map { date < $0.count ? $0[date] : "" })
+    if spentPositive(rows, out, card: card) { out.negate = true }
     return out
   }
   return nil
+}
+
+/// Whether a file's amount column has what's spent as positive: Amex's (by its column of how a charge shows), or a
+/// card's that is mostly positive (a card's movements are mostly purchases).
+private func spentPositive(_ rows: [[String]], _ m: CsvMapping, card: Bool) -> Bool {
+  guard let amount = m.amount else { return false }
+  let amex = try! Regex(AMEX).ignoresCase()
+  if m.header < rows.count, rows[m.header].contains(where: { squeeze($0).wholeMatch(of: amex) != nil }) { return true }
+  let decimal: Character = m.decimal == "," ? "," : "."
+  let signs = rows.dropFirst(m.header + 1).prefix(59).map { r in
+    let v = toMinor(amount < r.count ? r[amount] : "", "EUR", decimal)
+    return v.isNaN || v == 0 ? 0 : v > 0 ? 1 : -1
+  }
+  return card && signs.filter { $0 > 0 }.count > signs.filter { $0 < 0 }.count
 }
 
 /// /,\d{1,2}-?$/ (mark ",") or /\.\d{1,2}-?$/ (mark ".").
@@ -327,7 +349,10 @@ public func readCsv(_ rows: [[String]], _ m: CsvMapping, currency: String = "EUR
     let fromColumn = cell(r, m.currency)
     let cur = (fromColumn.isEmpty ? (m.defaultCurrency.flatMap { $0.isEmpty ? nil : $0 } ?? currency) : fromColumn).uppercased()
     var amount = Double.nan
-    if m.amount != nil { amount = toMinor(cell(r, m.amount), cur, decimal) } else {
+    if m.amount != nil {
+      amount = toMinor(cell(r, m.amount), cur, decimal)
+      if m.negate == true, !amount.isNaN, amount != 0 { amount = -amount }
+    } else {
       // A debit column may hold the amount with or without its minus sign: out is always negative.
       let debit = cell(r, m.debit), credit = cell(r, m.credit)
       amount = !debit.isEmpty ? -abs(toMinor(debit, cur, decimal)) : !credit.isEmpty ? abs(toMinor(credit, cur, decimal)) : .nan
@@ -351,16 +376,62 @@ public func readCsv(_ rows: [[String]], _ m: CsvMapping, currency: String = "EUR
 private func isCurrencyCode3(_ c: String) -> Bool { c.utf8.count == 3 && c.utf8.allSatisfy { (65...90).contains($0) } }
 
 /// Any statement's text → its movements: Norma 43 when it is one, else CSV with the mapping given or guessed.
-public func parseStatement(_ text: String, mapping: CsvMapping? = nil, account: String? = nil, currency: String = "EUR") -> ParsedStatement {
+public func parseStatement(_ text: String, mapping: CsvMapping? = nil, account: String? = nil, currency: String = "EUR",
+                           card: Bool = false) -> ParsedStatement {
   if isNorma43(text) { return parseNorma43(text, pick: account) }
   let rows = parseCsv(text)
-  guard let m = mapping ?? guessMapping(rows) else {
+  var given = mapping
+  // Columns sent back without saying which way round the amounts are (the app dropped `negate` up to build 16) are
+  // read as the guess would.
+  if var m = given, m.negate == nil { m.negate = spentPositive(rows, m, card: card) ? true : nil; given = m }
+  guard let m = given ?? guessMapping(rows, card: card) else {
     return ParsedStatement(format: "csv", problems: ["No encuentro las columnas de fecha e importe: elígelas tú"], header: rows.first)
   }
   var out = readCsv(rows, m, currency: currency)
   out.mapping = m
   out.header = m.header < rows.count ? rows[m.header] : nil
   return out
+}
+
+// MARK: - Read backwards
+
+/// A movement stored with its sign the wrong way round (a card's file read before `negate`, or a PDF line misread) →
+/// the fields that put it right: its amount and what it was abroad the other way, and a statement's key (keyOf) with
+/// them, so importing that statement again finds it instead of adding it twice. A bank's own id stays.
+public func turnedRound(amount: Int, original: Money?, externalId: String?, bookingDate: String) -> JSONObject {
+  let key = "\(bookingDate)|\(amount)|"
+  var out = JSONObject([("amount", JSONValue(-amount))])
+  if var o = original { o.amount = -o.amount; out["original"] = o.json }
+  if let e = externalId, e.hasPrefix(key) { out["externalId"] = .string("\(bookingDate)|\(-amount)|\(e.dropFirst(key.count))") }
+  return out
+}
+
+/// A statement stored in a card the wrong way round (backwardsImports): its movements and their first and last day.
+public struct BackwardsImport: Codable, Sendable, Hashable {
+  public var importId: String
+  public var account: String
+  public var ids: [String]
+  public var from: String
+  public var to: String
+}
+
+/// Statements stored in a card the wrong way round: an import into one of `cards` with more money in than out, which a
+/// card's purchases never give (5 movements or more). Each with its movements' ids and days, newest first.
+public func backwardsImports(_ ts: [(id: String, account: String, amount: Int, importId: String?, bookingDate: String)],
+                             cards: Set<String>) -> [BackwardsImport] {
+  var order: [String] = [], by: [String: [(id: String, account: String, amount: Int, importId: String?, bookingDate: String)]] = [:]
+  for t in ts {
+    guard let i = t.importId, !i.isEmpty, cards.contains(t.account) else { continue }
+    if by[i] == nil { order.append(i) }
+    by[i, default: []].append(t)
+  }
+  let found = order.compactMap { i -> BackwardsImport? in
+    let l = by[i]!
+    guard l.count >= 5, l.filter({ $0.amount > 0 }).count > l.filter({ $0.amount < 0 }).count else { return nil }
+    let days = l.map(\.bookingDate).sorted()
+    return BackwardsImport(importId: i, account: l[0].account, ids: l.map(\.id), from: days[0], to: days[days.count - 1])
+  }
+  return stableSorted(found, by: { $0.to > $1.to })
 }
 
 private let CP1252: [UInt32] = [0x20AC, 0x81, 0x201A, 0x0192, 0x201E, 0x2026, 0x2020, 0x2021, 0x02C6, 0x2030, 0x0160, 0x2039, 0x0152, 0x8D, 0x017D, 0x8F,

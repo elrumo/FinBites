@@ -37,7 +37,8 @@ function matches(o: Obj, where: Obj): boolean {
   return Object.entries(where).every(([k, v]) => {
     if (k === '$or') return (v as Obj[]).some(w => matches(o, w))
     if (k === '$and') return (v as Obj[]).every(w => matches(o, w))
-    return test(k === 'owner' || k === 'user' ? o[k]?.objectId : o[k], v)
+    // A field of an object field, as Parse reads `recurringReminders.email`.
+    return test(k === 'owner' || k === 'user' ? o[k]?.objectId : k.split('.').reduce((x: any, f) => x?.[f], o), v)
   })
 }
 /** Parse's `order`: fields by comma, `-` for descending. */

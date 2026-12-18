@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { analyse, analysisItems, cardIssuers, cardPayers, cleanRules, guessCategory, isUser, matchPayslips, merchantKey, namedTxnIds, ownTransfers, payeeHistory, planCategories, profilesNamed, recurringView, shiftMonth, stepDay, cleanSubscriptions, cleanDeposits, depositCandidates } from '../shared/utils/analysis'
+import { analyse, analysisItems, cardIssuers, cardPayers, cleanRules, guessCategory, isUser, matchPayslips, merchantKey, namedTxnIds, ownTransfers, payeeHistory, planCategories, profilesNamed, recurringView, shiftMonth, stepDay, cleanSubscriptions, cleanDeposits, depositCandidates, cleanRecurringRules } from '../shared/utils/analysis'
 import type { Txn } from '../shared/utils/money'
 import type { Payslip } from '../shared/utils/payroll'
 
@@ -346,6 +346,37 @@ test('recurring: found by rhythm, marked by the user (and unmarked), the next 90
   expect(v.years).toEqual([{ year: '2026', total: 4500, count: 1 }])
   expect(v.past.map(p => p.payee)).toEqual(['Gimnasio Sol'])
   expect([stepDay('2026-01-31', 'month'), stepDay('2026-01-31', 'month', 2), stepDay('2026-11-30', 'quarter'), stepDay('2026-12-28', 'week')]).toEqual(['2026-02-28', '2026-03-31', '2027-02-28', '2027-01-04'])
+})
+
+test('recurring: only some amounts, from a day on, other names joined, and the price over time', () => {
+  // Amazon: Prime every month among other purchases (one on a credit card); Disney+ under two names, with a price rise.
+  const card = 'card-1'
+  const ts = ['2026-08-03', '2026-09-03', '2026-10-03', '2026-11-03', '2026-12-03'].map(d => tx({ bookingDate: d, amount: -499, counterparty: 'AMAZON PRIME' }))
+  ts.push(tx({ bookingDate: '2026-10-15', amount: -2599, counterparty: 'AMAZON PRIME', account: card }), tx({ bookingDate: '2026-11-20', amount: -3999, counterparty: 'AMAZON PRIME' }))
+  ts.push(...['2026-08-10', '2026-09-10'].map(d => tx({ bookingDate: d, amount: -899, counterparty: 'Disney Plus' })),
+    ...['2026-10-10', '2026-11-10', '2026-12-10'].map(d => tx({ bookingDate: d, amount: -1099, counterparty: 'DISNEYPLUS.COM', account: card })))
+  const amazon = merchantKey(ts[0]!), disney = merchantKey(ts.at(-1)!), disneyOld = merchantKey(ts.at(-5)!)
+  expect(disney).not.toBe(disneyOld)
+  const rules = cleanRecurringRules({
+    [amazon]: { every: 'month', amounts: [499, 'x', -3] },
+    [disney]: { every: 'month', keys: [disneyOld, disney, 7] },
+    bad: { every: 'daily' }
+  })
+  expect(rules).toEqual({ [amazon]: { every: 'month', amounts: [499] }, [disney]: { every: 'month', keys: [disneyOld] } })
+  const v = recurringView(ts, { today: '2026-12-16', recurring: rules })
+  const a = v.items.find(i => i.key === amazon)!, d = v.items.find(i => i.key === disney)!
+  // Only Prime counts; the purchases don't, in the list, the calendar's charges or the fixed spending.
+  expect([a.count, a.amount, a.next]).toEqual([5, 499, '2027-01-03'])
+  expect(v.past.filter(p => p.key === amazon).map(p => p.amount)).toEqual([499, 499, 499, 499, 499])
+  // Both names are one payment: its charges show the price going from 8,99 to 10,99.
+  expect([d.count, d.amount]).toEqual([5, 1099])
+  expect(d.charges.map(c => c.amount)).toEqual([899, 899, 1099, 1099, 1099])
+  expect(v.items.some(i => i.key === disneyOld)).toBe(false)
+  const fixed = analysisItems(ts, { today: '2026-12-16', period: '2026-11', recurring: rules }, { bucket: 'fixed' })
+  expect(fixed.items.map(t => -t.amount)).toEqual([1099, 499])
+  // Only from October: the charges before don't count.
+  const late = recurringView(ts, { today: '2026-12-16', recurring: cleanRecurringRules({ [amazon]: { every: 'month', amounts: [499], from: '2026-10-01' } }) })
+  expect(late.items.find(i => i.key === amazon)!.count).toBe(3)
 })
 
 test('recurring: subscriptions the user adds by hand join the list, the totals, the history and the next days', () => {

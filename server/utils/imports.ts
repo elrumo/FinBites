@@ -95,7 +95,7 @@ function readMapping(json: string): CsvMapping | undefined {
     header: col(m.header) ?? 0, date: col(m.date)!, valueDate: col(m.valueDate), description: col(m.description)!, counterparty: col(m.counterparty),
     amount: col(m.amount), debit: col(m.debit), credit: col(m.credit), currency: col(m.currency),
     decimal: m.decimal === ',' ? ',' : '.', dates: ['dmy', 'mdy', 'ymd'].includes(m.dates) ? m.dates : 'dmy',
-    preset: m.preset === 'n26' || m.preset === 'degiro' ? m.preset : undefined, negate: m.negate === true || undefined
+    preset: m.preset === 'n26' || m.preset === 'degiro' ? m.preset : undefined, negate: typeof m.negate === 'boolean' ? m.negate : undefined
   }
   const cols = [out.header, out.date, out.valueDate, out.description, out.counterparty, out.amount, out.debit, out.credit, out.currency]
   if (cols.some(Number.isNaN) || out.date === undefined || out.description === undefined || (out.amount === undefined && out.debit === undefined && out.credit === undefined)) {

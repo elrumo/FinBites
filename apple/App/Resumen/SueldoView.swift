@@ -247,16 +247,20 @@ private struct MonthlyCard: View {
   let year: Int
   @Environment(AppModel.self) private var model
   @State private var mode = MonthlyChart.Mode.cats
+  @AppStorage("chart.monthly") private var kind = ChartKind.bar
 
   var body: some View {
     VStack(alignment: .leading, spacing: 12) {
-      SectionHeader(title: String(localized: "Mes a mes"), hint: (mode == .cats ? String(localized: "A dónde fue el bruto de cada nómina.") : String(localized: "Lo que ganaste y lo que llegó a tu cuenta."))
-                    + " " + String(localized: "Pulsa un mes para ver sus cifras y abrir su nómina."))
+      HStack(alignment: .firstTextBaseline) {
+        SectionHeader(title: String(localized: "Mes a mes"), hint: (mode == .cats ? String(localized: "A dónde fue el bruto de cada nómina.") : String(localized: "Lo que ganaste y lo que llegó a tu cuenta."))
+                      + " " + String(localized: "Pulsa un mes para ver sus cifras y abrir su nómina."))
+        ChartKindMenu($kind)
+      }
       Picker("Vista", selection: $mode) {
         ForEach(MonthlyChart.Mode.allCases) { Text(LocalizedStringKey($0.rawValue)).tag($0) }
       }
       .pickerStyle(.segmented).fixedSize()
-      MonthlyChart(model.list, mode: mode) { model.open($0) }
+      MonthlyChart(model.list, mode: mode, kind: kind) { model.open($0) }
         .frame(height: 260)
         .accessibilityLabel("Nóminas de \(String(year)), mes a mes")
     }
@@ -264,24 +268,95 @@ private struct MonthlyCard: View {
   }
 }
 
-/// Tus acciones (SharesCard.vue): ESPP and RSU at each payslip's close, and what they're worth today.
+/// Tus acciones (SharesCard.vue): the total up top (what's in shares, or what it's worth today), ESPP and RSU apart in
+/// their chart colours, one bar a year, and the ticker at the foot.
 private struct SharesCard: View {
   @Environment(AppModel.self) private var model
   @State private var draft = ""
+  @State private var editing = false
 
   var body: some View {
     let ls = model.lots
     if !ls.isEmpty {
-      let all = holding(ls)
-      VStack(alignment: .leading, spacing: 12) {
-        SectionHeader(title: String(localized: "Tus acciones"), hint: String(localized: "ESPP comprado con la nómina y RSU recibidas (en bruto), al cierre del mes de cada nómina y en euros al cambio de ese día.")
-                      + (model.discount.map { $0 != 0 ? " " + String(localized: "ESPP con tu descuento del \(pct($0)).") : "" } ?? ""))
-        if let q = model.quote {
-          Text(quoteLine(q)).font(.caption).foregroundStyle(.secondary).privateAmount()
-        } else if let e = model.quoteError {
+      let all = holding(ls), years = holdingsByYear(ls), q = model.quote
+      // A year's bar is as long as the amount beside it: what went in, or what it's worth today.
+      let size = { (h: Holding) in q == nil ? h.espp + h.rsu : h.value }
+      let top = years.map { size($0.holding) }.max() ?? 0
+      VStack(alignment: .leading, spacing: 16) {
+        Text("Tus acciones").font(.headline)
+        VStack(alignment: .leading, spacing: 6) {
+          Text(q == nil ? "Invertido en acciones" : "Valen hoy").font(.subheadline).foregroundStyle(.secondary)
+          AmountText(q == nil ? all.espp + all.rsu : all.value, format: eur0).font(.largeTitle.bold())
+          if q != nil {
+            HStack(spacing: 8) {
+              Text(verbatim: "\(all.gain >= 0 ? "+" : "")\(eur0(all.gain)) · \(all.pct >= 0 ? "+" : "")\(pct(all.pct))")
+                .font(.subheadline.weight(.semibold)).monospacedDigit()
+                .foregroundStyle(all.gain >= 0 ? .green : .red)
+                .padding(.horizontal, 8).padding(.vertical, 3)
+                .background((all.gain >= 0 ? Color.green : .red).opacity(0.12), in: .capsule)
+              Text("\(esNumber(all.shares, min: 0, max: 2)) acciones").font(.subheadline).foregroundStyle(.secondary)
+            }
+            .privateAmount()
+          }
+        }
+        VStack(alignment: .leading, spacing: 10) {
+          ShareBar(espp: all.espp, rsu: all.rsu).frame(height: 10)
+          FlexStack {
+            if all.espp > 0 { part(Metric.espp.color, "ESPP aportado", all.espp) }
+            Spacer(minLength: 12)
+            if all.rsu > 0 { part(Metric.rsu.color, "RSU recibidas", all.rsu) }
+          }
+        }
+        Divider()
+        VStack(spacing: 14) {
+          ForEach(years, id: \.year) { y in
+            let h = y.holding
+            VStack(alignment: .leading, spacing: 6) {
+              HStack(alignment: .firstTextBaseline) {
+                Text(verbatim: String(y.year)).font(.subheadline.weight(.semibold))
+                Spacer()
+                if q != nil {
+                  Text(verbatim: "\(h.pct >= 0 ? "+" : "")\(pct(h.pct))").font(.caption.weight(.semibold)).monospacedDigit()
+                    .foregroundStyle(h.gain >= 0 ? .green : .red).privateAmount()
+                }
+                AmountText(q == nil ? h.espp + h.rsu : h.value, format: eur0).font(.subheadline.weight(.medium))
+              }
+              ShareBar(espp: h.espp, rsu: h.rsu, size: size(h), top: top).frame(height: 6)
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text(verbatim: "\(y.year): ESPP \(eur0(h.espp)), RSU \(eur0(h.rsu))" + (q == nil ? "" : ", \(eur0(h.value)), \(signedEur(h.gain))")))
+          }
+        }
+        Divider()
+        ticker
+        Text(hint).font(.caption).foregroundStyle(.secondary)
+      }
+      .cardStyle()
+      .onAppear { draft = model.settings.ticker ?? "" }
+    }
+  }
+
+  var hint: String {
+    String(localized: "ESPP comprado con la nómina y RSU recibidas (en bruto), al cierre del mes de cada nómina y en euros al cambio de ese día.")
+      + (model.discount.map { $0 != 0 ? " " + String(localized: "ESPP con tu descuento del \(pct($0)).") : "" } ?? "")
+  }
+
+  /// The company's quote, or the field to say which it is.
+  @ViewBuilder var ticker: some View {
+    if let q = model.quote, !editing {
+      HStack(alignment: .firstTextBaseline) {
+        Label { Text(quoteLine(q)).privateAmount() } icon: { Image(systemName: "chart.line.uptrend.xyaxis") }
+          .font(.caption).foregroundStyle(.secondary)
+        Spacer()
+        Button("Cambiar") { editing = true }.font(.caption).buttonStyle(.borderless)
+      }
+    } else {
+      VStack(alignment: .leading, spacing: 8) {
+        if let e = model.quoteError {
           Text(e).font(.caption).foregroundStyle(.red)
         } else {
-          Text("Escribe el ticker de tu empresa para ver cuánto valen hoy.").font(.caption).foregroundStyle(.secondary)
+          Label("Escribe el ticker de tu empresa para ver cuánto valen hoy.", systemImage: "chart.line.uptrend.xyaxis")
+            .font(.caption).foregroundStyle(.secondary)
         }
         HStack {
           TextField("Ticker, p. ej. IBM", text: $draft)
@@ -296,42 +371,24 @@ private struct SharesCard: View {
           Button("Ver", action: save).buttonStyle(.bordered)
           if model.quoteLoading { ProgressView().controlSize(.small) }
         }
-        if model.quote != nil {
-          LazyVGrid(columns: [GridItem(.adaptive(minimum: 140), spacing: 10)], spacing: 10) {
-            tile("ESPP aportado", eur(all.espp))
-            tile("RSU recibidas", eur(all.rsu))
-            tile("Valen hoy", eur(all.value))
-            tile("Ganancia", signedEur(all.gain), sub: String(localized: "\((all.pct >= 0 ? "+" : "") + pct(all.pct)) · \(esNumber(all.shares, min: 0, max: 2)) acciones"),
-                 color: all.gain >= 0 ? .green : .red)
-          }
-        }
-        Divider()
-        ForEach(holdingsByYear(ls), id: \.year) { y, h in
-          FlexStack {
-            Text(verbatim: String(y)).font(.subheadline.weight(.semibold))
-            Spacer()
-            VStack(alignment: .trailing, spacing: 2) {
-              if model.quote != nil {
-                AmountText(h.value).font(.subheadline.weight(.medium))
-                Text(verbatim: "\(signedEur(h.gain)) · \(h.pct >= 0 ? "+" : "")\(pct(h.pct))").font(.caption).monospacedDigit()
-                  .foregroundStyle(h.gain >= 0 ? .green : .red).privateAmount()
-              } else {
-                Text(verbatim: "ESPP \(eur(h.espp)) · RSU \(eur(h.rsu))").font(.subheadline).monospacedDigit().privateAmount()
-              }
-            }
-          }
-          .accessibilityElement(children: .combine)
-        }
       }
-      .cardStyle()
-      .onAppear { draft = model.settings.ticker ?? "" }
     }
+  }
+
+  func part(_ color: Color, _ label: LocalizedStringKey, _ v: Double) -> some View {
+    HStack(spacing: 6) {
+      Circle().fill(color).frame(width: 8, height: 8)
+      Text(label).font(.caption).foregroundStyle(.secondary)
+      AmountText(v, format: eur0).font(.caption.weight(.semibold))
+    }
+    .accessibilityElement(children: .combine)
   }
 
   func save() {
     let t = draft.trimmingCharacters(in: .whitespaces).uppercased()
     draft = t
     model.settings.ticker = t.isEmpty ? nil : t
+    editing = false
   }
 
   func quoteLine(_ q: Quote) -> String {
@@ -340,18 +397,24 @@ private struct SharesCard: View {
     if let d = parseISODate(q.time) { s += " · " + d.formatted(.dateTime.day().month(.twoDigits).year(.twoDigits).hour().minute()) }
     return s
   }
+}
 
-  func tile(_ label: LocalizedStringKey, _ value: String, sub: String? = nil, color: Color = .primary) -> some View {
-    VStack(alignment: .leading, spacing: 4) {
-      Text(label).font(.caption.weight(.semibold)).textCase(.uppercase).foregroundStyle(.secondary)
-      Text(value).font(.title3.bold()).monospacedDigit().foregroundStyle(color).minimumScaleFactor(0.7).lineLimit(1)
-      if let sub { Text(sub).font(.caption).foregroundStyle(.secondary).monospacedDigit() }
+/// ESPP and RSU in one bar, in their chart colours and in their parts, as long as `size` is of `top` (the longest), on a
+/// faint track.
+private struct ShareBar: View {
+  let espp: Double, rsu: Double
+  var size = 1.0, top = 1.0
+  var body: some View {
+    GeometryReader { g in
+      let total = max(0, espp) + max(0, rsu), w = top > 0 && size.isFinite && total > 0 ? g.size.width * min(1, max(0, size) / top) : 0
+      HStack(spacing: 0) {
+        Metric.espp.color.frame(width: w * max(0, espp) / max(total, 1))
+        Metric.rsu.color.frame(width: w * max(0, rsu) / max(total, 1))
+      }
+      .clipShape(.capsule)
     }
-    .privateAmount()
-    .frame(maxWidth: .infinity, alignment: .leading)
-    .padding(12)
-    .background(.quaternary.opacity(0.4), in: .rect(cornerRadius: 10))
-    .accessibilityElement(children: .combine)
+    .background(.quaternary.opacity(0.5), in: .capsule)
+    .accessibilityHidden(true)
   }
 }
 
@@ -367,6 +430,9 @@ private struct TrendCard: View {
   @Environment(AppModel.self) private var model
   @State private var months = false
   @State private var compare = Compare.value
+  /// The kinds picked for Evolución and Tipo de retención; none, lines by month and bars by year.
+  @AppStorage("chart.trend") private var trendKind = ""
+  @AppStorage("chart.rate") private var rateKind = ""
 
   var picked: [Metric] {
     (model.settings.trendMetrics ?? ["gross", "net", "tax", "espp"]).compactMap(Metric.init(rawValue:))
@@ -387,7 +453,10 @@ private struct TrendCard: View {
     let rateHint = compare != .value ? points[base] : months ? String(localized: "IRPF retenido sobre el bruto, y el tipo que figura en la nómina.")
       : String(localized: "IRPF retenido sobre el bruto, y el tipo que figura en la nómina (media ponderada por el bruto).")
     VStack(alignment: .leading, spacing: 12) {
-      SectionHeader(title: String(localized: "Evolución"), hint: hint)
+      HStack(alignment: .firstTextBaseline) {
+        SectionHeader(title: String(localized: "Evolución"), hint: hint)
+        ChartKindMenu(kindBinding($trendKind))
+      }
       HStack {
         Picker("Periodo", selection: $months) { Text("Años").tag(false); Text("Meses").tag(true) }
           .pickerStyle(.segmented).fixedSize()
@@ -418,16 +487,24 @@ private struct TrendCard: View {
         }
       }
       .scrollIndicators(.hidden)
-      TrendChart(rows: rows, metrics: picked, months: months, compare: compare) { id in
+      TrendChart(rows: rows, metrics: picked, months: months, compare: compare, kind: kindBinding($trendKind).wrappedValue) { id in
         if let p = ps.first(where: { $0.id == id }) { model.open(p) }
       }
       .frame(height: 260)
       Divider().padding(.vertical, 4)
-      SectionHeader(title: String(localized: "Tipo de retención"), hint: rateHint)
-      RateChart(rows: rows, months: months, compare: compare).frame(height: 180)
+      HStack(alignment: .firstTextBaseline) {
+        SectionHeader(title: String(localized: "Tipo de retención"), hint: rateHint)
+        ChartKindMenu(kindBinding($rateKind))
+      }
+      RateChart(rows: rows, months: months, compare: compare, kind: kindBinding($rateKind).wrappedValue).frame(height: 180)
     }
     .cardStyle()
     .onChange(of: months) { _, m in if !m && compare == .mom { compare = .yoy } }
+  }
+
+  /// A stored kind, or the chart's own (lines by month, bars by year) while none is.
+  func kindBinding(_ stored: Binding<String>) -> Binding<ChartKind> {
+    Binding { ChartKind(rawValue: stored.wrappedValue) ?? (months ? .line : .bar) } set: { stored.wrappedValue = $0.rawValue }
   }
 
   func toggle(_ m: Metric) {

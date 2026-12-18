@@ -141,6 +141,7 @@ struct ConceptSheet: View, @MainActor Identifiable {
   @Environment(AppModel.self) private var model
   @Environment(\.dismiss) private var dismiss
   @State private var describing = false
+  @AppStorage("chart.concept") private var chartKind = ChartKind.bar
 
   struct Point: Identifiable { let id: String; let date: Date; let year: Int; let amount: Double; let label: String }
 
@@ -195,9 +196,9 @@ struct ConceptSheet: View, @MainActor Identifiable {
           }
         }
         if pts.count > 1 {
-          Section("Nómina a nómina") {
+          Section {
             Chart(pts) { p in
-              BarMark(x: .value("Mes", p.date, unit: .month), y: .value("Importe", p.amount))
+              KindMark(chartKind, x: .value("Mes", p.date, unit: .month), y: .value("Importe", p.amount))
                 .foregroundStyle(sign == "+" ? Color.green.gradient : Color.orange.gradient)
             }
             .chartXAxis {
@@ -214,6 +215,12 @@ struct ConceptSheet: View, @MainActor Identifiable {
             }
             .frame(height: 200)
             .privateAmount()
+          } header: {
+            HStack {
+              Text("Nómina a nómina")
+              Spacer()
+              ChartKindMenu($chartKind).textCase(nil)
+            }
           }
         }
         if years.count > 1 {

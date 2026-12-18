@@ -43,19 +43,51 @@ public struct RentaQuestion: Sendable, Hashable, Codable {
   }
 }
 
-/// `next`: the wizard's question waiting for an answer (nil: nothing left to ask, or not started).
+/// Movements the AI found in the bank accounts that change the return (Renta › Lo que dicen tus cuentas): an item to
+/// add, and the movements (`ids`) it comes from. A `sale` is money a sale of shares brought in: the server works its
+/// gain out by FIFO (taxable.ts) once `security` says which shares were sold.
+public struct TaxFound: Sendable, Hashable, Codable {
+  public var kind: RentaKind
+  public var label: String
+  public var amount: Double
+  public var note: String
+  public var ids: [String]
+  public var sale: Bool?
+  public var security: String?
+  public var item: RentaItem { RentaItem(kind: kind, label: label, amount: amount, note: note) }
+  public var json: JSONValue {
+    guard case .object(var o) = item.json else { return item.json }
+    o["ids"] = .array(ids.map(JSONValue.string))
+    if sale == true { o["sale"] = .bool(true) }
+    if let security { o["security"] = .string(security) }
+    return .object(o)
+  }
+}
+
+/// `next`: the wizard's question waiting for an answer (nil: nothing left to ask, or not started). On the year of the
+/// payslips they're in, `links`: the security each of their share lots is (slipLots' key → ISIN or ticker). `found`:
+/// what the AI found in that year's movements; `skipped`: movements the user said don't count.
 public struct TaxProfile: Sendable, Hashable, Codable {
   public var year: Int
   public var facts: [String]
   public var items: [RentaItem]
   public var next: RentaQuestion?
   public var summary: String
-  public init(year: Int, facts: [String] = [], items: [RentaItem] = [], next: RentaQuestion? = nil, summary: String = "") {
+  public var links: [String: String]?
+  public var found: [TaxFound]?
+  public var skipped: [String]?
+  public init(year: Int, facts: [String] = [], items: [RentaItem] = [], next: RentaQuestion? = nil, summary: String = "",
+              links: [String: String]? = nil, found: [TaxFound]? = nil, skipped: [String]? = nil) {
     self.year = year; self.facts = facts; self.items = items; self.next = next; self.summary = summary
+    self.links = links; self.found = found; self.skipped = skipped
   }
   public var json: JSONValue {
-    ["year": JSONValue(year), "facts": .array(facts.map(JSONValue.string)), "items": .array(items.map(\.json)),
-     "next": next?.json ?? .null, "summary": .string(summary)]
+    var o = JSONObject([("year", JSONValue(year)), ("facts", .array(facts.map(JSONValue.string))), ("items", .array(items.map(\.json))),
+                        ("next", next?.json ?? .null), ("summary", .string(summary))])
+    if let links, !links.isEmpty { o["links"] = .object(JSONObject(links.sorted { $0.key < $1.key }.map { ($0.key, .string($0.value)) })) }
+    if let found, !found.isEmpty { o["found"] = .array(found.map(\.json)) }
+    if let skipped, !skipped.isEmpty { o["skipped"] = .array(skipped.map(JSONValue.string)) }
+    return .object(o)
   }
 }
 
@@ -82,14 +114,40 @@ public func cleanRentaQuestion(_ q: JSONValue?) -> RentaQuestion? {
                        input: q?["input"] == .string("number") ? .number : .text)
 }
 
+/// An ISIN or a ticker; a payslips' share lot's key; a movement's id.
+func isSecurity(_ s: String?) -> Bool { s?.wholeMatch(of: #/[A-Z0-9][A-Z0-9.\-]{0,19}/#) != nil }
+private func isLot(_ s: String) -> Bool { s.wholeMatch(of: #/\d{4}-\d{2}:(espp|rsu)/#) != nil }
+/// The last `max` distinct ids.
+private func ids(_ v: JSONValue?, _ max: Int) -> [String] {
+  var seen = Set<String>(), out: [String] = []
+  for i in list(v).compactMap(\.string) where i.wholeMatch(of: #/[\w-]{1,32}/#.asciiOnlyWordCharacters()) != nil && seen.insert(i).inserted { out.append(i) }
+  return Array(out.suffix(max))
+}
+
+public func cleanFound(_ v: JSONValue?) -> [TaxFound] {
+  list(v).prefix(60).compactMap { x in
+    let found = ids(x["ids"], 500)
+    guard let item = cleanRentaItems(.array([x])).first, !found.isEmpty else { return nil }
+    let security = x["security"]?.string
+    return TaxFound(kind: item.kind, label: item.label, amount: item.amount, note: item.note, ids: found,
+                    sale: x["sale"] == .bool(true) ? true : nil, security: isSecurity(security) ? security : nil)
+  }
+}
+
 /// Untrusted profile → one safe to store. Throws on a bad year.
 public func cleanProfile(_ p: JSONValue?) throws(FinanceError) -> TaxProfile {
   let year = jsTrunc(jsNumber(p?["year"]))
   guard year >= 2000 && year <= 2100 else { throw FinanceError("Ejercicio no válido") }
   var seen = Set<String>(), facts: [String] = []
   for f in list(p?["facts"]).map({ jsStr($0, 600) }) where !f.isEmpty && seen.insert(f).inserted { facts.append(f) }
+  var links: [String: String] = [:]
+  if case .object(let o)? = p?["links"] {
+    for (k, v) in o where links.count < 100 && isLot(k) && isSecurity(v.string) { links[k] = v.string }
+  }
+  let found = cleanFound(p?["found"]), skipped = ids(p?["skipped"], 2000)
   return TaxProfile(year: Int(year), facts: Array(facts.suffix(80)), items: cleanRentaItems(p?["items"]),
-                    next: cleanRentaQuestion(p?["next"]), summary: jsStr(p?["summary"], 1500))
+                    next: cleanRentaQuestion(p?["next"]), summary: jsStr(p?["summary"], 1500),
+                    links: links.isEmpty ? nil : links, found: found.isEmpty ? nil : found, skipped: skipped.isEmpty ? nil : skipped)
 }
 
 /// A list of untrusted profiles → the valid ones.
@@ -102,10 +160,10 @@ public func mergeProfile(_ p: TaxProfile, facts: JSONValue?, items: JSONValue?) 
   func key(_ x: JSONValue?) -> String { jsStr(x?["label"], 80).lowercased() }
   let changed = Set(list(items).map(key))
   let kept = p.items.filter { !changed.contains(key($0.json)) }.map(\.json)
-  let merged: JSONValue = ["year": JSONValue(p.year), "facts": .array(p.facts.map(JSONValue.string) + list(facts)),
-                           "items": .array(kept + cleanRentaItems(items).map(\.json)), "next": p.next?.json ?? .null,
-                           "summary": .string(p.summary)]
-  return (try? cleanProfile(merged)) ?? p
+  guard case .object(var o) = p.json else { return p }
+  o["facts"] = .array(p.facts.map(JSONValue.string) + list(facts))
+  o["items"] = .array(kept + cleanRentaItems(items).map(\.json))
+  return (try? cleanProfile(.object(o))) ?? p
 }
 
 /// The payslips' tax input with the profile's items added.

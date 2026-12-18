@@ -407,6 +407,7 @@ private func every(_ e: Every?) -> String {
 struct PayeeHistoryCards: View {
   let h: PayeeHistory
   @State private var byWeek = false
+  @AppStorage("chart.payee") private var kind = ChartKind.bar
   /// A tile's narrowest: one a row at accessibility sizes.
   @ScaledMetric(relativeTo: .title2) private var tile = 150
 
@@ -489,9 +490,10 @@ struct PayeeHistoryCards: View {
           }
           .pickerStyle(.segmented).fixedSize()
         }
+        ChartKindMenu($kind)
       }
       Chart(bins) { b in
-        BarMark(x: .value("Fecha", dayOf(b), unit: unit), y: .value("Importe", fromMinor(out ? b.out : b.in, h.currency)))
+        KindMark(kind, x: .value("Fecha", dayOf(b), unit: unit), y: .value("Importe", fromMinor(out ? b.out : b.in, h.currency)))
           .foregroundStyle(out ? Color.accentColor : .green)
           .cornerRadius(3)
       }
@@ -1055,30 +1057,68 @@ struct PayeeView: View {
     loaded = true
   }
 
-  /// Whether its payments repeat, and how often: changed here, or taken out (`AppModel.markRecurring`).
+  /// Whether its payments repeat, and how often: changed here, or taken out (`AppModel.markRecurring`); what counts as it
+  /// (only some prices, from a day, other names joined to it), and its price over time when it changed.
   func repeats(_ r: JSONValue) -> some View {
-    let item = (r["items"]?.array ?? []).first { $0["key"]?.string == key }
+    let items = r["items"]?.array ?? []
+    let item = items.first { $0["key"]?.string == key }
     let every = item?["every"]?.string
-    return HStack(spacing: 12) {
-      IconBadge(lucide: "repeat", tint: every == nil ? .secondary : .accentColor)
-      VStack(alignment: .leading, spacing: 2) {
-        Text("Pago periódico").font(.headline)
-        if let every {
-          Text("\(everyLabel(every)) · próximo \(shortDay(item?["next"]?.string ?? ""))").font(.subheadline).foregroundStyle(.secondary)
-        } else {
-          Text("No es un pago periódico").font(.subheadline).foregroundStyle(.secondary)
+    let rule = r["rules"]?[key]
+    let amounts = (rule?["amounts"]?.array ?? []).compactMap(\.number).map { Int($0) }
+    let from = rule?["from"]?.string
+    let joined = (rule?["keys"]?.array ?? []).compactMap(\.string)
+    let others = items.filter { ($0["key"]?.string).map { $0 != key && !$0.hasPrefix("sub:") } ?? false }
+    let charges = (item?["charges"]?.array ?? []).map { (date: $0["date"]?.string ?? "", amount: Int($0["amount"]?.number ?? 0)) }
+    let change = { (more: [(String, JSONValue?)]) in Task { await model.markRecurring(key, .string(every ?? "month"), more) } }
+    let keys = { (ks: [String]) in [("keys", JSONValue.array(ks.map(JSONValue.string)))] as [(String, JSONValue?)] }
+    let notes = [amounts.isEmpty ? nil : String(localized: "Solo los pagos de \(amounts.map { fmtMoney($0) }.formatted(.list(type: .or)))"),
+                 from.map { String(localized: "Desde el \(shortDay($0))") },
+                 joined.isEmpty ? nil : String(localized: "También \(joined.map(name).formatted(.list(type: .and)))")].compactMap(\.self)
+    return VStack(alignment: .leading, spacing: 12) {
+      HStack(spacing: 12) {
+        IconBadge(lucide: "repeat", tint: every == nil ? .secondary : .accentColor)
+        VStack(alignment: .leading, spacing: 2) {
+          Text("Pago periódico").font(.headline)
+          if let every {
+            Text("\(everyLabel(every)) · próximo \(shortDay(item?["next"]?.string ?? ""))").font(.subheadline).foregroundStyle(.secondary)
+          } else {
+            Text("No es un pago periódico").font(.subheadline).foregroundStyle(.secondary)
+          }
         }
+        Spacer(minLength: 8)
+        Menu {
+          recurringItems(every: every, said: r["rules"]?[key]) { e in Task { await model.markRecurring(key, e) } }
+          if every != nil {
+            ReminderToggle(key: key, r: r)
+            Divider()
+            // Another recurring payment that is this one under another name: its payments count as this one's.
+            if !others.isEmpty {
+              Menu("Es el mismo que…", systemImage: "arrow.triangle.merge") {
+                ForEach(others.indices, id: \.self) { n in
+                  let k = others[n]["key"]?.string ?? ""
+                  Button(model.payeeName(key: k, others[n]["payee"]?.string ?? k)) { change(keys(joined + [k])) }
+                }
+              }
+            }
+            ForEach(joined, id: \.self) { k in
+              Button("Separar \(name(k))", systemImage: "arrow.triangle.branch") { change(keys(joined.filter { $0 != k })) }
+            }
+            if !amounts.isEmpty { Button("Contar todos sus pagos", systemImage: "equal.circle") { change([("amounts", .array([]))]) } }
+            if from != nil { Button("Contar también los de antes", systemImage: "clock.arrow.circlepath") { change([("from", .null)]) } }
+          }
+        } label: {
+          Text("Cambiar")
+        }
+        .menuStyle(.button).buttonStyle(.bordered).controlSize(.small).fixedSize()
       }
-      Spacer(minLength: 8)
-      Menu {
-        recurringItems(every: every, said: r["rules"]?[key]) { e in Task { await model.markRecurring(key, e) } }
-      } label: {
-        Text("Cambiar")
-      }
-      .menuStyle(.button).buttonStyle(.bordered).controlSize(.small).fixedSize()
+      if !notes.isEmpty { Text(verbatim: notes.joined(separator: " · ")).font(.footnote).foregroundStyle(.secondary) }
+      if Set(charges.map(\.amount)).count > 1 { RecurringPriceChart(charges: charges) }
     }
     .cardStyle()
   }
+
+  /// A payee's name from its key: one of its movements' (as shown), or the key.
+  func name(_ k: String) -> String { model.store.transactions.first { merchantKey($0) == k }.map(model.payeeName) ?? k }
 }
 
 // MARK: - What a figure is made of

@@ -154,6 +154,7 @@ private struct PriceChart: View {
   @State private var span = Span.year
   @State private var quote: Quote?
   @State private var loading = true
+  @AppStorage("chart.price") private var kind = ChartKind.line
 
   enum Span: CaseIterable, Identifiable {
     case month, half, year, five, all
@@ -180,6 +181,8 @@ private struct PriceChart: View {
         if let change {
           Text(signedPct(change)).font(.subheadline.weight(.medium)).monospacedDigit().foregroundStyle(change >= 0 ? .green : .red)
         }
+        Spacer()
+        ChartKindMenu($kind, kinds: [.line, .area, .bar])
       }
       Text(verbatim: (["Yahoo Finance", quote?.symbol, quote?.exchange] as [String?]).compactMap { $0?.isEmpty == false ? $0 : nil }.joined(separator: " · "))
         .font(.footnote).foregroundStyle(.secondary)
@@ -194,7 +197,7 @@ private struct PriceChart: View {
         Text("Yahoo Finance no tiene su histórico.").font(.subheadline).foregroundStyle(.secondary).frame(maxWidth: .infinity, minHeight: 80)
       } else {
         Chart {
-          ForEach(points) { LineMark(x: .value("Fecha", $0.date), y: .value("Precio", $0.price)).interpolationMethod(.monotone) }
+          ForEach(points) { KindMark(kind, x: .value("Fecha", $0.date), y: .value("Precio", $0.price), dots: false) }
           if let avg {
             RuleMark(y: .value("Precio medio", avg))
               .foregroundStyle(.secondary)

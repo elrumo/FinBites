@@ -63,6 +63,11 @@ again, or the pill, hides it; where a bar is something to open (a payslip on Res
 has a chevron and opens it. Ring charts (`sectorTap`) dim the other parts and say the one tapped in the middle, in place
 of the total. Resumen's split bar doesn't: its legend says each part.
 
+**A chart's kind.** A button at a chart's top right, beside its title (`ChartKindMenu`), draws it as bars, lines or an
+area (`KindMark`), and a split of a whole (Reparto del bruto, an Asistente chart of one series) as a ring too. Each
+chart keeps the choice (`@AppStorage("chart.<name>")`); Evolución and Tipo de retención, until one is picked, use
+lines by month and bars by year. An Asistente chart keeps it while it's on screen.
+
 ## Structure
 
 ### Navigation
@@ -371,10 +376,13 @@ answer is the `esppDiscount` memory. The upload sheet shows the same questions o
    - `chartXSelection` + `.onTapGesture` opens that payslip.
    - Heights: 240 pt on iPhone, 300 pt on iPad and Mac.
 4. **Tus acciones** (`SharesCard.vue`), only if there's ESPP or RSU:
-   - a ticker field ("Ticker, p. ej. IBM") with "Ver";
-   - the quote line, and "ESPP con tu descuento del {x %}." in the hint when there is one;
-   - four tiles: ESPP aportado, RSU recibidas, Valen hoy, Ganancia;
-   - a per-year table (a `Grid` on iPhone, `Table` on Mac).
+   - the total, large: «Invertido en acciones» (ESPP and RSU), or «Valen hoy» with a quote, with the gain (€ and %)
+     in a green or red capsule and how many shares;
+   - one bar split ESPP (chart4) and RSU (chart8), with the two totals under it;
+   - a row a year: the year, its amount (with a quote, what it's worth and its gain %) and a bar as long as that
+     amount is of the longest year's;
+   - at the foot, the quote line with «Cambiar», or the ticker field ("Ticker, p. ej. IBM") with "Ver", and the hint
+     ("ESPP con tu descuento del {x %}." when there is one).
 5. **Evolución** (`TrendChart.vue`):
    - Años / Meses and Valor / Año contra año / Mes contra mes pickers;
    - metric toggles as capsule buttons (at least one stays on);
@@ -506,8 +514,9 @@ Footers:
 
 - **Cuentas:** Patrimonio, Tienes and Debes (`netWorth`, with the server's euro rates in server mode), the bank
   connections and their health ("Permiso caducado", "Error al leer", "Leyendo…", "Caduca en N d", "Al día", with
-  "Renovar"), then the accounts by type. A row's menu: Editar, Importar extracto, Ocultar en movimientos, Archivar,
-  Borrar (manual accounts). Tapping an account (here, on Inicio's «Cuentas», or a portfolio in Inversiones) opens its
+  "Renovar"), a notice for each card statement stored the wrong way round (`BackwardsImports`: «Darles la vuelta»
+  turns it round, `/api/transactions/flip`), then the accounts by type. A row's menu: Editar, Importar extracto,
+  Ocultar en movimientos, Archivar, Borrar (manual accounts). Tapping an account (here, on Inicio's «Cuentas», or a portfolio in Inversiones) opens its
   page (`AccountDetail`, `AppModel.openAccount`): a sheet on iPhone and iPad, the inspector beside the screen on the Mac.
   It has the balance, what came in and went out in the last 12 months and month by month, a brokerage account's
   portfolio and holdings (the server's), its movements by month, and «Editar». The + menu: Añadir una cuenta, Importar extracto and, with a server that has Enable
@@ -529,6 +538,21 @@ Footers:
   un pago periódico este día» under a day of the calendar) adds one by hand, like a subscription app: name, amount,
   how often, first charge, category, website (its logo); it joins the totals, the history, the next ones and the
   calendar, marked «Lo añadiste tú», and tapping it opens the same editor, with «Borrar» (`PUT /api/recurring/own`).
+  In the app, a new one can instead be «Elegir uno de tus movimientos» (`RecurringFromMove.swift`): a payment out of any
+  account or card, searched as in Movimientos; then how often (guessed from its payee's payments of that price),
+  «Contar los pagos anteriores iguales» (on to start with; off, it counts from that payment on) and «Otros importes del
+  mismo comercio», a switch per price: on, it's the same payment at another price; off, like other purchases at that
+  shop, it doesn't count (the rule's `amounts`, left out when every payment to it counts, so a later rise counts too).
+  Its payee's page then says what counts («Solo los pagos de…», «Desde el…», «También…») and its «Cambiar» menu has
+  «Es el mismo que…» (another recurring payment under another name joins it: `keys`), «Separar…», «Contar todos sus
+  pagos» and «Contar también los de antes»; «Su precio» charts what it cost each time once its price has changed.
+  The bell («Avisos de pagos», `RecurringReminders.swift`, `RecurringReminders.vue`) sets the reminders, the same on the
+  web and every device (`PUT /api/recurring/reminders`): «Notificaciones en la app» and «Por email» (off when the server
+  has no Mailgun), «Días antes» (2 to start with, 0 to 30), and «De qué pagos»: every one, those to come too, or «Solo
+  los que elija», each with its switch. While they're on, a payment's menu (and the «Cambiar» menu on its payee's page)
+  has «Avisarme». Each device schedules its own notifications from `upcoming` at 9:00 that many days before (the soonest
+  60), again when the app comes to the front and after any change; title the payee, «Pago periódico», then when and
+  how much (no amount with «Ocultar cifras»). The server emails what's due once a day, never the same one twice.
 - **Comercios y personas** (`Profiles.swift`, `PayeeAvatar.vue`, `PayeeProfileEditor.vue`): every movement shows its
   payee's profile, its clean name and picture (a contact's photo, a business's logo from logo.dev, a person's
   initials, else the category's icon), the bank's text below where it differs. The server's AI names the payees nobody

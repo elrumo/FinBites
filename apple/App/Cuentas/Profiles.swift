@@ -42,13 +42,16 @@ extension AppModel {
   private static var localURL: URL { URL.applicationSupportDirectory.appending(path: "payee-profiles.json") }
   /// A contact's name and photo go to the server (so the web shows them) unless the user turned it off.
   var syncContacts: Bool { UserDefaults.standard.object(forKey: "syncContacts") as? Bool ?? true }
-  /// The logo.dev key: the server's, or this build's (`FB_LOGODEV_PUBLIC_KEY`) without a server.
-  var logoKey: String { store is ServerStore ? profileSupport.logoKey : (Bundle.main.object(forInfoDictionaryKey: "FBLogoDevKey") as? String ?? "") }
+  /// The logo.dev key: the server's (the demo's too, over a server), or this build's (`FB_LOGODEV_PUBLIC_KEY`) without one.
+  var logoKey: String { store is ServerStore || previous is ServerStore ? profileSupport.logoKey : (Bundle.main.object(forInfoDictionaryKey: "FBLogoDevKey") as? String ?? "") }
+
+  /// The demo's businesses' websites, so it shows their logos as a server's profiles would.
+  private static let demoSites = ["netflix": "netflix.com", "mercadona": "mercadona.es", "lidl": "lidl.es", "repsol": "repsol.es", "amazon": "amazon.es"]
 
   /// A payee's profile: the server's (or the device's), with a contact kept only here on top.
   func profile(_ key: String) -> PayeeProfile? {
     let local = localProfiles[key]
-    var p = payeeProfiles[key] ?? local
+    var p = payeeProfiles[key] ?? local ?? (isDemo ? Self.demoSites[key].map { PayeeProfile(key: key, name: bankName(key), domain: $0) } : nil)
     if let local, local.contact != nil, payeeProfiles[key] != nil {
       p?.name = local.name; p?.kind = "person"; p?.contact = local.contact; p?.photo = local.photo
     }

@@ -81,6 +81,10 @@ public protocol FinanceStore: AnyObject, Observable {
   /// "Importar extracto": the file read and shown first, then stored by sending it again.
   func previewImport(_ request: ImportRequest) async throws -> ImportPreview
   func commitImport(_ request: ImportRequest) async throws -> ImportResult
+  /// Statements stored in a card the wrong way round, purchases as money in (`GET /api/imports/backwards`).
+  func backwardsImports() async throws -> [BackwardsImport]
+  /// Movements stored the wrong way round turned round (`POST /api/transactions/flip`, turnedRound) → how many.
+  func flip(transactions ids: [String]) async throws -> Int
 }
 
 public extension FinanceStore {

@@ -39,6 +39,7 @@ struct CuentasView: View {
         #else
         List {
           Section { NetWorthHeader(worth: netWorth(accounts, model.rates)) }
+          BackwardsImports()
           if !connections.isEmpty {
             Section("Bancos conectados") {
               ForEach(Array(connections.enumerated()), id: \.offset) { _, c in ConnectionRow(c: c) { model.act(on: $0, $1, open: openURL) } }
@@ -69,8 +70,9 @@ struct CuentasView: View {
     #if os(iOS)
     .toolbar { ToolbarItem(placement: .primaryAction) { AddMenu() } }  // the Mac's window has it (MacRootView)
     #endif
-    .refreshable { await model.store.refresh(); await model.loadBankLive() }
+    .refreshable { await model.store.refresh(); await model.loadBankLive(); await model.loadBackwards() }
     .task { if model.due("bankLive") { await model.loadBankLive() } }
+    .task(id: model.store.transactions.count) { await model.loadBackwards() }
     .sheet(item: $editing) { a in AccountEditor(account: a) }
     .confirmationDialog(Text("¿Borrar \(deleting?.shownName ?? "")?"), isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }), titleVisibility: .visible) {
       Button("Borrar la cuenta y sus movimientos", role: .destructive) {
@@ -96,6 +98,7 @@ struct CuentasView: View {
           Tile(title: "Tienes", icon: "arrow.down.left", tint: .green) { MoneyText(minor: worth.assets) }
           Tile(title: "Debes", icon: "arrow.up.right", tint: .red) { MoneyText(minor: -worth.debts) }
         }
+        BackwardsImports().cardStyle()
         if !connections.isEmpty {
           VStack(alignment: .leading, spacing: 4) {
             Text("Bancos conectados").font(.headline).padding(.bottom, 6)

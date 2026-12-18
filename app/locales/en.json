@@ -2011,5 +2011,22 @@
   "No hay cotización de ese día para saber cuántas acciones eran.": "No share price for that day to tell how many shares they were.",
   "No sé lo que costaron: añade sus compras (importa el extracto del bróker) o súmalo a mano.": "I don’t know what they cost: add their purchases (import the broker statement) or add it by hand.",
   "Parte de las acciones son de antes de lo que tiene la app: cuestan lo que dice el precio medio de tu bróker.": "Some of the shares are from before what the app has: they cost what your broker’s average price says.",
-  "Falta el cambio de divisa de ese día.": "The exchange rate for that day is missing."
+  "Falta el cambio de divisa de ese día.": "The exchange rate for that day is missing.",
+  "Avisos de pagos": "Payment reminders",
+  "Avisarme": "Remind me",
+  "Te avisamos antes de cada pago periódico, por la mañana.": "We remind you before each recurring payment, in the morning.",
+  "Notificaciones en la app": "Notifications in the app",
+  "En tu iPhone, iPad y Mac con la app de FinBites.": "On your iPhone, iPad and Mac with the FinBites app.",
+  "Por email": "By email",
+  "A la dirección de tu cuenta.": "To your account’s address.",
+  "Este servidor no envía emails.": "This server doesn’t send emails.",
+  "Días antes": "Days before",
+  "El mismo día del pago.": "On the day of the payment.",
+  "De qué pagos": "Which payments",
+  "Todos los pagos periódicos": "All recurring payments",
+  "También los que aparezcan más adelante.": "Including any that turn up later.",
+  "Solo los que elija": "Only the ones I pick",
+  "Estos pagos periódicos llegan pronto:": "These recurring payments are coming up:",
+  "Ver tus pagos periódicos": "See your recurring payments",
+  "Te escribimos porque activaste los avisos por email de tus pagos periódicos en FinBites. Puedes cambiarlos en Pagos periódicos › Avisos de pagos.": "You’re getting this because you turned on email reminders for your recurring payments in FinBites. You can change them in Recurring payments › Payment reminders."
 }

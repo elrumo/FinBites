@@ -191,8 +191,27 @@ export function statementFixtures() {
     none: 'a;b;c\n1;2;3\n',
     many: `Fecha;Importe\n${Array.from({ length: 23 }, () => 'mal;1').join('\n')}\n`,
     open: 'Fecha,Importe\n"2026-11-01,5\n',
-    empty: ''
+    empty: '',
+    amex: 'Fecha,Descripción,Importe,Detalles ampliados,Aparece en su Estado de Cuenta como,Dirección,Población/Provincia,Código postal,País,Referencia,Categoría\n15/06/2026,CUOTA MENSUAL DE LA TARJETA,"8,00",,CUOTA MENSUAL DE LA TARJETA,,,,,\'100\',\n11/06/2026,UNIQLO CASTELLANA       MADRID,"81,40",,UNIQLO CASTELLANA       MADRID,"PASEO 1\nMADRID",,28046,SPAIN,\'AT1\',Productos-Vestimenta\n18/05/2026,RECIBO ENVIADO A SU BANCO.,"-2199,52",,RECIBO ENVIADO A SU BANCO.,,,,,\'101\','
   }
+  // A card's file: guessed as one, and columns sent back without `negate` (the app's, up to build 16) or with it.
+  const cardText = 'Date,Description,Amount\n2026-06-01,SHOP,12.00\n2026-06-02,CAFE,3.50\n2026-06-03,PAYMENT THANK YOU,-15.50'
+  const { negate: _, ...amexSent } = statements.guessMapping(statements.parseCsv(csvs.amex!))!
+  const cards = ([
+    [cardText, true, null], [cardText, false, null], [cardText, true, statements.guessMapping(statements.parseCsv(cardText))!],
+    [csvs.amex!, false, amexSent], [csvs.amex!, false, { ...amexSent, negate: false }], [csvs.amex!, true, { ...amexSent, negate: true }]
+  ] as const).map(([text, card, mapping]) => ({ text, card, mapping, output: statements.parseStatement(text, { mapping: mapping ?? undefined, card }) }))
+  // Movements stored backwards: turned round with their keys, and a card's import that is mostly money in found.
+  const t = (id: string, amount: number, importId: string | null, account = 'amex') => ({ id, account, amount, ...(importId && { importId }), bookingDate: `2026-06-0${id.length}` })
+  const backwards = ['a', 'bb', 'ccc', 'dddd', 'eeeee'].map((id, i) => t(id, i === 4 ? -219952 : 1000, 'csv'))
+  const right = ['f', 'gg', 'hhh', 'iiii', 'jjjjj'].map((id, i) => t(id, i === 4 ? 219952 : -1000, 'pdf'))
+  const older = ['l', 'mm', 'nnn', 'oooo', 'ppppp', 'qqqqqq'].map(id => t(id, 500, 'old'))
+  const backTs = [...backwards, ...right, ...older, ...backwards.map(x => ({ ...x, id: `${x.id}2`, account: 'bank', importId: 'n43' })), t('k', 5, null), ...['r', 'ss', 'ttt', 'uuuu'].map(id => t(id, 100, 'few'))]
+  const turn = [
+    ...statements.parseStatement(cardText).rows,
+    { amount: -500, bookingDate: '2026-06-01', externalId: 'bank-id-1', original: { amount: -600, currency: 'USD' } },
+    { amount: 700, bookingDate: '2026-06-02', externalId: '' }
+  ]
   const userMapping: statements.CsvMapping = { header: 0, date: 0, description: 1, amount: 2, decimal: ',', dates: 'dmy', defaultCurrency: 'usd' }
   const userText = 'x;y;z\n1/2/2026;Algo;"1.234,5"\n'
   return {
@@ -205,6 +224,9 @@ export function statementFixtures() {
     })),
     userMapping: { text: userText, mapping: userMapping, currency: 'GBP', output: statements.parseStatement(userText, { mapping: userMapping, currency: 'GBP' }) },
     statementCurrency: statements.parseStatement(csvs.us!, { currency: 'USD' }),
+    cards,
+    backwards: { ts: backTs, cards: ['amex'], output: statements.backwardsImports(backTs, new Set(['amex'])) },
+    turnedRound: turn.map(r => [r, statements.turnedRound(r)]),
     readDate: ([
       ['15/03/2026', 'dmy'], ['2026-03-15', 'ymd'], ['15.03.26', 'dmy'], ['03/15/2026', 'mdy'], ['31/02/2026', 'dmy'], ['2026-03-15T10:00:00', 'ymd'],
       ['15/03/2026 10:00', 'dmy'], ['1/2/2026', 'dmy'], ['15/3', 'dmy'], ['', 'dmy'], ['aa/bb/cccc', 'dmy'], ['29/02/2024', 'dmy'], ['29/02/2025', 'dmy'],

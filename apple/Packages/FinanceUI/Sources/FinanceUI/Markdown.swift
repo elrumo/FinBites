@@ -367,13 +367,20 @@ public struct AIChartView: View {
   @Environment(\.hideAmounts) private var hidden
   /// The donut's part tapped, said in its middle.
   @State private var sector: Int?
+  /// The kind picked instead of the AI's.
+  @State private var picked: ChartKind?
   public init(code: String, streaming: Bool = false) { self.code = code; self.streaming = streaming }
 
   public var body: some View {
     if let c = AIChartSpec(code) {
+      let kind = picked ?? (c.type == "donut" ? .pie : ChartKind(rawValue: c.type) ?? .bar)
       VStack(alignment: .leading, spacing: 12) {
-        if !c.title.isEmpty { Text(c.title).font(.subheadline.weight(.semibold)) }
-        if c.type == "donut" { donut(c) } else { chart(c).frame(height: 220) }
+        HStack(alignment: .firstTextBaseline) {
+          Text(c.title).font(.subheadline.weight(.semibold)).frame(maxWidth: .infinity, alignment: .leading)
+          // A pie only of one series' parts.
+          ChartKindMenu(Binding { kind } set: { picked = $0 }, kinds: c.categories.count == 1 ? ChartKind.allCases : ChartKind.series)
+        }
+        if kind == .pie { donut(c) } else { chart(c, kind).frame(height: 220) }
       }
       .padding(14)
       .frame(maxWidth: .infinity, alignment: .leading)
@@ -390,20 +397,20 @@ public struct AIChartView: View {
 
   static let palette: [Color] = [.chart1, .chart2, .chart3, .chart4, .chart5, .chart6, .chart7, .chart8, .chart9, .chart10]
 
-  @ViewBuilder func chart(_ c: AIChartSpec) -> some View {
+  @ViewBuilder func chart(_ c: AIChartSpec, _ kind: ChartKind) -> some View {
     let points = c.rows.flatMap { r in c.categories.compactMap { k in r.values[k.key].map { (x: r.x, label: k.label, v: $0) } } }
     let labels = c.categories.map(\.label)
     // One series of a few bars: each bar says its amount, and the axis goes.
-    let labelled = c.type == "bar" && labels.count == 1 && points.count <= 8
+    let labelled = kind == .bar && labels.count == 1 && points.count <= 8
     let top = points.map(\.v).max() ?? 0
     Chart {
       ForEach(Array(points.enumerated()), id: \.offset) { _, p in
-        switch c.type {
-        case "line":
+        switch kind {
+        case .line:
           LineMark(x: .value(c.index, p.x), y: .value("Valor", p.v))
             .foregroundStyle(by: .value("Serie", p.label)).symbol(by: .value("Serie", p.label))
             .interpolationMethod(.monotone).lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
-        case "area":
+        case .area:
           AreaMark(x: .value(c.index, p.x), y: .value("Valor", p.v), stacking: c.stacked ? .standard : .unstacked)
             .foregroundStyle(by: .value("Serie", p.label)).opacity(c.stacked ? 0.9 : 0.45).interpolationMethod(.monotone)
         default:

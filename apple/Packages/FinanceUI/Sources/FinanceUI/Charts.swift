@@ -29,11 +29,12 @@ public struct MonthlyChart: View {
   }
   let payslips: [Payslip]
   let mode: Mode
+  let kind: ChartKind
   let open: (Payslip) -> Void
   @Environment(\.hideAmounts) private var hidden
 
-  public init(_ payslips: [Payslip], mode: Mode, open: @escaping (Payslip) -> Void) {
-    self.payslips = payslips; self.mode = mode; self.open = open
+  public init(_ payslips: [Payslip], mode: Mode, kind: ChartKind = .bar, open: @escaping (Payslip) -> Void) {
+    self.payslips = payslips; self.mode = mode; self.kind = kind; self.open = open
   }
 
   struct Point: Identifiable { let id: Int; let x: String; let series: String; let value: Double }
@@ -56,9 +57,10 @@ public struct MonthlyChart: View {
   public var body: some View {
     let labels = self.labels
     Chart(points) { pt in
-      BarMark(x: .value("Mes", pt.x), y: .value("Importe", pt.value))
+      // Where the gross went piles up, as its bars do; gross and net overlap.
+      KindMark(kind, x: .value("Mes", pt.x), y: .value("Importe", pt.value), series: .value("Serie", pt.series), stacked: mode == .cats)
         .foregroundStyle(by: .value("Serie", pt.series))
-        .position(by: .value("Serie", mode == .net ? pt.series : "todo"))
+        .position(by: .value("Serie", mode == .net && kind == .bar ? pt.series : "todo"))
     }
     .chartForegroundStyleScale(domain: mode == .cats ? Cat.allCases.map(\.localizedLabel) : Self.net,
                                range: mode == .cats ? Cat.allCases.map(\.color) : [.chart2, .chart1])
@@ -84,17 +86,18 @@ public struct MonthlyChart: View {
   }
 }
 
-/// Evolución: the chosen figures per year (bars) or per month (lines), as they are or as change.
+/// Evolución: the chosen figures per year (bars) or per month (lines) unless `kind` says, as they are or as change.
 public struct TrendChart: View {
   let rows: [TrendRow]
   let metrics: [Metric]
   let months: Bool
   let compare: Compare
+  let kind: ChartKind?
   let open: (String) -> Void
   @Environment(\.hideAmounts) private var hidden
 
-  public init(rows: [TrendRow], metrics: [Metric], months: Bool, compare: Compare, open: @escaping (String) -> Void = { _ in }) {
-    self.rows = rows; self.metrics = metrics; self.months = months; self.compare = compare; self.open = open
+  public init(rows: [TrendRow], metrics: [Metric], months: Bool, compare: Compare, kind: ChartKind? = nil, open: @escaping (String) -> Void = { _ in }) {
+    self.rows = rows; self.metrics = metrics; self.months = months; self.compare = compare; self.kind = kind; self.open = open
   }
 
   struct Point: Identifiable { let id: Int; let x: String; let metric: Metric; let value: Double }
@@ -103,16 +106,11 @@ public struct TrendChart: View {
     let shown = Metric.allCases.filter(metrics.contains)
     let points = rows.flatMap { r in shown.map { (localizedMonth(r.x), $0, r[$0]) } }.enumerated()
       .compactMap { i, p in p.2.isFinite ? Point(id: i, x: p.0, metric: p.1, value: p.2) : nil }
+    let kind = kind ?? (months ? .line : .bar)
     Chart(points) { pt in
-      if months {
-        LineMark(x: .value("Periodo", pt.x), y: .value("Valor", pt.value))
-          .foregroundStyle(by: .value("Cifra", pt.metric.localizedLabel))
-          .interpolationMethod(.monotone)
-      } else {
-        BarMark(x: .value("Periodo", pt.x), y: .value("Valor", pt.value))
-          .foregroundStyle(by: .value("Cifra", pt.metric.localizedLabel))
-          .position(by: .value("Cifra", pt.metric.localizedLabel))
-      }
+      KindMark(kind, x: .value("Periodo", pt.x), y: .value("Valor", pt.value), series: .value("Cifra", pt.metric.localizedLabel))
+        .foregroundStyle(by: .value("Cifra", pt.metric.localizedLabel))
+        .position(by: .value("Cifra", kind == .bar ? pt.metric.localizedLabel : ""))
     }
     .chartForegroundStyleScale(domain: shown.map(\.localizedLabel), range: shown.map(\.color))
     .chartXScale(domain: rows.map { localizedMonth($0.x) })
@@ -145,7 +143,10 @@ public struct RateChart: View {
   let rows: [TrendRow]
   let months: Bool
   let compare: Compare
-  public init(rows: [TrendRow], months: Bool, compare: Compare) { self.rows = rows; self.months = months; self.compare = compare }
+  let kind: ChartKind?
+  public init(rows: [TrendRow], months: Bool, compare: Compare, kind: ChartKind? = nil) {
+    self.rows = rows; self.months = months; self.compare = compare; self.kind = kind
+  }
 
   struct Point: Identifiable { let id: Int; let x: String; let series: String; let value: Double }
 
@@ -153,13 +154,10 @@ public struct RateChart: View {
     let series = [String(localized: "Retenido sobre bruto"), String(localized: "Tipo en la nómina")]
     let points = rows.flatMap { r in [(localizedMonth(r.x), series[0], r.rate), (localizedMonth(r.x), series[1], r.printed)] }.enumerated()
       .compactMap { i, p in p.2.isFinite ? Point(id: i, x: p.0, series: p.1, value: p.2) : nil }
+    let kind = kind ?? (months ? .line : .bar)
     Chart(points) { pt in
-      if months {
-        LineMark(x: .value("Periodo", pt.x), y: .value("Tipo", pt.value)).foregroundStyle(by: .value("Serie", pt.series))
-      } else {
-        BarMark(x: .value("Periodo", pt.x), y: .value("Tipo", pt.value))
-          .foregroundStyle(by: .value("Serie", pt.series)).position(by: .value("Serie", pt.series))
-      }
+      KindMark(kind, x: .value("Periodo", pt.x), y: .value("Tipo", pt.value), series: .value("Serie", pt.series))
+        .foregroundStyle(by: .value("Serie", pt.series)).position(by: .value("Serie", kind == .bar ? pt.series : ""))
     }
     .chartForegroundStyleScale(domain: series, range: [Color.chart2, Color.secondary])
     .chartXScale(domain: rows.map { localizedMonth($0.x) })
@@ -192,15 +190,33 @@ func localizedMonth(_ x: String) -> String {
   return String(localized: String.LocalizationValue(m)) + x.dropFirst(3)
 }
 
-/// A donut of the gross split, with the total in the middle (Desglose); a part tapped says its own in the middle.
+/// A donut of the gross split, with the total in the middle (Desglose); a part tapped says its own in the middle. Or,
+/// as `.bar`, a bar a part.
 public struct DonutChart: View {
   let parts: [(cat: Cat, value: Double)]
   let total: Double
+  let kind: ChartKind
   @State private var picked: Int?
-  public init(_ parts: [(cat: Cat, value: Double)], total: Double) { self.parts = parts; self.total = total }
+  public init(_ parts: [(cat: Cat, value: Double)], total: Double, kind: ChartKind = .pie) { self.parts = parts; self.total = total; self.kind = kind }
   public var body: some View {
+    Group {
+      if kind == .bar {
+        Chart(Array(parts.enumerated()), id: \.offset) { _, p in
+          BarMark(x: .value("Importe", p.value), y: .value("Destino", p.cat.localizedLabel))
+            .foregroundStyle(p.cat.color)
+            .cornerRadius(3)
+        }
+        .chartXAxis(.hidden)
+      } else {
+        donut
+      }
+    }
+    .accessibilityLabel("Reparto del bruto: \(parts.map { "\($0.cat.localizedLabel) \(eur0($0.value))" }.joined(separator: ", "))")
+  }
+
+  var donut: some View {
     let part = picked.flatMap { parts.indices.contains($0) ? parts[$0] : nil }
-    Chart(Array(parts.enumerated()), id: \.offset) { i, p in
+    return Chart(Array(parts.enumerated()), id: \.offset) { i, p in
       SectorMark(angle: .value("Importe", p.value), innerRadius: .ratio(0.62), angularInset: 1)
         .foregroundStyle(p.cat.color)
         .opacity(picked == nil || picked == i ? 1 : 0.35)
@@ -219,7 +235,6 @@ public struct DonutChart: View {
       }
     }
     .sectorTap(parts.map(\.value), picked: $picked)
-    .accessibilityLabel("Reparto del bruto: \(parts.map { "\($0.cat.localizedLabel) \(eur0($0.value))" }.joined(separator: ", "))")
   }
 }
 

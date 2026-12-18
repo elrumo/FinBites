@@ -69,12 +69,16 @@ private struct Stats: View {
 
 private struct Split: View {
   let a: Annual
+  @AppStorage("chart.split") private var kind = ChartKind.pie
   var body: some View {
     let parts = Cat.allCases.map { ($0, jsRound(a.cats[$0])) }.filter { $0.1 > 0 }
     let total = sum(parts) { $0.1 }
     VStack(alignment: .leading, spacing: 12) {
-      SectionHeader(title: String(localized: "Reparto del bruto"), hint: String(localized: "Cada euro bruto de \(String(a.year)), por destino."))
-      DonutChart(parts.map { (cat: $0.0, value: $0.1) }, total: a.gross).frame(height: 220)
+      HStack(alignment: .firstTextBaseline) {
+        SectionHeader(title: String(localized: "Reparto del bruto"), hint: String(localized: "Cada euro bruto de \(String(a.year)), por destino."))
+        ChartKindMenu($kind, kinds: [.pie, .bar])
+      }
+      DonutChart(parts.map { (cat: $0.0, value: $0.1) }, total: a.gross, kind: kind).frame(height: 220)
       ForEach(parts, id: \.0) { c, v in
         LegendRow(color: c.color, label: c.localizedLabel, share: v / total * 100, value: v, format: eur0)
       }

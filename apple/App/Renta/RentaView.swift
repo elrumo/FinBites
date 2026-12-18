@@ -1,4 +1,5 @@
 import FinanceCore
+import FinanceData
 import FinanceUI
 import SwiftUI
 
@@ -28,6 +29,7 @@ struct RentaView: View {
             VStack(spacing: 20) {
               Outcome(year: a.year, form: form, r: r)
               RentaWizard(year: a.year)
+              if model.store is ServerStore { RentaMoves(year: a.year) }
               Fields(year: a.year, form: form, edits: $edits)
               if wide {
                 CardRow(spacing: 20, equalHeights: false) {

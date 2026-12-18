@@ -193,6 +193,96 @@
       {
         "error": "Ejercicio no válido"
       }
+    ],
+    [
+      {
+        "year": 2026,
+        "links": {
+          "2026-03:espp": "US4592001014",
+          "2026-06:rsu": "IBM",
+          "2026-07:nope": "IBM",
+          "2026-08:rsu": "lower",
+          "x": "IBM"
+        },
+        "found": [
+          {
+            "kind": "savings",
+            "label": "Venta de acciones",
+            "amount": 5230.5,
+            "note": "n",
+            "ids": [
+              "a1",
+              "a1",
+              "b-2",
+              "bad id"
+            ],
+            "sale": true,
+            "security": "IBM"
+          },
+          {
+            "kind": "extraDed",
+            "label": "Donativos",
+            "amount": 200,
+            "ids": [
+              "c3"
+            ],
+            "sale": "yes",
+            "security": "not one"
+          },
+          {
+            "kind": "general",
+            "label": "Sin movimientos",
+            "amount": 10,
+            "ids": []
+          }
+        ],
+        "skipped": [
+          "d4",
+          "d4",
+          "e5",
+          "$"
+        ]
+      },
+      {
+        "value": {
+          "year": 2026,
+          "facts": [],
+          "items": [],
+          "next": null,
+          "summary": "",
+          "links": {
+            "2026-03:espp": "US4592001014",
+            "2026-06:rsu": "IBM"
+          },
+          "found": [
+            {
+              "kind": "savings",
+              "label": "Venta de acciones",
+              "amount": 5230.5,
+              "note": "n",
+              "ids": [
+                "a1",
+                "b-2"
+              ],
+              "sale": true,
+              "security": "IBM"
+            },
+            {
+              "kind": "extraDed",
+              "label": "Donativos",
+              "amount": 200,
+              "note": "",
+              "ids": [
+                "c3"
+              ]
+            }
+          ],
+          "skipped": [
+            "d4",
+            "e5"
+          ]
+        }
+      }
     ]
   ],
   "cleanProfiles": [
@@ -437,6 +527,76 @@
         "items": [],
         "next": null,
         "summary": ""
+      }
+    },
+    {
+      "profile": {
+        "year": 2026,
+        "facts": [],
+        "items": [],
+        "next": null,
+        "summary": "",
+        "links": {
+          "2026-03:espp": "IBM"
+        },
+        "found": [
+          {
+            "kind": "extraDed",
+            "label": "Donativos",
+            "amount": 200,
+            "note": "",
+            "ids": [
+              "c3"
+            ]
+          }
+        ],
+        "skipped": [
+          "d4"
+        ]
+      },
+      "facts": [
+        "Donó 250 €"
+      ],
+      "items": [
+        {
+          "kind": "extraDed",
+          "label": "Donativos",
+          "amount": 200,
+          "note": ""
+        }
+      ],
+      "output": {
+        "year": 2026,
+        "facts": [
+          "Donó 250 €"
+        ],
+        "items": [
+          {
+            "kind": "extraDed",
+            "label": "Donativos",
+            "amount": 200,
+            "note": ""
+          }
+        ],
+        "next": null,
+        "summary": "",
+        "links": {
+          "2026-03:espp": "IBM"
+        },
+        "found": [
+          {
+            "kind": "extraDed",
+            "label": "Donativos",
+            "amount": 200,
+            "note": "",
+            "ids": [
+              "c3"
+            ]
+          }
+        ],
+        "skipped": [
+          "d4"
+        ]
       }
     }
   ],
