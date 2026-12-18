@@ -342,7 +342,8 @@ struct PayeeAvatar: View {
 // MARK: - Editing one
 
 /// A payee's name, whether it's a business (its website, for the logo) or a person (a contact), its own categories (and
-/// whether its movements, past and to come, get them), and going back to the bank's text.
+/// whether its movements, past and to come, get them), and going back to the bank's text. Under them, what it adds up
+/// to (PayeeHistoryCards), its movements, and a question about it for the Asistente.
 struct ProfileEditor: View, @MainActor Identifiable {
   let key: String
   var id: String { key }
@@ -364,6 +365,8 @@ struct ProfileEditor: View, @MainActor Identifiable {
   @State private var usual = ""
   @State private var subcategories: [String] = []
   @State private var applyAll = false
+  /// Its movements and what they add up to.
+  @State private var page: PayeePage?
 
   var body: some View {
     let p = model.profile(key)
@@ -456,6 +459,23 @@ struct ProfileEditor: View, @MainActor Identifiable {
             }
           }
         }
+        if let page, page.history.count > 0 {
+          Section {
+            PayeeHistoryCards(h: page.history)
+          }
+          .listRowInsets(EdgeInsets())
+          .listRowBackground(Color.clear)
+          Section {
+            AskAboutButton(about: model.question(about: page.history, key: key), dismissAlso: dismiss)
+            ForEach(page.txns.prefix(30)) { t in
+              NavigationLink { TxnDetailView(id: t.id) } label: { TxnRow(t: t, account: model.store.accounts.first { $0.id == t.account }?.shownName) }
+            }
+          } header: {
+            Text("Sus movimientos")
+          } footer: {
+            if page.txns.count > 30 { Text("Los 30 últimos de \(page.history.count)") }
+          }
+        }
         if p != nil {
           Section {
             Button("Volver a lo que pone el banco", role: .destructive) {
@@ -478,6 +498,7 @@ struct ProfileEditor: View, @MainActor Identifiable {
       .sheet(isPresented: $picking) {
         ContactPicker { c in contact = c; unlink = false; name = c.name }
       }
+      .task { page = try? await model.payeePage(key) }
       .onAppear {
         guard !loaded else { return }
         loaded = true
