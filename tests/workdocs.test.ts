@@ -40,4 +40,7 @@ test('cleanCategories: the user\'s own, by name, never one the app has', () => {
   expect(categoryId('Mascotas y Veterinário!')).toBe('mascotas-y-veterinario')
   expect(cleanCategories([{ label: ' Mascotas ' }, { label: 'mascotas' }, { label: 'Ocio' }, { label: 'Ñu', icon: 'i-lucide-dog' }, { label: '!!' }, { label: 'Gym', icon: 'bad icon' }, null]))
     .toEqual([{ id: 'mascotas', label: 'Mascotas', icon: 'i-lucide-tag' }, { id: 'nu', label: 'Ñu', icon: 'i-lucide-dog' }, { id: 'gym', label: 'Gym', icon: 'i-lucide-tag' }])
+  // Renamed, it keeps its id; a colour of the list; no name or id another one (or the app) has.
+  expect(cleanCategories([{ id: 'tech', label: 'Tecnología', color: 'teal' }, { label: 'Tech' }, { id: 'x', label: 'tecnologia' }, { id: 'ocio', label: 'Mío', color: 'neon' }, { id: 'Bad Id', label: 'Regalos', color: 'pink' }]))
+    .toEqual([{ id: 'tech', label: 'Tecnología', icon: 'i-lucide-tag', color: 'teal' }, { id: 'regalos', label: 'Regalos', icon: 'i-lucide-tag', color: 'pink' }])
 })

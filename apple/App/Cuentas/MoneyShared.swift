@@ -58,6 +58,12 @@ func atTime(_ t: Txn) -> String {
   return " · " + d.formatted(f)
 }
 
+/// "30 nov" from YYYY-MM-DD.
+func dayMonth(_ day: String) -> String {
+  guard let d = parseISODate(day + "T12:00:00.000Z") else { return day }
+  return d.formatted(.dateTime.day().month(.abbreviated))
+}
+
 /// "noviembre de 2026" from YYYY-MM.
 func monthTitle(_ ym: String) -> String {
   guard let d = parseISODate(ym + "-15T12:00:00.000Z") else { return ym }

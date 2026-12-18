@@ -368,6 +368,7 @@ struct ProfileEditor: View, @MainActor Identifiable {
   @State private var usual = ""
   @State private var subcategories: [String] = []
   @State private var applyAll = false
+  @State private var categorySheet: CategorySheet?
   /// Its movements and what they add up to.
   @State private var page: PayeePage?
 
@@ -447,15 +448,9 @@ struct ProfileEditor: View, @MainActor Identifiable {
           }
         }
         Section {
-          Picker("Categoría", selection: $category) {
-            Text("Sin categoría").tag("")
-            ForEach(model.allCategories) { Label(model.categoryName($0.id), systemImage: LucideSymbols.symbol($0.icon)).tag($0.id) }
-          }
+          Picker("Categoría", selection: categoryChoice($category, sheet: $categorySheet)) { CategoryChoices() }
           if !category.isEmpty {
-            NavigationLink { SecondaryPicker(selection: $subcategories, main: category) } label: {
-              let subs = subcategories.filter { $0 != category }
-              LabeledContent("Categorías secundarias") { Text(subs.isEmpty ? String(localized: "Ninguna") : model.categoryNames(subs)) }
-            }
+            LabeledContent("Categorías secundarias") { SecondaryMenu(selection: $subcategories, main: category) }
             Toggle(isOn: $applyAll) {
               Text("Aplicar a todos sus movimientos")
               Text("Los de antes y los que lleguen. Los que ya tienen categoría la conservan y suman estas como secundarias.")
@@ -501,6 +496,7 @@ struct ProfileEditor: View, @MainActor Identifiable {
       .sheet(isPresented: $picking) {
         ContactPicker { c in contact = c; unlink = false; name = c.name }
       }
+      .categorySheets($categorySheet) { category = $0 }
       .task { page = try? await model.payeePage(key) }
       .onAppear {
         guard !loaded else { return }

@@ -516,8 +516,11 @@ Footers:
 - **Cuentas:** Patrimonio, Tienes and Debes (`netWorth`, with the server's euro rates in server mode), the bank
   connections and their health ("Permiso caducado", "Error al leer", "Leyendo…", "Caduca en N d", "Al día", with
   "Renovar"), a notice for each card statement stored the wrong way round (`BackwardsImports`: «Darles la vuelta»
-  turns it round, `/api/transactions/flip`), then the accounts by type. A row's menu: Editar, Importar extracto,
-  Ocultar en movimientos, Archivar, Borrar (manual accounts). Tapping an account (here, on Inicio's «Cuentas», or a portfolio in Inversiones) opens its
+  turns it round, `/api/transactions/flip`), then the accounts by type. A card the server has seen paid (`repay`) says
+  its next charge (`nextCharge`): "Próximo cargo ≈ X hacia el D en <cuenta>" on the card, "Cargo previsto de
+  <tarjeta> ≈ −X hacia el D" on the account that pays it. A row's menu: Editar (a bank's account: its name for you and
+  its type; a card or loan's balance turns negative), Importar extracto, Ocultar en movimientos, Archivar, Borrar
+  (manual accounts). Tapping an account (here, on Inicio's «Cuentas», or a portfolio in Inversiones) opens its
   page (`AccountDetail`, `AppModel.openAccount`): a sheet on iPhone and iPad, the inspector beside the screen on the Mac.
   It has the balance, what came in and went out in the last 12 months and month by month, a brokerage account's
   portfolio and holdings (the server's), its movements by month, and «Editar». The + menu: Añadir una cuenta, Importar extracto and, with a server that has Enable
@@ -531,6 +534,12 @@ Footers:
   from or one's own, asked in a new conversation after a line saying what the movement is, the bank's text without IBAN,
   DNI or NAF; a payee's page has it too); a long press
   has Categoría (with «Nueva categoría…»), its payee's page and «Seleccionar varios», to file many at once.
+- **The user's own categories** (`Categories.swift`): the main category and the secondary ones are dropdowns, on a
+  movement and on a payee; the secondary one ticks several and stays open while it does (on iOS). Both end with
+  «Nueva categoría…» (`CategoryEditor`: a name, an icon of `CATEGORY_ICONS`, a colour of `CATEGORY_COLORS`) and
+  «Editar categorías…» (`CategoriesSheet`, also Ajustes › «Tus categorías»): rename, another icon or colour, delete.
+  A rename keeps the id, so its movements stay in it. A category's colour tints its icon on movements, a movement's
+  page and Análisis; the app's own and those without one use the accent.
 - **Pagos periódicos** (`RecurringView`, `periodicos.vue`, from Inicio's «Próximos pagos» and Análisis): what they
   cost a month and a year, «Por cuenta» (what leaves each account a month, a bar each, the most first and those with
   no account last; a tap opens the account, on the web its movements), the next 90 days' (in the app by month, each

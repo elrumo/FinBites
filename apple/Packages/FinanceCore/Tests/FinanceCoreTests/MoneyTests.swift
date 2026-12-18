@@ -73,6 +73,13 @@ import Testing
     for c in fx["foreign"]!.array! { #expect(foreign(c[0]!.string!) == c[1]!.bool!, "\(c)") }
   }
 
+  @Test func nextCharges() {
+    for c in fx["nextCharge"]!.array! {
+      let a: Account = decode(c[0])
+      expectSame(nextCharge(a, today: c[1]!.string!)?.json ?? .null, c[2], "\(c[0]!.stringify()) \(c[1]!.string!)")
+    }
+  }
+
   @Test func cleaning() {
     for c in fx["cleanAccount"]!.array! {
       do { expectSame(.object(try cleanAccount(c[0], partial: c[1]!.bool!)), c[2]!["value"], c[0]!.stringify()) } catch {
@@ -217,7 +224,8 @@ import Testing
   @Test func userCategories() {
     for c in fx["categoryId"]!.array! { #expect(categoryId(c[0]!.string!) == c[1]!.string!, "\(c[0]!)") }
     for c in fx["cleanCategories"]!.array! {
-      #expect(cleanCategories(c[0]).map { [$0.id, $0.label, $0.icon] } == c[1]!.array!.map { [$0["id"]!.string!, $0["label"]!.string!, $0["icon"]!.string!] }, "\(c[0]!)")
+      #expect(cleanCategories(c[0]).map { [$0.id, $0.label, $0.icon, $0.color ?? ""] }
+        == c[1]!.array!.map { [$0["id"]!.string!, $0["label"]!.string!, $0["icon"]!.string!, $0["color"]?.string ?? ""] }, "\(c[0]!)")
     }
   }
 }

@@ -110,6 +110,40 @@
         }
       }
     },
+    "%@ del total" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ of the total"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ del total"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guztizkoaren %@"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ do total"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ deth totau"
+          }
+        }
+      }
+    },
     "%@ Pagas un %@ de media; tu último euro, un %@." : {
       "localizations" : {
         "ca" : {
@@ -6247,6 +6281,40 @@
         }
       }
     },
+    "Amarillo" : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Groc"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yellow"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Horia"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Amarelo"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jaune"
+          }
+        }
+      }
+    },
     "Ancho de la columna" : {
       "localizations" : {
         "ca" : {
@@ -6311,6 +6379,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "A despart, en %@"
+          }
+        }
+      }
+    },
+    "Aplicar a movimientos parecidos…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apply to similar transactions…"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aplica als moviments semblants…"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aplikatu antzeko mugimenduei…"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aplicar a movementos parecidos…"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aplicar as moviments semblants…"
           }
         }
       }
@@ -6417,6 +6519,74 @@
         }
       }
     },
+    "Azul" : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blau"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blue"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Urdina"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Azul"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blau"
+          }
+        }
+      }
+    },
+    "Aún no has creado ninguna. Las de la app no se pueden cambiar." : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Encara no n’has creat cap. Les de l’app no es poden canviar."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You haven’t made any yet. The app’s own can’t be changed."
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oraindik ez duzu bat ere sortu. Aplikazioarenak ezin dira aldatu."
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aínda non creaches ningunha. As da app non se poden cambiar."
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Encara non n’as creat cap. Es dera aplicacion non se pòden cambiar."
+          }
+        }
+      }
+    },
     "Buscar con la IA" : {
       "localizations" : {
         "ca" : {
@@ -6447,6 +6617,74 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cercar damb era IA"
+          }
+        }
+      }
+    },
+    "Cambia el nombre, el icono o el color de las que has creado, o bórralas." : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Canvia el nom, la icona o el color de les que has creat, o esborra-les."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Change the name, icon or colour of the ones you made, or delete them."
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aldatu sortu dituzunen izena, ikonoa edo kolorea, edo ezabatu."
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambia o nome, a icona ou a cor das que creaches, ou bórraas."
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambia eth nòm, era icòna o era color des que as creat, o suprimís-les."
+          }
+        }
+      }
+    },
+    "Cian" : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cian"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cyan"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ziana"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cian"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cian"
           }
         }
       }
@@ -6515,6 +6753,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cobrats enes tòns compdes. Se te les paguèren nets, eth brut ei en certificat deth tòn banc o brokèr."
+          }
+        }
+      }
+    },
+    "Coincidir" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Match"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Coincidència"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bat etortzea"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Coincidencia"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Coincidéncia"
           }
         }
       }
@@ -6651,6 +6923,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Comptar toti es sòns pagaments"
+          }
+        }
+      }
+    },
+    "Cuánto puede subir o bajar el importe respecto al del movimiento que has cambiado." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How far above or below the amount of the transaction you changed."
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quant pot pujar o baixar l’import respecte al del moviment que has canviat."
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aldatu duzun mugimenduaren zenbatekoarekiko zenbat igo edo jaits daitekeen."
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Canto pode subir ou baixar o importe respecto ao do movemento que cambiaches."
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quant pòt pujar o baishar eth import respècte ath deth moviment qu’as cambiat."
           }
         }
       }
@@ -6893,6 +7199,108 @@
         }
       }
     },
+    "Editar categoría" : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edita la categoria"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edit category"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Editatu kategoria"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Editar categoría"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Editar categoria"
+          }
+        }
+      }
+    },
+    "Editar categorías…" : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edita les categories…"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edit categories…"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Editatu kategoriak…"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Editar categorías…"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Editar categories…"
+          }
+        }
+      }
+    },
+    "El de la app" : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El de l’app"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The app’s"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aplikaziokoa"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O da app"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eth dera aplicacion"
+          }
+        }
+      }
+    },
     "Elegir otro movimiento" : {
       "localizations" : {
         "ca" : {
@@ -7025,6 +7433,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Causís un movement per lo veire aquí; amb ⌘ o ⇧, mantun a l'encòp."
+          }
+        }
+      }
+    },
+    "Eliminar categoría" : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elimina la categoria"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete category"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ezabatu kategoria"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eliminar categoría"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suprimir categoria"
           }
         }
       }
@@ -7369,6 +7811,40 @@
         }
       }
     },
+    "Gris" : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gris"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grey"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grisa"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gris"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gris"
+          }
+        }
+      }
+    },
     "Ha entrado" : {
       "localizations" : {
         "ca" : {
@@ -7471,6 +7947,74 @@
         }
       }
     },
+    "Importe parecido" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Similar amount"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Import semblant"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Antzeko zenbatekoa"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importe parecido"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Import semblant"
+          }
+        }
+      }
+    },
+    "Importe ± %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Amount ± %@"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Import ± %@"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zenbatekoa ± %@"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importe ± %@"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Import ± %@"
+          }
+        }
+      }
+    },
     "Impuestos retenidos en el extranjero sobre tus dividendos, hasta el 19 % de lo cobrado (art. 80 LIRPF)." : {
       "localizations" : {
         "ca" : {
@@ -7535,6 +8079,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ingrèssi mens despensas"
+          }
+        }
+      }
+    },
+    "Las de la app no se pueden cambiar." : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les de l’app no es poden canviar."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The app’s own can’t be changed."
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aplikazioarenak ezin dira aldatu."
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As da app non se poden cambiar."
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es dera aplicacion non se pòden cambiar."
           }
         }
       }
@@ -7845,6 +8423,244 @@
         }
       }
     },
+    "Margen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Margin"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Marge"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tartea"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Marxe"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Marge"
+          }
+        }
+      }
+    },
+    "Marrón" : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Marró"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Brown"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Marroia"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Marrón"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Marron"
+          }
+        }
+      }
+    },
+    "Mascotas" : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mascotes"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pets"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Maskotak"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mascotas"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mascòtas"
+          }
+        }
+      }
+    },
+    "Menta" : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menta"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mint"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menda"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menta"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menta"
+          }
+        }
+      }
+    },
+    "Mismo comercio" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Same merchant"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mateix comerç"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Denda bera"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mesmo comercio"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Madeish comèrç"
+          }
+        }
+      }
+    },
+    "Mismo importe" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Same amount"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mateix import"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zenbateko bera"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mesmo importe"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Madeish import"
+          }
+        }
+      }
+    },
+    "Morado" : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Morat"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Purple"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Morea"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Morado"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Violet"
+          }
+        }
+      }
+    },
     "Movimientos (%lld)" : {
       "localizations" : {
         "ca" : {
@@ -7875,6 +8691,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Moviments (%lld)"
+          }
+        }
+      }
+    },
+    "Naranja" : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Taronja"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Orange"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Laranja"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Laranxa"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Irange"
           }
         }
       }
@@ -8049,6 +8899,40 @@
         }
       }
     },
+    "No hay movimientos parecidos por clasificar así" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No similar transactions left to file this way"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No hi ha moviments semblants per classificar així"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ez dago horrela sailkatzeko antzeko mugimendurik"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non hai movementos parecidos por clasificar así"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non i a moviments semblants per classificar atau"
+          }
+        }
+      }
+    },
     "No hay ventas, dividendos ni intereses de %@ en tus cuentas. Busca con la IA otros ingresos y deducciones en tus movimientos." : {
       "localizations" : {
         "ca" : {
@@ -8113,6 +8997,74 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Non sai çò que costèren: apon es sues crompes (importa er extracte deth brokèr) o apon-ac a man."
+          }
+        }
+      }
+    },
+    "Otro margen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Custom margin"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un altre marge"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beste tarte bat"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Outra marxe"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un aute marge"
+          }
+        }
+      }
+    },
+    "Otro margen…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Custom margin…"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un altre marge…"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beste tarte bat…"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Outra marxe…"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un aute marge…"
           }
         }
       }
@@ -8491,6 +9443,40 @@
         }
       }
     },
+    "Por movimiento" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per transaction"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per moviment"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mugimenduko"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Por movemento"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per moviment"
+          }
+        }
+      }
+    },
     "Previsto" : {
       "localizations" : {
         "ca" : {
@@ -8593,6 +9579,40 @@
         }
       }
     },
+    "Próximo, hacia el %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next, around %@"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El proper, cap al %@"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hurrengoa, %@ inguruan"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Próximo, cara ao %@"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eth pròxim, cap ath %@"
+          }
+        }
+      }
+    },
     "Pulsa un mes para ver sus cifras y abrir su nómina." : {
       "localizations" : {
         "ca" : {
@@ -8623,6 +9643,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tòca un mes entà veir es sues chifres e daurir era sua nòmina."
+          }
+        }
+      }
+    },
+    "Rosa" : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rosa"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pink"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arrosa"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rosa"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ròse"
           }
         }
       }
@@ -9239,6 +10293,40 @@
         }
       }
     },
+    "Sus movimientos no se borran: la siguen teniendo hasta que los pases a otra." : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Els seus moviments no s’esborren: la continuen tenint fins que els passis a una altra."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Its transactions aren’t deleted: they keep it until you move them to another one."
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bere mugimenduak ez dira ezabatzen: kategoria hori izaten jarraitzen dute beste batera pasatu arte."
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os seus movementos non se borran: seguen téndoa ata que os pases a outra."
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es sons moviments non se suprimissen: la contunhen d’auer enquia que les passes a ua auta."
+          }
+        }
+      }
+    },
     "También %@" : {
       "localizations" : {
         "ca" : {
@@ -9269,6 +10357,74 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tanben %@"
+          }
+        }
+      }
+    },
+    "Todo el historial" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All history"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tot l’historial"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Historia osoa"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todo o historial"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tot er istoric"
+          }
+        }
+      }
+    },
+    "Tus categorías" : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les teves categories"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your categories"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zure kategoriak"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As túas categorías"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es tues categories"
           }
         }
       }
@@ -9405,6 +10561,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Veir eth moviment"
+          }
+        }
+      }
+    },
+    "Verde azulado" : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verd blavós"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teal"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Berde urdinxka"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verde azulado"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verd blavenc"
           }
         }
       }
@@ -13571,6 +14761,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cargue"
+          }
+        }
+      }
+    },
+    "Cargo previsto de %@ ≈ %@ hacia el %@" : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Càrrec previst de %1$@ ≈ %2$@ cap al %3$@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Expected %1$@ charge ≈ %2$@ around %3$@"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aurreikusitako kargua (%1$@) ≈ %2$@, %3$@ aldera"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cargo previsto de %1$@ ≈ %2$@ cara ao %3$@"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cargament previst de %1$@ ≈ %2$@ cap ath %3$@"
           }
         }
       }
@@ -20165,6 +21389,40 @@
         }
       }
     },
+    "El nombre y el saldo de una cuenta conectada los da el banco." : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El nom i el saldo d’un compte connectat els dona el banc."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A connected account’s name and balance come from the bank."
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Konektatutako kontu baten izena eta saldoa bankuak ematen ditu."
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O nome e o saldo dunha conta conectada dáos o banco."
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eth nòm e eth sòlde d’un compde connectat les da era banca."
+          }
+        }
+      }
+    },
     "El nombre y la foto de los contactos que asignes, para verlos también en la web" : {
       "localizations" : {
         "ca" : {
@@ -20195,40 +21453,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Eth nom e era fòto des contactes qu’assignes, entà veder-les tanben en web"
-          }
-        }
-      }
-    },
-    "El nombre, el tipo y el saldo de una cuenta conectada los da el banco." : {
-      "localizations" : {
-        "ca" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El nom, el tipus i el saldo d’un compte connectat els dona el banc."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A connected account’s name, type and balance come from the bank."
-          }
-        },
-        "eu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Konektatutako kontu baten izena, mota eta saldoa bankuak ematen ditu."
-          }
-        },
-        "gl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "O nome, o tipo e o saldo dunha conta conectada dáos o banco."
-          }
-        },
-        "oc" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Eth nom, eth tipe e eth sòlde d’un compde connectat les balhe eth banc."
           }
         }
       }
@@ -39184,6 +40408,40 @@
         }
       }
     },
+    "Próximo cargo ≈ %@ hacia el %@ en %@" : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Proper càrrec ≈ %1$@ cap al %2$@ a %3$@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next charge ≈ %1$@ around %2$@ from %3$@"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hurrengo kargua ≈ %1$@, %2$@ aldera (%3$@)"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Próximo cargo ≈ %1$@ cara ao %2$@ en %3$@"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pròxim cargament ≈ %1$@ cap ath %2$@ en %3$@"
+          }
+        }
+      }
+    },
     "Préstamo" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -39215,40 +40473,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Prèst"
-          }
-        }
-      }
-    },
-    "Próximo, hacia el %@:" : {
-      "localizations" : {
-        "ca" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El proper, cap al %@:"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Next, around %@:"
-          }
-        },
-        "eu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hurrengoa, %@ inguruan:"
-          }
-        },
-        "gl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Próximo, cara ao %@:"
-          }
-        },
-        "oc" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Eth pròxim, cap ath %@:"
           }
         }
       }
@@ -43824,6 +45048,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sonque lectura: eth tòn servidor ve era tua cartèra e es tòns moviments, jamès non da ordres. Eth PIN non s’enregistre."
+          }
+        }
+      }
+    },
+    "Su saldo pasa a ser lo que debes, en negativo." : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El seu saldo passa a ser el que deus, en negatiu."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Its balance becomes what you owe, as a negative amount."
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bere saldoa zor duzuna izango da, negatiboan."
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O seu saldo pasa a ser o que debes, en negativo."
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eth sòn sòlde passe a èster çò que deues, en negatiu."
           }
         }
       }
@@ -50367,6 +51625,40 @@
         }
       }
     },
+    "Ya hay una categoría con ese nombre." : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ja hi ha una categoria amb aquest nom."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "There’s already a category with that name."
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Badago izen hori duen kategoria bat."
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Xa hai unha categoría con ese nome."
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ja i a ua categoria damb aguest nòm."
+          }
+        }
+      }
+    },
     "Ya hay una cuenta con ese email" : {
       "comment" : "FinanceServer APIClient: server auth error (sign-up)",
       "extractionState" : "manual",
@@ -51728,6 +53020,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "nets, de %@ bruts. Te guardes eth %@."
+          }
+        }
+      }
+    },
+    "otra cuenta" : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "un altre compte"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "another account"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "beste kontu bat"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "outra conta"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "un aute compde"
           }
         }
       }
@@ -53566,6 +54892,40 @@
         }
       }
     },
+    "¿Eliminar «%@»?" : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vols eliminar «%@»?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete “%@”?"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%@» ezabatu?"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eliminar «%@»?"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suprimir «%@»?"
+          }
+        }
+      }
+    },
     "¿Eliminar «%@»? No se puede deshacer." : {
       "localizations" : {
         "ca" : {
@@ -54072,6 +55432,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Daurís-la entà veir qué falhe e torna-la a léger damb un aute modèl."
+          }
+        }
+      }
+    },
+    "Índigo" : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Indi"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Indigo"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Indigoa"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Índigo"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Indi"
           }
         }
       }

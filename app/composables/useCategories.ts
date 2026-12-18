@@ -16,9 +16,9 @@ export function useCategories() {
   const secondary = (x: Pick<Txn, 'category' | 'subcategories'>) => (x.subcategories ?? []).filter(s => s !== x.category)
   /** A movement's categories in a line: «Suscripciones › Tech, Software». */
   const line = (x: Pick<Txn, 'category' | 'subcategories'>) => [label(x.category), ...secondary(x).length ? [secondary(x).map(label).join(', ')] : []].join(' › ')
-  /** Adds one (the server keeps the whole list) → it, or the app's own of that name. */
+  /** Adds one (the server keeps the whole list, ids and colours too) → it, or the app's own of that name. */
   async function create(name: string, icon?: string) {
-    own.value = await $fetch<UserCategory[]>('/api/categories', { method: 'PUT', body: [...own.value.map(c => ({ label: c.label, icon: c.icon })), { label: name, icon }] })
+    own.value = await $fetch<UserCategory[]>('/api/categories', { method: 'PUT', body: [...own.value, { label: name, icon }] })
     return find(categoryId(name))
   }
   return { own, all, find, label, items, secondary, line, create }

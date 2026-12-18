@@ -135,24 +135,36 @@ export const TXN_CATEGORIES: { id: string, label: string, icon: string }[] = [
 ]
 
 /** A category the user made («Mascotas»): spending, like the others but Ingresos, Transferencias, Ahorro and Inversión. */
-export type UserCategory = { id: string, label: string, icon: string }
+export type UserCategory = { id: string, label: string, icon: string, color?: CategoryColor }
+
+/** The colours a category of the user's may have; none: the app's accent, like the app's own. */
+export const CATEGORY_COLORS = ['red', 'orange', 'yellow', 'green', 'mint', 'teal', 'cyan', 'blue', 'indigo', 'purple', 'pink', 'brown', 'gray'] as const
+export type CategoryColor = typeof CATEGORY_COLORS[number]
 
 /** A category's id from its name: «Mascotas y veterinario» → 'mascotas-y-veterinario'. */
 export const categoryId = (label: string) => label.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40).replace(/-+$/, '')
 
 /**
- * The user's own categories as sent or stored → the ones kept: a name (up to 40 characters), its id from the name and
- * a Lucide icon (`i-lucide-tag` by default). Not one the app has already, nor the same twice; up to 50.
+ * The user's own categories as sent or stored → the ones kept: a name (up to 40 characters), its id, a Lucide icon
+ * (`i-lucide-tag` by default) and a colour (CATEGORY_COLORS) if it has one. The id comes from the name, or is the one
+ * sent: a renamed category keeps the id its movements are filed under. Neither its id nor its name's may be one the
+ * app has or another one's; up to 50.
  */
 export function cleanCategories(x: unknown): UserCategory[] {
-  const out = new Map<string, UserCategory>()
+  const out: UserCategory[] = []
+  const taken = new Set(TXN_CATEGORIES.map(k => k.id))
   for (const c of Array.isArray(x) ? x : []) {
     const label = String(c?.label ?? '').trim().replace(/\s+/g, ' ').slice(0, 40)
-    const id = categoryId(label)
+    const name = categoryId(label)
+    const id = typeof c?.id === 'string' && c.id.length <= 40 && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(c.id) ? c.id : name
     const icon = typeof c?.icon === 'string' && /^i-lucide-[a-z0-9-]{1,40}$/.test(c.icon) ? c.icon : 'i-lucide-tag'
-    if (id && !TXN_CATEGORIES.some(k => k.id === id) && !out.has(id)) out.set(id, { id, label, icon })
+    const color = CATEGORY_COLORS.find(k => k === c?.color)
+    if (name && !taken.has(id) && !taken.has(name)) {
+      out.push({ id, label, icon, ...color && { color } })
+      taken.add(id).add(name)
+    }
   }
-  return [...out.values()].slice(0, 50)
+  return out.slice(0, 50)
 }
 
 const CURRENCY = /^[A-Z]{3}$/
