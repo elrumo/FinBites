@@ -64,8 +64,19 @@ struct BuscarView: View {
           ContentUnavailableView.search(text: text)
         }
       }
-      .navigationTitle("Buscar")
+      .sectionTitle("Buscar")
+      #if os(macOS)
+      // In the page: the Mac's window keeps the same toolbar on every section.
+      .safeAreaInset(edge: .top, spacing: 0) {
+        SearchField(text: $text, prompt: String(localized: "Mes, tipo o concepto"))
+          .frame(maxWidth: 520)
+          .padding(.horizontal, 16)
+          .padding(.vertical, 10)
+          .frame(maxWidth: .infinity)
+      }
+      #else
       .searchable(text: $text, prompt: "Mes, tipo o concepto")
+      #endif
     }
   }
 

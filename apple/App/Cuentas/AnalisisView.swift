@@ -32,6 +32,10 @@ struct AnalisisView: View {
     return out
   }
 
+  var periodPicker: some View {
+    Picker("Periodo", selection: $period) { ForEach(periods, id: \.0) { Text($0.1).tag($0.0) } }.pickerStyle(.menu)
+  }
+
   func open(_ bucket: String?, category: String? = nil, _ title: String) {
     items = AnalysisItemsSheet(period: period, bucket: bucket, category: category, title: title)
   }
@@ -42,6 +46,10 @@ struct AnalisisView: View {
         LiveJSON(path: "/api/analysis?period=\(period)") { a, reload in
           ScrollView {
             VStack(spacing: 20) {
+              #if os(macOS)
+              // In the page: the Mac's window keeps the same toolbar on every section.
+              HStack { Spacer(); periodPicker.fixedSize() }
+              #endif
               Summary(s: a["summary"], open: open)
               Insights(list: a["insights"]?.array ?? [])
               MonthsChart(months: a["months"]?.array ?? [])
@@ -78,16 +86,15 @@ struct AnalisisView: View {
         NeedsServerView(what: String(localized: "El análisis lo hace tu servidor"))
       }
     }
-    .navigationTitle("Análisis")
-    .navigationSubtitle(periods.first { $0.0 == period }?.1 ?? "")
-    .toolbar {
-      ToolbarItem(placement: .primaryAction) {
-        Picker("Periodo", selection: $period) { ForEach(periods, id: \.0) { Text($0.1).tag($0.0) } }
-          .pickerStyle(.menu)
-      }
-    }
+    .sectionTitle("Análisis", subtitle: periods.first { $0.0 == period }?.1 ?? "")
+    #if os(iOS)
+    .toolbar { ToolbarItem(placement: .primaryAction) { periodPicker } }
+    #endif
     .accountButton()
-    .task { await model.loadCategories(); await model.loadProfiles() }
+    .sectionTask {
+      if model.due("categories") { await model.loadCategories() }
+      if model.due("profiles") { await model.loadProfiles() }
+    }
     .sheet(item: $items) { $0 }
     .sheet(item: $found) { $0 }
   }

@@ -415,8 +415,9 @@ answer is the `esppDiscount` memory. The upload sheet shows the same questions o
   - 📎 as `paperclip`.
 
   Totals ("Total 2026") go in a footer row under the table.
-- `.searchable` filters by month, type or concept.
-- **Detail** (`.inspector` on iPad/Mac, pushed on iPhone), titled "Nómina de Marzo 2026":
+- `.searchable` filters by month, type or concept. On the Mac the search field and "Exportar" sit over the table, in its
+  card.
+- **Detail** (`.inspector` on iPad, the window's inspector on the Mac, pushed on iPhone), titled "Nómina de Marzo 2026":
   - **Toolbar:**
     - ‹ › to the previous or next payslip across all years (⌘↑ / ⌘↓ on the Mac);
     - the type badge;
@@ -641,8 +642,8 @@ Footers:
   - iPhone: a toolbar button (`clock.arrow.circlepath`) opens "Conversaciones" as a sheet: a list with swipe to delete
     and a "Nueva conversación" button.
   - iPad and Mac: the sidebar's "Conversaciones" section, with a context menu → Eliminar (confirm "¿Eliminar «t»? No
-    se puede deshacer.").
-  - "Nueva" (`square.and.pencil`) in the toolbar.
+    se puede deshacer."). On the Mac it's a column beside the chat whose edge drags, not a split view.
+  - "Nueva" (`square.and.pencil`) in the toolbar; on the Mac, over the list of conversations.
 - **Engine.** The model or engine picker sits in the toolbar's `…` menu. The current engine shows in small text under
   the prompt bar ("Apple Intelligence · en tu iPhone").
 
@@ -661,7 +662,7 @@ Footers:
 
 ### Buscar (search tab, native)
 
-One `.searchable` field over:
+One `.searchable` field (on the Mac, a field at the top of the page) over:
 
 - payslips: by month name, type and concept;
 - concepts: like Desglose, across all years;
@@ -778,8 +779,34 @@ The same `.keyboardShortcut`s work on iPad.
   (double click resets).
 - Forms go in columns: Renta's figures two or three across, each box at the bottom of its cell so a row lines up; the
   brackets beside the notes. Desglose puts the split beside the concepts.
-- The window's toolbar keeps the year, «Ocultar cifras» and «Añadir» (MacRootView), each its own `ToolbarItem`: a
-  `ToolbarItemGroup` is remade every time the window draws, which made switching sections slow.
+- Switching sections draws nothing new (MacRootView). Every section opened stays, hidden, in `SectionStack`, which
+  sizes and places them by the one showing; a ZStack measured them all on each switch. Each section is:
+  - made from its tab alone (`SectionScreen`), so the window's body, which runs on every switch, doesn't make the
+    screens again (one with an `@AppStorage` would count as changed and update whole);
+  - in a compositing group, so hiding it changes one opacity instead of moving each of its AppKit views (a table's, a
+    menu's, a field's) to the window again;
+  - kept out of the window while hidden: its title, toolbar items and tasks go through `sectionTitle`,
+    `sectionToolbar` and `sectionTask` (`EnvironmentValues.section`), which on the Mac act only while it shows;
+  - kept out of the keyboard's way while hidden: its AppKit views are still in the window at opacity 0, so
+    `HiddenFocusGuard` moves the focus on when Tab or ⇧Tab lands in one, and lets go of a field or list whose section
+    ⌘1…⌘5 or a menu hides (a click on the sidebar takes the focus anyway). `.disabled` doesn't do it: it leaves
+    lists and tables in Tab's way and costs 10–40 ms a switch.
+- No AppKit split inside a section: an inspector or a `NavigationSplitView` in the compositing group lays out at the
+  window's corner. The window's inspector shows an account or Nóminas' payslip; Asistente puts its conversations
+  beside the chat in an `HStack` with a `ResizeHandle`.
+- The window's toolbar is the same on every section: the demo menu, «Ocultar cifras» and «Añadir», and the year on
+  Sueldo, Nóminas, Desglose and Renta. Adding or removing an item or a search field makes AppKit lay the toolbar out
+  again, so a section's own controls sit in its page: Movimientos' search, Periodo, Calendario and Filtrar over its
+  list; Nóminas' search and Exportar over its table; Buscar's field; Análisis' period; Inversiones' «Añadir»;
+  Tableros' boards, «Nuevo» and its menu; Asistente's «Nueva conversación» over its list.
+- Each toolbar item is its own `ToolbarItem`: a `ToolbarItemGroup` is remade every time the window draws. Never give
+  one an `id:`: with fixed ids, switching quickly made AppKit insert an item twice and crash.
+- A model write that changes nothing is skipped (`if c != userCategories { … }`): every section kept observes it.
+- Debug builds take `-FBCycleTabs YES` (with `-FBDemo YES -ApplePersistenceIgnoreState YES`): they switch through every
+  section and print, per switch, how long the main thread works, its CPU time and the instructions run.
+  `-FBCycleOnly a,b`, `-FBCycleRounds n` and `-FBCycleWarm YES` (open everything first) narrow it. On a Release
+  build with `DEBUG` set, going back to a section takes 40–55 ms, even on a busy machine; to Sueldo from a section
+  without the year, 80–95, since the year comes into the toolbar. A first visit builds the section: 150–390 ms.
 
 ## Accessibility
 

@@ -63,7 +63,8 @@ extension AppModel {
 
   /// The server's profiles, and its AI names those nobody named (120 at a time, up to three rounds a launch).
   func loadProfiles() async {
-    localProfiles = (try? JSONDecoder().decode([String: PayeeProfile].self, from: Data(contentsOf: Self.localURL))) ?? [:]
+    let local = (try? JSONDecoder().decode([String: PayeeProfile].self, from: Data(contentsOf: Self.localURL))) ?? [:]
+    if local != localProfiles { localProfiles = local }  // the same again redraws nothing (as loadCategories)
     guard let s = store as? ServerStore, let j = try? await s.web("GET", "/api/profiles") else { return }
     applyProfiles(j)
     guard !profilesNamed, profileSupport.ai else { return }
@@ -77,8 +78,10 @@ extension AppModel {
 
   private func applyProfiles(_ j: JSONValue) {
     let list: [PayeeProfile] = (try? decodeJSON(j["profiles"])) ?? []
-    payeeProfiles = Dictionary(list.map { ($0.key, $0) }) { a, _ in a }
-    profileSupport = ProfileSupport(ai: j["ai"]?.bool == true, search: j["search"]?.bool == true, pending: Int(j["pending"]?.number ?? 0), logoKey: j["logoKey"]?.string ?? "")
+    let profiles = Dictionary(list.map { ($0.key, $0) }) { a, _ in a }
+    if profiles != payeeProfiles { payeeProfiles = profiles }
+    let support = ProfileSupport(ai: j["ai"]?.bool == true, search: j["search"]?.bool == true, pending: Int(j["pending"]?.number ?? 0), logoKey: j["logoKey"]?.string ?? "")
+    if support != profileSupport { profileSupport = support }
   }
 
   private func saveLocal() {

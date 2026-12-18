@@ -168,3 +168,34 @@ extension Tile where Detail == EmptyView {
     self.init(title: title, icon: icon, tint: tint, action: action, value: value, detail: { EmptyView() })
   }
 }
+
+#if os(macOS)
+/// A page's own search field on the Mac (Movimientos, Nóminas, Buscar): the window keeps the same toolbar on every
+/// section (MacRootView), so a section's search doesn't go there. AppKit's, with its clear button and Esc.
+struct SearchField: NSViewRepresentable {
+  @Binding var text: String
+  let prompt: String
+
+  func makeNSView(context: Context) -> NSSearchField {
+    let field = NSSearchField()
+    field.placeholderString = prompt
+    field.sendsSearchStringImmediately = true
+    field.target = context.coordinator
+    field.action = #selector(Coordinator.changed(_:))
+    return field
+  }
+
+  func updateNSView(_ field: NSSearchField, context: Context) {
+    context.coordinator.text = $text
+    if field.stringValue != text { field.stringValue = text }
+  }
+
+  func makeCoordinator() -> Coordinator { Coordinator(text: $text) }
+
+  @MainActor final class Coordinator: NSObject {
+    var text: Binding<String>
+    init(text: Binding<String>) { self.text = text }
+    @objc func changed(_ sender: NSSearchField) { text.wrappedValue = sender.stringValue }
+  }
+}
+#endif

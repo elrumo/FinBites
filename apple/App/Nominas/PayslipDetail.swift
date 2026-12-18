@@ -118,14 +118,14 @@ struct PayslipDetail: View {
         }
       }
     }
-    .navigationTitle("Nómina de \(periodName(p))")
+    .sectionTitle("Nómina de \(periodName(p))")
     #if os(iOS)
     .navigationBarTitleDisplayMode(.inline)
     #endif
     .sheet(item: $comparing) { theirs in ConflictSheet(mine: p, theirs: theirs) }
     .sheet(item: $concept) { $0 }
     .task(id: p.id) { await model.describeConcepts(first: p) }
-    .toolbar {
+    .sectionToolbar {
       ToolbarItem {
         Menu {
           if p.hasPdf == true {

@@ -96,8 +96,7 @@ struct HoldingPage: View {
     }
     .background(Color.canvas)
     .refreshable { await reload() }
-    .navigationTitle(h?["name"]?.string ?? String(localized: "Inversiones"))
-    .navigationSubtitle(subtitle)
+    .sectionTitle(verbatim: h?["name"]?.string ?? String(localized: "Inversiones"), subtitle: subtitle)
     #if os(iOS)
     .navigationBarTitleDisplayMode(.inline)
     #endif

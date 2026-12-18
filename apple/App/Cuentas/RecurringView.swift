@@ -43,7 +43,7 @@ struct RecurringView: View {
       .background(Color.canvas)
       .refreshable { await reload() }
       .onChange(of: model.recurringChanges) { Task { await reload() } }
-      .toolbar {
+      .sectionToolbar {
         ToolbarItem(placement: .primaryAction) { RemindersButton(r: r) }
         ToolbarItem(placement: .primaryAction) {
           Button("Añadir un pago periódico", systemImage: "plus") { editing = SubscriptionDraft(start: String(isoString(.now).prefix(10))) }
@@ -51,7 +51,7 @@ struct RecurringView: View {
       }
       .sheet(item: $editing) { SubscriptionEditor(d: $0, rules: r["rules"]) { await reload() } }
     }
-    .navigationTitle("Pagos periódicos")
+    .sectionTitle("Pagos periódicos")
   }
 }
 

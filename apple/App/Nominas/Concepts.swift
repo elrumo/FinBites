@@ -298,8 +298,8 @@ struct WorkDocsView: View {
         Text("Se guarda su texto, sin números de cuenta ni DNI. Solo lo lee la IA que elijas, al responder.")
       }
     }
-    .navigationTitle("Documentos del trabajo")
-    .toolbar {
+    .sectionTitle("Documentos del trabajo")
+    .sectionToolbar {
       ToolbarItem(placement: .primaryAction) {
         Menu {
           ForEach(DocKind.allCases) { k in

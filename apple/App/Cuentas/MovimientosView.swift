@@ -130,8 +130,8 @@ struct MovimientosView: View {
         #endif
       }
     }
-    .navigationTitle("Movimientos")
-    .navigationSubtitle(selecting ? String(localized: "\(selection.count) seleccionados") : String(localized: "Todo lo que entra y sale"))
+    .sectionTitle("Movimientos", subtitle: selecting ? String(localized: "\(selection.count) seleccionados") : String(localized: "Todo lo que entra y sale"))
+    #if os(iOS)
     .toolbar {
       if selecting {
         ToolbarItem(placement: .confirmationAction) {
@@ -157,49 +157,17 @@ struct MovimientosView: View {
         // Apart from the account button, which comes first.
         ToolbarSpacer(.fixed, placement: .primaryAction)
         #endif
-        // One item each, not a group: the Mac's toolbar remakes a group every time the window draws, which made
-        // switching sections slow.
-        ToolbarItem(placement: .primaryAction) {
-          Menu {
-            Picker("Periodo", selection: $period.animation(.snappy)) {
-              ForEach(TxnPeriod.allCases) { Text($0.label).tag($0) }
-            }
-          } label: {
-            Label("Periodo", systemImage: "calendar.day.timeline.left")
-          }
-        }
-        ToolbarItem(placement: .primaryAction) {
-          Button("Calendario", systemImage: "calendar") { calendar = true }
-        }
-        ToolbarItem(placement: .primaryAction) {
-          Menu {
-            Picker("Dirección", selection: $dir) {
-              Label("Entradas y salidas", systemImage: "arrow.left.arrow.right").tag("")
-              Label("Lo que entra", systemImage: "arrow.down.left").tag("in")
-              Label("Lo que sale", systemImage: "arrow.up.right").tag("out")
-            }
-            Picker("Categoría", selection: $model.txnCategory) {
-              Label("Todas las categorías", systemImage: "square.grid.2x2").tag("*")
-              Label("Sin categoría", systemImage: "circle.dashed").tag("")
-              ForEach(model.allCategories) { Label(model.categoryName($0.id), systemImage: LucideSymbols.symbol($0.icon)).tag($0.id) }
-            }
-            #if os(iOS)
-            Divider()
-            Button("Seleccionar", systemImage: "checkmark.circle") { selecting = true }
-            #endif
-          } label: {
-            Label("Filtrar", systemImage: dir.isEmpty && model.txnCategory == "*" ? "line.3.horizontal.decrease.circle" : "line.3.horizontal.decrease.circle.fill")
-          }
-        }
-        #if os(iOS)
+        ToolbarItem(placement: .primaryAction) { periodMenu }
+        ToolbarItem(placement: .primaryAction) { calendarButton }
+        ToolbarItem(placement: .primaryAction) { filterMenu }
         ToolbarSpacer(.fixed, placement: .primaryAction)
         ToolbarItem(placement: .primaryAction) { AddMenu() }  // the Mac's window has it (MacRootView)
-        #endif
       }
     }
+    #endif
     .accountButton()
     .refreshable { await model.store.refresh() }
-    .task {
+    .sectionTask {
       if model.due("categories") { await model.loadCategories() }
       if model.due("profiles") { await model.loadProfiles() }
     }
@@ -211,6 +179,46 @@ struct MovimientosView: View {
     }
     .newCategorySheet(for: $newCategory)
     .onChange(of: model.store.transactions) { if selecting { selection = selection.intersection(Set(model.store.transactions.map(\.id))) } }
+  }
+
+  // The list's controls: in the toolbar on iPhone and iPad, over the list on the Mac (its window keeps the same toolbar
+  // on every section).
+  var periodMenu: some View {
+    Menu {
+      Picker("Periodo", selection: $period.animation(.snappy)) {
+        ForEach(TxnPeriod.allCases) { Text($0.label).tag($0) }
+      }
+    } label: {
+      Label("Periodo", systemImage: "calendar.day.timeline.left")
+    }
+    .help("Periodo")
+  }
+
+  var calendarButton: some View {
+    Button("Calendario", systemImage: "calendar") { calendar = true }.help("Calendario")
+  }
+
+  var filterMenu: some View {
+    @Bindable var model = model
+    return Menu {
+      Picker("Dirección", selection: $dir) {
+        Label("Entradas y salidas", systemImage: "arrow.left.arrow.right").tag("")
+        Label("Lo que entra", systemImage: "arrow.down.left").tag("in")
+        Label("Lo que sale", systemImage: "arrow.up.right").tag("out")
+      }
+      Picker("Categoría", selection: $model.txnCategory) {
+        Label("Todas las categorías", systemImage: "square.grid.2x2").tag("*")
+        Label("Sin categoría", systemImage: "circle.dashed").tag("")
+        ForEach(model.allCategories) { Label(model.categoryName($0.id), systemImage: LucideSymbols.symbol($0.icon)).tag($0.id) }
+      }
+      #if os(iOS)
+      Divider()
+      Button("Seleccionar", systemImage: "checkmark.circle") { selecting = true }
+      #endif
+    } label: {
+      Label("Filtrar", systemImage: dir.isEmpty && model.txnCategory == "*" ? "line.3.horizontal.decrease.circle" : "line.3.horizontal.decrease.circle.fill")
+    }
+    .help("Filtrar")
   }
 
   /// Nothing to show: a search that finds nothing, or a period, accounts or filters without movements.
@@ -470,10 +478,22 @@ extension MovimientosView {
   func split(_ list: [Txn], months: [(key: String, value: [Txn])], names: [String: String]) -> some View {
     HStack(spacing: 0) {
       VStack(spacing: 0) {
-        if model.store.accounts.count(where: { !$0.hidden }) > 1 || period != .all {
-          filterBar(edge: 14).padding(.vertical, 12)
-          Divider()
+        HStack(spacing: 4) {
+          SearchField(text: $query, prompt: String(localized: "Busca por concepto, comercio o nota"))
+          Group { periodMenu; calendarButton; filterMenu }
+            .labelStyle(.iconOnly)
+            .buttonStyle(.borderless)
+            .menuStyle(.borderlessButton)
+            .menuIndicator(.hidden)
+            .fixedSize()
+            .frame(width: 28)
         }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
+        if model.store.accounts.count(where: { !$0.hidden }) > 1 || period != .all {
+          filterBar(edge: 14).padding(.bottom, 12)
+        }
+        Divider()
         ScrollViewReader { proxy in
           List(selection: $selection) {
             ForEach(months, id: \.key) { month, ts in
@@ -510,7 +530,6 @@ extension MovimientosView {
     }
     .padding(16)
     .canvasBackground()
-    .searchable(text: $query, prompt: Text("Busca por concepto, comercio o nota"))
   }
 
   @ViewBuilder func detail(_ list: [Txn]) -> some View {
@@ -777,11 +796,7 @@ struct TxnEditor: View {
   MovimientosView().environment(AppModel.preview())
 }
 
-/// Where the bar of a selection goes: at the bottom on iOS, with the window's other buttons on the Mac.
-@MainActor private var selectionBar: ToolbarItemPlacement {
-  #if os(iOS)
-  .bottomBar
-  #else
-  .secondaryAction
-  #endif
-}
+#if os(iOS)
+/// Where the bar of a selection goes. (The Mac selects in its list, as Mail does.)
+@MainActor private var selectionBar: ToolbarItemPlacement { .bottomBar }
+#endif
