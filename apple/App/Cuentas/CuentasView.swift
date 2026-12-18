@@ -36,6 +36,7 @@ struct CuentasView: View {
       } else {
         List {
           Section { NetWorthHeader(worth: netWorth(accounts, model.rates)) }
+          BackwardsImports()
           if !connections.isEmpty {
             Section("Bancos conectados") {
               ForEach(Array(connections.enumerated()), id: \.offset) { _, c in ConnectionRow(c: c) { model.act(on: $0, $1, open: openURL) } }
@@ -63,8 +64,9 @@ struct CuentasView: View {
     .navigationTitle("Cuentas")
     .navigationSubtitle(String(localized: "Tus bancos, tarjetas e inversiones"))
     .toolbar { ToolbarItem(placement: .primaryAction) { AddMenu() } }
-    .refreshable { await model.store.refresh(); await model.loadBankLive() }
+    .refreshable { await model.store.refresh(); await model.loadBankLive(); await model.loadBackwards() }
     .task { await model.loadBankLive() }
+    .task(id: model.store.transactions.count) { await model.loadBackwards() }
     .sheet(item: $editing) { a in AccountEditor(account: a) }
     .confirmationDialog(Text("¿Borrar \(deleting?.shownName ?? "")?"), isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }), titleVisibility: .visible) {
       Button("Borrar la cuenta y sus movimientos", role: .destructive) {

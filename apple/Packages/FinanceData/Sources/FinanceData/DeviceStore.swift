@@ -257,6 +257,8 @@ public final class DeviceStore: FinanceStore {
   public func edit(transactions ids: [String], _ body: JSONValue) async throws -> JSONValue { ["updated": JSONValue(try change { try $0.edit(ids, body) })] }
   public func previewImport(_ r: ImportRequest) async throws -> ImportPreview { try MoneyBook(accounts: accounts, txns: transactions).preview(r) }
   public func commitImport(_ r: ImportRequest) async throws -> ImportResult { try change { try $0.commit(r) } }
+  public func backwardsImports() async throws -> [BackwardsImport] { MoneyBook(accounts: accounts, txns: transactions).backwards() }
+  public func flip(transactions ids: [String]) async throws -> Int { try change { try $0.flip(ids) } }
 
   /// `op` on the stored accounts and movements; then only what it changed is written, record by record.
   private func change<T>(_ op: (inout MoneyBook) throws -> T) throws -> T {

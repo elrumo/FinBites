@@ -114,6 +114,12 @@ test('CSV: a card\'s file with what\'s spent as positive (Amex\'s, or any card\'
   expect(parseStatement(plain).mapping?.negate).toBeUndefined() // a bank's: as it comes
   expect(parseStatement(plain, { card: true }).rows.map(r => r.amount)).toEqual([-1200, -350, 1550])
   expect(parseStatement('Date,Description,Amount\n2026-06-01,SHOP,-12.00\n2026-06-03,PAYMENT,15.50\n2026-06-04,CAFE,-3', { card: true }).mapping?.negate).toBeUndefined()
+  // The columns sent back without `negate` (the app dropped it up to build 16) are read as the guess would; a mapping
+  // that says which way round it is keeps it.
+  const { negate: _, ...sent } = s.mapping!
+  expect(parseStatement(amex, { mapping: sent }).rows.map(r => r.amount)).toEqual([-800, -8140, 219952])
+  expect(parseStatement(plain, { mapping: { ...parseStatement(plain).mapping! }, card: true }).rows.map(r => r.amount)).toEqual([-1200, -350, 1550])
+  expect(parseStatement(amex, { mapping: { ...sent, negate: false } }).rows.map(r => r.amount)).toEqual([800, 8140, -219952])
 })
 
 test('readDate and statementText', () => {

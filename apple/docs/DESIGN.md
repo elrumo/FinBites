@@ -511,8 +511,9 @@ Footers:
 
 - **Cuentas:** Patrimonio, Tienes and Debes (`netWorth`, with the server's euro rates in server mode), the bank
   connections and their health ("Permiso caducado", "Error al leer", "Leyendo…", "Caduca en N d", "Al día", with
-  "Renovar"), then the accounts by type. A row's menu: Editar, Importar extracto, Ocultar en movimientos, Archivar,
-  Borrar (manual accounts). Tapping an account (here, on Inicio's «Cuentas», or a portfolio in Inversiones) opens its
+  "Renovar"), a notice for each card statement stored the wrong way round (`BackwardsImports`: «Darles la vuelta»
+  turns it round, `/api/transactions/flip`), then the accounts by type. A row's menu: Editar, Importar extracto,
+  Ocultar en movimientos, Archivar, Borrar (manual accounts). Tapping an account (here, on Inicio's «Cuentas», or a portfolio in Inversiones) opens its
   page (`AccountDetail`, `AppModel.openAccount`): a sheet on iPhone and iPad, the inspector beside the screen on the Mac.
   It has the balance, what came in and went out in the last 12 months and month by month, a brokerage account's
   portfolio and holdings (the server's), its movements by month, and «Editar». The + menu: Añadir una cuenta, Importar extracto and, with a server that has Enable

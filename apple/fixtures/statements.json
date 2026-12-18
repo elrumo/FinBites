@@ -1065,6 +1065,130 @@
           "No encuentro las columnas de fecha e importe: elígelas tú"
         ]
       }
+    },
+    "amex": {
+      "text": "Fecha,Descripción,Importe,Detalles ampliados,Aparece en su Estado de Cuenta como,Dirección,Población/Provincia,Código postal,País,Referencia,Categoría\n15/06/2026,CUOTA MENSUAL DE LA TARJETA,\"8,00\",,CUOTA MENSUAL DE LA TARJETA,,,,,'100',\n11/06/2026,UNIQLO CASTELLANA       MADRID,\"81,40\",,UNIQLO CASTELLANA       MADRID,\"PASEO 1\nMADRID\",,28046,SPAIN,'AT1',Productos-Vestimenta\n18/05/2026,RECIBO ENVIADO A SU BANCO.,\"-2199,52\",,RECIBO ENVIADO A SU BANCO.,,,,,'101',",
+      "rows": [
+        [
+          "Fecha",
+          "Descripción",
+          "Importe",
+          "Detalles ampliados",
+          "Aparece en su Estado de Cuenta como",
+          "Dirección",
+          "Población/Provincia",
+          "Código postal",
+          "País",
+          "Referencia",
+          "Categoría"
+        ],
+        [
+          "15/06/2026",
+          "CUOTA MENSUAL DE LA TARJETA",
+          "8,00",
+          "",
+          "CUOTA MENSUAL DE LA TARJETA",
+          "",
+          "",
+          "",
+          "",
+          "'100'",
+          ""
+        ],
+        [
+          "11/06/2026",
+          "UNIQLO CASTELLANA       MADRID",
+          "81,40",
+          "",
+          "UNIQLO CASTELLANA       MADRID",
+          "PASEO 1\nMADRID",
+          "",
+          "28046",
+          "SPAIN",
+          "'AT1'",
+          "Productos-Vestimenta"
+        ],
+        [
+          "18/05/2026",
+          "RECIBO ENVIADO A SU BANCO.",
+          "-2199,52",
+          "",
+          "RECIBO ENVIADO A SU BANCO.",
+          "",
+          "",
+          "",
+          "",
+          "'101'",
+          ""
+        ]
+      ],
+      "mapping": {
+        "header": 0,
+        "decimal": ",",
+        "dates": "dmy",
+        "date": 0,
+        "description": 1,
+        "amount": 2,
+        "negate": true
+      },
+      "parsed": {
+        "format": "csv",
+        "mapping": {
+          "header": 0,
+          "decimal": ",",
+          "dates": "dmy",
+          "date": 0,
+          "description": 1,
+          "amount": 2,
+          "negate": true
+        },
+        "header": [
+          "Fecha",
+          "Descripción",
+          "Importe",
+          "Detalles ampliados",
+          "Aparece en su Estado de Cuenta como",
+          "Dirección",
+          "Población/Provincia",
+          "Código postal",
+          "País",
+          "Referencia",
+          "Categoría"
+        ],
+        "rows": [
+          {
+            "kind": "payment",
+            "status": "booked",
+            "amount": -800,
+            "currency": "EUR",
+            "bookingDate": "2026-06-15",
+            "description": "CUOTA MENSUAL DE LA TARJETA",
+            "counterparty": "",
+            "externalId": "2026-06-15|-800|cuota mensual de la tarjeta||1"
+          },
+          {
+            "kind": "payment",
+            "status": "booked",
+            "amount": -8140,
+            "currency": "EUR",
+            "bookingDate": "2026-06-11",
+            "description": "UNIQLO CASTELLANA       MADRID",
+            "counterparty": "",
+            "externalId": "2026-06-11|-8140|uniqlo castellana madrid||1"
+          },
+          {
+            "kind": "payment",
+            "status": "booked",
+            "amount": 219952,
+            "currency": "EUR",
+            "bookingDate": "2026-05-18",
+            "description": "RECIBO ENVIADO A SU BANCO.",
+            "counterparty": "",
+            "externalId": "2026-05-18|219952|recibo enviado a su banco||1"
+          }
+        ],
+        "problems": []
+      }
     }
   },
   "userMapping": {
@@ -1149,6 +1273,686 @@
     ],
     "problems": []
   },
+  "cards": [
+    {
+      "text": "Date,Description,Amount\n2026-06-01,SHOP,12.00\n2026-06-02,CAFE,3.50\n2026-06-03,PAYMENT THANK YOU,-15.50",
+      "card": true,
+      "mapping": null,
+      "output": {
+        "format": "csv",
+        "mapping": {
+          "header": 0,
+          "decimal": ".",
+          "dates": "ymd",
+          "date": 0,
+          "description": 1,
+          "amount": 2,
+          "negate": true
+        },
+        "header": [
+          "Date",
+          "Description",
+          "Amount"
+        ],
+        "rows": [
+          {
+            "kind": "payment",
+            "status": "booked",
+            "amount": -1200,
+            "currency": "EUR",
+            "bookingDate": "2026-06-01",
+            "description": "SHOP",
+            "counterparty": "",
+            "externalId": "2026-06-01|-1200|shop||1"
+          },
+          {
+            "kind": "payment",
+            "status": "booked",
+            "amount": -350,
+            "currency": "EUR",
+            "bookingDate": "2026-06-02",
+            "description": "CAFE",
+            "counterparty": "",
+            "externalId": "2026-06-02|-350|cafe||1"
+          },
+          {
+            "kind": "payment",
+            "status": "booked",
+            "amount": 1550,
+            "currency": "EUR",
+            "bookingDate": "2026-06-03",
+            "description": "PAYMENT THANK YOU",
+            "counterparty": "",
+            "externalId": "2026-06-03|1550|payment thank you||1"
+          }
+        ],
+        "problems": []
+      }
+    },
+    {
+      "text": "Date,Description,Amount\n2026-06-01,SHOP,12.00\n2026-06-02,CAFE,3.50\n2026-06-03,PAYMENT THANK YOU,-15.50",
+      "card": false,
+      "mapping": null,
+      "output": {
+        "format": "csv",
+        "mapping": {
+          "header": 0,
+          "decimal": ".",
+          "dates": "ymd",
+          "date": 0,
+          "description": 1,
+          "amount": 2
+        },
+        "header": [
+          "Date",
+          "Description",
+          "Amount"
+        ],
+        "rows": [
+          {
+            "kind": "payment",
+            "status": "booked",
+            "amount": 1200,
+            "currency": "EUR",
+            "bookingDate": "2026-06-01",
+            "description": "SHOP",
+            "counterparty": "",
+            "externalId": "2026-06-01|1200|shop||1"
+          },
+          {
+            "kind": "payment",
+            "status": "booked",
+            "amount": 350,
+            "currency": "EUR",
+            "bookingDate": "2026-06-02",
+            "description": "CAFE",
+            "counterparty": "",
+            "externalId": "2026-06-02|350|cafe||1"
+          },
+          {
+            "kind": "payment",
+            "status": "booked",
+            "amount": -1550,
+            "currency": "EUR",
+            "bookingDate": "2026-06-03",
+            "description": "PAYMENT THANK YOU",
+            "counterparty": "",
+            "externalId": "2026-06-03|-1550|payment thank you||1"
+          }
+        ],
+        "problems": []
+      }
+    },
+    {
+      "text": "Date,Description,Amount\n2026-06-01,SHOP,12.00\n2026-06-02,CAFE,3.50\n2026-06-03,PAYMENT THANK YOU,-15.50",
+      "card": true,
+      "mapping": {
+        "header": 0,
+        "decimal": ".",
+        "dates": "ymd",
+        "date": 0,
+        "description": 1,
+        "amount": 2
+      },
+      "output": {
+        "format": "csv",
+        "mapping": {
+          "header": 0,
+          "decimal": ".",
+          "dates": "ymd",
+          "date": 0,
+          "description": 1,
+          "amount": 2,
+          "negate": true
+        },
+        "header": [
+          "Date",
+          "Description",
+          "Amount"
+        ],
+        "rows": [
+          {
+            "kind": "payment",
+            "status": "booked",
+            "amount": -1200,
+            "currency": "EUR",
+            "bookingDate": "2026-06-01",
+            "description": "SHOP",
+            "counterparty": "",
+            "externalId": "2026-06-01|-1200|shop||1"
+          },
+          {
+            "kind": "payment",
+            "status": "booked",
+            "amount": -350,
+            "currency": "EUR",
+            "bookingDate": "2026-06-02",
+            "description": "CAFE",
+            "counterparty": "",
+            "externalId": "2026-06-02|-350|cafe||1"
+          },
+          {
+            "kind": "payment",
+            "status": "booked",
+            "amount": 1550,
+            "currency": "EUR",
+            "bookingDate": "2026-06-03",
+            "description": "PAYMENT THANK YOU",
+            "counterparty": "",
+            "externalId": "2026-06-03|1550|payment thank you||1"
+          }
+        ],
+        "problems": []
+      }
+    },
+    {
+      "text": "Fecha,Descripción,Importe,Detalles ampliados,Aparece en su Estado de Cuenta como,Dirección,Población/Provincia,Código postal,País,Referencia,Categoría\n15/06/2026,CUOTA MENSUAL DE LA TARJETA,\"8,00\",,CUOTA MENSUAL DE LA TARJETA,,,,,'100',\n11/06/2026,UNIQLO CASTELLANA       MADRID,\"81,40\",,UNIQLO CASTELLANA       MADRID,\"PASEO 1\nMADRID\",,28046,SPAIN,'AT1',Productos-Vestimenta\n18/05/2026,RECIBO ENVIADO A SU BANCO.,\"-2199,52\",,RECIBO ENVIADO A SU BANCO.,,,,,'101',",
+      "card": false,
+      "mapping": {
+        "header": 0,
+        "decimal": ",",
+        "dates": "dmy",
+        "date": 0,
+        "description": 1,
+        "amount": 2
+      },
+      "output": {
+        "format": "csv",
+        "mapping": {
+          "header": 0,
+          "decimal": ",",
+          "dates": "dmy",
+          "date": 0,
+          "description": 1,
+          "amount": 2,
+          "negate": true
+        },
+        "header": [
+          "Fecha",
+          "Descripción",
+          "Importe",
+          "Detalles ampliados",
+          "Aparece en su Estado de Cuenta como",
+          "Dirección",
+          "Población/Provincia",
+          "Código postal",
+          "País",
+          "Referencia",
+          "Categoría"
+        ],
+        "rows": [
+          {
+            "kind": "payment",
+            "status": "booked",
+            "amount": -800,
+            "currency": "EUR",
+            "bookingDate": "2026-06-15",
+            "description": "CUOTA MENSUAL DE LA TARJETA",
+            "counterparty": "",
+            "externalId": "2026-06-15|-800|cuota mensual de la tarjeta||1"
+          },
+          {
+            "kind": "payment",
+            "status": "booked",
+            "amount": -8140,
+            "currency": "EUR",
+            "bookingDate": "2026-06-11",
+            "description": "UNIQLO CASTELLANA       MADRID",
+            "counterparty": "",
+            "externalId": "2026-06-11|-8140|uniqlo castellana madrid||1"
+          },
+          {
+            "kind": "payment",
+            "status": "booked",
+            "amount": 219952,
+            "currency": "EUR",
+            "bookingDate": "2026-05-18",
+            "description": "RECIBO ENVIADO A SU BANCO.",
+            "counterparty": "",
+            "externalId": "2026-05-18|219952|recibo enviado a su banco||1"
+          }
+        ],
+        "problems": []
+      }
+    },
+    {
+      "text": "Fecha,Descripción,Importe,Detalles ampliados,Aparece en su Estado de Cuenta como,Dirección,Población/Provincia,Código postal,País,Referencia,Categoría\n15/06/2026,CUOTA MENSUAL DE LA TARJETA,\"8,00\",,CUOTA MENSUAL DE LA TARJETA,,,,,'100',\n11/06/2026,UNIQLO CASTELLANA       MADRID,\"81,40\",,UNIQLO CASTELLANA       MADRID,\"PASEO 1\nMADRID\",,28046,SPAIN,'AT1',Productos-Vestimenta\n18/05/2026,RECIBO ENVIADO A SU BANCO.,\"-2199,52\",,RECIBO ENVIADO A SU BANCO.,,,,,'101',",
+      "card": false,
+      "mapping": {
+        "header": 0,
+        "decimal": ",",
+        "dates": "dmy",
+        "date": 0,
+        "description": 1,
+        "amount": 2,
+        "negate": false
+      },
+      "output": {
+        "format": "csv",
+        "mapping": {
+          "header": 0,
+          "decimal": ",",
+          "dates": "dmy",
+          "date": 0,
+          "description": 1,
+          "amount": 2,
+          "negate": false
+        },
+        "header": [
+          "Fecha",
+          "Descripción",
+          "Importe",
+          "Detalles ampliados",
+          "Aparece en su Estado de Cuenta como",
+          "Dirección",
+          "Población/Provincia",
+          "Código postal",
+          "País",
+          "Referencia",
+          "Categoría"
+        ],
+        "rows": [
+          {
+            "kind": "payment",
+            "status": "booked",
+            "amount": 800,
+            "currency": "EUR",
+            "bookingDate": "2026-06-15",
+            "description": "CUOTA MENSUAL DE LA TARJETA",
+            "counterparty": "",
+            "externalId": "2026-06-15|800|cuota mensual de la tarjeta||1"
+          },
+          {
+            "kind": "payment",
+            "status": "booked",
+            "amount": 8140,
+            "currency": "EUR",
+            "bookingDate": "2026-06-11",
+            "description": "UNIQLO CASTELLANA       MADRID",
+            "counterparty": "",
+            "externalId": "2026-06-11|8140|uniqlo castellana madrid||1"
+          },
+          {
+            "kind": "payment",
+            "status": "booked",
+            "amount": -219952,
+            "currency": "EUR",
+            "bookingDate": "2026-05-18",
+            "description": "RECIBO ENVIADO A SU BANCO.",
+            "counterparty": "",
+            "externalId": "2026-05-18|-219952|recibo enviado a su banco||1"
+          }
+        ],
+        "problems": []
+      }
+    },
+    {
+      "text": "Fecha,Descripción,Importe,Detalles ampliados,Aparece en su Estado de Cuenta como,Dirección,Población/Provincia,Código postal,País,Referencia,Categoría\n15/06/2026,CUOTA MENSUAL DE LA TARJETA,\"8,00\",,CUOTA MENSUAL DE LA TARJETA,,,,,'100',\n11/06/2026,UNIQLO CASTELLANA       MADRID,\"81,40\",,UNIQLO CASTELLANA       MADRID,\"PASEO 1\nMADRID\",,28046,SPAIN,'AT1',Productos-Vestimenta\n18/05/2026,RECIBO ENVIADO A SU BANCO.,\"-2199,52\",,RECIBO ENVIADO A SU BANCO.,,,,,'101',",
+      "card": true,
+      "mapping": {
+        "header": 0,
+        "decimal": ",",
+        "dates": "dmy",
+        "date": 0,
+        "description": 1,
+        "amount": 2,
+        "negate": true
+      },
+      "output": {
+        "format": "csv",
+        "mapping": {
+          "header": 0,
+          "decimal": ",",
+          "dates": "dmy",
+          "date": 0,
+          "description": 1,
+          "amount": 2,
+          "negate": true
+        },
+        "header": [
+          "Fecha",
+          "Descripción",
+          "Importe",
+          "Detalles ampliados",
+          "Aparece en su Estado de Cuenta como",
+          "Dirección",
+          "Población/Provincia",
+          "Código postal",
+          "País",
+          "Referencia",
+          "Categoría"
+        ],
+        "rows": [
+          {
+            "kind": "payment",
+            "status": "booked",
+            "amount": -800,
+            "currency": "EUR",
+            "bookingDate": "2026-06-15",
+            "description": "CUOTA MENSUAL DE LA TARJETA",
+            "counterparty": "",
+            "externalId": "2026-06-15|-800|cuota mensual de la tarjeta||1"
+          },
+          {
+            "kind": "payment",
+            "status": "booked",
+            "amount": -8140,
+            "currency": "EUR",
+            "bookingDate": "2026-06-11",
+            "description": "UNIQLO CASTELLANA       MADRID",
+            "counterparty": "",
+            "externalId": "2026-06-11|-8140|uniqlo castellana madrid||1"
+          },
+          {
+            "kind": "payment",
+            "status": "booked",
+            "amount": 219952,
+            "currency": "EUR",
+            "bookingDate": "2026-05-18",
+            "description": "RECIBO ENVIADO A SU BANCO.",
+            "counterparty": "",
+            "externalId": "2026-05-18|219952|recibo enviado a su banco||1"
+          }
+        ],
+        "problems": []
+      }
+    }
+  ],
+  "backwards": {
+    "ts": [
+      {
+        "id": "a",
+        "account": "amex",
+        "amount": 1000,
+        "importId": "csv",
+        "bookingDate": "2026-06-01"
+      },
+      {
+        "id": "bb",
+        "account": "amex",
+        "amount": 1000,
+        "importId": "csv",
+        "bookingDate": "2026-06-02"
+      },
+      {
+        "id": "ccc",
+        "account": "amex",
+        "amount": 1000,
+        "importId": "csv",
+        "bookingDate": "2026-06-03"
+      },
+      {
+        "id": "dddd",
+        "account": "amex",
+        "amount": 1000,
+        "importId": "csv",
+        "bookingDate": "2026-06-04"
+      },
+      {
+        "id": "eeeee",
+        "account": "amex",
+        "amount": -219952,
+        "importId": "csv",
+        "bookingDate": "2026-06-05"
+      },
+      {
+        "id": "f",
+        "account": "amex",
+        "amount": -1000,
+        "importId": "pdf",
+        "bookingDate": "2026-06-01"
+      },
+      {
+        "id": "gg",
+        "account": "amex",
+        "amount": -1000,
+        "importId": "pdf",
+        "bookingDate": "2026-06-02"
+      },
+      {
+        "id": "hhh",
+        "account": "amex",
+        "amount": -1000,
+        "importId": "pdf",
+        "bookingDate": "2026-06-03"
+      },
+      {
+        "id": "iiii",
+        "account": "amex",
+        "amount": -1000,
+        "importId": "pdf",
+        "bookingDate": "2026-06-04"
+      },
+      {
+        "id": "jjjjj",
+        "account": "amex",
+        "amount": 219952,
+        "importId": "pdf",
+        "bookingDate": "2026-06-05"
+      },
+      {
+        "id": "l",
+        "account": "amex",
+        "amount": 500,
+        "importId": "old",
+        "bookingDate": "2026-06-01"
+      },
+      {
+        "id": "mm",
+        "account": "amex",
+        "amount": 500,
+        "importId": "old",
+        "bookingDate": "2026-06-02"
+      },
+      {
+        "id": "nnn",
+        "account": "amex",
+        "amount": 500,
+        "importId": "old",
+        "bookingDate": "2026-06-03"
+      },
+      {
+        "id": "oooo",
+        "account": "amex",
+        "amount": 500,
+        "importId": "old",
+        "bookingDate": "2026-06-04"
+      },
+      {
+        "id": "ppppp",
+        "account": "amex",
+        "amount": 500,
+        "importId": "old",
+        "bookingDate": "2026-06-05"
+      },
+      {
+        "id": "qqqqqq",
+        "account": "amex",
+        "amount": 500,
+        "importId": "old",
+        "bookingDate": "2026-06-06"
+      },
+      {
+        "id": "a2",
+        "account": "bank",
+        "amount": 1000,
+        "importId": "n43",
+        "bookingDate": "2026-06-01"
+      },
+      {
+        "id": "bb2",
+        "account": "bank",
+        "amount": 1000,
+        "importId": "n43",
+        "bookingDate": "2026-06-02"
+      },
+      {
+        "id": "ccc2",
+        "account": "bank",
+        "amount": 1000,
+        "importId": "n43",
+        "bookingDate": "2026-06-03"
+      },
+      {
+        "id": "dddd2",
+        "account": "bank",
+        "amount": 1000,
+        "importId": "n43",
+        "bookingDate": "2026-06-04"
+      },
+      {
+        "id": "eeeee2",
+        "account": "bank",
+        "amount": -219952,
+        "importId": "n43",
+        "bookingDate": "2026-06-05"
+      },
+      {
+        "id": "k",
+        "account": "amex",
+        "amount": 5,
+        "bookingDate": "2026-06-01"
+      },
+      {
+        "id": "r",
+        "account": "amex",
+        "amount": 100,
+        "importId": "few",
+        "bookingDate": "2026-06-01"
+      },
+      {
+        "id": "ss",
+        "account": "amex",
+        "amount": 100,
+        "importId": "few",
+        "bookingDate": "2026-06-02"
+      },
+      {
+        "id": "ttt",
+        "account": "amex",
+        "amount": 100,
+        "importId": "few",
+        "bookingDate": "2026-06-03"
+      },
+      {
+        "id": "uuuu",
+        "account": "amex",
+        "amount": 100,
+        "importId": "few",
+        "bookingDate": "2026-06-04"
+      }
+    ],
+    "cards": [
+      "amex"
+    ],
+    "output": [
+      {
+        "importId": "old",
+        "account": "amex",
+        "ids": [
+          "l",
+          "mm",
+          "nnn",
+          "oooo",
+          "ppppp",
+          "qqqqqq"
+        ],
+        "from": "2026-06-01",
+        "to": "2026-06-06"
+      },
+      {
+        "importId": "csv",
+        "account": "amex",
+        "ids": [
+          "a",
+          "bb",
+          "ccc",
+          "dddd",
+          "eeeee"
+        ],
+        "from": "2026-06-01",
+        "to": "2026-06-05"
+      }
+    ]
+  },
+  "turnedRound": [
+    [
+      {
+        "kind": "payment",
+        "status": "booked",
+        "amount": 1200,
+        "currency": "EUR",
+        "bookingDate": "2026-06-01",
+        "description": "SHOP",
+        "counterparty": "",
+        "externalId": "2026-06-01|1200|shop||1"
+      },
+      {
+        "amount": -1200,
+        "externalId": "2026-06-01|-1200|shop||1"
+      }
+    ],
+    [
+      {
+        "kind": "payment",
+        "status": "booked",
+        "amount": 350,
+        "currency": "EUR",
+        "bookingDate": "2026-06-02",
+        "description": "CAFE",
+        "counterparty": "",
+        "externalId": "2026-06-02|350|cafe||1"
+      },
+      {
+        "amount": -350,
+        "externalId": "2026-06-02|-350|cafe||1"
+      }
+    ],
+    [
+      {
+        "kind": "payment",
+        "status": "booked",
+        "amount": -1550,
+        "currency": "EUR",
+        "bookingDate": "2026-06-03",
+        "description": "PAYMENT THANK YOU",
+        "counterparty": "",
+        "externalId": "2026-06-03|-1550|payment thank you||1"
+      },
+      {
+        "amount": 1550,
+        "externalId": "2026-06-03|1550|payment thank you||1"
+      }
+    ],
+    [
+      {
+        "amount": -500,
+        "bookingDate": "2026-06-01",
+        "externalId": "bank-id-1",
+        "original": {
+          "amount": -600,
+          "currency": "USD"
+        }
+      },
+      {
+        "amount": 500,
+        "original": {
+          "amount": 600,
+          "currency": "USD"
+        }
+      }
+    ],
+    [
+      {
+        "amount": 700,
+        "bookingDate": "2026-06-02",
+        "externalId": ""
+      },
+      {
+        "amount": -700
+      }
+    ]
+  ],
   "readDate": [
     [
       "15/03/2026",

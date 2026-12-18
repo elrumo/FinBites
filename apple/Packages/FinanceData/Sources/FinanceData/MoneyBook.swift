@@ -163,6 +163,25 @@ public struct MoneyBook: Sendable, Equatable {
     return set.count
   }
 
+  /// `GET /api/imports/backwards`: statements stored in a card the wrong way round (backwardsImports).
+  public func backwards() -> [BackwardsImport] {
+    backwardsImports(txns.map { ($0.id, $0.account, $0.amount, $0.importId, $0.bookingDate) }, cards: Set(accounts.filter { $0.type == .card }.map(\.id)))
+  }
+
+  /// `POST /api/transactions/flip`: movements stored the wrong way round turned round (turnedRound). ponytail: they
+  /// aren't filed again as on a server; the categories they have stay.
+  public mutating func flip(_ ids: [String]) throws -> Int {
+    let set = Set(ids)
+    guard txns.filter({ set.contains($0.id) }).count == set.count else { throw FinanceError(String(localized: "Movimiento no encontrado")) }
+    let now = isoString(.now)
+    for i in txns.indices where set.contains(txns[i].id) {
+      let t = txns[i]
+      txns[i] = try patched(t, turnedRound(amount: t.amount, original: t.original, externalId: t.externalId, bookingDate: t.bookingDate))
+      txns[i].updatedAt = now
+    }
+    return set.count
+  }
+
   /// The file read for `request`: its movements, their first and last day, and the account they go into.
   private func read(_ r: ImportRequest) throws -> (s: ParsedStatement, from: String, to: String, target: Account?) {
     guard !r.data.isEmpty else { throw FinanceError(String(localized: "Sube un extracto (CSV, Norma 43 o PDF)")) }
@@ -176,7 +195,7 @@ public struct MoneyBook: Sendable, Equatable {
       throw FinanceError(String(localized: "Para leer un PDF hace falta un servidor de FinBites: importa el CSV o el Norma 43 del banco"))
     }
     let currency = target.flatMap { $0.currency == "XXX" ? nil : $0.currency } ?? "EUR"
-    let s = parseStatement(statementText(r.data), mapping: r.mapping, account: r.pick, currency: currency)
+    let s = parseStatement(statementText(r.data), mapping: r.mapping, account: r.pick, currency: currency, card: (target?.type ?? r.type) == .card)
     guard s.rows.count <= 20_000 else { throw FinanceError(String(localized: "Demasiados movimientos en un fichero: divídelo por años")) }
     let days = s.rows.map(\.bookingDate).sorted()
     return (s, days.first ?? "", days.last ?? "", target)

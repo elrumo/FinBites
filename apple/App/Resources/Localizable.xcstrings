@@ -2258,6 +2258,74 @@
         }
       }
     },
+    "%lld movimientos con el signo cambiado" : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld moviments amb el signe canviat"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld transactions with their sign flipped"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld mugimenduren zeinua aldatu da"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld movementos co signo cambiado"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld moviments damb eth signe cambiat"
+          }
+        }
+      }
+    },
+    "%lld movimientos de %@ tienen el signo al revés" : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld moviments de %2$@ tenen el signe a l’inrevés"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld %2$@ transactions have their sign backwards"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%2$@: %1$lld mugimenduk zeinua alderantziz dute"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld movementos de %2$@ teñen o signo ao revés"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld moviments de %2$@ an eth signe ar revés"
+          }
+        }
+      }
+    },
     "%lld movimientos en %@" : {
       "localizations" : {
         "ca" : {
@@ -6349,6 +6417,40 @@
         }
       }
     },
+    "Darles la vuelta" : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gira’ls"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flip them"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eman buelta"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Darlles a volta"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Virar-les"
+          }
+        }
+      }
+    },
     "Dividendos e intereses %@" : {
       "localizations" : {
         "ca" : {
@@ -7093,6 +7195,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Es 30 darrèrs de %lld"
+          }
+        }
+      }
+    },
+    "Los del %@ al %@ se importaron con las compras como entradas. Al darles la vuelta cuentan como gastos, y el pago de la tarjeta deja de contar dos veces." : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Els del %1$@ al %2$@ es van importar amb les compres com a entrades. Si els gires, compten com a despeses, i el pagament de la targeta deixa de comptar dues vegades."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Those from %1$@ to %2$@ were imported with purchases as money in. Flipped, they count as spending, and the card payment stops counting twice."
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ eta %2$@ artekoak erosketak sarrera gisa inportatu ziren. Buelta emanez gero, gastu gisa zenbatzen dira, eta txartelaren ordainketa ez da bi aldiz zenbatzen."
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os do %1$@ ao %2$@ importáronse coas compras como entradas. Ao darlles a volta contan como gastos, e o pagamento da tarxeta deixa de contar dúas veces."
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es deth %1$@ ath %2$@ s’importèren damb es crompes coma entrades. En virar-les, compden coma despenses, e eth pagament dera tarja dèishe de compdar dues còps."
           }
         }
       }

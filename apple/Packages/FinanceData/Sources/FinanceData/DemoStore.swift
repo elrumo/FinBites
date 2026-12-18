@@ -87,6 +87,8 @@ public final class DemoStore: FinanceStore {
   public func edit(transactions ids: [String], _ body: JSONValue) async throws -> JSONValue { ["updated": JSONValue(try book.edit(ids, body))] }
   public func previewImport(_ r: ImportRequest) async throws -> ImportPreview { try book.preview(r) }
   public func commitImport(_ r: ImportRequest) async throws -> ImportResult { try book.commit(r) }
+  public func backwardsImports() async throws -> [BackwardsImport] { book.backwards() }
+  public func flip(transactions ids: [String]) async throws -> Int { try book.flip(ids) }
 
   public func eraseAll() async throws {
     book = MoneyBook()

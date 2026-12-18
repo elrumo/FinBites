@@ -162,10 +162,20 @@ export function guessMapping(rows: string[][], card = false): CsvMapping | undef
     // DEGIRO puts the change's currency in "Variación" and its amount in the unnamed column after it.
     if (preset === 'degiro' && m.amount !== undefined) { m.currency = m.amount; m.amount += 1 }
     const decimal = guessDecimal(body, [m.amount, m.debit, m.credit])
-    const signs = m.amount === undefined ? [] : body.map(r => Math.sign(toMinor(r[m.amount!] || '', 'EUR', decimal) || 0))
-    const negate = m.amount !== undefined && (cells.some(c => AMEX.test(c)) || (card && signs.filter(x => x > 0).length > signs.filter(x => x < 0).length))
+    const negate = spentPositive(rows, { ...m, header: h, decimal }, card)
     return { header: h, decimal, dates: guessDates(body.map(r => r[m.date!] || '')), ...m, preset, ...(negate && { negate }) } as CsvMapping
   }
+}
+
+/**
+ * Whether a file's amount column has what's spent as positive: Amex's (by its column of how a charge shows), or a
+ * card's that is mostly positive (a card's movements are mostly purchases).
+ */
+function spentPositive(rows: string[][], m: Pick<CsvMapping, 'header' | 'amount' | 'decimal'>, card: boolean) {
+  if (m.amount === undefined) return false
+  if (rows[m.header]?.some(c => AMEX.test(c.replace(/\s+/g, ' ').trim()))) return true
+  const signs = rows.slice(m.header + 1, m.header + 60).map(r => Math.sign(toMinor(r[m.amount!] || '', 'EUR', m.decimal) || 0))
+  return card && signs.filter(x => x > 0).length > signs.filter(x => x < 0).length
 }
 
 function guessDecimal(rows: string[][], cols: (number | undefined)[]): '.' | ',' {
@@ -326,7 +336,13 @@ export function fromAiStatement(parts: AiStatementPart[], currency = 'EUR'): Par
 export function parseStatement(text: string, options: { mapping?: CsvMapping, account?: string, currency?: string, card?: boolean } = {}): Parsed & { format: 'n43' | 'csv', mapping?: CsvMapping, header?: string[], accounts?: string[] } {
   if (isNorma43(text)) return { format: 'n43', ...parseNorma43(text, options.account) }
   const rows = parseCsv(text)
-  const mapping = options.mapping ?? guessMapping(rows, options.card)
+  let mapping = options.mapping ?? guessMapping(rows, options.card)
+  // Columns sent back without saying which way round the amounts are (the app dropped `negate` up to build 16) are
+  // read as the guess would.
+  if (options.mapping && options.mapping.negate === undefined) {
+    const { negate, ...m } = options.mapping
+    mapping = spentPositive(rows, m, !!options.card) ? { ...m, negate: true } : m
+  }
   if (!mapping) return { format: 'csv', rows: [], problems: ['No encuentro las columnas de fecha e importe: elígelas tú'], header: rows[0] }
   return { format: 'csv', mapping, header: rows[mapping.header], ...readCsv(rows, mapping, options.currency) }
 }

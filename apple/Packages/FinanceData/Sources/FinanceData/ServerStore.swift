@@ -552,6 +552,19 @@ public final class ServerStore: FinanceStore {
     return out
   }
 
+  public func backwardsImports() async throws -> [BackwardsImport] { try decodeJSON(try await web("GET", "/api/imports/backwards")) }
+
+  /// 500 at a time, the most the server takes at once; it files everything again after each.
+  public func flip(transactions ids: [String]) async throws -> Int {
+    var n = 0
+    for i in stride(from: 0, to: ids.count, by: 500) {
+      let j = try await web("POST", "/api/transactions/flip", json: ["ids": .array(ids[i..<min(i + 500, ids.count)].map(JSONValue.string))])
+      n += Int(j["flipped"]?.number ?? 0)
+    }
+    await refresh()
+    return n
+  }
+
   private func upload(_ path: String, _ r: ImportRequest) async throws -> JSONValue {
     let type = r.data.starts(with: Data("%PDF-".utf8)) ? "application/pdf" : "application/octet-stream"
     return try await web(upload: path, fields: r.fields, files: [("file", r.fileName, type, r.data)])
