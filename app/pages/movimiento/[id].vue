@@ -7,7 +7,7 @@ import { originOf } from '../../../shared/utils/documents'
 // side when it's money moving between their accounts, and everything with its payee (PayeeDetail), from every account.
 // GET /api/transactions/:id.
 type Movement = { txn: Txn, pair: Txn | null, payee: PayeeHistory, txns: Txn[] }
-const { t, lang, shortMonth, shortDate } = useI18n()
+const { t, lang, shortMonth, shortDate, dateLocale } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const toast = useToast()
@@ -45,6 +45,8 @@ const dayLabel = (d: string) => {
   const s = `${t(WEEKDAYS[date.getDay()]!)}, ${date.getDate()} ${shortMonth(date.getMonth() + 1)} ${date.getFullYear()}`
   return lang.value === 'en' ? s : s.toLowerCase()
 }
+// "13:45", in Madrid like its day: only a provider that says when (Trade Republic) gives the time.
+const timeLabel = (iso: string) => new Date(iso).toLocaleTimeString(dateLocale, { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Madrid' })
 const kindItems = Object.entries(KIND_LABELS).map(([value, label]) => ({ value, label: t(label) }))
 // How it got its category.
 const SOURCES: Record<FieldSource, string> = { user: t('Lo elegiste tú'), rule: t('Por una regla'), ai: t('Por la IA'), provider: t('Por tu banco') }
@@ -167,7 +169,7 @@ async function save() {
               <dt class="text-muted">
                 {{ t('Fecha') }}
               </dt>
-              <dd>{{ dayLabel(m.bookingDate) }}<span v-if="m.valueDate && m.valueDate !== m.bookingDate" class="text-muted"> · {{ t('valor {date}', { date: m.valueDate }) }}</span></dd>
+              <dd>{{ dayLabel(m.bookingDate) }}<span v-if="m.bookedAt"> · {{ timeLabel(m.bookedAt) }}</span><span v-if="m.valueDate && m.valueDate !== m.bookingDate" class="text-muted"> · {{ t('valor {date}', { date: m.valueDate }) }}</span></dd>
               <dt class="text-muted">
                 {{ t('Cuenta') }}
               </dt>

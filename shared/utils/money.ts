@@ -85,6 +85,8 @@ export type Incoming = {
   original?: { amount: number, currency: string }
   /** YYYY-MM-DD */
   bookingDate: string
+  /** When it happened, to the second (ISO, UTC), from a provider that says: Trade Republic. Banks give the day only. */
+  bookedAt?: string
   valueDate?: string
   description: string
   counterparty: string
@@ -219,7 +221,7 @@ export function keyRows<T extends Omit<Incoming, 'externalId'> & { externalId?: 
 }
 
 /** What a provider may change on a movement it sent before; the rest (categories, note, tags) is the user's. */
-const PROVIDER_FIELDS = ['kind', 'status', 'amount', 'currency', 'original', 'bookingDate', 'valueDate', 'description', 'counterparty', 'isin', 'quantity', 'price'] as const
+const PROVIDER_FIELDS = ['kind', 'status', 'amount', 'currency', 'original', 'bookingDate', 'bookedAt', 'valueDate', 'description', 'counterparty', 'isin', 'quantity', 'price'] as const
 const daysBetween = (a: string, b: string) => Math.abs(Date.parse(a) - Date.parse(b)) / 86_400_000
 
 /**

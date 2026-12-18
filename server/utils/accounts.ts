@@ -22,7 +22,7 @@ export const toAccount = (o: any): Account => ({
 
 export const toTxn = (o: any): Txn => ({
   id: o.objectId, account: o.account, externalId: o.externalId, kind: o.kind || 'payment', status: o.status || 'booked',
-  amount: o.amount, currency: o.currency || 'EUR', original: o.original || undefined, bookingDate: o.bookingDate, valueDate: o.valueDate || undefined,
+  amount: o.amount, currency: o.currency || 'EUR', original: o.original || undefined, bookingDate: o.bookingDate, bookedAt: o.bookedAt || undefined, valueDate: o.valueDate || undefined,
   description: o.description || '', counterparty: o.counterparty || '', isin: o.isin || undefined, quantity: o.quantity ?? undefined, price: o.price ?? undefined,
   category: o.category || undefined, categorySource: o.categorySource || undefined, subcategories: o.subcategories?.length ? o.subcategories : undefined, tags: o.tags || [], note: o.note || '', importId: o.importId || undefined, source: o.source || undefined, updatedAt: o.updatedAt
 })

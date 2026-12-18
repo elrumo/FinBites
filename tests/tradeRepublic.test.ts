@@ -21,7 +21,7 @@ test('fromTrEvents: trades, saveback, dividends and taxes, each its cash side; c
   expect(moves).toHaveLength(8)
   expect(by('ev-0009')).toBeUndefined()
   expect(by('ev-0010')).toBeUndefined() // interest is cash: the bank connection has it
-  expect(by('ev-0001')).toMatchObject({ kind: 'buy', amount: -100100, quantity: 10, price: 10000, isin: 'IE00B4L5Y983', bookingDate: '2026-03-02', status: 'booked', counterparty: 'Trade Republic' })
+  expect(by('ev-0001')).toMatchObject({ kind: 'buy', amount: -100100, quantity: 10, price: 10000, isin: 'IE00B4L5Y983', bookingDate: '2026-03-02', bookedAt: '2026-03-02T09:15:00.123Z', status: 'booked', counterparty: 'Trade Republic' })
   expect(by('ev-0001')!.description).toBe('Compra · Core MSCI World USD (Acc) (IE00B4L5Y983)')
   // Saveback: shares TR pays for, so no money moved.
   expect(by('ev-0002')).toMatchObject({ kind: 'buy', amount: 0, quantity: 0.15, price: 10000 })
