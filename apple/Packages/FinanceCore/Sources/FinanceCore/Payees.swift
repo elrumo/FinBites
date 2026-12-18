@@ -228,17 +228,23 @@ public func categoryId(_ label: String) -> String {
   return id
 }
 
-/// The user's own categories as sent or stored → the ones kept: a name (≤ 40), its id from the name and a Lucide icon
-/// (`i-lucide-tag` by default). Not one the app has already, nor the same twice; up to 50.
+/// The user's own categories as sent or stored → the ones kept: a name (≤ 40), its id, a Lucide icon (`i-lucide-tag` by
+/// default) and a colour (CATEGORY_COLORS) if it has one. The id comes from the name, or is the one sent: a renamed
+/// category keeps the id its movements are filed under. Neither its id nor its name's may be one the app has or another
+/// one's; up to 50.
 public func cleanCategories(_ x: JSONValue?) -> [TxnCategory] {
   var out: [TxnCategory] = []
+  var taken = Set(TXN_CATEGORIES.map(\.id))
   for c in x?.array ?? [] {
     let label = jsSlice(jsTrim(jsString(c["label"] ?? .null).isEmpty || c["label"] == nil || c["label"] == .null ? "" : jsString(c["label"]!))
       .split(whereSeparator: { $0.isWhitespace }).joined(separator: " "), 40)
-    let id = categoryId(label)
+    let name = categoryId(label)
+    let id = c["id"]?.string.flatMap { $0.count <= 40 && $0.wholeMatch(of: /[a-z0-9]+(-[a-z0-9]+)*/) != nil ? $0 : nil } ?? name
     let icon = c["icon"]?.string.flatMap { $0.wholeMatch(of: /i-lucide-[a-z0-9-]{1,40}/) != nil ? $0 : nil } ?? "i-lucide-tag"
-    if !id.isEmpty, !TXN_CATEGORIES.contains(where: { $0.id == id }), !out.contains(where: { $0.id == id }) {
-      out.append(TxnCategory(id: id, label: label, icon: icon))
+    let color = c["color"]?.string.flatMap { CATEGORY_COLORS.contains($0) ? $0 : nil }
+    if !name.isEmpty, !taken.contains(id), !taken.contains(name) {
+      out.append(TxnCategory(id: id, label: label, icon: icon, color: color))
+      taken.formUnion([id, name])
     }
   }
   return Array(out.prefix(50))

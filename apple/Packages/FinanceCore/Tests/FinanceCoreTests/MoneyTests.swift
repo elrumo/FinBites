@@ -217,7 +217,8 @@ import Testing
   @Test func userCategories() {
     for c in fx["categoryId"]!.array! { #expect(categoryId(c[0]!.string!) == c[1]!.string!, "\(c[0]!)") }
     for c in fx["cleanCategories"]!.array! {
-      #expect(cleanCategories(c[0]).map { [$0.id, $0.label, $0.icon] } == c[1]!.array!.map { [$0["id"]!.string!, $0["label"]!.string!, $0["icon"]!.string!] }, "\(c[0]!)")
+      #expect(cleanCategories(c[0]).map { [$0.id, $0.label, $0.icon, $0.color ?? ""] }
+        == c[1]!.array!.map { [$0["id"]!.string!, $0["label"]!.string!, $0["icon"]!.string!, $0["color"]?.string ?? ""] }, "\(c[0]!)")
     }
   }
 }

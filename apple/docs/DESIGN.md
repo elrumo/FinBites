@@ -530,6 +530,12 @@ Footers:
   from or one's own, asked in a new conversation after a line saying what the movement is, the bank's text without IBAN,
   DNI or NAF; a payee's page has it too); a long press
   has Categoría (with «Nueva categoría…»), its payee's page and «Seleccionar varios», to file many at once.
+- **The user's own categories** (`Categories.swift`): the main category and the secondary ones are dropdowns, on a
+  movement and on a payee; the secondary one ticks several and stays open while it does (on iOS). Both end with
+  «Nueva categoría…» (`CategoryEditor`: a name, an icon of `CATEGORY_ICONS`, a colour of `CATEGORY_COLORS`) and
+  «Editar categorías…» (`CategoriesSheet`, also Ajustes › «Tus categorías»): rename, another icon or colour, delete.
+  A rename keeps the id, so its movements stay in it. A category's colour tints its icon on movements, a movement's
+  page and Análisis; the app's own and those without one use the accent.
 - **Pagos periódicos** (`RecurringView`, `periodicos.vue`, from Inicio's «Próximos pagos» and Análisis): what they
   cost a month and a year, «Por cuenta» (what leaves each account a month, a bar each, the most first and those with
   no account last; a tap opens the account, on the web its movements), the next 90 days' (in the app by month, each

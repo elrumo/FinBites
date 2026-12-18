@@ -231,7 +231,15 @@ public struct Txn: Codable, Sendable, Hashable, Identifiable {
 
 public struct TxnCategory: Sendable, Hashable, Identifiable {
   public let id: String, label: String, icon: String
+  /// One of CATEGORY_COLORS; none: the app's accent, like the app's own.
+  public let color: String?
+  public init(id: String, label: String, icon: String, color: String? = nil) {
+    self.id = id; self.label = label; self.icon = icon; self.color = color
+  }
 }
+
+/// The colours a category of the user's may have (money.ts).
+public let CATEGORY_COLORS = ["red", "orange", "yellow", "green", "mint", "teal", "cyan", "blue", "indigo", "purple", "pink", "brown", "gray"]
 
 /// The categories everyone starts with.
 public let TXN_CATEGORIES: [TxnCategory] = [

@@ -26,24 +26,6 @@ extension AppModel {
     }
   }
 
-  /// «Nueva categoría…»: kept with the others (on the server, or in iCloud), then its id.
-  func addCategory(_ label: String) async -> String? {
-    let list = userCategories.map { JSONValue.object(JSONObject([("label", .string($0.label)), ("icon", .string($0.icon))])) }
-      + [.object(JSONObject([("label", .string(label))]))]
-    do {
-      if let s = store as? ServerStore {
-        userCategories = cleanCategories(try await s.web("PUT", "/api/categories", json: .array(list)))
-      } else {
-        userCategories = cleanCategories(.array(list))
-        settings.categories = JSONValue.array(userCategories.map { .object(JSONObject([("id", .string($0.id)), ("label", .string($0.label)), ("icon", .string($0.icon))])) }).stringify()
-      }
-      return userCategories.first { $0.id == categoryId(label) }?.id
-    } catch {
-      toast = Toast(text: error.localizedDescription, isError: true)
-      return nil
-    }
-  }
-
   /// A movement's secondary categories, but its main one.
   func secondary(_ t: Txn) -> [String] { (t.subcategories ?? []).filter { $0 != t.category } }
   /// Categories' names in a line: «Tech, Software».
@@ -318,77 +300,20 @@ struct SimilarSheet: View {
   }
 }
 
-// MARK: - Secondary categories
-
-/// Picking secondary categories: any but the main one, and «Nueva categoría…» (kept with the others, and ticked).
-struct SecondaryPicker: View {
-  @Binding var selection: [String]
-  let main: String
-  @Environment(AppModel.self) private var model
-  @State private var naming = false
-  @State private var name = ""
-
-  var body: some View {
-    List {
-      Section {
-        ForEach(model.allCategories.filter { $0.id != main }) { c in
-          let on = selection.contains(c.id)
-          Button { if on { selection.removeAll { $0 == c.id } } else { selection.append(c.id) } } label: {
-            HStack {
-              Label(model.categoryName(c.id), systemImage: LucideSymbols.symbol(c.icon))
-              Spacer()
-              if on { Image(systemName: "checkmark").foregroundStyle(.tint) }
-            }
-            .contentShape(.rect)
-          }
-          .buttonStyle(.plain)
-          .accessibilityAddTraits(on ? .isSelected : [])
-        }
-      } footer: {
-        Text("Además de la principal")
-      }
-      Section { Button("Nueva categoría…", systemImage: "plus") { naming = true } }
-    }
-    .navigationTitle("Categorías secundarias")
-    .alert("Nueva categoría", isPresented: $naming) {
-      TextField("Nombre", text: $name)
-      Button("Cancelar", role: .cancel) { name = "" }
-      Button("Crear") {
-        let label = name.trimmingCharacters(in: .whitespaces)
-        name = ""
-        guard !label.isEmpty else { return }
-        Task { if let id = await model.addCategory(label), !selection.contains(id) { selection.append(id) } }
-      }
-    } message: {
-      Text("Se guarda con las demás y la puedes usar en cualquier movimiento.")
-    }
-  }
-}
-
-/// «Nueva categoría»: asks its name, keeps it and files `ids` under it.
-struct NewCategoryAlert: ViewModifier {
+/// «Nueva categoría»: its name, icon and colour (CategoryEditor), then `ids` filed under it.
+struct NewCategorySheet: ViewModifier {
   @Binding var ids: [String]?
   @Environment(AppModel.self) private var model
-  @State private var name = ""
 
   func body(content: Content) -> some View {
-    content.alert("Nueva categoría", isPresented: Binding(get: { ids != nil }, set: { if !$0 { ids = nil } })) {
-      TextField("Nombre", text: $name)
-      Button("Cancelar", role: .cancel) { name = "" }
-      Button("Crear") {
-        let label = name.trimmingCharacters(in: .whitespaces), files = ids ?? []
-        name = ""
-        guard !label.isEmpty else { return }
-        Task { if let id = await model.addCategory(label) { await model.file(files, as: id) } }
-      }
-    } message: {
-      Text("Se guarda con las demás y la puedes usar en cualquier movimiento.")
+    content.sheet(isPresented: Binding(get: { ids != nil }, set: { if !$0 { ids = nil } })) { [ids] in
+      CategoryEditor { id in Task { await model.file(ids ?? [], as: id) } }
     }
   }
 }
 
 extension View {
-  func newCategoryAlert(for ids: Binding<[String]?>) -> some View { modifier(NewCategoryAlert(ids: ids)) }
+  func newCategorySheet(for ids: Binding<[String]?>) -> some View { modifier(NewCategorySheet(ids: ids)) }
 }
 
 // MARK: - A payee's history
@@ -613,7 +538,7 @@ struct TxnDetailView: View {
         Button { profile = ProfileEditor(key: payeeKey(t)) } label: {
           VStack(spacing: 6) {
             PayeeAvatar(key: payeeKey(t), icon: moving ? "arrow-left-right" : cat?.icon ?? "circle-dashed",
-                        tint: moving || cat == nil ? .secondary : .accentColor, size: min(avatar, 96))
+                        tint: moving ? .secondary : cat?.tint ?? .secondary, size: min(avatar, 96))
               .padding(.bottom, 4)
             HStack(spacing: 4) {
               Text(verbatim: name).font(.title3.weight(.semibold)).multilineTextAlignment(.center)
@@ -733,8 +658,7 @@ struct TxnClassifier: View {
   @State private var timer: Task<Void, Never>?
   @State private var saving = false
   @State private var saved = false
-  @State private var naming = false
-  @State private var name = ""
+  @State private var sheet: CategorySheet?
   /// The categories it most likely goes in, for one tap.
   @State private var likely: [String] = []
   @Environment(\.dynamicTypeSize) private var typeSize
@@ -790,31 +714,13 @@ struct TxnClassifier: View {
       timer = Task { try? await Task.sleep(for: .milliseconds(700)); if !Task.isCancelled { flush() } }
     }
     .onDisappear { timer?.cancel(); flush() }
-    .alert("Nueva categoría", isPresented: $naming) {
-      TextField("Nombre", text: $name)
-      Button("Cancelar", role: .cancel) { name = "" }
-      Button("Crear") {
-        let label = name.trimmingCharacters(in: .whitespaces)
-        name = ""
-        guard !label.isEmpty else { return }
-        Task { if let id = await model.addCategory(label) { draft.category = id } }
-      }
-    } message: {
-      Text("Se guarda con las demás y la puedes usar en cualquier movimiento.")
-    }
+    .categorySheets($sheet) { draft.category = $0 }
   }
 
-  /// The category, or «Nueva categoría…» ('+'), which asks its name first.
-  var pick: Binding<String> {
-    Binding(get: { draft.category }, set: { if $0 == "+" { naming = true } else { draft.category = $0 } })
-  }
+  /// The category, or «Nueva categoría…» and «Editar categorías…», which open their sheet.
+  var pick: Binding<String> { categoryChoice($draft.category, sheet: $sheet) }
 
-  @ViewBuilder var categories: some View {
-    Text("Sin categoría").tag("")
-    ForEach(model.allCategories) { Label(model.categoryName($0.id), systemImage: LucideSymbols.symbol($0.icon)).tag($0.id) }
-    Divider()
-    Label("Nueva categoría…", systemImage: "plus").tag("+")
-  }
+  var categories: some View { CategoryChoices() }
 
   /// The category, large, with how it got it; a tap lists them all.
   var categoryMenu: some View {
@@ -824,7 +730,7 @@ struct TxnClassifier: View {
     } label: {
       HStack(spacing: 12) {
         // At accessibility sizes the name has the row: the shortcuts below show its icon.
-        if !typeSize.isAccessibilitySize { IconBadge(lucide: c?.icon ?? "circle-dashed", tint: c == nil ? .secondary : .accentColor) }
+        if !typeSize.isAccessibilitySize { IconBadge(lucide: c?.icon ?? "circle-dashed", tint: c?.tint ?? .secondary) }
         VStack(alignment: .leading, spacing: 2) {
           Text(model.categoryName(draft.category)).font(.body.weight(.semibold)).foregroundStyle(.primary)
           Text(how).font(.caption).foregroundStyle(.secondary)
@@ -845,11 +751,12 @@ struct TxnClassifier: View {
   var shortcuts: some View {
     FlowLayout(spacing: 8) {
       ForEach(likely.prefix(typeSize.isAccessibilitySize ? 3 : 4), id: \.self) { id in
-        let label = Label(model.categoryName(id), systemImage: LucideSymbols.symbol(model.category(id)?.icon ?? "")).font(.subheadline)
+        let c = model.category(id)
+        let label = Label(model.categoryName(id), systemImage: LucideSymbols.symbol(c?.icon ?? "")).font(.subheadline)
         if draft.category == id {
-          Button { } label: { label }.buttonStyle(.borderedProminent).accessibilityAddTraits(.isSelected)
+          Button { } label: { label }.buttonStyle(.borderedProminent).tint(c?.tint).accessibilityAddTraits(.isSelected)
         } else {
-          Button { draft.category = id } label: { label }.buttonStyle(.bordered)
+          Button { draft.category = id } label: { label }.buttonStyle(.bordered).tint(c?.tint)
         }
       }
     }
@@ -885,17 +792,7 @@ struct TxnClassifier: View {
 
   @ViewBuilder var rows: some View {
     let trailing: TextAlignment = inForm || !typeSize.isAccessibilitySize ? .trailing : .leading
-    NavigationLink { SecondaryPicker(selection: $draft.subcategories, main: draft.category) } label: {
-      field("Categorías secundarias") {
-        HStack(spacing: 6) {
-          let subs = draft.subcategories.filter { $0 != draft.category }
-          Text(subs.isEmpty ? String(localized: "Ninguna") : model.categoryNames(subs)).foregroundStyle(.secondary).multilineTextAlignment(trailing)
-          if !inForm { Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.tertiary) }
-        }
-      }
-      .contentShape(.rect)
-    }
-    .buttonStyle(.plain)
+    field("Categorías secundarias") { SecondaryMenu(selection: $draft.subcategories, main: draft.category, tinted: !inForm) }
     divider
     field("Tipo de movimiento") {
       let kinds = Picker("Tipo de movimiento", selection: $draft.kind) {

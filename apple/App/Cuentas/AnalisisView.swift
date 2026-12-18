@@ -276,7 +276,7 @@ private struct Categories: View {
           Button { open(id) } label: {
             VStack(alignment: .leading, spacing: 6) {
               HStack {
-                IconBadge(lucide: cat?.icon ?? "circle-dashed", tint: cat == nil ? .secondary : .accentColor)
+                IconBadge(lucide: cat?.icon ?? "circle-dashed", tint: cat?.tint ?? .secondary)
                 VStack(alignment: .leading, spacing: 0) {
                   Text(model.categoryName(id == "-" ? nil : id))
                   Text("\(Int(c["count"]?.number ?? 0)) movimientos · \(esNumber((Double(amount) / Double(total) * 100).rounded(), min: 0, max: 0)) %")
@@ -286,7 +286,7 @@ private struct Categories: View {
                 MoneyText(minor: amount).font(.body.weight(.semibold))
                 Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.tertiary)
               }
-              ProgressView(value: Double(amount), total: Double(total)).tint(.accentColor).privateAmount()
+              ProgressView(value: Double(amount), total: Double(total)).tint(cat?.tint ?? .secondary).privateAmount()
             }
             .padding(.vertical, 6)
             .contentShape(.rect)

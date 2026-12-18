@@ -151,7 +151,8 @@ function payeeFixtures() {
       .flatMap(t => [undefined, 'transferencias', 'ahorro', 'ingresos', 'ocio', 'mascotas'].map(c => [t.kind, t.amount, c ?? null, analysis.bucketOf(t, c)])),
     categoryId: ['Mascotas y Veterinário!', '  --Ñu--  ', 'x'.repeat(60), 'a-'.repeat(25), '!!', 'Ocio'].map(l => [l, money.categoryId(l)]),
     cleanCategories: [[{ label: ' Mascotas ' }, { label: 'mascotas' }, { label: 'Ocio' }, { label: 'Ñu', icon: 'i-lucide-dog' }, { label: '!!' },
-      { label: 'Gym', icon: 'bad icon' }, null, { label: 7 }, { label: '  dos   espacios ' }], 'no', null, Array.from({ length: 60 }, (_, i) => ({ label: `c${i}` }))]
+      { label: 'Gym', icon: 'bad icon' }, null, { label: 7 }, { label: '  dos   espacios ' }],
+      [{ id: 'tech', label: 'Tecnología', color: 'teal' }, { label: 'Tech' }, { id: 'x', label: 'tecnologia' }, { id: 'ocio', label: 'Mío', color: 'neon' }, { id: 'Bad Id', label: 'Regalos', color: 'pink' }, { id: 'a--b', label: 'Ab' }], 'no', null, Array.from({ length: 60 }, (_, i) => ({ label: `c${i}` }))]
       .map(x => [x, money.cleanCategories(x)])
   }
 }

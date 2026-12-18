@@ -28,6 +28,11 @@ public enum LucideSymbols {
     "arrow-up-right": "arrow.up.right", "arrow-down-right": "arrow.down.right", "store": "storefront",
     "badge-alert": "exclamationmark.triangle", "sparkle": "sparkle", "badge-check": "checkmark.seal",
     "search-x": "magnifyingglass", "calendar-clock": "calendar.badge.clock", "house-plus": "house",
+    // The icons a category of the user's may have (NewCategory.vue).
+    "tag": "tag", "paw-print": "pawprint", "baby": "stroller", "graduation-cap": "graduationcap", "gift": "gift",
+    "dumbbell": "dumbbell", "shirt": "tshirt", "book-open": "book", "gamepad-2": "gamecontroller", "music": "music.note",
+    "coffee": "cup.and.saucer", "wrench": "wrench.adjustable", "heart": "heart", "smartphone": "iphone",
+    "scissors": "scissors", "fuel": "fuelpump", "hand-heart": "heart.circle",
   ]
 
   /// "i-lucide-banknote" or "banknote" → its SF Symbol; `square.grid.2x2` when there's none.

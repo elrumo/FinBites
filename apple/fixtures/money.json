@@ -4098,6 +4098,55 @@
       ]
     ],
     [
+      [
+        {
+          "id": "tech",
+          "label": "Tecnología",
+          "color": "teal"
+        },
+        {
+          "label": "Tech"
+        },
+        {
+          "id": "x",
+          "label": "tecnologia"
+        },
+        {
+          "id": "ocio",
+          "label": "Mío",
+          "color": "neon"
+        },
+        {
+          "id": "Bad Id",
+          "label": "Regalos",
+          "color": "pink"
+        },
+        {
+          "id": "a--b",
+          "label": "Ab"
+        }
+      ],
+      [
+        {
+          "id": "tech",
+          "label": "Tecnología",
+          "icon": "i-lucide-tag",
+          "color": "teal"
+        },
+        {
+          "id": "regalos",
+          "label": "Regalos",
+          "icon": "i-lucide-tag",
+          "color": "pink"
+        },
+        {
+          "id": "ab",
+          "label": "Ab",
+          "icon": "i-lucide-tag"
+        }
+      ]
+    ],
+    [
       "no",
       []
     ],

@@ -209,7 +209,7 @@ struct MovimientosView: View {
     .sheet(isPresented: $calendar) {
       TxnCalendar(list: filtered, period: $period, anchor: $anchor).presentationDetents([.height(580), .large])
     }
-    .newCategoryAlert(for: $newCategory)
+    .newCategorySheet(for: $newCategory)
     .onChange(of: model.store.transactions) { if selecting { selection = selection.intersection(Set(model.store.transactions.map(\.id))) } }
   }
 
@@ -695,7 +695,7 @@ struct TxnRow: View {
     let moving = bucketOf(t, t.category) == .transfer
     FlexStack {
       HStack(spacing: 12) {
-        PayeeAvatar(key: payeeKey(t), icon: moving ? "arrow-left-right" : cat?.icon ?? "circle-dashed", tint: moving ? .secondary : cat == nil ? .secondary : .accentColor)
+        PayeeAvatar(key: payeeKey(t), icon: moving ? "arrow-left-right" : cat?.icon ?? "circle-dashed", tint: moving ? .secondary : cat?.tint ?? .secondary)
         VStack(alignment: .leading, spacing: 2) {
           // Bank text (or its profile's name): shown as it is, never as markup.
           Text(verbatim: model.payeeName(t)).font(.body.weight(.medium)).lineLimit(1)

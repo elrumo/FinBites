@@ -16,6 +16,7 @@ struct AjustesView: View {
   @State private var moving = false
   @State private var exporting: ExportFile?
   @State private var ticker = ""
+  @State private var categories = false
 
   var body: some View {
     @Bindable var model = model
@@ -61,6 +62,12 @@ struct AjustesView: View {
           }
         } header: {
           Text("Datos")
+        }
+
+        Section {
+          Button("Tus categorías", systemImage: "tag") { categories = true }
+        } footer: {
+          Text("Cambia el nombre, el icono o el color de las que has creado, o bórralas.")
         }
 
         if model.storage == .server, !model.isDemo { CuentaSection() }
@@ -137,6 +144,7 @@ struct AjustesView: View {
     }
     .formStyle(.grouped)
     .sheet(isPresented: $moving) { MoveSheet(toServer: model.storage == .device) }
+    .sheet(isPresented: $categories) { CategoriesSheet() }
     .navigationTitle("Ajustes")
     .toolbar {
       #if os(iOS)
