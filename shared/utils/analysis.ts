@@ -440,6 +440,8 @@ export type Recurring = {
   change?: { from: number, to: number }
   /** Every charge so far, oldest first (positive cents): how its price has moved. */
   charges: { date: string, amount: number }[]
+  /** The account it comes out of: its last charge's, or the one the user said for one they added. */
+  account?: string
   /** Found by its rhythm, said by the user, or added by them by hand (a Subscription: `id`, `domain`, no movements). */
   source: 'auto' | 'user' | 'manual'
   id?: string, domain?: string
@@ -491,7 +493,7 @@ export function recurringOf(rules: RecurringRules = {}) {
  * about to start. Euro cents; `start` its first charge; `domain` its website, for the logo. On their Parse user
  * (`subscriptions`). ponytail: euros only, and one the app also finds in the movements counts twice: delete one.
  */
-export type Subscription = { id: string, name: string, amount: number, every: Every, start: string, category?: string, domain?: string }
+export type Subscription = { id: string, name: string, amount: number, every: Every, start: string, category?: string, domain?: string, account?: string }
 export function cleanSubscriptions(x: unknown): Subscription[] {
   if (!Array.isArray(x)) return []
   return x.slice(0, 100).flatMap((s) => {
@@ -500,7 +502,8 @@ export function cleanSubscriptions(x: unknown): Subscription[] {
     const start = typeof s?.start === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s.start) && !Number.isNaN(Date.parse(s.start)) ? s.start : ''
     if (typeof s?.id !== 'string' || !/^[\w-]{1,40}$/.test(s.id) || !name || !(amount > 0 && amount < 1e9) || !EVERY.some(([e]) => e === s.every) || !start) return []
     const domain = cleanDomain(s.domain)
-    return [{ id: s.id, name, amount, every: s.every as Every, start, ...(typeof s.category === 'string' && s.category && s.category.length <= 40 && { category: s.category }), ...(domain && { domain }) }]
+    return [{ id: s.id, name, amount, every: s.every as Every, start, ...(typeof s.category === 'string' && s.category && s.category.length <= 40 && { category: s.category }), ...(domain && { domain }),
+      ...(typeof s.account === 'string' && /^[\w-]{1,40}$/.test(s.account) && { account: s.account }) }]
   })
 }
 /** A subscription as a recurring payment, and the days it was charged before today (today's is its `next`). */
@@ -514,7 +517,7 @@ export function subscriptionCharges(s: Subscription, today: string): { r: Recurr
   const perMonth = EVERY.find(([e]) => e === s.every)![3]
   return {
     r: { key: `sub:${s.id}`, id: s.id, payee: s.name, ...(s.category && { category: s.category }), ...(s.domain && { domain: s.domain }), every: s.every, amount: s.amount, monthly: Math.round(s.amount * perMonth), count: dates.length, last: dates.at(-1) ?? '', next, first: s.start, source: 'manual',
-      charges: dates.map(date => ({ date, amount: s.amount })) },
+      charges: dates.map(date => ({ date, amount: s.amount })), ...(s.account && { account: s.account }) },
     dates
   }
 }
@@ -583,7 +586,7 @@ export function recurringCharges(rows: TxnRow[], today: string, rules: Recurring
     out.push({
       key, payee: payeeOf(last.t), category: last.cat, every, amount, monthly: Math.round(amount * EVERY.find(([e]) => e === every)![3]), count: rs.length,
       first: rs[0]!.t.bookingDate, last: last.t.bookingDate, next, ...(c?.change && { change: c.change }), source: mine ? 'user' : 'auto',
-      charges: rs.map(r => ({ date: r.t.bookingDate, amount: -r.eur }))
+      charges: rs.map(r => ({ date: r.t.bookingDate, amount: -r.eur })), ...(last.t.account && { account: last.t.account })
     })
   }
   return out.sort((a, b) => b.monthly - a.monthly)

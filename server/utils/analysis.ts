@@ -30,14 +30,15 @@ export async function setRecurring(userId: string, key: string, every: Every | n
 
 /**
  * A recurring payment the user adds by hand (shared/utils/analysis.ts Subscription): new without `id`, changed with
- * it, `remove: true` takes it away.
+ * it (its account stays unless one is sent, "" for none), `remove: true` takes it away.
  */
 export async function saveSubscription(userId: string, body: any) {
   const { subscriptions } = await rulesAndName(userId)
   const id = typeof body?.id === 'string' && body.id ? body.id : crypto.randomUUID().slice(0, 12)
   const rest = subscriptions.filter(s => s.id !== id)
   if (!body?.remove) {
-    const [s] = cleanSubscriptions([{ ...body, id }])
+    const was = subscriptions.find(s => s.id === id)
+    const [s] = cleanSubscriptions([{ ...(was?.account && { account: was.account }), ...body, id }])
     if (!s) throw createError({ statusCode: 400, statusMessage: 'Falta el nombre, el importe, la frecuencia o el primer cargo' })
     if (rest.length >= 100) throw createError({ statusCode: 400, statusMessage: 'Ya tienes 100 pagos periódicos añadidos' })
     rest.push(s)

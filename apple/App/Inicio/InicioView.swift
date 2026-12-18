@@ -11,7 +11,6 @@ struct InicioView: View {
   @Environment(\.isCompact) private var compact
   @Environment(\.openURL) private var openURL
   @State private var analysis: JSONValue?
-  @State private var showRecurring = false
   @State private var subscription: SubscriptionDraft?
 
   static var thisMonth: String { String(isoString(.now).prefix(7)) }
@@ -64,7 +63,7 @@ struct InicioView: View {
         await loadAnalysis()
       }
       .task(id: server != nil) { await loadAnalysis(); await model.loadProfiles() }
-      .navigationDestination(isPresented: $showRecurring) { RecurringView() }
+      .navigationDestination(isPresented: Bindable(model).showRecurring) { RecurringView() }
       .sheet(item: $subscription) { SubscriptionEditor(d: $0) { await loadAnalysis() } }
       .onChange(of: model.recurringChanges) { Task { await loadAnalysis() } }
     }
@@ -209,7 +208,7 @@ struct InicioView: View {
       .sorted { ($0["next"]?.string ?? "") < ($1["next"]?.string ?? "") }
     if !soon.isEmpty {
       let monthly = all.reduce(0) { $0 + Int($1["monthly"]?.number ?? 0) }
-      HomeCard(title: String(localized: "Próximos pagos"), link: ("Ver todos", { showRecurring = true })) {
+      HomeCard(title: String(localized: "Próximos pagos"), link: ("Ver todos", { model.showRecurring = true })) {
         // Each opens its payee's page, or the editor of one the user added.
         ForEach(Array(soon.prefix(5).enumerated()), id: \.offset) { _, r in
           let key = r["key"]?.string ?? ""

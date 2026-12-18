@@ -146,6 +146,7 @@ struct ReminderScheduler: ViewModifier {
     content
       .task(id: phase) {
         UNUserNotificationCenter.current().delegate = ReminderPresenter.shared
+        ReminderPresenter.model = model
         if phase == .active && Date.now.timeIntervalSince(last) > 15 * 60 { await refresh() }
       }
       .onChange(of: model.recurringChanges) { Task { await refresh() } }
@@ -161,11 +162,28 @@ struct ReminderScheduler: ViewModifier {
   }
 }
 
-/// Reminders show while the app is open too (on the Mac it often is).
+/// Reminders show while the app is open too (on the Mac it often is), and tapping one opens Pagos periódicos, on Inicio.
+/// The apps set it as the delegate when they start, so a tap that opens the app reaches it; one that comes before the
+/// model is known waits for it.
 final class ReminderPresenter: NSObject, UNUserNotificationCenterDelegate, Sendable {
   static let shared = ReminderPresenter()
+  @MainActor static weak var model: AppModel? { didSet { if pending { open() } } }
+  @MainActor private static var pending = false
+
   func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
     [.banner, .list, .sound]
+  }
+
+  func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
+    guard response.notification.request.identifier.hasPrefix(RecurringReminders.prefix) else { return }
+    await MainActor.run { Self.pending = true; Self.open() }
+  }
+
+  @MainActor private static func open() {
+    guard let model else { return }
+    pending = false
+    model.tab = .inicio
+    model.showRecurring = true
   }
 }
 

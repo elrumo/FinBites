@@ -73,6 +73,8 @@ final class AppModel {
   var openAccount: String?
   /// Bumped when a payment is marked recurring or not, so the screens that show them read them again.
   var recurringChanges = 0
+  /// Pagos periódicos open on Inicio (its «Ver todos», or a reminder tapped).
+  var showRecurring = false
   var showSettings = false
   var toast: Toast?
   /// After filing movements: their payees' other movements to file the same way (Payee.swift SimilarBanner), and

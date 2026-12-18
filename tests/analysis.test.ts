@@ -371,6 +371,8 @@ test('recurring: only some amounts, from a day on, other names joined, and the p
   // Both names are one payment: its charges show the price going from 8,99 to 10,99.
   expect([d.count, d.amount]).toEqual([5, 1099])
   expect(d.charges.map(c => c.amount)).toEqual([899, 899, 1099, 1099, 1099])
+  // It comes out of the card, where its last charge was.
+  expect(d.account).toBe(card)
   expect(v.items.some(i => i.key === disneyOld)).toBe(false)
   const fixed = analysisItems(ts, { today: '2026-12-16', period: '2026-11', recurring: rules }, { bucket: 'fixed' })
   expect(fixed.items.map(t => -t.amount)).toEqual([1099, 499])
@@ -381,7 +383,7 @@ test('recurring: only some amounts, from a day on, other names joined, and the p
 
 test('recurring: subscriptions the user adds by hand join the list, the totals, the history and the next days', () => {
   const subs = cleanSubscriptions([
-    { id: 'spot', name: ' Spotify ', amount: 1099, every: 'month', start: '2026-10-31', domain: 'https://www.Spotify.com/es' },
+    { id: 'spot', name: ' Spotify ', amount: 1099, every: 'month', start: '2026-10-31', domain: 'https://www.Spotify.com/es', account: 'card-1' },
     { id: 'gym', name: 'Gimnasio', amount: 4000, every: 'month', start: '2027-01-15', category: 'salud' },
     { id: 'bad', name: 'Sin importe', amount: 0, every: 'month', start: '2026-01-01' },
     { id: 'x', name: 'Fecha mala', amount: 100, every: 'month', start: '2026-02-30x' },
@@ -392,7 +394,7 @@ test('recurring: subscriptions the user adds by hand join the list, the totals, 
   const v = recurringView([], { today: '2026-12-17', subscriptions: subs })
   const spot = v.items.find(i => i.id === 'spot')!
   // Charged 31 Oct and 30 Nov (the month's last day), next on the 31st; the gym starts next month.
-  expect(spot).toMatchObject({ key: 'sub:spot', source: 'manual', count: 2, last: '2026-11-30', next: '2026-12-31', monthly: 1099 })
+  expect(spot).toMatchObject({ key: 'sub:spot', source: 'manual', count: 2, last: '2026-11-30', next: '2026-12-31', monthly: 1099, account: 'card-1' })
   expect(v.items.find(i => i.id === 'gym')).toMatchObject({ count: 0, last: '', next: '2027-01-15', category: 'salud' })
   expect(v.monthly).toBe(5099)
   expect(v.past.map(p => p.date)).toEqual(['2026-11-30', '2026-10-31'])
