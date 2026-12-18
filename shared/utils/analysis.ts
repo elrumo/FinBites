@@ -438,22 +438,53 @@ export type Recurring = {
   amount: number, monthly: number, count: number, last: string, next: string, first: string
   /** The last charge changed from the one before, which was as the one before it. */
   change?: { from: number, to: number }
+  /** Every charge so far, oldest first (positive cents): how its price has moved. */
+  charges: { date: string, amount: number }[]
   /** Found by its rhythm, said by the user, or added by them by hand (a Subscription: `id`, `domain`, no movements). */
   source: 'auto' | 'user' | 'manual'
   id?: string, domain?: string
 }
 /**
  * The user's say on what's recurring, by payee (merchantKey): how often for one they marked, null for one found that
- * isn't. On their Parse user (`recurring`).
+ * isn't. A marked one can also say what counts as it: only payments of about `amounts` (a shop where they buy other
+ * things too), from the day `from`, and the payments to `keys` too (other names of the same merchant, a price it had
+ * before). On their Parse user (`recurring`).
  */
-export type RecurringRules = Record<string, Every | null>
+export type RecurringRule = Every | { every: Every, amounts?: number[], keys?: string[], from?: string } | null
+export type RecurringRules = Record<string, RecurringRule>
+/** How often a rule says its payee's payments come (null: they aren't recurring). */
+export const ruleEvery = (r: RecurringRule | undefined) => r && typeof r === 'object' ? r.every : r
 export function cleanRecurringRules(x: unknown): RecurringRules {
   const out: RecurringRules = {}
   if (!x || typeof x !== 'object' || Array.isArray(x)) return out
   for (const [k, v] of Object.entries(x).slice(0, 300)) {
-    if (k.trim() && k.length <= 80 && (v === null || EVERY.some(([e]) => e === v))) out[k] = v as Every | null
+    const o = v && typeof v === 'object' && !Array.isArray(v) ? v as Record<string, unknown> : undefined
+    const every = o ? o.every : v
+    if (!k.trim() || k.length > 80 || !(every === null || EVERY.some(([e]) => e === every))) continue
+    if (!o || every === null) { out[k] = every as Every | null; continue }
+    const amounts = Array.isArray(o.amounts) ? [...new Set(o.amounts.map(Number).filter(a => Number.isInteger(a) && a > 0 && a < 1e9))].slice(0, 20) : []
+    const keys = Array.isArray(o.keys) ? [...new Set(o.keys.filter((s): s is string => typeof s === 'string' && !!s.trim() && s.length <= 80 && s !== k))].slice(0, 10) : []
+    const from = typeof o.from === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(o.from) && !Number.isNaN(Date.parse(o.from)) ? o.from : undefined
+    out[k] = amounts.length || keys.length || from ? { every: every as Every, ...(amounts.length && { amounts }), ...(keys.length && { keys }), ...(from && { from }) } : every as Every
   }
   return out
+}
+
+/**
+ * Which recurring payment a payment out is a charge of, by what the user said: its payee's (merchantKey), or the one it's
+ * another name of (`keys`); none when that one's `amounts` or `from` leave it out. ponytail: an amount within 3 % (a card
+ * charge in another currency moves a little); a price rise past that counts once the user adds it.
+ */
+export function recurringOf(rules: RecurringRules = {}) {
+  const alias = new Map<string, string>()
+  for (const [k, r] of Object.entries(rules)) if (r && typeof r === 'object') for (const o of r.keys ?? []) alias.set(o, k)
+  return (r: Pick<TxnRow, 't' | 'key' | 'eur'>) => {
+    const key = alias.get(r.key) ?? r.key
+    const rule = rules[key]
+    if (!key || r.eur >= 0) return undefined
+    if (rule && typeof rule === 'object' && ((rule.from && r.t.bookingDate < rule.from) || (rule.amounts && !rule.amounts.some(a => Math.abs(-r.eur - a) <= Math.max(2, a * 0.03))))) return undefined
+    return key
+  }
 }
 /**
  * A recurring payment the user adds by hand, like a subscription app: one paid from an account that isn't in the app, or
@@ -482,7 +513,8 @@ export function subscriptionCharges(s: Subscription, today: string): { r: Recurr
   }
   const perMonth = EVERY.find(([e]) => e === s.every)![3]
   return {
-    r: { key: `sub:${s.id}`, id: s.id, payee: s.name, ...(s.category && { category: s.category }), ...(s.domain && { domain: s.domain }), every: s.every, amount: s.amount, monthly: Math.round(s.amount * perMonth), count: dates.length, last: dates.at(-1) ?? '', next, first: s.start, source: 'manual' },
+    r: { key: `sub:${s.id}`, id: s.id, payee: s.name, ...(s.category && { category: s.category }), ...(s.domain && { domain: s.domain }), every: s.every, amount: s.amount, monthly: Math.round(s.amount * perMonth), count: dates.length, last: dates.at(-1) ?? '', next, first: s.start, source: 'manual',
+      charges: dates.map(date => ({ date, amount: s.amount })) },
     dates
   }
 }
@@ -531,14 +563,18 @@ const daily = <T extends { t: Pick<Txn, 'bookingDate'> }>(list: T[]) => list.sor
  */
 export function recurringCharges(rows: TxnRow[], today: string, rules: RecurringRules = {}): Recurring[] {
   const groups = new Map<string, TxnRow[]>()
-  for (const r of rows) if (r.eur < 0 && r.key && (r.bucket === 'spending' || rules[r.key])) groups.set(r.key, [...(groups.get(r.key) || []), r])
+  const of = recurringOf(rules)
+  for (const r of rows) {
+    const key = of(r)
+    if (key && (r.bucket === 'spending' || rules[key])) groups.set(key, [...(groups.get(key) || []), r])
+  }
   const out: Recurring[] = []
   for (const [key, list] of groups) {
     if (rules[key] === null) continue
     const rs = daily(list)
     const c = cadence(rs.map(r => ({ date: r.t.bookingDate, amount: -r.eur })), today)
     const last = rs.at(-1)!
-    const mine = rules[key]
+    const mine = ruleEvery(rules[key])
     if (!mine && !c?.active) continue
     let next = c?.next ?? last.t.bookingDate
     if (mine) { next = stepDay(last.t.bookingDate, mine); for (let n = 2; next < today; n++) next = stepDay(last.t.bookingDate, mine, n) }
@@ -546,7 +582,8 @@ export function recurringCharges(rows: TxnRow[], today: string, rules: Recurring
     const amount = -last.eur
     out.push({
       key, payee: payeeOf(last.t), category: last.cat, every, amount, monthly: Math.round(amount * EVERY.find(([e]) => e === every)![3]), count: rs.length,
-      first: rs[0]!.t.bookingDate, last: last.t.bookingDate, next, ...(c?.change && { change: c.change }), source: mine ? 'user' : 'auto'
+      first: rs[0]!.t.bookingDate, last: last.t.bookingDate, next, ...(c?.change && { change: c.change }), source: mine ? 'user' : 'auto',
+      charges: rs.map(r => ({ date: r.t.bookingDate, amount: -r.eur }))
     })
   }
   return out.sort((a, b) => b.monthly - a.monthly)
@@ -560,9 +597,13 @@ export function recurringCharges(rows: TxnRow[], today: string, rules: Recurring
 export function recurringView(ts: Txn[], o: AnalysisOptions) {
   const { rows, recurring } = analysisRows(ts, o)
   const keys = new Set(recurring.map(r => r.key))
+  const of = recurringOf(o.recurring)
   // What went out: their movements, and the days the user's own ones were charged (no movement: no `id`).
   const paid: { date: string, key: string, payee: string, amount: number, id?: string }[] = [
-    ...rows.filter(r => keys.has(r.key) && r.eur < 0).map(r => ({ date: r.t.bookingDate, key: r.key, payee: payeeOf(r.t), amount: -r.eur, id: r.t.id })),
+    ...rows.flatMap((r) => {
+      const key = of(r)
+      return key && keys.has(key) ? [{ date: r.t.bookingDate, key, payee: payeeOf(r.t), amount: -r.eur, id: r.t.id }] : []
+    }),
     ...(o.subscriptions ?? []).flatMap(s => subscriptionCharges(s, o.today).dates.map(date => ({ date, key: `sub:${s.id}`, payee: s.name, amount: s.amount })))
   ]
   const now = o.today.slice(0, 7)
@@ -690,7 +731,7 @@ export type PeriodSummary = FlowTotals & {
   moves: { key: string, payee: string, amount: number, count: number }[]
 }
 
-function summarise(rows: TxnRow[], fixed: Set<string>): PeriodSummary {
+function summarise(rows: TxnRow[], fixed: (r: TxnRow) => boolean): PeriodSummary {
   const s = { income: 0, spending: 0, saving: 0, fixed: 0, count: rows.length }
   const cats = new Map<string, { id: string, amount: number, count: number }>()
   const shops = new Map<string, PeriodSummary['merchants'][number]>()
@@ -708,7 +749,7 @@ function summarise(rows: TxnRow[], fixed: Set<string>): PeriodSummary {
     else if (r.bucket === 'saving') s.saving -= r.eur
     else if (r.bucket === 'spending') {
       s.spending -= r.eur
-      if (fixed.has(r.key)) s.fixed -= r.eur
+      if (fixed(r)) s.fixed -= r.eur
       const c = cats.get(r.cat || '-') ?? cats.set(r.cat || '-', { id: r.cat || '-', amount: 0, count: 0 }).get(r.cat || '-')!
       c.amount -= r.eur
       c.count++
@@ -779,7 +820,10 @@ function analysisRows(ts: Txn[], o: AnalysisOptions) {
   }
   const recurring = [...recurringCharges(rows, o.today, o.recurring), ...(o.subscriptions ?? []).map(s => subscriptionCharges(s, o.today).r)]
     .sort((a, b) => b.monthly - a.monthly)
-  return { rows, changes, pay, missing, recurring, fixed: new Set(recurring.map(r => r.key)) }
+  const keys = new Set(recurring.map(r => r.key)), of = recurringOf(o.recurring)
+  // A charge of a recurring payment, or money back from one's payee.
+  const fixed = (r: TxnRow) => keys.has(r.eur < 0 ? of(r) ?? '' : r.key)
+  return { rows, changes, pay, missing, recurring, fixed }
 }
 
 /** What one of Análisis's figures is made of: `bucket` (income, spending, saving, fixed or moved), optionally one
@@ -788,7 +832,7 @@ export type ItemsFilter = { bucket?: 'income' | 'spending' | 'saving' | 'fixed' 
 export function analysisItems(ts: Txn[], o: AnalysisOptions, f: ItemsFilter) {
   const { rows, fixed } = analysisRows(ts, o)
   const period = periodRange(o.period || o.today.slice(0, 7), o.today)
-  const fits = (r: TxnRow) => f.bucket === 'moved' ? moving(r) : f.bucket === 'fixed' ? r.bucket === 'spending' && fixed.has(r.key) : !f.bucket || r.bucket === f.bucket
+  const fits = (r: TxnRow) => f.bucket === 'moved' ? moving(r) : f.bucket === 'fixed' ? r.bucket === 'spending' && fixed(r) : !f.bucket || r.bucket === f.bucket
   const list = rows.filter(r => r.t.bookingDate >= period.from && r.t.bookingDate <= period.to && fits(r)
     && (f.category === undefined || (r.cat || '-') === f.category) && (f.key === undefined || (r.key || payeeOf(r.t)) === f.key))
   list.sort((a, b) => a.t.bookingDate !== b.t.bookingDate ? (a.t.bookingDate < b.t.bookingDate ? 1 : -1) : a.t.id < b.t.id ? 1 : -1)
@@ -821,7 +865,7 @@ export function analyse(ts: Txn[], o: AnalysisOptions) {
     else if (r.bucket === 'saving') m.saving -= r.eur
     else if (r.bucket === 'spending') {
       m.spending -= r.eur
-      if (fixed.has(r.key)) m.fixed -= r.eur
+      if (fixed(r)) m.fixed -= r.eur
       m.categories[r.cat || '-'] = (m.categories[r.cat || '-'] || 0) - r.eur
     }
   }

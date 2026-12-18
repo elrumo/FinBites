@@ -1,4 +1,4 @@
-import { analyse, analysisItems, cardPayers, merchantCategories, cleanDeposits, cleanRecurringRules, cleanRules, depositCandidates, cleanSubscriptions, merchantKey, payeeHistory, payeeKey, payeeKeys, payeeOf, planCategories, recurringView, type Every, type ItemsFilter } from '../../shared/utils/analysis'
+import { analyse, analysisItems, cardPayers, merchantCategories, cleanDeposits, cleanRecurringRules, cleanRules, depositCandidates, cleanSubscriptions, merchantKey, payeeHistory, payeeKey, payeeKeys, payeeOf, planCategories, recurringView, type Every, type ItemsFilter, type RecurringRule } from '../../shared/utils/analysis'
 import { cleanCategories, foreign, owes, TXN_CATEGORIES, type Account, type Txn } from '../../shared/utils/money'
 import { portfolioLinks } from '../../shared/utils/investments'
 import type { PayeeProfile } from '../../shared/utils/profiles'
@@ -15,12 +15,16 @@ async function rulesAndName(userId: string) {
 
 /**
  * The user's say on one payee (merchantKey): recurring every `every`, not recurring (null), or back to what the
- * analysis finds ('auto').
+ * analysis finds ('auto'). `what`: what counts as it (shared/utils/analysis.ts RecurringRule), only the fields given
+ * change (an empty list or null takes one away; cleanRecurringRules drops it on reading). Another name joined to it
+ * (`keys`) stops being one of its own.
  */
-export async function setRecurring(userId: string, key: string, every: Every | null | 'auto') {
+export async function setRecurring(userId: string, key: string, every: Every | null | 'auto', what: { amounts?: unknown, keys?: unknown, from?: unknown } = {}) {
   const { recurring } = await rulesAndName(userId)
+  const was = recurring[key]
   if (every === 'auto') delete recurring[key]
-  else recurring[key] = every
+  else recurring[key] = every && { ...(was && typeof was === 'object' ? was : {}), ...what, every } as RecurringRule
+  if (every && Array.isArray(what?.keys)) for (const k of what.keys) if (typeof k === 'string' && k !== key) delete recurring[k]
   await parseRequest(`/users/${userId}`, { method: 'PUT', master: true, body: { recurring: cleanRecurringRules(recurring) } })
 }
 

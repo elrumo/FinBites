@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { fmtMoney, type Txn } from '../../shared/utils/money'
-import { merchantKey, payeeOf, shiftMonth, type Every, type Recurring } from '../../shared/utils/analysis'
+import { merchantKey, payeeOf, shiftMonth, type Every, type Recurring, type RecurringRule } from '../../shared/utils/analysis'
 import { logoUrl } from '../../shared/utils/profiles'
 import { reminded, type Reminders } from '../../shared/utils/reminders'
 
@@ -11,7 +11,7 @@ import { reminded, type Reminders } from '../../shared/utils/reminders'
 type View = {
   items: Recurring[], monthly: number, upcoming: { date: string, key: string, payee: string, amount: number }[]
   months: { month: string, total: number, count: number }[], years: { year: string, total: number, count: number }[]
-  past: { date: string, key: string, payee: string, amount: number, id?: string }[], rules: Record<string, Every | null>
+  past: { date: string, key: string, payee: string, amount: number, id?: string }[], rules: Record<string, RecurringRule>
   reminders: Reminders & { canEmail: boolean }
 }
 const { t, month: monthName, shortMonth, shortDate } = useI18n()

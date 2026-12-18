@@ -538,6 +538,14 @@ Footers:
   un pago periódico este día» under a day of the calendar) adds one by hand, like a subscription app: name, amount,
   how often, first charge, category, website (its logo); it joins the totals, the history, the next ones and the
   calendar, marked «Lo añadiste tú», and tapping it opens the same editor, with «Borrar» (`PUT /api/recurring/own`).
+  In the app, a new one can instead be «Elegir uno de tus movimientos» (`RecurringFromMove.swift`): a payment out of any
+  account or card, searched as in Movimientos; then how often (guessed from its payee's payments of that price),
+  «Contar los pagos anteriores iguales» (on to start with; off, it counts from that payment on) and «Otros importes del
+  mismo comercio», a switch per price: on, it's the same payment at another price; off, like other purchases at that
+  shop, it doesn't count (the rule's `amounts`, left out when every payment to it counts, so a later rise counts too).
+  Its payee's page then says what counts («Solo los pagos de…», «Desde el…», «También…») and its «Cambiar» menu has
+  «Es el mismo que…» (another recurring payment under another name joins it: `keys`), «Separar…», «Contar todos sus
+  pagos» and «Contar también los de antes»; «Su precio» charts what it cost each time once its price has changed.
   The bell («Avisos de pagos», `RecurringReminders.swift`, `RecurringReminders.vue`) sets the reminders, the same on the
   web and every device (`PUT /api/recurring/reminders`): «Notificaciones en la app» and «Por email» (off when the server
   has no Mailgun), «Días antes» (2 to start with, 0 to 30), and «De qué pagos»: every one, those to come too, or «Solo

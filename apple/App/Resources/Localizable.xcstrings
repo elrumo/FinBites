@@ -1586,6 +1586,40 @@
         }
       }
     },
+    "%lld desde el %@" : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld des del %2$@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld since %2$@"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld, %2$@(e)tik"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld dende o %2$@"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld dempús deth %2$@"
+          }
+        }
+      }
+    },
     "%lld fragmentos" : {
       "localizations" : {
         "ca" : {
@@ -3424,6 +3458,40 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "%lld pagos · %@ – %@" : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld pagaments · %2$@ – %3$@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld payments · %2$@ – %3$@"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld ordainketa · %2$@ – %3$@"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld pagamentos · %2$@ – %3$@"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld pagaments · %2$@ – %3$@"
           }
         }
       }
@@ -6417,6 +6485,108 @@
         }
       }
     },
+    "Contar los pagos anteriores iguales" : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comptar els pagaments anteriors iguals"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Count earlier payments of the same amount"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zenbatu zenbateko bereko aurreko ordainketak"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contar os pagamentos anteriores iguais"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comptar es pagaments anteriors parièrs"
+          }
+        }
+      }
+    },
+    "Contar también los de antes" : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comptar també els d'abans"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Count earlier ones too"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zenbatu lehenagokoak ere"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contar tamén os de antes"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comptar tanben es d'abans"
+          }
+        }
+      }
+    },
+    "Contar todos sus pagos" : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comptar tots els seus pagaments"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Count all its payments"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zenbatu bere ordainketa guztiak"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contar todos os seus pagamentos"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comptar toti es sòns pagaments"
+          }
+        }
+      }
+    },
     "Darles la vuelta" : {
       "localizations" : {
         "ca" : {
@@ -6447,6 +6617,108 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Virar-les"
+          }
+        }
+      }
+    },
+    "De %@ a %@" : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De %1$@ a %2$@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "From %1$@ to %2$@"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@-tik %2$@-ra"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De %1$@ a %2$@"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De %1$@ a %2$@"
+          }
+        }
+      }
+    },
+    "De cualquier cuenta o tarjeta, y con sus pagos anteriores." : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De qualsevol compte o targeta, i amb els seus pagaments anteriors."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "From any account or card, along with its earlier payments."
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edozein kontu edo txarteletatik, eta aurreko ordainketekin."
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De calquera conta ou tarxeta, e cos seus pagamentos anteriores."
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De quinsevolh compde o carta, e damb es sòns pagaments anteriors."
+          }
+        }
+      }
+    },
+    "Desde el %@" : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Des del %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Since %@"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@(e)tik"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dende o %@"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dempús deth %@"
           }
         }
       }
@@ -6549,6 +6821,142 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Jorn"
+          }
+        }
+      }
+    },
+    "Elegir otro movimiento" : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tria un altre moviment"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose another transaction"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aukeratu beste mugimendu bat"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escoller outro movemento"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Causir un aute moviment"
+          }
+        }
+      }
+    },
+    "Elegir un movimiento" : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tria un moviment"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose a transaction"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aukeratu mugimendu bat"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escoller un movemento"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Causir un moviment"
+          }
+        }
+      }
+    },
+    "Elegir uno de tus movimientos" : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tria un dels teus moviments"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose one of your transactions"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aukeratu zure mugimenduetako bat"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escoller un dos teus movementos"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Causir un des tòns moviments"
+          }
+        }
+      }
+    },
+    "Es el mismo que…" : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "És el mateix que…"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Same as…"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hau bera da…"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "É o mesmo que…"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ei eth madeish que…"
           }
         }
       }
@@ -7233,6 +7641,40 @@
         }
       }
     },
+    "Los pagos del mismo importe a este comercio que ya están en tus movimientos cuentan como suyos: en el calendario, el historial y los totales." : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Els pagaments del mateix import a aquest comerç que ja són als teus moviments compten com a seus: al calendari, a l'historial i als totals."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Payments of the same amount to this merchant already in your transactions count as its own: in the calendar, the history and the totals."
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zure mugimenduetan dauden denda honi egindako zenbateko bereko ordainketak bereak bezala zenbatzen dira: egutegian, historian eta guztizkoetan."
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os pagamentos do mesmo importe a este comercio que xa están nos teus movementos contan como seus: no calendario, no historial e nos totais."
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es pagaments deth madeish import a aguest comèrç que ja son enes tòns moviments compten coma sòns: en calendari, en istoric e enes totaus."
+          }
+        }
+      }
+    },
     "Movimientos (%lld)" : {
       "localizations" : {
         "ca" : {
@@ -7505,6 +7947,40 @@
         }
       }
     },
+    "Otros importes del mismo comercio" : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Altres imports del mateix comerç"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Other amounts from the same merchant"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Denda bereko beste zenbateko batzuk"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Outros importes do mesmo comercio"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auti imports deth madeish comèrç"
+          }
+        }
+      }
+    },
     "Pagado" : {
       "localizations" : {
         "ca" : {
@@ -7607,6 +8083,40 @@
         }
       }
     },
+    "Pagos anteriores" : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pagaments anteriors"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Earlier payments"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aurreko ordainketak"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pagamentos anteriores"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pagaments anteriors"
+          }
+        }
+      }
+    },
     "Para empezar" : {
       "localizations" : {
         "ca" : {
@@ -7637,6 +8147,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Entà començar"
+          }
+        }
+      }
+    },
+    "Para uno que no sale de ninguna cuenta de la app, o que aún no ha empezado." : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per a un que no surt de cap compte de l'app, o que encara no ha començat."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "For one that doesn’t come out of any account in the app, or hasn’t started yet."
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aplikazioko inongo kontutik ateratzen ez den edo oraindik hasi ez den baterako."
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para un que non sae de ningunha conta da app, ou que aínda non comezou."
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entà un que non ges de cap compde dera aplicacion, o que encara non a començat."
           }
         }
       }
@@ -8015,6 +8559,74 @@
         }
       }
     },
+    "Separar %@" : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Separa %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Split off %@"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bereizi %@"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Separar %@"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Separar %@"
+          }
+        }
+      }
+    },
+    "Si es el mismo pago con otro precio, actívalo y verás cómo ha cambiado. Los que no, como otras compras, no cuentan." : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si és el mateix pagament amb un altre preu, activa'l i veuràs com ha canviat. Els que no, com altres compres, no compten."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If it’s the same payment at another price, turn it on to see how it has changed. The others, like other purchases, don’t count."
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beste prezio batekin ordainketa bera bada, aktibatu eta nola aldatu den ikusiko duzu. Besteak, beste erosketak bezala, ez dira zenbatzen."
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se é o mesmo pagamento con outro prezo, actívao e verás como cambiou. Os que non, como outras compras, non contan."
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se ei eth madeish pagament damb un aute prètz, activa-lo e veiràs com a cambiat. Es que non, coma autes crompes, non compten."
+          }
+        }
+      }
+    },
     "Sigue siendo tuyo: no es un gasto" : {
       "localizations" : {
         "ca" : {
@@ -8185,6 +8797,74 @@
         }
       }
     },
+    "Solo los pagos de %@" : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Només els pagaments de %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only payments of %@"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@(e)ko ordainketak bakarrik"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Só os pagamentos de %@"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solament es pagaments de %@"
+          }
+        }
+      }
+    },
+    "Su precio" : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El seu preu"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Its price"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bere prezioa"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O seu prezo"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eth sòn prètz"
+          }
+        }
+      }
+    },
     "Sumado" : {
       "localizations" : {
         "ca" : {
@@ -8317,6 +8997,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Apondre tot ara estimacion"
+          }
+        }
+      }
+    },
+    "También %@" : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "També %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Also %@"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Baita %@ ere"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tamén %@"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tanben %@"
           }
         }
       }

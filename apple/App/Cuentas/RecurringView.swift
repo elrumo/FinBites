@@ -48,7 +48,7 @@ struct RecurringView: View {
           Button("Añadir un pago periódico", systemImage: "plus") { editing = SubscriptionDraft(start: String(isoString(.now).prefix(10))) }
         }
       }
-      .sheet(item: $editing) { SubscriptionEditor(d: $0) { await reload() } }
+      .sheet(item: $editing) { SubscriptionEditor(d: $0, rules: r["rules"]) { await reload() } }
     }
     .navigationTitle("Pagos periódicos")
   }
@@ -56,11 +56,12 @@ struct RecurringView: View {
 
 extension AppModel {
   /// How often a payee's payments come, `.null` for not a recurring payment, "auto" for as the app finds it
-  /// (PUT /api/recurring); the screens that show them then read them again.
-  func markRecurring(_ key: String, _ every: JSONValue) async {
+  /// (PUT /api/recurring), and what counts as it (`more`: amounts, keys, from; only those sent change); the screens that
+  /// show them then read them again.
+  func markRecurring(_ key: String, _ every: JSONValue, _ more: [(String, JSONValue?)] = []) async {
     guard let s = store as? ServerStore else { return }
     do {
-      _ = try await s.web("PUT", "/api/recurring", json: ["key": .string(key), "every": every])
+      _ = try await s.web("PUT", "/api/recurring", json: .object(JSONObject([("key", .string(key)), ("every", every)] + more)))
       recurringChanges += 1
     } catch {
       toast = Toast(text: error.localizedDescription, isError: true)
@@ -301,11 +302,12 @@ private struct RecurringCalendar: View {
     let symbols = cal.veryShortStandaloneWeekdaySymbols
     let weekdays = Array(symbols[(cal.firstWeekday - 1)...] + symbols[..<(cal.firstWeekday - 1)])
     let rates: DayRates = model.rates.mapValues { [(day: "", rate: $0)] }
+    let of = recurringKey(r["rules"])
     let charges = (due.filter { $0.key.hasPrefix(month) }.values.joined().map { charge($0, due: true) }
       + done.filter { $0.key.hasPrefix(month) }.values.joined().map { charge($0, due: false) }
-      + paid.values.joined().filter { every[merchantKey($0)] != nil }.map { t in
-        Charge(id: t.id, date: t.bookingDate, key: merchantKey(t), payee: model.payeeName(t), eur: -(inEuros(t, rates) ?? t.eur ?? 0),
-               amount: -t.amount, currency: t.currency, due: false)
+      + paid.values.joined().compactMap { t -> Charge? in
+        let eur = -(inEuros(t, rates) ?? t.eur ?? 0), key = of(t, eur)
+        return every[key] == nil ? nil : Charge(id: t.id, date: t.bookingDate, key: key, payee: model.payeeName(t), eur: eur, amount: -t.amount, currency: t.currency, due: false)
       })
       .sorted { ($0.date, $1.eur) < ($1.date, $0.eur) }
     let byDay = Dictionary(charges.map { (String($0.date.prefix(10)), $0.eur) }, uniquingKeysWith: +)
@@ -503,73 +505,89 @@ struct SubscriptionDraft: Identifiable {
 }
 
 /// Like a subscription app: its name, what it costs, how often, its first charge, its category and website (its
-/// logo). PUT /api/recurring/own.
+/// logo). PUT /api/recurring/own. A new one can instead be one of the user's movements (RecurringFromMove).
 struct SubscriptionEditor: View {
   @State var d: SubscriptionDraft
+  /// The user's say on recurring payments so far (`rules` of GET /api/recurring), for one made from a movement.
+  var rules: JSONValue?
   let saved: () async -> Void
   @Environment(AppModel.self) private var model
   @Environment(\.dismiss) private var dismiss
   @State private var saving = false
+  @State private var picking = false
+  @State private var move: Txn?
 
   var body: some View {
     let cents = Int(((d.amount ?? 0) * 100).rounded())
     let domain = d.domain.trimmingCharacters(in: .whitespaces).lowercased()
     NavigationStack {
-      Form {
-        Section {
-          TextField("Nombre, p. ej. Spotify", text: $d.name)
-          LabeledContent("Importe") {
-            TextField("Importe", value: $d.amount, format: .number.precision(.fractionLength(0...2)), prompt: Text(verbatim: "9,99"))
-              .multilineTextAlignment(.trailing)
-              #if os(iOS)
-              .keyboardType(.decimalPad)
-              #endif
-            Text(verbatim: "€").foregroundStyle(.secondary)
+      if let move {
+        RecurringFromMove(t: move, rules: rules) { self.move = nil }
+      } else {
+        Form {
+          if d.sub == nil {
+            Section {
+              Button("Elegir uno de tus movimientos", systemImage: "magnifyingglass") { picking = true }
+            } footer: {
+              Text("De cualquier cuenta o tarjeta, y con sus pagos anteriores.")
+            }
           }
-          Picker("Cada cuánto", selection: $d.every) {
-            ForEach(EVERY_LABELS, id: \.0) { Text($0.1).tag($0.0) }
-          }
-          DatePicker("Primer cargo", selection: $d.start, displayedComponents: .date)
-          Picker("Categoría", selection: $d.category) {
-            Text("Sin categoría").tag("")
-            ForEach(model.allCategories) { Text(model.categoryName($0.id)).tag($0.id) }
-          }
-        } footer: {
-          Text("Para uno que no sale de ninguna cuenta de la app, o que aún no ha empezado. Si ya está en tus movimientos, márcalo como periódico desde el calendario.")
-        }
-        Section {
-          HStack(spacing: 12) {
-            PayeeAvatar(key: "", icon: "repeat", domain: domain.isEmpty ? nil : domain)
-            TextField("Su web, p. ej. spotify.com", text: $d.domain)
-              .autocorrectionDisabled()
-              #if os(iOS)
-              .textInputAutocapitalization(.never).keyboardType(.URL)
-              #endif
-          }
-        } header: {
-          Text("Logo")
-        }
-        if let id = d.sub {
           Section {
-            Button("Borrar este pago periódico", role: .destructive) { Task { await send(["id": .string(id), "remove": .bool(true)]) } }
+            TextField("Nombre, p. ej. Spotify", text: $d.name)
+            LabeledContent("Importe") {
+              TextField("Importe", value: $d.amount, format: .number.precision(.fractionLength(0...2)), prompt: Text(verbatim: "9,99"))
+                .multilineTextAlignment(.trailing)
+                #if os(iOS)
+                .keyboardType(.decimalPad)
+                #endif
+              Text(verbatim: "€").foregroundStyle(.secondary)
+            }
+            Picker("Cada cuánto", selection: $d.every) {
+              ForEach(EVERY_LABELS, id: \.0) { Text($0.1).tag($0.0) }
+            }
+            DatePicker("Primer cargo", selection: $d.start, displayedComponents: .date)
+            Picker("Categoría", selection: $d.category) {
+              Text("Sin categoría").tag("")
+              ForEach(model.allCategories) { Text(model.categoryName($0.id)).tag($0.id) }
+            }
+          } footer: {
+            Text("Para uno que no sale de ninguna cuenta de la app, o que aún no ha empezado.")
+          }
+          Section {
+            HStack(spacing: 12) {
+              PayeeAvatar(key: "", icon: "repeat", domain: domain.isEmpty ? nil : domain)
+              TextField("Su web, p. ej. spotify.com", text: $d.domain)
+                .autocorrectionDisabled()
+                #if os(iOS)
+                .textInputAutocapitalization(.never).keyboardType(.URL)
+                #endif
+            }
+          } header: {
+            Text("Logo")
+          }
+          if let id = d.sub {
+            Section {
+              Button("Borrar este pago periódico", role: .destructive) { Task { await send(["id": .string(id), "remove": .bool(true)]) } }
+            }
           }
         }
-      }
-      .formStyle(.grouped)
-      .navigationTitle(d.sub == nil ? "Nuevo pago periódico" : "Pago periódico")
-      #if os(iOS)
-      .navigationBarTitleDisplayMode(.inline)
-      #endif
-      .toolbar {
-        ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { dismiss() } }
-        ToolbarItem(placement: .confirmationAction) {
-          Button("Guardar") {
-            let body = JSONObject([("id", d.sub.map(JSONValue.string)), ("name", .string(d.name.trimmingCharacters(in: .whitespaces))), ("amount", .number(Double(cents))),
-                                   ("every", .string(d.every)), ("start", .string(localDay(d.start))), ("category", .string(d.category)), ("domain", .string(domain))])
-            Task { await send(.object(body)) }
+        .formStyle(.grouped)
+        .navigationTitle(d.sub == nil ? "Nuevo pago periódico" : "Pago periódico")
+        #if os(iOS)
+        .navigationBarTitleDisplayMode(.inline)
+        #endif
+        .toolbar {
+          ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { dismiss() } }
+          ToolbarItem(placement: .confirmationAction) {
+            Button("Guardar") {
+              let body = JSONObject([("id", d.sub.map(JSONValue.string)), ("name", .string(d.name.trimmingCharacters(in: .whitespaces))), ("amount", .number(Double(cents))),
+                                     ("every", .string(d.every)), ("start", .string(localDay(d.start))), ("category", .string(d.category)), ("domain", .string(domain))])
+              Task { await send(.object(body)) }
+            }
+            .disabled(saving || d.name.trimmingCharacters(in: .whitespaces).isEmpty || cents <= 0)
           }
-          .disabled(saving || d.name.trimmingCharacters(in: .whitespaces).isEmpty || cents <= 0)
         }
+        .navigationDestination(isPresented: $picking) { MovePicker { move = $0; picking = false } }
       }
     }
     .frame(minWidth: 380, minHeight: 520)

@@ -148,6 +148,8 @@ ok((await call('GET', '/api/analysis?period=all', { token })).body.period?.id ==
 const barKey = (await call('GET', `/api/transactions/${bar.id}`, { token })).body.payee.key
 r = await call('PUT', '/api/recurring', { token, json: { key: barKey, every: 'month' } })
 ok(r.status === 200 && r.body.items[0]?.source === 'user' && r.body.items[0].every === 'month' && r.body.rules[barKey] === 'month' && r.body.upcoming.length >= 2, 'mark a payee as recurring: it and its next ones', r.body)
+r = await call('PUT', '/api/recurring', { token, json: { key: barKey, every: 'month', amounts: [1099, 'x'], keys: ['otro bar'], from: '2020-01-01' } })
+ok(r.status === 200 && JSON.stringify(r.body.rules[barKey]) === JSON.stringify({ every: 'month', amounts: [1099], keys: ['otro bar'], from: '2020-01-01' }) && Array.isArray(r.body.items[0]?.charges ?? []), 'recurring: only some amounts, other names and a first day', r.body)
 r = await call('PUT', '/api/recurring', { token, json: { key: barKey, every: 'auto' } })
 ok(r.status === 200 && r.body.items.length === 0 && !(barKey in r.body.rules), 'recurring: back to what the app finds', r.body)
 ok((await call('PUT', '/api/recurring', { token, json: { key: barKey, every: 'daily' } })).status === 400, 'recurring: a frequency that isn\'t one is a 400')
