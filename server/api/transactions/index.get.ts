@@ -1,5 +1,6 @@
 // Movements, newest first, 100 at a time (?page=), filtered by ?account=id,id &from= &to= (YYYY-MM-DD) &q= &dir=in|out
-// &status=booked|pending &kind= &category= ('' = none). Hidden accounts' movements only when asked for by account.
+// &status=booked|pending &kind= &category= ('' = none) &import= (an importId: what a document brought). Hidden accounts'
+// movements only when asked for by account.
 export default defineEventHandler(async (event) => {
   const user = await requireUser(event)
   const q = getQuery(event)

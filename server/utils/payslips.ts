@@ -57,20 +57,30 @@ export async function assertNewPdf(userId: string, sha256: string, except?: stri
 }
 
 /**
- * Store the PDF → the fields that point a payslip at it: `pdfKey` in the S3 bucket chosen in /setup, else
+ * Store the PDF (or a statement's CSV: `type`, `ext`) → the fields that point a payslip (or an import) at it: `pdfKey` in the S3 bucket chosen in /setup, else
  * `file` in Parse files (GridFS, or Parse's own S3 when PARSE_FILES=s3). Each payslip keeps where its PDF
  * went, so turning S3 on or off later leaves the PDFs stored before readable.
  */
-export async function storePdf(file: { data: Buffer, filename?: string }, sha256: string) {
+export async function storePdf(file: { data: Buffer, filename?: string }, sha256: string, type = 'application/pdf', ext = 'pdf') {
   const meta = { fileName: (file.filename || '').slice(0, 200), sha256 }
   const s3 = s3Client((await settings()).s3)
   if (s3) {
-    const key = `pdfs/${randomUUID()}.pdf`
-    await s3.write(key, file.data, { type: 'application/pdf' }).catch(() => { throw createError({ statusCode: 502, statusMessage: 'No se pudo guardar el PDF en S3' }) })
+    const key = `pdfs/${randomUUID()}.${ext}`
+    await s3.write(key, file.data, { type }).catch(() => { throw createError({ statusCode: 502, statusMessage: 'No se pudo guardar el PDF en S3' }) })
     return { pdfKey: key, file: null, ...meta }
   }
-  const stored = await parseUploadFile(`${sha256.slice(0, 20)}.pdf`, file.data, 'application/pdf')
+  const stored = await parseUploadFile(`${sha256.slice(0, 20)}.${ext}`, file.data, type)
   return { file: { __type: 'File', name: stored.name }, pdfKey: null, ...meta }
+}
+
+/** A stored file (storePdf's fields) deleted from S3 or Parse. Best effort: a file already gone is no error. */
+export async function dropStoredFile(o: { pdfKey?: string | null, file?: { name: string } | null }) {
+  if (o.pdfKey) await s3Client((await settings()).s3)?.delete(o.pdfKey).catch(() => {})
+  else if (o.file?.name) {
+    await fetch(`${parseEndpoints()[0]}/files/${encodeURIComponent(o.file.name)}`, {
+      method: 'DELETE', headers: { 'X-Parse-Application-Id': process.env.PARSE_ID || '', 'X-Parse-Master-Key': process.env.PARSE_MASTER_KEY || '' }
+    }).catch(() => {})
+  }
 }
 
 /** Put a PDF on a stored payslip. Its data becomes the PDF's reading, unless the stored data adds up and the reading doesn't. */

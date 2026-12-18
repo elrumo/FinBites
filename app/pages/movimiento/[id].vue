@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { applyTxnEdit, fmtMoney, KIND_LABELS, shownName, type FieldSource, type Txn, type TxnEdit, type TxnKind } from '../../../shared/utils/money'
 import { payeeKey, payeeOf, type PayeeHistory } from '../../../shared/utils/analysis'
+import { originOf } from '../../../shared/utils/documents'
 
 // One movement: its details, what the user may change (categories, kind, note, tags: saved as they change), the other
 // side when it's money moving between their accounts, and everything with its payee (PayeeDetail), from every account.
 // GET /api/transactions/:id.
 type Movement = { txn: Txn, pair: Txn | null, payee: PayeeHistory, txns: Txn[] }
-const { t, lang, shortMonth } = useI18n()
+const { t, lang, shortMonth, shortDate } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const toast = useToast()
@@ -25,6 +26,18 @@ useHead({ title: () => `${payee.value || t('Movimiento')} · FinBites` })
 const back = () => import.meta.client && window.history.state?.back ? router.back() : navigateTo('/movimientos')
 
 const accountName = (id?: string) => id && byId.value.get(id) ? shownName(byId.value.get(id)!) : '—'
+// How it got here: a bank's sync, or a document (Documentos), with the document's file and all it brought.
+const origin = computed(() => m.value && originOf(m.value, byId.value.get(m.value.account)))
+const fromDoc = computed(() => {
+  const o = origin.value
+  if (o?.via !== 'import' || !o.import || !m.value) return undefined
+  const kind = o.broker ? 'broker' : 'statement'
+  return {
+    ...o.import,
+    file: o.import.stored?.length ? `/api/documents/${kind}/${encodeURIComponent(o.import.id!)}/file` : undefined,
+    moves: { path: '/movimientos', query: { account: m.value.account, import: o.import.id } }
+  }
+})
 // "martes, 16 dic 2026", with the app's own day and month names.
 const WEEKDAYS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado']
 const dayLabel = (d: string) => {
@@ -187,6 +200,28 @@ async function save() {
                 {{ t('Estado') }}
               </dt>
               <dd>{{ m.status === 'pending' ? t('Pendiente') : t('Contabilizado') }}</dd>
+              <template v-if="origin">
+                <dt class="text-muted">
+                  {{ t('Origen') }}
+                </dt>
+                <dd v-if="origin.via === 'bank'">
+                  {{ origin.institution ? t('La conexión con {bank}', { bank: origin.institution }) : t('La conexión con tu banco') }}
+                </dd>
+                <dd v-else-if="fromDoc" class="min-w-0">
+                  <span class="break-words">{{ fromDoc.broker ? t('Los PDF de tu bróker') : t('Un extracto importado') }} · {{ shortDate(fromDoc.at) }}</span>
+                  <span class="mt-1 flex flex-wrap gap-x-3 gap-y-1">
+                    <ULink v-if="fromDoc.file" :to="fromDoc.file" target="_blank" external class="inline-flex max-w-full items-center gap-1 text-primary">
+                      <UIcon name="i-lucide-file-search" class="size-3.5 shrink-0" aria-hidden="true" /><span class="truncate">{{ fromDoc.fileName }}</span>
+                    </ULink>
+                    <span v-else class="truncate text-muted">{{ fromDoc.fileName }}</span>
+                    <ULink :to="fromDoc.moves" class="text-primary">{{ t('Todo lo que trajo') }}</ULink>
+                    <ULink to="/documentos" class="text-primary">{{ t('Documentos') }}</ULink>
+                  </span>
+                </dd>
+                <dd v-else>
+                  {{ m.importId ? t('Un documento que ya eliminaste') : t('Los PDF de tu bróker') }}
+                </dd>
+              </template>
             </dl>
             <NuxtLink v-if="data.pair" :to="`/movimiento/${data.pair.id}`" class="pressable mt-5 flex items-center gap-3 rounded-xl bg-elevated/60 px-4 py-3 text-sm hover:bg-elevated">
               <UIcon name="i-lucide-arrow-left-right" class="size-4 shrink-0 text-muted" aria-hidden="true" />

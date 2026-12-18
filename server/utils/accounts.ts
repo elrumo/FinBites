@@ -24,7 +24,7 @@ export const toTxn = (o: any): Txn => ({
   id: o.objectId, account: o.account, externalId: o.externalId, kind: o.kind || 'payment', status: o.status || 'booked',
   amount: o.amount, currency: o.currency || 'EUR', original: o.original || undefined, bookingDate: o.bookingDate, valueDate: o.valueDate || undefined,
   description: o.description || '', counterparty: o.counterparty || '', isin: o.isin || undefined, quantity: o.quantity ?? undefined, price: o.price ?? undefined,
-  category: o.category || undefined, categorySource: o.categorySource || undefined, subcategories: o.subcategories?.length ? o.subcategories : undefined, tags: o.tags || [], note: o.note || '', importId: o.importId || undefined, updatedAt: o.updatedAt
+  category: o.category || undefined, categorySource: o.categorySource || undefined, subcategories: o.subcategories?.length ? o.subcategories : undefined, tags: o.tags || [], note: o.note || '', importId: o.importId || undefined, source: o.source || undefined, updatedAt: o.updatedAt
 })
 
 /** One object of `className` that `userId` owns, as Parse has it; 404 otherwise (someone else's looks the same as none). */
@@ -107,7 +107,7 @@ const shift = (date: string, days: number) => new Date(Date.parse(date) + days *
  * added, changed ones updated, stale pending ones removed. `from`: the first day the provider was asked about.
  * Callers hold the account's (or its connection's) lock, so two runs never add the same movement twice.
  */
-export async function saveIncoming(userId: string, account: string, incoming: Incoming[], from: string, extra: { importId?: string } = {}) {
+export async function saveIncoming(userId: string, account: string, incoming: Incoming[], from: string, extra: { importId?: string, source?: Txn['source'] } = {}) {
   if (!incoming.length) return { inserted: 0, updated: 0, removed: 0 }
   // What the user deleted (transactions/delete) stays deleted.
   const gone = new Set((await parseRequest<{ dropped?: string[] }>(`/classes/Account/${account}?keys=dropped`, { master: true })).dropped)
@@ -125,7 +125,7 @@ export async function saveIncoming(userId: string, account: string, incoming: In
 }
 
 /** `named`: the movements of the payees `q` names by who they are (withNamed). */
-export type TxnQuery = { accounts?: string[], from?: string, to?: string, q?: string, named?: string[], dir?: 'in' | 'out', status?: 'booked' | 'pending', kind?: string, category?: string }
+export type TxnQuery = { accounts?: string[], from?: string, to?: string, q?: string, named?: string[], dir?: 'in' | 'out', status?: 'booked' | 'pending', kind?: string, category?: string, importId?: string }
 
 /** A query's `where` from the movements page's filters (already checked by readTxnQuery). */
 function txnWhere(f: TxnQuery) {
@@ -135,6 +135,7 @@ function txnWhere(f: TxnQuery) {
   if (f.dir) w.amount = f.dir === 'in' ? { $gt: 0 } : { $lt: 0 }
   if (f.status) w.status = f.status
   if (f.kind) w.kind = f.kind
+  if (f.importId) w.importId = f.importId
   // A category is the main one or a secondary one; none ('') is no main one.
   const any: object[][] = []
   if (f.category) any.push([{ category: f.category }, { subcategories: f.category }])
@@ -172,7 +173,8 @@ export function readTxnQuery(q: Record<string, any>, accountIds: string[]): TxnQ
     dir: q.dir === 'in' || q.dir === 'out' ? q.dir : undefined,
     status: q.status === 'booked' || q.status === 'pending' ? q.status : undefined,
     kind: typeof q.kind === 'string' && /^[a-z]{1,20}$/.test(q.kind) ? q.kind : undefined,
-    category: typeof q.category === 'string' ? q.category.slice(0, 40) : undefined
+    category: typeof q.category === 'string' ? q.category.slice(0, 40) : undefined,
+    importId: typeof q.import === 'string' && /^[\w-]{1,40}$/.test(q.import) ? q.import : undefined
   }
 }
 

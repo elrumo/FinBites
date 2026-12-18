@@ -70,7 +70,11 @@ const fresh = computed(() => (preview.value?.transactions.length || 0) - (previe
 async function save() {
   busy.value = true
   try {
-    const r = await $fetch<{ inserted: number, holdings: number }>('/api/investments/import/commit', { method: 'POST', body: { token: preview.value!.token, account: target.value, name: name.value } })
+    // The PDFs again, so they're kept (Documentos opens them).
+    const body = new FormData()
+    for (const [k, v] of Object.entries({ token: preview.value!.token, account: target.value, name: name.value })) body.append(k, v)
+    for (const f of files.value) body.append('file', f)
+    const r = await $fetch<{ inserted: number, holdings: number }>('/api/investments/import/commit', { method: 'POST', body, timeout: 600_000 })
     toast.add({ title: t('{n} operaciones importadas', { n: r.inserted }), description: t('{n} posiciones en la cartera', { n: r.holdings }), color: 'success', icon: 'i-lucide-check' })
     emit('done')
     open.value = false
