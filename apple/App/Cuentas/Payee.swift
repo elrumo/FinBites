@@ -90,15 +90,16 @@ extension AppModel {
       if let done { toast = Toast(text: done) }
       guard let offer, offer.category != nil || !offer.add.isEmpty else { return true }
       var list: [Txn]
+      let ts = store.transactions, picked = Set(ids)
       if store is ServerStore {
         list = (try? decodeJSON(j["suggestions"])) ?? []
       } else {
-        let ts = store.transactions, picked = Set(ids)
         let hidden = Set(store.accounts.filter(\.hidden).map(\.id))
         let keys = payeeKeys(ts.filter { picked.contains($0.id) }.map(payeeKey), in: ts)
         list = similarTxns(ts, ids, category: offer.category, subcategories: offer.add, keysOf: { keys[$0] ?? [$0] }).filter { !hidden.contains($0.account) }
       }
-      similar = list.isEmpty ? nil : SimilarOffer(txns: Array(list.prefix(200)), category: offer.category, add: offer.add, from: ids)
+      similar = list.isEmpty ? nil : SimilarOffer(txns: Array(list.prefix(200)), category: offer.category, add: offer.add, from: ids,
+                                                  origins: ts.filter { picked.contains($0.id) })
       return true
     } catch {
       toast = Toast(text: error.localizedDescription, isError: true)
@@ -208,57 +209,151 @@ struct SimilarOffer: Identifiable, Equatable {
   var add: [String]
   /// The movements first filed.
   var from: [String]
+  /// Those movements themselves, for their amounts (SimilarMatch).
+  var origins: [Txn] = []
   var edit: JSONObject {
     JSONObject([("category", category.map(JSONValue.string)), ("addSubcategories", add.isEmpty ? nil : .array(add.map(JSONValue.string)))])
   }
+
+  /// Its movements as close to the ones first filed as `match` asks: an amount within `margin` (in the currency's units)
+  /// of one of theirs, in the same currency.
+  func matching(_ match: SimilarMatch, margin: Double) -> [Txn] {
+    guard match != .payee else { return txns }
+    return txns.filter { t in
+      let most = match == .amount ? 0 : SimilarMatch.minor(margin, t.currency)
+      return origins.contains { $0.currency == t.currency && abs($0.amount - t.amount) <= most }
+    }
+  }
 }
 
-/// The offer, for 15 s under the toast: «Ver» lists them to pick from, «Aplicar a todos» files them all (and, on a
-/// server, makes it the rule for those payees' movements to come).
+/// How close an offer's movements must be to the ones first filed: the same payee, also the same amount, or an amount
+/// up to a margin above or below theirs. The last choice is kept for the next offer.
+enum SimilarMatch: String {
+  case payee, amount, range
+  static func minor(_ margin: Double, _ currency: String) -> Int { Int((margin * pow(10, Double(exponent(currency)))).rounded()) }
+}
+
+/// The button that sets the SimilarMatch, and the margin of «Importe parecido»: a few, or one typed («Otro margen…»).
+struct SimilarMatchMenu: View {
+  let offer: SimilarOffer
+  @AppStorage("similar.match") private var match = SimilarMatch.payee
+  @AppStorage("similar.margin") private var margin = 5.0
+  @State private var asking = false
+  @State private var typed = ""
+
+  var body: some View {
+    let currency = offer.origins.first?.currency ?? offer.txns.first?.currency ?? "EUR"
+    let money = { (m: Double) in fmtMoney(SimilarMatch.minor(m, currency), currency) }
+    Menu {
+      Picker("Coincidir", selection: $match) {
+        Label("Mismo comercio", systemImage: "storefront").tag(SimilarMatch.payee)
+        Label("Mismo importe", systemImage: "equal").tag(SimilarMatch.amount)
+        Label("Importe parecido", systemImage: "plusminus").tag(SimilarMatch.range)
+      }
+      .pickerStyle(.inline)
+      if match == .range {
+        Picker(selection: $margin) {
+          ForEach(Set([1, 2, 5, 10, 20, 50, 100, margin]).sorted(), id: \.self) { Text(verbatim: "± \(money($0))").tag($0) }
+        } label: {
+          Label("Margen", systemImage: "arrow.up.and.down")
+        }
+        .pickerStyle(.menu)
+        Button("Otro margen…", systemImage: "number") { typed = ""; asking = true }
+      }
+    } label: {
+      HStack(spacing: 3) {
+        switch match {
+        case .payee: Text("Mismo comercio")
+        case .amount: Text("Mismo importe")
+        case .range: Text("Importe ± \(money(margin))")
+        }
+        Image(systemName: "chevron.up.chevron.down").imageScale(.small)
+      }
+    }
+    .menuIndicator(.hidden)
+    .fixedSize()
+    .alert("Otro margen", isPresented: $asking) {
+      TextField(money(margin), text: $typed)
+        #if os(iOS)
+        .keyboardType(.decimalPad)
+        #endif
+      Button("Cancelar", role: .cancel) {}
+      Button("OK") {
+        let m = typedAmount(typed, currency)
+        if m.isFinite, m >= 0 { margin = fromMinor(Int(m), currency); match = .range }
+      }
+    } message: {
+      Text("Cuánto puede subir o bajar el importe respecto al del movimiento que has cambiado.")
+    }
+  }
+}
+
+/// The offer, for 15 s under the toast: «Ver» lists them to pick from, «Aplicar a todos» files them all (and, with the
+/// same payee as the only match, on a server, makes it the rule for those payees' movements to come). Once touched it
+/// stays; swiped up, it goes.
 struct SimilarBanner: View {
   @Environment(AppModel.self) private var model
+  @AppStorage("similar.match") private var match = SimilarMatch.payee
+  @AppStorage("similar.margin") private var margin = 5.0
   @State private var busy = false
+  @State private var touched = false
+  @State private var drag = 0.0
 
   var body: some View {
     if let o = model.similar, let first = o.txns.first, !model.similarOpen {
-      VStack(alignment: .leading, spacing: 10) {
-        HStack(alignment: .top, spacing: 10) {
-          Image(systemName: "sparkles").foregroundStyle(.tint).accessibilityHidden(true)
-          VStack(alignment: .leading, spacing: 2) {
-            Text("\(o.txns.count) movimientos parecidos").font(.subheadline.weight(.semibold))
-            Text("De \(model.payeeName(first)): ¿también en \(model.what(o))?").font(.footnote).foregroundStyle(.secondary)
+      let list = o.matching(match, margin: margin)
+      VStack(alignment: .leading, spacing: 14) {
+        HStack(alignment: .top, spacing: 12) {
+          IconBadge(lucide: model.category(o.category ?? o.add.first)?.icon ?? "sparkles")
+          VStack(alignment: .leading, spacing: 3) {
+            Text("\(list.count) movimientos parecidos").font(.headline).contentTransition(.numericText())
+            Text("De \(model.payeeName(first)): ¿también en \(model.what(o))?").font(.subheadline).foregroundStyle(.secondary)
+            SimilarMatchMenu(offer: o).font(.subheadline.weight(.medium)).padding(.top, 3)
           }
           Spacer(minLength: 0)
-          Button("Cerrar", systemImage: "xmark") { withAnimation { model.similar = nil } }
-            .labelStyle(.iconOnly).buttonStyle(.borderless).foregroundStyle(.secondary)
+          Button("Cerrar", systemImage: "xmark.circle.fill") { withAnimation { model.similar = nil } }
+            .labelStyle(.iconOnly).buttonStyle(.plain).font(.title2)
+            .symbolRenderingMode(.hierarchical).foregroundStyle(.secondary)
         }
-        HStack {
-          Button("Ver") { model.similarOpen = true }.buttonStyle(.bordered)
-          Button("Aplicar a todos") {
-            Task { busy = true; await model.applySimilar(o, picked: Set(o.txns.map(\.id)), future: true); busy = false }
-          }
-          .buttonStyle(.borderedProminent).disabled(busy)
+        HStack(spacing: 10) {
+          Button { model.similarOpen = true } label: { Text("Ver").frame(maxWidth: .infinity) }
+            .buttonStyle(.bordered)
+          Button {
+            Task { busy = true; await model.applySimilar(o, picked: Set(list.map(\.id)), future: match == .payee); busy = false }
+          } label: { Text("Aplicar a todos").frame(maxWidth: .infinity) }
+            .buttonStyle(.borderedProminent).disabled(busy)
         }
-        .controlSize(.small)
+        .buttonBorderShape(.capsule)
+        .controlSize(.large)
+        .disabled(list.isEmpty)
       }
-      .padding(14)
+      .padding(16)
       .frame(maxWidth: 440, alignment: .leading)
-      .background(.regularMaterial, in: .rect(cornerRadius: 18))
-      .shadow(radius: 8, y: 2)
+      .glassEffect(.regular, in: .rect(cornerRadius: 28))
       .padding(.horizontal)
+      .offset(y: min(drag, 0))
+      .simultaneousGesture(DragGesture(minimumDistance: 0)
+        .onChanged { touched = true; drag = $0.translation.height }
+        .onEnded { v in
+          if v.translation.height < -40 { withAnimation { model.similar = nil } } else { withAnimation(.spring) { drag = 0 } }
+        })
+      .animation(.snappy, value: list.count)
       .transition(.move(edge: .top).combined(with: .opacity))
       .task(id: o.id) {
+        touched = false; drag = 0
         try? await Task.sleep(for: .seconds(15))
-        if model.similar?.id == o.id, !model.similarOpen { withAnimation { model.similar = nil } }
+        if model.similar?.id == o.id, !model.similarOpen, !touched { withAnimation { model.similar = nil } }
       }
     }
   }
 }
 
-/// The offer's movements, to pick which to file the same way.
+/// The offer's movements that match (SimilarMatch), to pick which to file the same way.
 struct SimilarSheet: View {
   let offer: SimilarOffer
   @Environment(AppModel.self) private var model
+  @AppStorage("similar.match") private var match = SimilarMatch.payee
+  @AppStorage("similar.margin") private var margin = 5.0
   @State private var picked: Set<String>
   @State private var future = true
   @State private var busy = false
@@ -270,10 +365,15 @@ struct SimilarSheet: View {
 
   var body: some View {
     let names = Dictionary(model.store.accounts.map { ($0.id, $0.shownName) }) { a, _ in a }
+    let list = offer.matching(match, margin: margin)
+    let chosen = picked.intersection(list.map(\.id))
     NavigationStack {
       List {
         Section {
-          ForEach(offer.txns) { t in
+          LabeledContent("Coincidir") { SimilarMatchMenu(offer: offer) }
+        }
+        Section {
+          ForEach(list) { t in
             let on = picked.contains(t.id)
             Button { if on { picked.remove(t.id) } else { picked.insert(t.id) } } label: {
               HStack(spacing: 12) {
@@ -296,7 +396,7 @@ struct SimilarSheet: View {
         } footer: {
           Text("Del mismo comercio o persona, en cualquier cuenta. Marca los que quieras pasar a \(model.what(offer)).")
         }
-        if picked.count == offer.txns.count, offer.category != nil, model.store is ServerStore {
+        if match == .payee, chosen.count == list.count, offer.category != nil, model.store is ServerStore {
           Section { Toggle("También con los que lleguen a partir de ahora.", isOn: $future) }
         }
       }
@@ -307,10 +407,10 @@ struct SimilarSheet: View {
       .toolbar {
         ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { model.similarOpen = false; model.similar = nil } }
         ToolbarItem(placement: .confirmationAction) {
-          Button("Aplicar a \(picked.count)") {
-            Task { busy = true; await model.applySimilar(offer, picked: picked, future: future); busy = false }
+          Button("Aplicar a \(chosen.count)") {
+            Task { busy = true; await model.applySimilar(offer, picked: chosen, future: future && match == .payee); busy = false }
           }
-          .disabled(picked.isEmpty || busy)
+          .disabled(chosen.isEmpty || busy)
         }
       }
     }
