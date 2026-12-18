@@ -376,10 +376,13 @@ answer is the `esppDiscount` memory. The upload sheet shows the same questions o
    - `chartXSelection` + `.onTapGesture` opens that payslip.
    - Heights: 240 pt on iPhone, 300 pt on iPad and Mac.
 4. **Tus acciones** (`SharesCard.vue`), only if there's ESPP or RSU:
-   - a ticker field ("Ticker, p. ej. IBM") with "Ver";
-   - the quote line, and "ESPP con tu descuento del {x %}." in the hint when there is one;
-   - four tiles: ESPP aportado, RSU recibidas, Valen hoy, Ganancia;
-   - a per-year table (a `Grid` on iPhone, `Table` on Mac).
+   - the total, large: «Invertido en acciones» (ESPP and RSU), or «Valen hoy» with a quote, with the gain (€ and %)
+     in a green or red capsule and how many shares;
+   - one bar split ESPP (chart4) and RSU (chart8), with the two totals under it;
+   - a row a year: the year, its amount (with a quote, what it's worth and its gain %) and a bar as long as that
+     amount is of the longest year's;
+   - at the foot, the quote line with «Cambiar», or the ticker field ("Ticker, p. ej. IBM") with "Ver", and the hint
+     ("ESPP con tu descuento del {x %}." when there is one).
 5. **Evolución** (`TrendChart.vue`):
    - Años / Meses and Valor / Año contra año / Mes contra mes pickers;
    - metric toggles as capsule buttons (at least one stays on);
