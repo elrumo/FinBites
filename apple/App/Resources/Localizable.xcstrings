@@ -5545,6 +5545,40 @@
         }
       }
     },
+    "Ancho de la columna" : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Amplada de la columna"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Column width"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zutabearen zabalera"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ancho da columna"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Largor de la colomna"
+          }
+        }
+      }
+    },
     "Aparte, en %@" : {
       "localizations" : {
         "ca" : {
@@ -5575,6 +5609,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "A despart, en %@"
+          }
+        }
+      }
+    },
+    "Arrastra para cambiar el ancho; doble clic para volver al de siempre" : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arrossega per canviar l'amplada; doble clic per tornar a la de sempre"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drag to change the width; double-click to put it back"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arrastatu zabalera aldatzeko; klik bikoitza ohikora itzultzeko"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arrastra para cambiar o ancho; dobre clic para volver ao de sempre"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rossega per cambiar la largor; doble clic per tornar a la de totjorn"
           }
         }
       }
@@ -5643,6 +5711,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Causissètz l’annada"
+          }
+        }
+      }
+    },
+    "Elige un movimiento para verlo aquí; con ⌘ o ⇧, varios a la vez." : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tria un moviment per veure'l aquí; amb ⌘ o ⇧, uns quants alhora."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pick a transaction to see it here; with ⌘ or ⇧, several at once."
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aukeratu mugimendu bat hemen ikusteko; ⌘ edo ⇧ sakatuta, batzuk batera."
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escolle un movemento para velo aquí; con ⌘ ou ⇧, varios á vez."
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Causís un movement per lo veire aquí; amb ⌘ o ⇧, mantun a l'encòp."
           }
         }
       }

@@ -724,6 +724,23 @@ Symbols 7 for availability on iOS/macOS 26.
 
 The same `.keyboardShortcut`s work on iPad.
 
+**The Mac's layout** is built from cards on a grey canvas, not the iPhone's screens made bigger:
+
+- Cards (`cardStyle()`, FinanceUI) are white on the light canvas, a lighter grey on the dark one, with a hairline
+  border; a card inside a card becomes a tinted panel (`insideCard`). `cardPanel()` holds a list or a table edge to edge.
+- Every scrolling page sits in a column (`pageColumn`, App/Shell/Layout.swift) whose edges drag to make it wider or
+  narrower; the width is kept per screen, and a double click on an edge puts it back.
+- Figures go first, as tiles (`Tile`, `CardRow`): Inicio (patrimonio, este mes, sueldo, renta, then the latest
+  movements beside the coming payments and the accounts), Cuentas (patrimonio, tienes, debes, then a card per kind of
+  account), Nóminas (bruto, deducciones, líquido, estado over the table).
+- Movimientos is a split, as in Mail: the list by month on the left, the movement picked on the right in a card; with
+  several picked, what they add up to and «Categoría para N»; with none, what the list adds up to. The divider drags
+  (double click resets).
+- Forms go in columns: Renta's figures two or three across, each box at the bottom of its cell so a row lines up; the
+  brackets beside the notes. Desglose puts the split beside the concepts.
+- The window's toolbar keeps the year, «Ocultar cifras» and «Añadir» (MacRootView), each its own `ToolbarItem`: a
+  `ToolbarItemGroup` is remade every time the window draws, which made switching sections slow.
+
 ## Accessibility
 
 - **Dynamic Type** up to AX5. Rows that put a label and an amount side by side switch to a vertical stack at

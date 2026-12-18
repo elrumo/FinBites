@@ -77,7 +77,7 @@ struct ResizeHandle: View {
       .onTapGesture(count: 2) { withAnimation(.snappy) { value = reset } }
       .help("Arrastra para cambiar el ancho; doble clic para volver al de siempre")
       .accessibilityElement()
-      .accessibilityLabel("Ancho")
+      .accessibilityLabel("Ancho de la columna")
       .accessibilityValue(Text(verbatim: "\(Int(value))"))
       .accessibilityAdjustableAction { dir in
         value = min(max(value + (dir == .increment ? 40 : -40), range.lowerBound), range.upperBound)
