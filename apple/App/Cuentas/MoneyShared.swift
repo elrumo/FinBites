@@ -56,6 +56,9 @@ func monthTitle(_ ym: String) -> String {
   return d.formatted(.dateTime.month(.wide).year())
 }
 
+/// A month's bar on a chart: its 15th, at noon, from YYYY-MM.
+func midMonth(_ ym: String) -> Date { parseISODate(ym + "-15T12:00:00.000Z") ?? .now }
+
 /// Análisis, Inversiones, bank connections and Trade Republic need the user's FinBites server: on the device there
 /// is none, so the screen says so instead.
 struct NeedsServerView: View {

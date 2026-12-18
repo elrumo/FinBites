@@ -172,9 +172,12 @@ private struct RecurringHistory: View {
               BarMark(x: .value("Año", y["year"]?.string ?? ""), y: .value("Importe", Double(cents(y["total"])) / 100))
                 .foregroundStyle(Color.accentColor.gradient)
             }
+            .chartValues(at: years.map { $0["year"]?.string ?? "" }) { year in
+              years.first { $0["year"]?.string == year }.map { ChartValues(year, value: fmtMoney(cents($0["total"]))) }
+            }
           } else {
             Chart(Array(months.enumerated()), id: \.offset) { _, m in
-              BarMark(x: .value("Mes", parseISODate("\(m["month"]?.string ?? "")-15T12:00:00.000Z") ?? .now, unit: .month),
+              BarMark(x: .value("Mes", midMonth(m["month"]?.string ?? ""), unit: .month),
                       y: .value("Importe", Double(cents(m["total"])) / 100))
                 .foregroundStyle(Color.accentColor.gradient)
             }
@@ -182,6 +185,11 @@ private struct RecurringHistory: View {
               AxisMarks(values: .stride(by: .month, count: 3)) { _ in
                 AxisGridLine()
                 AxisValueLabel(format: .dateTime.month(.abbreviated).year(.twoDigits), centered: true)
+              }
+            }
+            .chartValues(at: months.map { midMonth($0["month"]?.string ?? "") }) { d in
+              months.first { midMonth($0["month"]?.string ?? "") == d }.map { m in
+                ChartValues(monthTitle(m["month"]?.string ?? "").capitalized, value: fmtMoney(cents(m["total"])))
               }
             }
           }
@@ -249,8 +257,20 @@ private struct RecurringList: View {
   }
 }
 
-/// A month's days: a dot where a recurring payment went out or is due, a grey one where something else did. A day
-/// lists what's due and what went out, and any of those can be marked as recurring.
+/// A recurring payment of the calendar's month: one due, one of the user's own charged (no movement), or a movement to a
+/// recurring payee.
+private struct Charge: Identifiable {
+  let id: String
+  let date: String, key: String, payee: String
+  /// What it cost or will cost, positive: in euro cents (for the totals), and as charged.
+  let eur: Int
+  var amount: Int, currency = "EUR"
+  let due: Bool
+}
+
+/// A month's days, each with what its recurring payments add up to, shaded the more it is, and a grey dot where only
+/// something else went out; the month's total under its name. A day lists what's due and what went out, and any of those
+/// can be marked as recurring; under it, every recurring payment of the month.
 private struct RecurringCalendar: View {
   let r: JSONValue
   let mark: (String, JSONValue) -> Void
@@ -276,38 +296,64 @@ private struct RecurringCalendar: View {
     let lead = (cal.component(.weekday, from: first) - cal.firstWeekday + 7) % 7
     let symbols = cal.veryShortStandaloneWeekdaySymbols
     let weekdays = Array(symbols[(cal.firstWeekday - 1)...] + symbols[..<(cal.firstWeekday - 1)])
+    let rates: DayRates = model.rates.mapValues { [(day: "", rate: $0)] }
+    let charges = (due.filter { $0.key.hasPrefix(month) }.values.joined().map { charge($0, due: true) }
+      + done.filter { $0.key.hasPrefix(month) }.values.joined().map { charge($0, due: false) }
+      + paid.values.joined().filter { every[merchantKey($0)] != nil }.map { t in
+        Charge(id: t.id, date: t.bookingDate, key: merchantKey(t), payee: model.payeeName(t), eur: -(inEuros(t, rates) ?? t.eur ?? 0),
+               amount: -t.amount, currency: t.currency, due: false)
+      })
+      .sorted { ($0.date, $1.eur) < ($1.date, $0.eur) }
+    let byDay = Dictionary(charges.map { (String($0.date.prefix(10)), $0.eur) }, uniquingKeysWith: +)
+    let top = max(1, byDay.values.max() ?? 1)
+    let total = charges.reduce(0) { $0 + $1.eur }
+    let title = monthTitle(month)
 
-    VStack(spacing: 12) {
+    VStack(spacing: 16) {
       HStack {
-        Button { month = shiftMonth(month, -1) } label: { Image(systemName: "chevron.left") }.accessibilityLabel("Mes anterior")
+        Button { month = shiftMonth(month, -1) } label: { Image(systemName: "chevron.left").frame(width: 20, height: 20) }
+          .buttonStyle(.glass).buttonBorderShape(.circle).accessibilityLabel("Mes anterior")
         Spacer()
-        Text(monthTitle(month).capitalized).font(.headline)
+        VStack(spacing: 2) {
+          Text(verbatim: title.prefix(1).uppercased() + title.dropFirst()).font(.headline)
+          Text("Total: \(fmtMoney(total))").font(.caption).foregroundStyle(.secondary).privateAmount()
+        }
         Spacer()
-        Button { month = shiftMonth(month, 1) } label: { Image(systemName: "chevron.right") }.accessibilityLabel("Mes siguiente")
+        Button { month = shiftMonth(month, 1) } label: { Image(systemName: "chevron.right").frame(width: 20, height: 20) }
+          .buttonStyle(.glass).buttonBorderShape(.circle).accessibilityLabel("Mes siguiente")
       }
-      .buttonStyle(.borderless)
-      LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: 7), spacing: 6) {
+      LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: 7), spacing: 4) {
         ForEach(Array(weekdays.enumerated()), id: \.offset) { _, s in
           Text(s).font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
         }
-        ForEach(0..<lead, id: \.self) { _ in Color.clear.frame(height: 40) }
+        ForEach(0..<lead, id: \.self) { _ in Color.clear.frame(height: 50) }
         ForEach(1...days, id: \.self) { n in
           let d = "\(month)-\(n < 10 ? "0" : "")\(n)"
-          let ts = paid[d] ?? []
-          let recurring = due[d] != nil || done[d] != nil || ts.contains { every[merchantKey($0)] != nil }
+          let s = byDay[d] ?? 0
           Button { day = d } label: {
-            VStack(spacing: 3) {
-              Text(verbatim: "\(n)").font(.callout.weight(d == today ? .bold : .regular))
-                .foregroundStyle(d == day ? Color.white : d == today ? Color.accentColor : Color.primary)
-              Circle().frame(width: 5, height: 5)
-                .foregroundStyle(recurring ? AnyShapeStyle(d == day ? Color.white : Color.accentColor) : AnyShapeStyle(ts.isEmpty ? Color.clear : Color.secondary.opacity(0.5)))
+            VStack(spacing: 2) {
+              Text(verbatim: "\(n)").font(.callout.weight(d == today ? .bold : .medium))
+                .foregroundStyle(d == today ? Color.accentColor : Color.primary)
+              if s > 0 {
+                Text(verbatim: "\(esNumber(max(1, (Double(s) / 100).rounded()), min: 0, max: 0))\u{00A0}€")
+                  .font(.caption2.weight(.medium)).monospacedDigit().foregroundStyle(.secondary)
+                  .lineLimit(1).minimumScaleFactor(0.6).privateAmount()
+              } else {
+                // Something else went out: tap the day to mark it.
+                Circle().frame(width: 5, height: 5).foregroundStyle(paid[d] == nil ? Color.clear : Color.secondary.opacity(0.5))
+                  .frame(height: 13)
+              }
             }
-            .frame(maxWidth: .infinity, minHeight: 40)
-            .background(d == day ? Color.accentColor : Color.clear, in: .rect(cornerRadius: 10))
+            .frame(maxWidth: .infinity, minHeight: 50)
+            // ponytail: shaded by the square root of its share of the month's top day, as Movimientos' calendar, so
+            // the rent day doesn't wash the rest out.
+            .background(Color.accentColor.opacity(s > 0 ? 0.08 + 0.34 * (Double(s) / Double(top)).squareRoot() : 0), in: .rect(cornerRadius: 10))
+            .overlay { if d == day { RoundedRectangle(cornerRadius: 10).strokeBorder(Color.accentColor, lineWidth: 2) } }
             .contentShape(.rect)
           }
           .buttonStyle(.plain)
-          .accessibilityLabel(shortDay(d))
+          .accessibilityLabel(s > 0 ? "\(shortDay(d)): \(fmtMoney(s))" : shortDay(d))
+          .accessibilityAddTraits(d == day ? .isSelected : [])
         }
       }
     }
@@ -374,6 +420,43 @@ private struct RecurringCalendar: View {
     }
     .frame(maxWidth: .infinity, alignment: .leading)
     .cardStyle()
+
+    // Every recurring payment of the month, by day, and what they add up to: what went out and what's still due.
+    VStack(alignment: .leading, spacing: 12) {
+      let paidTotal = charges.filter { !$0.due }.reduce(0) { $0 + $1.eur }
+      HStack(alignment: .firstTextBaseline) {
+        SectionHeader(title: String(localized: "Todos los del mes"),
+                      hint: [paidTotal > 0 ? String(localized: "Pagado: \(fmtMoney(paidTotal))") : nil,
+                             total > paidTotal ? String(localized: "Previsto: \(fmtMoney(total - paidTotal))") : nil].compactMap(\.self).joined(separator: " · "))
+        MoneyText(minor: total).font(.headline)
+      }
+      if charges.isEmpty {
+        Text("Ningún pago periódico este mes.").font(.footnote).foregroundStyle(.secondary)
+      }
+      ForEach(charges) { c in
+        RecurringLink(key: c.key, edit: edit) {
+          HStack(spacing: 12) {
+            PayeeAvatar(key: c.key, icon: model.category(item[c.key]?["category"]?.string)?.icon ?? "repeat", domain: item[c.key]?["domain"]?.string)
+            VStack(alignment: .leading, spacing: 2) {
+              Text(verbatim: model.payeeName(key: c.key, c.payee)).font(.body.weight(.medium)).lineLimit(1)
+              Text(verbatim: [shortDay(c.date), c.due ? String(localized: "Previsto") : String(localized: "Pagado"), everyLabel(every[c.key])]
+                .joined(separator: " · ")).font(.footnote).foregroundStyle(.secondary)
+            }
+            Spacer(minLength: 8)
+            MoneyText(minor: c.amount, currency: c.currency).font(.body.weight(.semibold))
+          }
+          .contentShape(.rect)
+        }
+      }
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .cardStyle()
+  }
+
+  /// One due, or one of the user's own charged, from the server's list (euro cents, positive).
+  func charge(_ u: JSONValue, due: Bool) -> Charge {
+    let date = u["date"]?.string ?? "", key = u["key"]?.string ?? ""
+    return Charge(id: "\(due ? "due" : "done")\(date)\(key)", date: date, key: key, payee: u["payee"]?.string ?? "", eur: cents(u["amount"]), amount: cents(u["amount"]), due: due)
   }
 }
 

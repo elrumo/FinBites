@@ -206,6 +206,12 @@ struct ConceptSheet: View, @MainActor Identifiable {
                 AxisValueLabel(format: pts.count > 12 ? .dateTime.month(.abbreviated).year(.twoDigits) : .dateTime.month(.abbreviated))
               }
             }
+            .chartValues(at: pts.map(\.date)) { d in
+              // A month's bar may stack two payslips (an extra pay): each says its own.
+              let same = pts.filter { Calendar.current.isDate($0.date, equalTo: d, toGranularity: .month) }
+              return same.count == 1 ? ChartValues(same[0].label, value: eur(same[0].amount))
+                : ChartValues(d.formatted(.dateTime.month(.wide).year()), same.map { (color: nil, label: $0.label, value: eur($0.amount)) })
+            }
             .frame(height: 200)
             .privateAmount()
           }

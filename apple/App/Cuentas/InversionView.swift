@@ -203,6 +203,11 @@ private struct PriceChart: View {
           }
         }
         .chartYScale(domain: .automatic(includesZero: false))
+        .chartValues(at: points.map(\.date)) { d in
+          points.first { $0.date == d }.map { p in
+            ChartValues(d.formatted(.dateTime.day().month(.abbreviated).year()), value: unitPrice(p.price * pow(10, Double(exponent(own ? currency : "EUR"))), own ? currency : "EUR"))
+          }
+        }
         .frame(height: 220)
         .privateAmount()
         .accessibilityLabel(Text(verbatim: "\(name): \(String(localized: "Precio"))"))

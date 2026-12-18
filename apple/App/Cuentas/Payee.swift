@@ -477,6 +477,7 @@ struct PayeeHistoryCards: View {
     let unit: Calendar.Component = byWeek ? .weekOfYear : .month
     // One label per bar, or per few bars: at most six, each under its bar, so none repeats.
     let step = max(1, Int((Double(bins.count) / 6).rounded(.up)))
+    let dayOf = { (b: PayeeHistory.Bin) in parseISODate((b.month.map { "\($0)-15" } ?? b.week ?? "") + "T12:00:00.000Z") ?? .now }
     return VStack(alignment: .leading, spacing: 8) {
       HStack {
         SectionHeader(title: byWeek ? String(localized: "Semana a semana") : String(localized: "Mes a mes"))
@@ -490,8 +491,7 @@ struct PayeeHistoryCards: View {
         }
       }
       Chart(bins) { b in
-        let day = parseISODate((b.month.map { "\($0)-15" } ?? b.week ?? "") + "T12:00:00.000Z") ?? .now
-        BarMark(x: .value("Fecha", day, unit: unit), y: .value("Importe", fromMinor(out ? b.out : b.in, h.currency)))
+        BarMark(x: .value("Fecha", dayOf(b), unit: unit), y: .value("Importe", fromMinor(out ? b.out : b.in, h.currency)))
           .foregroundStyle(out ? Color.accentColor : .green)
           .cornerRadius(3)
       }
@@ -505,6 +505,12 @@ struct PayeeHistoryCards: View {
               Text(byWeek ? d.formatted(.dateTime.day().month(.abbreviated)) : year ? d.formatted(.dateTime.month(.abbreviated).year()) : d.formatted(.dateTime.month(.abbreviated)))
             }
           }
+        }
+      }
+      .chartValues(at: bins.map(dayOf)) { d in
+        bins.first { dayOf($0) == d }.map { b in
+          ChartValues(byWeek ? String(localized: "Semana del \(d.formatted(.dateTime.day().month(.abbreviated)))") : d.formatted(.dateTime.month(.wide).year()).capitalized,
+                      value: fmtMoney(out ? b.out : b.in, h.currency))
         }
       }
       .frame(height: 180)

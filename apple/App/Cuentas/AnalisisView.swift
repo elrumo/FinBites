@@ -226,7 +226,7 @@ private struct MonthsChart: View {
         SectionHeader(title: String(localized: "Mes a mes"), hint: String(localized: "Lo que entra y lo que sale cada mes"))
         Chart {
           ForEach(Array(months.enumerated()), id: \.offset) { _, m in
-            let month = parseISODate("\(m["month"]?.string ?? "")-15T12:00:00.000Z") ?? .now
+            let month = midMonth(m["month"]?.string ?? "")
             BarMark(x: .value("Mes", month, unit: .month), y: .value("Importe", Double(euros(m["income"])) / 100))
               .foregroundStyle(by: .value("Tipo", String(localized: "Ingresos")))
               .position(by: .value("Tipo", String(localized: "Ingresos")))
@@ -240,6 +240,12 @@ private struct MonthsChart: View {
           AxisMarks(values: .stride(by: .month, count: step)) { _ in
             AxisGridLine()
             AxisValueLabel(format: months.count > 12 ? .dateTime.month(.abbreviated).year(.twoDigits) : .dateTime.month(.abbreviated), centered: true)
+          }
+        }
+        .chartValues(at: months.map { midMonth($0["month"]?.string ?? "") }) { d in
+          months.first { midMonth($0["month"]?.string ?? "") == d }.map { m in
+            ChartValues(monthTitle(m["month"]?.string ?? "").capitalized, [(Color.green, String(localized: "Ingresos"), fmtMoney(euros(m["income"]))),
+                                                                          (Color.accentColor, String(localized: "Gastos"), fmtMoney(euros(m["spending"])))])
           }
         }
         .chartLegend(position: .top, alignment: .leading)

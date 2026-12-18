@@ -365,6 +365,8 @@ public struct AIChartView: View {
   let code: String
   let streaming: Bool
   @Environment(\.hideAmounts) private var hidden
+  /// The donut's part tapped, said in its middle.
+  @State private var sector: Int?
   public init(code: String, streaming: Bool = false) { self.code = code; self.streaming = streaming }
 
   public var body: some View {
@@ -432,6 +434,12 @@ public struct AIChartView: View {
     .chartXAxis { AxisMarks { _ in AxisValueLabel() } }
     .chartLegend(position: .top, alignment: .leading)
     .chartLegend(labels.count > 1 ? .visible : .hidden)
+    .chartValues(at: c.rows.map(\.x)) { x in
+      guard let r = c.rows.first(where: { $0.x == x }) else { return nil }
+      return ChartValues(x, c.categories.enumerated().compactMap { i, k in
+        r.values[k.key].map { (color: labels.count > 1 ? Self.palette[i % Self.palette.count] : nil, label: labels.count > 1 ? k.label : "", value: c.formatted($0)) }
+      })
+    }
   }
 
   /// A ring of the parts with their sum inside, and a legend that says each part's amount and share.
@@ -440,25 +448,28 @@ public struct AIChartView: View {
     let parts = c.rows.compactMap { r in r.values[k.key].flatMap { $0 > 0 ? (x: r.x, v: $0) : nil } }
     let total = parts.reduce(0) { $0 + $1.v }
     let color = { (i: Int) in Self.palette[i % Self.palette.count] }
+    let part = sector.flatMap { parts.indices.contains($0) ? parts[$0] : nil }
     Chart(Array(parts.enumerated()), id: \.offset) { i, p in
       SectorMark(angle: .value(k.label, p.v), innerRadius: .ratio(0.62), angularInset: 1.5)
         .cornerRadius(4)
         .foregroundStyle(color(i))
+        .opacity(sector == nil || sector == i ? 1 : 0.35)
     }
     .chartLegend(.hidden)
     .chartBackground { proxy in
       GeometryReader { geo in
-        if c.format != "pct", let frame = proxy.plotFrame {
+        if c.format != "pct" || part != nil, let frame = proxy.plotFrame {
           let r = geo[frame]
           VStack(spacing: 2) {
-            Text("Total").font(.caption).foregroundStyle(.secondary)
-            Text(c.formatted(total)).font(.headline).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
+            Text(part?.x ?? String(localized: "Total")).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+            Text(c.formatted(part?.v ?? total)).font(.headline).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
           }
           .frame(width: r.width * 0.55)
           .position(x: r.midX, y: r.midY)
         }
       }
     }
+    .sectorTap(parts.map(\.v), picked: $sector)
     .frame(height: 200)
     VStack(spacing: 8) {
       ForEach(Array(parts.enumerated()), id: \.offset) { i, p in

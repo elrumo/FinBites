@@ -80,7 +80,7 @@ struct AccountDetail: View {
               Chart {
                 ForEach(months, id: \.self) { m in
                   let list = (byMonth[m] ?? []).compactMap(value)
-                  let day = parseISODate("\(m)-15T12:00:00.000Z") ?? .now
+                  let day = midMonth(m)
                   BarMark(x: .value("Mes", day, unit: .month), y: .value("Importe", fromMinor(list.filter { $0 > 0 }.reduce(0, +), cur)))
                     .foregroundStyle(.green).cornerRadius(3)
                   BarMark(x: .value("Mes", day, unit: .month), y: .value("Importe", fromMinor(list.filter { $0 < 0 }.reduce(0, +), cur)))
@@ -88,6 +88,12 @@ struct AccountDetail: View {
                 }
               }
               .chartXAxis { AxisMarks(values: .stride(by: .month, count: 2)) { _ in AxisGridLine(); AxisValueLabel(format: .dateTime.month(.abbreviated)) } }
+              .chartValues(at: months.map(midMonth)) { d in
+                guard let m = months.first(where: { midMonth($0) == d }) else { return nil }
+                let list = (byMonth[m] ?? []).compactMap(value)
+                return ChartValues(monthTitle(m).capitalized, [(Color.green, String(localized: "Ha entrado"), fmtMoney(list.filter { $0 > 0 }.reduce(0, +), cur)),
+                                                              (Color.accentColor, String(localized: "Ha salido"), fmtMoney(-list.filter { $0 < 0 }.reduce(0, +), cur))])
+              }
               .frame(height: 180)
               .privateAmount()
             }

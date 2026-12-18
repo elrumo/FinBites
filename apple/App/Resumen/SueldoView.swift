@@ -252,7 +252,7 @@ private struct MonthlyCard: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 12) {
       SectionHeader(title: String(localized: "Mes a mes"), hint: (mode == .cats ? String(localized: "A dónde fue el bruto de cada nómina.") : String(localized: "Lo que ganaste y lo que llegó a tu cuenta."))
-                    + " " + String(localized: "Pulsa un mes para abrir su nómina."))
+                    + " " + String(localized: "Pulsa un mes para ver sus cifras y abrir su nómina."))
       Picker("Vista", selection: $mode) {
         ForEach(MonthlyChart.Mode.allCases) { Text(LocalizedStringKey($0.rawValue)).tag($0) }
       }

@@ -20,7 +20,8 @@ public struct SplitBar: View {
   }
 }
 
-/// Mes a mes: each payslip of the year, as where its gross went or as gross and net. Tapping a month opens its payslip.
+/// Mes a mes: each payslip of the year, as where its gross went or as gross and net. Tapping a month shows its figures,
+/// and those open its payslip.
 public struct MonthlyChart: View {
   public enum Mode: String, CaseIterable, Identifiable, Sendable {
     case cats = "Reparto", net = "Bruto y líquido"
@@ -68,15 +69,16 @@ public struct MonthlyChart: View {
         if !hidden, let d = v.as(Double.self) { AxisValueLabel(eur0(d)) }
       }
     }
-    .chartOverlay { proxy in
-      GeometryReader { geo in
-        Rectangle().fill(.clear).contentShape(.rect)
-          .onTapGesture { location in
-            guard let frame = proxy.plotFrame else { return }
-            let x = location.x - geo[frame].origin.x
-            if let label: String = proxy.value(atX: x), let i = labels.firstIndex(of: label) { open(payslips[i]) }
-          }
+    .chartValues(at: labels) { label in
+      guard let i = labels.firstIndex(of: label) else { return nil }
+      let p = payslips[i], c = cats(p)
+      var rows: [(color: Color?, label: String, value: String)] = []
+      if mode == .cats {
+        for cat in Cat.allCases where c[cat] > 0 { rows.append((cat.color, cat.localizedLabel, eur(c[cat]))) }
+      } else {
+        rows = [(Color.chart2, Self.net[0], eur(p.gross)), (Color.chart1, Self.net[1], eur(p.net))]
       }
+      return ChartValues(label, rows) { open(p) }
     }
     .accessibilityLabel("Nóminas, mes a mes")
   }
@@ -123,18 +125,18 @@ public struct TrendChart: View {
         }
       }
     }
-    .chartOverlay { proxy in tapOverlay(proxy) }
+    .chartValues(at: rows.map { localizedMonth($0.x) }) { x in values(x, shown) }
     .accessibilityLabel("Evolución de \(shown.map(\.localizedLabel).joined(separator: ", "))")
   }
 
-  @ViewBuilder func tapOverlay(_ proxy: ChartProxy) -> some View {
-    GeometryReader { geo in
-      Rectangle().fill(.clear).contentShape(.rect)
-        .onTapGesture { location in
-          guard months, let frame = proxy.plotFrame else { return }
-          if let x: String = proxy.value(atX: location.x - geo[frame].origin.x), let id = rows.first(where: { localizedMonth($0.x) == x })?.id { open(id) }
-        }
+  /// A period's figures, for its pill; a month's open it.
+  func values(_ x: String, _ shown: [Metric]) -> ChartValues? {
+    guard let r = rows.first(where: { localizedMonth($0.x) == x }) else { return nil }
+    var out: [(color: Color?, label: String, value: String)] = []
+    for m in shown where r[m].isFinite {
+      out.append((m.color, m.localizedLabel, compare == .value ? eur(r[m]) : signedChange(r[m], "%")))
     }
+    return ChartValues(x, out, open: months ? r.id.map { id in { open(id) } } : nil)
   }
 }
 
@@ -167,6 +169,14 @@ public struct RateChart: View {
         if let d = v.as(Double.self) { AxisValueLabel(compare == .value ? pct(d) : signedChange(d, "p.p.")) }
       }
     }
+    .chartValues(at: rows.map { localizedMonth($0.x) }) { x in
+      guard let r = rows.first(where: { localizedMonth($0.x) == x }) else { return nil }
+      var out: [(color: Color?, label: String, value: String)] = []
+      for (s, c, v) in [(series[0], Color.chart2, r.rate), (series[1], Color.secondary, r.printed)] where v.isFinite {
+        out.append((c, s, compare == .value ? pct(v) : signedChange(v, "p.p.")))
+      }
+      return ChartValues(x, out)
+    }
     .accessibilityLabel("Tipo de retención")
   }
 }
@@ -182,28 +192,33 @@ func localizedMonth(_ x: String) -> String {
   return String(localized: String.LocalizationValue(m)) + x.dropFirst(3)
 }
 
-/// A donut of the gross split, with the total in the middle (Desglose).
+/// A donut of the gross split, with the total in the middle (Desglose); a part tapped says its own in the middle.
 public struct DonutChart: View {
   let parts: [(cat: Cat, value: Double)]
   let total: Double
+  @State private var picked: Int?
   public init(_ parts: [(cat: Cat, value: Double)], total: Double) { self.parts = parts; self.total = total }
   public var body: some View {
-    Chart(Array(parts.enumerated()), id: \.offset) { _, p in
+    let part = picked.flatMap { parts.indices.contains($0) ? parts[$0] : nil }
+    Chart(Array(parts.enumerated()), id: \.offset) { i, p in
       SectorMark(angle: .value("Importe", p.value), innerRadius: .ratio(0.62), angularInset: 1)
         .foregroundStyle(p.cat.color)
+        .opacity(picked == nil || picked == i ? 1 : 0.35)
         .cornerRadius(3)
     }
     .chartBackground { proxy in
       GeometryReader { geo in
         if let frame = proxy.plotFrame {
           VStack(spacing: 2) {
-            Text("Bruto").font(.caption).foregroundStyle(.secondary)
-            AmountText(total, format: eur0).font(.headline)
+            Text(part?.cat.localizedLabel ?? String(localized: "Bruto")).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+            AmountText(part?.value ?? total, format: eur0).font(.headline)
           }
+          .frame(maxWidth: geo[frame].width * 0.55)
           .position(x: geo[frame].midX, y: geo[frame].midY)
         }
       }
     }
+    .sectorTap(parts.map(\.value), picked: $picked)
     .accessibilityLabel("Reparto del bruto: \(parts.map { "\($0.cat.localizedLabel) \(eur0($0.value))" }.joined(separator: ", "))")
   }
 }

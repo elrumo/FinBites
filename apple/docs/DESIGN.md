@@ -57,6 +57,12 @@ same value in light and dark:
 
 `Cat.color` in the UI package maps FinanceCore's `Cat` to these, in `CATEGORIES` order.
 
+**Tapping a chart.** Every chart shows the values of the bar or point under the finger in a glass pill at its top, with
+a line down to it (`chartValues` in FinanceUI): each series with its colour, or the one value. Tapping the same bar
+again, or the pill, hides it; where a bar is something to open (a payslip on Resumen, a month on Evolución) the pill
+has a chevron and opens it. Ring charts (`sectorTap`) dim the other parts and say the one tapped in the middle, in place
+of the total. Resumen's split bar doesn't: its legend says each part.
+
 ## Structure
 
 ### Navigation
@@ -514,9 +520,11 @@ Footers:
   has Categoría (with «Nueva categoría…»), its payee's page and «Seleccionar varios», to file many at once.
 - **Pagos periódicos** (`RecurringView`, `periodicos.vue`, from Inicio's «Próximos pagos» and Análisis): what they
   cost a month and a year, the next 90 days', month by month or year by year, and every one (a long press, or the web's
-  menu: how often, «No es un pago periódico», «Como lo detecta la app»). «Calendario»: a month, a dot on the days a
-  recurring payment went out or is due; a day lists what's due and what went out, and any payment there can be marked
-  as recurring (`GET/PUT /api/recurring`); each has its avatar and opens its payee's page, which says whether its
+  menu: how often, «No es un pago periódico», «Como lo detecta la app»). «Calendario»: a month with what its recurring
+  payments add up to under its name; each day says its own (shaded the more it is, like Movimientos' calendar), a grey
+  dot where only something else went out; a day lists what's due and what went out, and any payment there can be
+  marked as recurring (`GET/PUT /api/recurring`); under it, «Todos los del mes»: every recurring payment of the month
+  by day, what was paid and what's still due, and their total; each has its avatar and opens its payee's page, which says whether its
   payments repeat and changes it («No es un pago periódico» too). The user's say is kept by payee (`merchantKey`) on their user. «+» (and «Añadir
   un pago periódico este día» under a day of the calendar) adds one by hand, like a subscription app: name, amount,
   how often, first charge, category, website (its logo); it joins the totals, the history, the next ones and the
