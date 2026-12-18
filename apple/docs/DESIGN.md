@@ -532,7 +532,9 @@ Footers:
   has Categoría (with «Nueva categoría…»), its payee's page and «Seleccionar varios», to file many at once.
 - **Pagos periódicos** (`RecurringView`, `periodicos.vue`, from Inicio's «Próximos pagos» and Análisis): what they
   cost a month and a year, «Por cuenta» (what leaves each account a month, a bar each, the most first and those with
-  no account last; a tap opens the account, on the web its movements), the next 90 days', month by month or year by year, and every one (a long press, or the web's
+  no account last; a tap opens the account, on the web its movements), the next 90 days' (in the app by month, each
+  month with its total, and each payment with its avatar, when (orange within two days) and the account it comes out
+  of), month by month or year by year, and every one (a long press, or the web's
   menu: how often, «No es un pago periódico», «Como lo detecta la app»). «Calendario»: a month with what its recurring
   payments add up to under its name; each day says its own (shaded the more it is, like Movimientos' calendar), a grey
   dot where only something else went out; a day lists what's due and what went out, and any payment there can be

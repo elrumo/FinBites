@@ -31,7 +31,7 @@ struct RecurringView: View {
           } else {
             RecurringSummary(r: r)
             RecurringByAccount(items: r["items"]?.array ?? [])
-            Upcoming(list: r["upcoming"]?.array ?? [], edit: edit)
+            Upcoming(list: r["upcoming"]?.array ?? [], items: r["items"]?.array ?? [], edit: edit)
             RecurringHistory(months: r["months"]?.array ?? [], years: r["years"]?.array ?? [])
             RecurringList(r: r, mark: { mark($0, $1) }, edit: edit)
           }
@@ -160,30 +160,41 @@ private struct RecurringSummary: View {
   }
 }
 
-/// The next 90 days', soonest first: 6, or all of them.
+/// The next 90 days', soonest first, by month with what each month's add up to: each with its avatar, when (in orange
+/// within two days), the account it comes out of and what it costs; a tap opens its payee's page, or the editor of one
+/// the user added. 6 of them, or all.
 private struct Upcoming: View {
   let list: [JSONValue]
+  let items: [JSONValue]
   let edit: (String) -> Void
   @Environment(AppModel.self) private var model
   @State private var all = false
   var body: some View {
     if !list.isEmpty {
       let today = String(isoString(.now).prefix(10))
-      VStack(alignment: .leading, spacing: 10) {
+      let item = Dictionary(items.map { ($0["key"]?.string ?? "", $0) }) { a, _ in a }
+      let totals = Dictionary(grouping: list) { String(($0["date"]?.string ?? "").prefix(7)) }.mapValues { $0.reduce(0) { $0 + cents($1["amount"]) } }
+      let months = (all ? list : Array(list.prefix(6))).reduce(into: [(month: String, rows: [JSONValue])]()) { g, u in
+        let m = String((u["date"]?.string ?? "").prefix(7))
+        if g.last?.month == m { g[g.count - 1].rows.append(u) } else { g.append((m, [u])) }
+      }
+      VStack(alignment: .leading, spacing: 16) {
         SectionHeader(title: String(localized: "Próximos pagos"), hint: String(localized: "Los próximos 90 días"))
-        ForEach(Array((all ? list : Array(list.prefix(6))).enumerated()), id: \.offset) { _, u in
-          RecurringLink(key: u["key"]?.string ?? "", edit: edit) {
+        ForEach(months, id: \.month) { g in
+          VStack(alignment: .leading, spacing: 0) {
             HStack {
-              VStack(alignment: .leading, spacing: 2) {
-                Text(verbatim: model.payeeName(key: u["key"]?.string ?? "", u["payee"]?.string ?? "")).font(.body.weight(.medium)).lineLimit(1)
-                Text(when(u["date"]?.string ?? "", today: today)).font(.footnote).foregroundStyle(.secondary)
-              }
-              Spacer(minLength: 8)
-              MoneyText(minor: cents(u["amount"])).font(.body.weight(.semibold))
+              Text(verbatim: monthTitle(g.month).capitalized)
+              Spacer()
+              MoneyText(minor: totals[g.month] ?? 0)
             }
-            .contentShape(.rect)
+            .font(.footnote.weight(.semibold))
+            .foregroundStyle(.secondary)
+            .padding(.bottom, 4)
+            ForEach(Array(g.rows.enumerated()), id: \.offset) { n, u in
+              if n > 0 { Divider().padding(.leading, 46) }
+              row(u, item[u["key"]?.string ?? ""], today: today)
+            }
           }
-          .buttonStyle(.plain)
         }
         if list.count > 6 {
           Button { withAnimation { all.toggle() } } label: {
@@ -194,6 +205,36 @@ private struct Upcoming: View {
       }
       .cardStyle()
     }
+  }
+
+  func row(_ u: JSONValue, _ i: JSONValue?, today: String) -> some View {
+    let key = u["key"]?.string ?? "", day = u["date"]?.string ?? ""
+    let days = (dayNumber(day) ?? 0) - (dayNumber(today) ?? 0), soon = days <= 2
+    let account = i?["account"]?.string.flatMap { a in model.store.accounts.first { $0.id == a }?.shownName }
+    return RecurringLink(key: key, edit: edit) {
+      HStack(spacing: 12) {
+        PayeeAvatar(key: key, icon: model.category(i?["category"]?.string)?.icon ?? "repeat", domain: i?["domain"]?.string)
+        VStack(alignment: .leading, spacing: 2) {
+          Text(verbatim: model.payeeName(key: key, u["payee"]?.string ?? "")).font(.body.weight(.medium)).lineLimit(1)
+          HStack(spacing: 4) {
+            // Past a week, the weekday and day: the month is the group's.
+            Text(verbatim: days > 7
+              ? (parseISODate(day + "T12:00:00.000Z") ?? .now).formatted(.dateTime.weekday(.wide).day()).capitalized
+              : when(day, today: today))
+              .foregroundStyle(soon ? AnyShapeStyle(.orange) : AnyShapeStyle(.secondary))
+              .fontWeight(soon ? .semibold : nil)
+            if let account { Text(verbatim: "· \(account)").foregroundStyle(.secondary) }
+          }
+          .font(.footnote)
+          .lineLimit(1)
+        }
+        Spacer(minLength: 8)
+        MoneyText(minor: cents(u["amount"])).font(.body.weight(.semibold))
+      }
+      .padding(.vertical, 8)
+      .contentShape(.rect)
+    }
+    .buttonStyle(.plain)
   }
 }
 
