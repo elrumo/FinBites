@@ -174,7 +174,7 @@ struct ServerStep: View {
   /// Instead of switching to the server (Ajustes › Cambiar…: the move does it).
   var onSignedIn: ((APIClient, ServerUser) async -> Void)?
   @Environment(AppModel.self) private var model
-  @State private var address = ""
+  @State private var address = "https://finance.eliasruiz.com"
   @State private var client: APIClient?
   @State private var info: ServerInfo?
   @State private var error: String?
