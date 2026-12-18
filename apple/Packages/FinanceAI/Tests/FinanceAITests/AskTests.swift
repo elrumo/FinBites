@@ -229,7 +229,10 @@ extension CustomEndpointTests {
     #expect(shop["movimientos"] == 3 && shop["gastado"] == 59 && shop["ingresado"] == 0)
     #expect(shop["desde"] == "2025-03-02" && shop["hasta"] == "2026-11-03")
     #expect(shop["por_año"] == [["2026", .number(39.04), 0, 2], ["2025", .number(19.96), 0, 1]])
-    #expect(shop["últimos"]?[1] == ["2026-10-13", "Carrefour", .number(-25.04), "Sin categoría", "N26"])
+    #expect(shop["últimos"]?[1] == ["2", "2026-10-13", "Carrefour", .number(-25.04), "Sin categoría", "N26"])
+    // The device's model, short of room, gets them without ids (and isn't told to link).
+    let small = try await ToolRunner(input, Log().tools, points: 30, emit: { _ in }).run("movimientos", ["texto": "carrefour"])
+    #expect(small["últimos"]?[1] == ["2026-10-13", "Carrefour", .number(-25.04), "Sin categoría", "N26"])
     let groceries = try await r.run("movimientos", ["categoria": "Supermercado", "desde": "2026-01-01"])
     #expect(groceries["movimientos"] == 1 && groceries["gastado"] == 50)
     let all = try await r.run("movimientos", [:])

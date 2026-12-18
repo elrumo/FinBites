@@ -52,6 +52,9 @@ public enum MovementsTool {
   static let description = "Sus movimientos bancarios: lo gastado e ingresado en euros (sin el dinero entre sus cuentas), por año, comercio y categoría, y los últimos. Filtra por comercio, persona o concepto (también por el nombre del comercio: «Carrefour» aunque el banco lo escriba cortado), categoría, fechas y sentido."
   /// What the assistant is told when it has them.
   static let rule = "MOVIMIENTOS: tienes sus cuentas y todos sus movimientos bancarios con la herramienta movimientos. Úsala siempre que pregunte por gastos, compras, comercios, ingresos o categorías, de cualquier fecha: tienes acceso a ellos, nunca digas que no."
+  /// And when últimos carries ids (the models with room, not the device's): link to them, as the server's assistant
+  /// does (ask.ts ACCOUNTS_RULE); the app opens the movement (TabStack).
+  static let linkedRule = rule + " Enlaza cada movimiento que muestres con su id de últimos: [Mercadona](/movimiento/ID), en una tabla en el texto (comercio o concepto) y nunca en la cifra; sin id, sin enlace."
   /// For the engines that take JSON-schema tools (CustomEndpoint).
   public static let tool = AITool(name: name, description: description, parameters: [
     "type": "object",
@@ -140,6 +143,8 @@ actor ToolRunner {
   var saver: RentaTools.Saver
   /// The rows movimientos lists: fewer for the device's model.
   var rows: Int { points > 30 ? 25 : 8 }
+  /// Whether its rows carry each movement's id, to link to (MovementsTool.linkedRule): not for the device's model.
+  var ids: Bool { points > 30 }
 
   init(_ input: AskInput, _ tools: AskTools, points: Int, emit: @escaping @Sendable (AskEvent) -> Void) {
     self.input = input; self.tools = tools; self.points = points; self.emit = emit
@@ -330,9 +335,10 @@ actor ToolRunner {
       ("por_año", by({ String($0.bookingDate.prefix(4)) }, top: 50)),
       ("por_comercio", by(payee, top: min(rows, 10))),
       ("por_categoría", by({ label($0.category) }, top: min(rows, 10))),
-      ("formato_últimos", "[fecha, comercio, euros, categoría, cuenta]"),
-      ("últimos", .array(list.prefix(rows).map { t in
-        [.string(t.bookingDate), .string(payee(t)), eur(t).map(money) ?? .null, .string(label(t.category)), .string(input.accountNames[t.account] ?? "")]
+      ("formato_últimos", .string(ids ? "[id, fecha, comercio, euros, categoría, cuenta]" : "[fecha, comercio, euros, categoría, cuenta]")),
+      ("últimos", .array(list.prefix(rows).map { t -> JSONValue in
+        let row: [JSONValue] = [.string(t.bookingDate), .string(payee(t)), eur(t).map(money) ?? .null, .string(label(t.category)), .string(input.accountNames[t.account] ?? "")]
+        return .array(ids ? [.string(t.id)] + row : row)
       })),
     ])
     if !moving.isEmpty { o["entre_sus_cuentas"] = ["movimientos": JSONValue(moving.count), "salido": money(between.out), "entrado": money(between.in)] }
@@ -397,7 +403,7 @@ extension CustomEndpoint {
     let anthropic = config.provider == .anthropic
     let system = AskPrompts.system(who: input.who, payslips: input.payslips, company: input.company, profiles: input.profiles,
                                    memories: input.memories, docs: input.docs, mode: input.mode, today: input.today)
-      + [AppLanguage.rule.trimmingCharacters(in: .newlines), input.movements.isEmpty ? "" : MovementsTool.rule].filter { !$0.isEmpty }
+      + [AppLanguage.rule.trimmingCharacters(in: .newlines), input.movements.isEmpty ? "" : MovementsTool.linkedRule].filter { !$0.isEmpty }
     let turns: [JSONValue] = input.messages.map { ["role": .string($0.role), "content": .string($0.content)] }
     var tools = AITools.all + (input.docs.isEmpty ? [] : [WorkDocs.tool]) + (input.movements.isEmpty ? [] : [MovementsTool.tool])
     var after: [JSONValue] = []

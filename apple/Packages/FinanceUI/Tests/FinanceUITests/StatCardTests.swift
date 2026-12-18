@@ -60,3 +60,10 @@ import Testing
   #expect(Figure("Q1 2024") == nil && Figure("RSU 12")?.currency == nil)
   #expect(MarkdownTable(["Concepto", "Importe"], [["ESPP", "120"]]).columns == [.text, .money("EUR")])
 }
+
+/// A row with a link (a movement the assistant linked) opens it from any cell; one without, nothing.
+@Test @MainActor func tableRowLinks() {
+  let t = MarkdownTable(["Comercio", "Importe"], [["[Mercadona](/movimiento/abc)", "-12"], ["Lidl", "-3"]])
+  #expect(t.link(0)?.absoluteString == "/movimiento/abc" && t.link(1) == nil)
+  #expect(t.columns == [.text, .money("EUR")])
+}

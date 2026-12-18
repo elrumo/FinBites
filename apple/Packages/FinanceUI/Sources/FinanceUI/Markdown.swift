@@ -164,6 +164,10 @@ struct MarkdownTable {
   }
 
   func numeric(_ c: Int) -> Bool { columns[c] != .text }
+  /// The row's first link (the assistant links a movement or an account it shows): the whole row opens it.
+  func link(_ r: Int) -> URL? {
+    rows[r].lazy.compactMap { inlineMarkdown($0).runs.lazy.compactMap(\.link).first }.first
+  }
   /// A "Total" row is drawn in bold.
   func total(_ r: Int) -> Bool {
     rows[r].first.map { $0.trimmingCharacters(in: CharacterSet(charactersIn: "*_ ")).lowercased().hasPrefix("total") } ?? false
@@ -172,6 +176,7 @@ struct MarkdownTable {
 
 struct TableBlockView: View {
   let table: MarkdownTable
+  @Environment(\.openURL) private var openURL
 
   var body: some View {
     // As wide as the answer when it fits (labels take the room, figures line up on the right); scrolls when not.
@@ -192,9 +197,12 @@ struct TableBlockView: View {
       }
       ForEach(table.rows.indices, id: \.self) { r in
         Divider()
+        let link = table.link(r)
         GridRow {
           ForEach(table.head.indices, id: \.self) { c in
             cell(table.display(r, c), c, fill).font(.subheadline).fontWeight(table.total(r) ? .semibold : nil)
+              .contentShape(.rect)
+              .onTapGesture { if let link { openURL(link) } }
           }
         }
       }

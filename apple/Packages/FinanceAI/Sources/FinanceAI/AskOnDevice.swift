@@ -94,7 +94,7 @@ extension ApplePrivateCloud {
     let speaks = (try? await model.supportsLocale(Locale(identifier: AppLanguage.code))) ?? false
     let system = AskPrompts.system(who: input.who, payslips: input.payslips, company: input.company, profiles: input.profiles,
                                    memories: input.memories, mode: input.mode, today: input.today)
-      + [input.movements.isEmpty ? "" : MovementsTool.rule, AppLanguage.rule.trimmingCharacters(in: .newlines)]
+      + [input.movements.isEmpty ? "" : MovementsTool.linkedRule, AppLanguage.rule.trimmingCharacters(in: .newlines)]
     let session = LanguageModelSession(model: model, tools: AppleOnDevice.tools(runner, input),
                                        instructions: AppleOnDevice.instructions(system.filter { !$0.isEmpty }.joined(separator: "\n\n"), speaks: speaks))
     var said = false

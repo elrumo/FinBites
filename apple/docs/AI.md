@@ -72,6 +72,12 @@ adapters (`ApplePrivateCloud.ask`). Every one of the three also gets `movimiento
 found by its profile's name too («Carrefour» for «CARREF AUGUSTA»). The server's assistant reads the same with its
 MCP tools (`server/utils/mcp.ts` `accountTools`).
 
+Answers link the movements and accounts they show with the web's paths, `/movimiento/<id>` and
+`/movimientos?account=<id>`: the server's tools give the assistant their ids (`ACCOUNTS_RULE`), and so does
+`movimientos` for PCC and your own AI (`MovementsTool.linkedRule`; not the device's model, short of room). The app
+opens them on the tab's stack (`TabStack`, `ChatLink`), and a table row holding one opens it from any cell, on the web
+too (AiMarkdown.vue).
+
 ### Token counts
 
 - Apple: `SystemLanguageModel.tokenCount(for:)` (iOS/macOS **26.4+**, which is why 26.4 is the app's minimum) and

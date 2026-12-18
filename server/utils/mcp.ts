@@ -11,8 +11,9 @@ import { payslipsText, yearsTable } from './askPrompt'
 // person's finances with six tools. Read-only. Built to cost few tokens: on a real account, against the routes' JSON,
 // accounts 2.9k → 0.2k tokens, a page of movements 13.7k → 3.1k, analysis 6.7k → 1k, payslips 30k → 1.7k. How:
 // - Every answer is TOON (toonformat.dev): a list's field names once, then a row each, like askPrompt.ts's share lots.
-// - Amounts in euros (or the currency shown) instead of cents, without ids, icons, sync runs, per-month category
-//   maps, payslip-to-deposit matching or a year of past charges; a column empty in every row is left out.
+// - Amounts in euros (or the currency shown) instead of cents, without ids (the assistant's have them, to link to),
+//   icons, sync runs, per-month category maps, payslip-to-deposit matching or a year of past charges; a column empty
+//   in every row is left out.
 // - Payslips go from the years side by side (askPrompt.ts's table) to a year's a row each, to a month's in full
 //   (the assistant's own text): a year in full would be ~5k tokens.
 // The token is a Parse session token: from the OAuth flow (oauth.ts) or a native login (mcp/finbites.mjs proxies
@@ -47,7 +48,8 @@ export function accountsAnswer(accounts: Account[], worth: { total: number, asse
 type Sum = { in: number, out: number }
 type TxnPage = { items: Txn[], total: number, eur: Sum, moved: Sum & { count: number } }
 
-export function txnsAnswer(r: TxnPage, page: number, names: Map<string, string>) {
+/** `ids`: each movement's, for the assistant's links (accountTools). */
+export function txnsAnswer(r: TxnPage, page: number, names: Map<string, string>, ids = false) {
   return {
     total: r.total,
     ...(r.total > (page + 1) * PAGE && { next: page + 1 }),
@@ -55,6 +57,7 @@ export function txnsAnswer(r: TxnPage, page: number, names: Map<string, string>)
     out: eur(r.eur.out),
     ...(r.moved.count && { betweenOwnAccounts: { count: r.moved.count, in: eur(r.moved.in), out: eur(r.moved.out) } }),
     items: table(r.items.map(t => ({
+      ...(ids && { id: t.id }),
       date: t.bookingDate,
       amount: fromMinor(t.amount, t.currency),
       currency: t.currency === 'EUR' ? '' : t.currency,
@@ -70,7 +73,7 @@ export function txnsAnswer(r: TxnPage, page: number, names: Map<string, string>)
   }
 }
 
-export function analysisAnswer(a: ReturnType<typeof analyse>) {
+export function analysisAnswer(a: ReturnType<typeof analyse>, ids = false) {
   const { period, base, summary } = a
   const [from, to] = [period.from.slice(0, 7), period.to.slice(0, 7)]
   return {
@@ -79,7 +82,7 @@ export function analysisAnswer(a: ReturnType<typeof analyse>) {
     ...(base && { usual: { income: eur(base.income), spending: eur(base.spending), saving: eur(base.saving) } }),
     categories: table(summary.categories.map(c => ({ category: c.id, amount: eur(c.amount), count: c.count, usual: base ? eur(base.categories[c.id] || 0) : '' }))),
     payees: table(summary.merchants.map(m => ({ payee: m.payee, amount: eur(m.amount), count: m.count }))),
-    biggest: table(summary.biggest.map(b => ({ date: b.date, payee: b.payee, amount: eur(b.amount) }))),
+    biggest: table(summary.biggest.map(b => ({ ...(ids && { id: b.id }), date: b.date, payee: b.payee, amount: eur(b.amount) }))),
     insights: a.insights.map(i => i.text.replace(/\{(\w+)\}/g, (_, k) => String(i.params?.[k] ?? ''))),
     ...(period.months > 1 && { months: table(a.months.filter(m => m.month >= from && m.month <= to).map(m => ({ month: m.month, income: eur(m.income), spending: eur(m.spending), saving: eur(m.saving) }))) }),
     ...(a.uncategorised && { uncategorised: a.uncategorised })
@@ -120,7 +123,8 @@ export function payslipsAnswer(ps: Payslip[], profiles: TaxProfile[], year?: num
   return encode({ payslips: table(chosen.map(p => ({ month: p.month, kind: p.kind, gross: round(p.gross), deductions: round(p.ded), net: round(p.net), irpfPct: round(p.rate), ssBase: round(p.ssbase), employerPension: p.pensionMonthly ? round(p.pensionMonthly) : '', check: p.status === 'review' ? p.note || 'review' : '' }))) })
 }
 
-type Tool = { name: string, description: string, properties?: Record<string, object>, run: (userId: string, args: Record<string, any>) => Promise<unknown> }
+/** `ids`: the assistant's call, which gets the movements' ids to link to them. */
+type Tool = { name: string, description: string, properties?: Record<string, object>, run: (userId: string, args: Record<string, any>, ids?: boolean) => Promise<unknown> }
 const PERIOD = { type: 'string', description: 'YYYY-MM, YYYY, 12m (the last 12 months) or all. Default: this month' }
 
 export const MCP_TOOLS: Tool[] = [
@@ -146,19 +150,19 @@ export const MCP_TOOLS: Tool[] = [
       status: { type: 'string', enum: ['booked', 'pending'] },
       page: { type: 'integer', description: 'From 0' }
     },
-    run: async (userId, args) => {
+    run: async (userId, args, withIds) => {
       const accounts = await listAccounts(userId)
       const ids = accounts.filter(a => args.account || !a.hidden).map(a => a.id)
       const page = Math.max(0, Math.min(1000, Math.trunc(Number(args.page)) || 0))
       const r: TxnPage = ids.length ? await queryTxns(userId, readTxnQuery(args, ids), page * PAGE, PAGE) : { items: [], total: 0, eur: { in: 0, out: 0 }, moved: { in: 0, out: 0, count: 0 } }
-      return txnsAnswer(r, page, new Map(accounts.map(a => [a.id, a.customName || a.name])))
+      return txnsAnswer(r, page, new Map(accounts.map(a => [a.id, a.customName || a.name])), withIds)
     }
   },
   {
     name: 'analysis',
     description: 'A period\'s income, spending and saving against the usual for a period as long, by category and payee, the biggest payments and what stands out; month by month for longer periods.',
     properties: { period: PERIOD },
-    run: async (userId, args) => analysisAnswer(await analysisFor(userId, readPeriod(args.period)))
+    run: async (userId, args, ids) => analysisAnswer(await analysisFor(userId, readPeriod(args.period)), ids)
   },
   {
     name: 'recurring',
@@ -182,9 +186,9 @@ export const MCP_TOOLS: Tool[] = [
   }
 ]
 
-/** The tools as the assistant's (ask.ts), for one user: all but payslips, which its prompt has whole. */
+/** The tools as the assistant's (ask.ts), for one user: all but payslips, which its prompt has whole; with ids. */
 export const accountTools = (userId: string): LlmTool[] => MCP_TOOLS.filter(t => t.name !== 'payslips').map(t => ({
-  name: t.name, description: t.description, parameters: { type: 'object', properties: t.properties ?? {} }, run: args => t.run(userId, args ?? {})
+  name: t.name, description: t.description, parameters: { type: 'object', properties: t.properties ?? {} }, run: args => t.run(userId, args ?? {}, true)
 }))
 
 /** One JSON-RPC message → its answer (undefined for a notification). */

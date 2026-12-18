@@ -10,7 +10,8 @@ struct MovimientosView: View {
   var embedded = false
   @Environment(AppModel.self) private var model
   @State private var query = ""
-  @State private var account = ""
+  /// The account shown ("" for all): opened on one from the assistant's link (ChatLink).
+  @State var account = ""
   @State private var dir = ""
   @State private var editing: Txn?
   @State private var selecting = false

@@ -70,6 +70,8 @@ test('answers carry only what has something: a column empty in every row goes', 
     { date: '2026-12-01', amount: -12.34, currency: '', account: 'Nómina', payee: 'MERCADONA', description: '', category: 'supermercado', pending: '' },
     { date: '2026-12-01', amount: 5, currency: 'USD', account: 'Nómina', payee: 'Acme', description: 'Refund 123', category: 'supermercado', pending: 'pending' }
   ])
+  // The assistant's call (accountTools) gets each movement's id, to link to it.
+  expect(txnsAnswer({ items: [txn({})], total: 1, eur: { in: 0, out: -1234 }, moved: { in: 0, out: 0, count: 0 } }, 0, new Map(), true).items[0]).toMatchObject({ id: 't', payee: 'MERCADONA' })
 })
 
 test('payslips: the years side by side, a year a row each, a month in full', () => {

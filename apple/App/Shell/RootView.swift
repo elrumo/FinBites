@@ -204,11 +204,12 @@ struct AddMenu: View {
 }
 
 /// A tab's own stack. On iPhone the sections under it are pushed onto it (`AppModel.pushed`), by a link or from
-/// anywhere through `model.tab`.
+/// anywhere through `model.tab`. A movement or an account the assistant linked to (ChatLink) opens on it too.
 struct TabStack<Content: View>: View {
   let tab: AppTab
   @ViewBuilder let content: Content
   @Environment(AppModel.self) private var model
+  @State private var linked: ChatLink?
 
   var body: some View {
     NavigationStack(path: Binding(get: { model.pushed[tab] ?? [] }, set: { model.pushed[tab] = $0 })) {
@@ -223,7 +224,33 @@ struct TabStack<Content: View>: View {
         default: EmptyView()
         }
       }
+      .navigationDestination(item: $linked) { link in
+        switch link {
+        case .movement(let id): TxnDetailView(id: id)
+        case .account(let id): MovimientosView(embedded: true, account: id)
+        }
+      }
     }
+    .environment(\.openURL, OpenURLAction { url in
+      guard let link = ChatLink(url) else { return .systemAction }
+      linked = link
+      return .handled
+    })
+  }
+}
+
+/// A link to one of the user's things as the assistant writes it, with the web's paths (ask.ts ACCOUNTS_RULE):
+/// `/movimiento/<id>`, or `/movimientos?account=<id>` for an account's movements.
+enum ChatLink: Hashable {
+  case movement(String), account(String)
+
+  init?(_ url: URL) {
+    guard url.host() == nil else { return nil }
+    let parts = url.path().split(separator: "/").map(String.init)
+    let account = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "account" }?.value ?? ""
+    if parts.count == 2, parts[0] == "movimiento" { self = .movement(parts[1]) }
+    else if parts == ["movimientos"], !account.isEmpty { self = .account(account) }
+    else { return nil }
   }
 }
 
