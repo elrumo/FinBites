@@ -192,6 +192,21 @@ test('analyse: with real portfolios, buying and moving money to invest is saving
   expect(analyse([ts[3]!], { today: '2026-12-16', period: '2026-11' }).summary.saving).toBe(100100)
 })
 
+test('analyse: money in filed as investment is income, unless it sells a portfolio in the app', () => {
+  const ts: Txn[] = [
+    // A stock plan's share sale and dividend paid to the bank, filed Inversión by the user; money sent to invest.
+    tx({ bookingDate: '2026-06-05', amount: 2578220, counterparty: 'Computershare', category: 'inversion', categorySource: 'user' }),
+    tx({ bookingDate: '2026-06-11', amount: 19324, counterparty: 'Computershare', category: 'inversion', categorySource: 'user' }),
+    tx({ bookingDate: '2026-06-20', amount: -401589, category: 'inversion', categorySource: 'user' }),
+    // An ETF of the Trade Republic portfolio sold: its cash comes back out of savings.
+    tx({ bookingDate: '2026-06-25', amount: 50000, account: 'trcash', description: 'Sell trade IE00B4L5Y983' }),
+    tx({ bookingDate: '2026-06-25', amount: 50000, account: 'tr', kind: 'sell', isin: 'IE00B4L5Y983', quantity: 4 })
+  ]
+  const o = { today: '2026-12-16', period: '2026-06', portfolios: new Map([['tr', 'trcash']]), savings: new Set(['tr']) }
+  expect(analyse(ts, o).summary).toMatchObject({ income: 2578220 + 19324, saving: 401589 - 50000, spending: 0 })
+  expect(analysisItems(ts, o, { bucket: 'saving' }).total).toBe(401589 - 50000)
+})
+
 test('isUser: the first name and another of the user\'s names, as whole words; never a one-word name', () => {
   const me = isUser('Elias Ruiz Monserrat')
   expect(me({ counterparty: 'ELIAS RUIZ MONSERRAT', description: '' })).toBe(true)

@@ -737,7 +737,11 @@ function analysisRows(ts: Txn[], o: AnalysisOptions) {
     const eur = inEuros(t, o.rates || {})
     if (eur === undefined) { missing.add(t.currency); continue }
     const cat = changes.get(t.id) ?? (t.category || undefined)
-    const bucket = cat === 'transferencias' && saved(t) ? 'saving' : trade(t) ? 'transfer' : bucketOf(t, cat)
+    // Money in filed as investment (a dividend, a stock plan or a broker paying this account) is income: it was never
+    // counted as saved here. A sale of a portfolio in the app (mirrors) is savings taken out: its buy counted as saved.
+    const back = cat === 'inversion' && t.amount > 0 && (mirrored.get(t.id)?.kind ?? t.kind) !== 'sell'
+    const b = bucketOf(t, cat)
+    const bucket = cat === 'transferencias' && saved(t) ? 'saving' : trade(t) ? 'transfer' : b === 'saving' && back ? 'income' : b
     rows.push({ t, cat, key: merchantKey(t), eur, bucket, ...(trade(t) && { trade: true }) })
   }
   const recurring = [...recurringCharges(rows, o.today, o.recurring), ...(o.subscriptions ?? []).map(s => subscriptionCharges(s, o.today).r)]
