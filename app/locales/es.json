@@ -233,5 +233,17 @@
   "¿Eliminar {n} movimientos? Ni el banco ni otra importación los volverán a traer.": {
     "one": "¿Eliminar {n} movimiento? Ni el banco ni otra importación lo volverán a traer.",
     "other": "¿Eliminar {n} movimientos? Ni el banco ni otra importación los volverán a traer."
+  },
+  "{n} ventas, primero las acciones más antiguas (FIFO, art. 37.2 LIRPF): ganancias {won}, pérdidas {lost}": {
+    "one": "{n} venta, primero las acciones más antiguas (FIFO, art. 37.2 LIRPF): ganancias {won}, pérdidas {lost}",
+    "other": "{n} ventas, primero las acciones más antiguas (FIFO, art. 37.2 LIRPF): ganancias {won}, pérdidas {lost}"
+  },
+  "{n} sin coste conocido, no sumadas": {
+    "one": "{n} sin coste conocido, no sumada",
+    "other": "{n} sin coste conocido, no sumadas"
+  },
+  "Acciones de tus nóminas ({n} lotes)": {
+    "one": "Acciones de tus nóminas ({n} lote)",
+    "other": "Acciones de tus nóminas ({n} lotes)"
   }
 }

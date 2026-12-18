@@ -4,6 +4,7 @@ import type { TableColumn } from '@nuxt/ui'
 const { t } = useI18n()
 useHead({ title: `${t('Renta')} · FinBites` })
 const { data, current: a } = usePayslips()
+const { lite } = useRuntimeConfig().public
 
 // What the payslips say, plus what the renta wizard or the assistant added (RentaWizard), plus whatever the user
 // changed here (cleared on reset or another year).
@@ -121,6 +122,7 @@ const good = computed(() => r.value.refund >= 0)
         </section>
 
         <RentaWizard :year="a.year" />
+        <RentaMoves v-if="!lite" :year="a.year" />
 
         <div class="grid gap-5 sm:gap-6 lg:grid-cols-5">
           <UCard class="lg:col-span-2">

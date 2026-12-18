@@ -4,7 +4,7 @@
 // ESPP lots are bought at the plan's discount when the user's memories have it (memories.ts esppDiscount).
 // ponytail: the payslip month's close, not the exact purchase date (ESPP plans usually buy at the end of an offering
 // period, at the lower of its first and last price); add it if the figures must match the broker's.
-import { byPeriod, sum, tagOf, type Payslip } from './payroll'
+import { byPeriod, sum, tagOf, type Item, type Payslip } from './payroll'
 
 export type PricePoint = { date: string, close: number, eur: number }
 /** A symbol's live price and closes, in its currency and in euros. `rate` = euros for 1 unit of its currency now. */
@@ -27,10 +27,23 @@ export function lots(ps: Payslip[], q?: Quote | null, esppDiscount = 0): Lot[] {
       const shares = price ? cost / (price.eur * paid) : NaN
       return [{ year: p.year, month: p.month, kind, cost, market: cost / paid, price, shares, value: shares * (q?.eur ?? NaN) }]
     }
-    const shares = p.items.filter(x => tagOf(x) === 'shares')
-    return [...lot('espp', sum(shares, x => x[2])), ...lot('rsu', sum(shares, x => x[1]))]
+    const { espp, rsu } = shareLines(p)
+    return [...lot('espp', espp), ...lot('rsu', rsu)]
   })
 }
+
+const ESPP = /espp/i
+const shares = (x: Item) => tagOf(x) === 'shares'
+/**
+ * A payslip's share lines: ESPP bought (a deduction of its own, not an earning given back as in-kind lines are), the
+ * ESPP discount taxed as income in kind (an earning named ESPP, not a refund of what wasn't spent) and RSU received
+ * (the other share earnings).
+ */
+export const shareLines = (p: Pick<Payslip, 'items'>) => ({
+  espp: sum(p.items, x => !x[1] && shares(x) ? x[2] : 0),
+  discount: sum(p.items, x => x[1] > 0 && ESPP.test(x[0]) && !/devol|reemb|refund/i.test(x[0]) ? x[1] : 0),
+  rsu: sum(p.items, x => x[1] && !ESPP.test(x[0]) && shares(x) ? x[1] : 0)
+})
 
 export type Holding = ReturnType<typeof holding>
 

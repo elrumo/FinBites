@@ -16,8 +16,18 @@ export const RENTA_KINDS = {
 export type RentaKind = keyof typeof RENTA_KINDS
 export type RentaItem = { kind: RentaKind, label: string, amount: number, note: string }
 export type RentaQuestion = { text: string, why: string, options: string[], input: 'text' | 'number' }
-/** next: the wizard's question waiting for an answer (null: nothing left to ask, or not started). */
-export type TaxProfile = { year: number, facts: string[], items: RentaItem[], next: RentaQuestion | null, summary: string }
+/**
+ * Movements the AI found in the bank accounts that change the return (Renta › Lo que dicen tus cuentas): an item to
+ * add, and the movements (`ids`) it comes from. A `sale` is money a sale of shares brought in (amount): its gain is
+ * worked out by FIFO (taxable.ts) once `security` says which shares were sold.
+ */
+export type TaxFound = RentaItem & { ids: string[], sale?: true, security?: string }
+/**
+ * next: the wizard's question waiting for an answer (null: nothing left to ask, or not started). On the year of the
+ * payslips they're in, `links`: the security each of their share lots is (slipLots' key → ISIN or ticker). `found`:
+ * what the AI found in that year's movements; `skipped`: movements the user said don't count, left out of the next search.
+ */
+export type TaxProfile = { year: number, facts: string[], items: RentaItem[], next: RentaQuestion | null, summary: string, links?: Record<string, string>, found?: TaxFound[], skipped?: string[] }
 
 export const emptyProfile = (year: number): TaxProfile => ({ year, facts: [], items: [], next: null, summary: '' })
 
@@ -43,16 +53,38 @@ export function cleanRentaQuestion(q: any): RentaQuestion | null {
   return { text, why: str(q.why, 300), options: list(q.options).map(o => str(o, 60)).filter(Boolean).slice(0, 6), input: q.input === 'number' ? 'number' : 'text' }
 }
 
+/** An ISIN or a ticker; a payslips' share lot's key; a movement's id. */
+export const SECURITY = /^[A-Z0-9][A-Z0-9.-]{0,19}$/
+const LOT = /^\d{4}-\d{2}:(espp|rsu)$/
+const ID = /^[\w-]{1,32}$/
+const ids = (v: unknown, max: number) => [...new Set(list(v).map(String).filter(i => ID.test(i)))].slice(-max)
+
+export function cleanFound(v: unknown): TaxFound[] {
+  return list(v).slice(0, 60).flatMap((x: any) => {
+    const [item] = cleanRentaItems([x])
+    const found = ids(x?.ids, 500)
+    if (!item || !found.length) return []
+    const security = SECURITY.test(x.security) ? x.security as string : undefined
+    return [{ ...item, ids: found, ...(x.sale === true && { sale: true as const }), ...(security && { security }) }]
+  })
+}
+
 /** Untrusted profile → one safe to store. Throws a 400 (h3 reads statusCode) on a bad year. */
 export function cleanProfile(p: any): TaxProfile {
   const year = Math.trunc(Number(p?.year))
   if (!(year >= 2000 && year <= 2100)) throw Object.assign(new Error('Ejercicio no válido'), { statusCode: 400, statusMessage: 'Ejercicio no válido' })
+  const links = Object.fromEntries(Object.entries(p.links && typeof p.links === 'object' ? p.links : {}).filter(([k, v]) => LOT.test(k) && SECURITY.test(String(v))).slice(0, 100)) as Record<string, string>
+  const found = cleanFound(p.found)
+  const skipped = ids(p.skipped, 2000)
   return {
     year,
     facts: [...new Set(list(p.facts).map(f => str(f, 600)).filter(Boolean))].slice(-80),
     items: cleanRentaItems(p.items),
     next: cleanRentaQuestion(p.next),
-    summary: str(p.summary, 1500)
+    summary: str(p.summary, 1500),
+    ...(Object.keys(links).length && { links }),
+    ...(found.length && { found }),
+    ...(skipped.length && { skipped })
   }
 }
 
