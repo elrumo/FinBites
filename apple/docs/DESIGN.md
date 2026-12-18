@@ -295,8 +295,9 @@ phones; two columns on wide screens, the first two side by side):
    payslips that don't add up («Ver», to Nóminas); a payslip whose deposit doesn't match or is missing («Ver»);
    deposits that look like pay without a payslip
    («Subir nóminas»); price rises in recurring payments. Nothing to review: the card isn't shown.
-4. **Próximos pagos** — recurring payments due in the next 30 days, soonest first (payee, «en 3 días» / the date,
-   amount), and «{monthly} al mes en pagos periódicos». «Ver todos ›» opens Pagos periódicos.
+4. **Próximos pagos** — recurring payments due in the next 30 days, soonest first (the payee's avatar and name, «en 3
+   días» / the date, amount), and «{monthly} al mes en pagos periódicos». Each opens its payee's page (one added by
+   hand, its editor); «Ver todos ›» opens Pagos periódicos.
 5. **Últimos movimientos** — the latest six, as Movimientos shows them. «Ver todos ›».
 6. **Cuentas** — up to six accounts by size, with their balances. «Ver todas ›».
 7. **Tu sueldo** — the latest payslip (month, net, «de {gross} brutos»), the year's net so far and the share kept.
@@ -500,17 +501,23 @@ Footers:
 - **Cuentas:** Patrimonio, Tienes and Debes (`netWorth`, with the server's euro rates in server mode), the bank
   connections and their health ("Permiso caducado", "Error al leer", "Leyendo…", "Caduca en N d", "Al día", with
   "Renovar"), then the accounts by type. A row's menu: Editar, Importar extracto, Ocultar en movimientos, Archivar,
-  Borrar (manual accounts). The + menu: Añadir una cuenta, Importar extracto and, with a server that has Enable
+  Borrar (manual accounts). Tapping an account (here, on Inicio's «Cuentas», or a portfolio in Inversiones) opens its
+  page (`AccountDetail`, `AppModel.openAccount`): a sheet on iPhone and iPad, the inspector beside the screen on the Mac.
+  It has the balance, what came in and went out in the last 12 months and month by month, a brokerage account's
+  portfolio and holdings (the server's), its movements by month, and «Editar». The + menu: Añadir una cuenta, Importar extracto and, with a server that has Enable
   Banking, Conectar un banco (the bank's login opens in the browser; read-only).
 - **Movimientos:** by month, `.searchable` over concept, payee and note, and the payee's profile name or website
   («carrefour» finds «CARREF AUGUSTA»), the accounts as compact liquid glass pills scrolling edge to edge (all on to start with; a tap takes one out, a long press shows only it), and in the toolbar, beside the filter menu (in or out, category, each with its icon), «Periodo» (Todo · Año · Mes · Semana · Día; other than Todo, a ‹ period › row under the pills, and a swipe across the list moves to the one before or after) and «Calendario» (a month, each day with what was spent on it and shaded by it; a day moves the period there), the totals of what's shown (money between the user's own accounts apart, «Entre tus cuentas»). A
-  movement opens its page (`TxnDetailView`: its editor, how it got its category, its payee's history); a long press
+  movement opens its page (`TxnDetailView`: its editor, how it got its category, its payee's history, and «Preguntar a la
+  IA»: three questions to start from or one's own, asked in a new conversation after a line saying what the movement
+  is, the bank's text without IBAN, DNI or NAF; a payee's page has it too); a long press
   has Categoría (with «Nueva categoría…»), its payee's page and «Seleccionar varios», to file many at once.
 - **Pagos periódicos** (`RecurringView`, `periodicos.vue`, from Inicio's «Próximos pagos» and Análisis): what they
   cost a month and a year, the next 90 days', month by month or year by year, and every one (a long press, or the web's
   menu: how often, «No es un pago periódico», «Como lo detecta la app»). «Calendario»: a month, a dot on the days a
   recurring payment went out or is due; a day lists what's due and what went out, and any payment there can be marked
-  as recurring (`GET/PUT /api/recurring`). The user's say is kept by payee (`merchantKey`) on their user. «+» (and «Añadir
+  as recurring (`GET/PUT /api/recurring`); each has its avatar and opens its payee's page, which says whether its
+  payments repeat and changes it («No es un pago periódico» too). The user's say is kept by payee (`merchantKey`) on their user. «+» (and «Añadir
   un pago periódico este día» under a day of the calendar) adds one by hand, like a subscription app: name, amount,
   how often, first charge, category, website (its logo); it joins the totals, the history, the next ones and the
   calendar, marked «Lo añadiste tú», and tapping it opens the same editor, with «Borrar» (`PUT /api/recurring/own`).
@@ -519,7 +526,8 @@ Footers:
   initials, else the category's icon), the bank's text below where it differs. The server's AI names the payees nobody
   named, once a launch (`POST /api/profiles/name`). Tapping the payee on a movement (or «Comercio o persona…» in the
   long press, «Editar» on their page) opens the editor: name, business or person, a business's website (with logo.dev's
-  search), a person's contact («Elegir de tus contactos», on iPhone and Mac), «Volver a lo que pone el banco». A
+  search), a person's contact («Elegir de tus contactos», on iPhone and Mac), «Volver a lo que pone el banco», and
+  under them what it adds up to, its chart, its last 30 movements and «Preguntar a la IA». A
   payee's page gathers every payee with the same contact or website. Ajustes › Contactos: «Guardar en tu servidor»
   (on by default: a contact's name and a 96 px photo go to the server, so the web shows them) and «Emparejar con tus
   contactos» (a contact whose name words are all in the payee's, and only one). The site's footer credits Logo.dev.

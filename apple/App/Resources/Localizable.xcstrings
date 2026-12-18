@@ -4716,6 +4716,40 @@
         }
       }
     },
+    "Abre la cuenta: sus movimientos y su resumen" : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obre el compte: els seus moviments i el resum"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opens the account: its transactions and summary"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kontua irekitzen du: bere mugimenduak eta laburpena"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abre a conta: os seus movementos e o resumo"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Daurís eth compde: es sons moviments e eth resum"
+          }
+        }
+      }
+    },
     "Abre una para ver sus conceptos." : {
       "localizations" : {
         "ca" : {
@@ -5613,6 +5647,40 @@
         }
       }
     },
+    "Esta cuenta aún no tiene movimientos." : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aquest compte encara no té moviments."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This account has no transactions yet."
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kontu honek oraindik ez du mugimendurik."
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta conta aínda non ten movementos."
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aguest compde encara non a moviments."
+          }
+        }
+      }
+    },
     "Gastado: %@" : {
       "localizations" : {
         "ca" : {
@@ -5643,6 +5711,74 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Despensat: %@"
+          }
+        }
+      }
+    },
+    "Ha entrado" : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ha entrat"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Money in"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sartu da"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entrou"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es entrat"
+          }
+        }
+      }
+    },
+    "Ha salido" : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ha sortit"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Money out"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Atera da"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saíu"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es sortit"
           }
         }
       }
@@ -5715,6 +5851,40 @@
         }
       }
     },
+    "Lo que entra, arriba; lo que sale, abajo" : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El que entra, a dalt; el que surt, a baix"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Money in above, money out below"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sartzen dena goian; ateratzen dena behean"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O que entra, arriba; o que sae, abaixo"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Çò qu'entra, ensús; çò que sortís, enjós"
+          }
+        }
+      }
+    },
     "Lo que está en %@, en euros al cambio de hoy." : {
       "localizations" : {
         "ca" : {
@@ -5749,6 +5919,40 @@
         }
       }
     },
+    "Los 30 últimos de %lld" : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Els 30 últims de %lld"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The last 30 of %lld"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld(e)tatik azken 30ak"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os 30 últimos de %lld"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es 30 darrèrs de %lld"
+          }
+        }
+      }
+    },
     "Ningún movimiento" : {
       "localizations" : {
         "ca" : {
@@ -5779,6 +5983,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cap de moviment"
+          }
+        }
+      }
+    },
+    "Para empezar" : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per començar"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To start"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hasteko"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para comezar"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entà començar"
           }
         }
       }
@@ -5885,6 +6123,40 @@
         }
       }
     },
+    "Se la haces al Asistente, en una conversación nueva, con lo que dice esta página." : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La fas a l'Assistent, en una conversa nova, amb el que diu aquesta pàgina."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It goes to the Assistant, in a new conversation, with what this page says."
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Laguntzaileari egiten diozu, elkarrizketa berri batean, orri honek dioenarekin."
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fáslla ao Asistente, nunha conversa nova, co que di esta páxina."
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Que la hès ar Assistent, en ua conversa naua, damb çò que ditz aguesta pagina."
+          }
+        }
+      }
+    },
     "Semana" : {
       "localizations" : {
         "ca" : {
@@ -5949,6 +6221,74 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Es totjorn tieu: es pas una despensa"
+          }
+        }
+      }
+    },
+    "Sobre %@, un comercio o persona de mis movimientos: %lld movimientos del %@ al %@; en total le he pagado %@ y me ha pagado %@." : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sobre %1$@, un comerç o persona dels meus moviments: %2$lld moviments del %3$@ al %4$@; en total li he pagat %5$@ i m'ha pagat %6$@."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "About %1$@, a business or person in my transactions: %2$lld transactions from %3$@ to %4$@; in all I've paid them %5$@ and they've paid me %6$@."
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@(r)i buruz, nire mugimenduetako saltoki edo pertsona bat: %2$lld mugimendu, %3$@(e)tik %4$@(e)ra; guztira %5$@ ordaindu diot eta %6$@ ordaindu dit."
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sobre %1$@, un comercio ou persoa dos meus movementos: %2$lld movementos do %3$@ ao %4$@; en total paguéille %5$@ e pagoume %6$@."
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sus %1$@, un comèrç o persona des mèns moviments: %2$lld moviments deth %3$@ ath %4$@; en totau li è pagat %5$@ e m'a pagat %6$@."
+          }
+        }
+      }
+    },
+    "Sobre este movimiento de mi cuenta %@: %@ con %@ el %@, en %@. El banco pone: «%@»." : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sobre aquest moviment del meu compte %1$@: %2$@ amb %3$@ el %4$@, a %5$@. El banc diu: «%6$@»."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "About this transaction in my account %1$@: %2$@ with %3$@ on %4$@, in %5$@. The bank says: “%6$@”."
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nire %1$@ kontuko mugimendu honi buruz: %2$@, %3$@(r)ekin, %4$@(e)an, %5$@ kategorian. Bankuak dio: «%6$@»."
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sobre este movemento da miña conta %1$@: %2$@ con %3$@ o %4$@, en %5$@. O banco pon: «%6$@»."
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sus aguest moviment deth mieu compde %1$@: %2$@ damb %3$@ eth %4$@, en %5$@. Era banca ditz: «%6$@»."
           }
         }
       }
@@ -41165,6 +41505,40 @@
         }
       }
     },
+    "Sus movimientos" : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Els seus moviments"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Its transactions"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bere mugimenduak"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os seus movementos"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es sons moviments"
+          }
+        }
+      }
+    },
     "Suscripciones" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -43811,6 +44185,40 @@
         }
       }
     },
+    "Tu pregunta" : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La teva pregunta"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your question"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zure galdera"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A túa pregunta"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Era tua question"
+          }
+        }
+      }
+    },
     "Tu propia IA" : {
       "localizations" : {
         "ca" : {
@@ -45633,6 +46041,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Veir"
+          }
+        }
+      }
+    },
+    "Ver %lld más" : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Veure'n %lld més"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show %lld more"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ikusi %lld gehiago"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ver %lld máis"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Veir %lld mès"
           }
         }
       }
@@ -48986,6 +49428,74 @@
         }
       }
     },
+    "· al %@" : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "· a %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "· as of %@"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "· data: %@"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "· a %@"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "· a %@"
+          }
+        }
+      }
+    },
+    "· fuera del patrimonio" : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "· fora del patrimoni"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "· not in net worth"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "· ondaretik kanpo"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "· fóra do patrimonio"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "· fòra deth patrimòni"
+          }
+        }
+      }
+    },
     "· pendiente" : {
       "localizations" : {
         "ca" : {
@@ -49226,6 +49736,40 @@
         }
       }
     },
+    "¿Cuándo suele pagarme?" : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quan acostuma a pagar-me?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When does it usually pay me?"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noiz ordaindu ohi dit?"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cando adoita pagarme?"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quan me sò pagar?"
+          }
+        }
+      }
+    },
     "¿Cuánto he cobrado en incentivos cada año?" : {
       "localizations" : {
         "ca" : {
@@ -49294,6 +49838,74 @@
         }
       }
     },
+    "¿Cuánto he gastado aquí cada año?" : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quant hi he gastat cada any?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How much have I spent here each year?"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zenbat gastatu dut hemen urtero?"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Canto gastei aquí cada ano?"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guaire i è despenat cada an?"
+          }
+        }
+      }
+    },
+    "¿Cuánto he gastado aquí este año?" : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quant hi he gastat aquest any?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How much have I spent here this year?"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zenbat gastatu dut hemen aurten?"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Canto levo gastado aquí este ano?"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guaire i è despenat aguest an?"
+          }
+        }
+      }
+    },
     "¿Cuánto me devolverá la renta?" : {
       "localizations" : {
         "ca" : {
@@ -49328,6 +49940,74 @@
         }
       }
     },
+    "¿Cuánto me ha pagado cada año?" : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quant m'ha pagat cada any?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How much has it paid me each year?"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zenbat ordaindu dit urtero?"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Canto me pagou cada ano?"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guaire m'a pagat cada an?"
+          }
+        }
+      }
+    },
+    "¿Cuánto me ha pagado este año?" : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quant m'ha pagat aquest any?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How much has it paid me this year?"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zenbat ordaindu dit aurten?"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Canto me pagou este ano?"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guaire m'a pagat aguest an?"
+          }
+        }
+      }
+    },
     "¿Cuánto valen hoy mis acciones ESPP y RSU?" : {
       "localizations" : {
         "ca" : {
@@ -49358,6 +50038,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Quant valen aué es mies accions ESPP e RSU?"
+          }
+        }
+      }
+    },
+    "¿Cómo podría gastar menos aquí?" : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Com podria gastar-hi menys?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How could I spend less here?"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nola gasta nezake gutxiago hemen?"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Como podería gastar menos aquí?"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Com poderia despenar mens aquí?"
           }
         }
       }
@@ -49532,6 +50246,74 @@
         }
       }
     },
+    "¿Es normal este importe comparado con los anteriores?" : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "És normal aquest import comparat amb els anteriors?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Is this amount normal compared with earlier ones?"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Normala da zenbateko hau aurrekoekin alderatuta?"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "É normal este importe comparado cos anteriores?"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ei normau aguest impòrt comparat damb es anteriors?"
+          }
+        }
+      }
+    },
+    "¿Ha subido lo que pago?" : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ha pujat el que pago?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Has what I pay gone up?"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Igo al da ordaintzen dudana?"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subiu o que pago?"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A pujat çò que pagui?"
+          }
+        }
+      }
+    },
     "¿No tienes cuenta? Crear cuenta" : {
       "localizations" : {
         "ca" : {
@@ -49562,6 +50344,74 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Non as compde? Crear compde"
+          }
+        }
+      }
+    },
+    "¿Qué es este cargo?" : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Què és aquest càrrec?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What is this charge?"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zer da kargu hau?"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Que é este cargo?"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Qué ei aguesta carga?"
+          }
+        }
+      }
+    },
+    "¿Qué es este ingreso?" : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Què és aquest ingrés?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What is this payment in?"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zer da sarrera hau?"
+          }
+        },
+        "gl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Que é este ingreso?"
+          }
+        },
+        "oc" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Qué ei aguesta entrada?"
           }
         }
       }
