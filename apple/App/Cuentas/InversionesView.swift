@@ -25,8 +25,7 @@ struct InversionesView: View {
         NeedsServerView(what: String(localized: "Las inversiones las lee tu servidor"))
       }
     }
-    .navigationTitle("Inversiones")
-    .navigationSubtitle(String(localized: "Tus carteras, lo que valen y lo que han dado"))
+    .sectionTitle("Inversiones", subtitle: String(localized: "Tus carteras, lo que valen y lo que han dado"))
   }
 }
 
@@ -37,6 +36,21 @@ private struct Loaded: View {
   @State private var trLogin = false
   @State private var pdfImport = false
   @State private var handTyped: HandTyped?
+
+  var addMenu: some View {
+    Menu {
+      if j["can"]?["traderepublic"]?.bool == true {
+        Button("Conectar Trade Republic", systemImage: "link") { trLogin = true }
+      }
+      if j["can"]?["pdf"]?.bool == true {
+        Button("Importar PDF del bróker", systemImage: "doc") { pdfImport = true }
+      }
+      Button("Añadir una posición a mano", systemImage: "square.and.pencil") { handTyped = HandTyped(holding: nil) }
+      Button("Actualizar precios", systemImage: "arrow.clockwise") {
+        Task { _ = try? await (model.store as? ServerStore)?.web("POST", "/api/investments/prices"); await reload() }
+      }
+    } label: { Label("Añadir", systemImage: "plus") }
+  }
 
   var portfolios: [JSONValue] { j["portfolios"]?.array ?? [] }
   var trs: [JSONValue] { j["connections"]?.array ?? [] }
@@ -68,22 +82,14 @@ private struct Loaded: View {
       }
     }
     .refreshable { await reload() }
-    .toolbar {
-      ToolbarItem(placement: .primaryAction) {
-        Menu {
-          if j["can"]?["traderepublic"]?.bool == true {
-            Button("Conectar Trade Republic", systemImage: "link") { trLogin = true }
-          }
-          if j["can"]?["pdf"]?.bool == true {
-            Button("Importar PDF del bróker", systemImage: "doc") { pdfImport = true }
-          }
-          Button("Añadir una posición a mano", systemImage: "square.and.pencil") { handTyped = HandTyped(holding: nil) }
-          Button("Actualizar precios", systemImage: "arrow.clockwise") {
-            Task { _ = try? await (model.store as? ServerStore)?.web("POST", "/api/investments/prices"); await reload() }
-          }
-        } label: { Label("Añadir", systemImage: "plus") }
-      }
+    #if os(macOS)
+    // Over the list: the Mac's window keeps the same toolbar on every section.
+    .safeAreaInset(edge: .top, spacing: 0) {
+      HStack { Spacer(); addMenu.menuStyle(.borderlessButton).fixedSize() }.padding(.horizontal, 16).padding(.vertical, 8)
     }
+    #else
+    .toolbar { ToolbarItem(placement: .primaryAction) { addMenu } }
+    #endif
     .sheet(isPresented: $trLogin, onDismiss: { Task { await reload() } }) { TradeRepublicLogin() }
     .sheet(isPresented: $pdfImport, onDismiss: { Task { await reload() } }) {
       BrokerImport(portfolios: portfolios.map { ($0["id"]?.string ?? "", $0["name"]?.string ?? "") })

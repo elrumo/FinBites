@@ -39,6 +39,8 @@ struct MacRootView: View {
 
   /// The sections that show one year of payslips: the year menu is theirs.
   static let yearTabs: Set<AppTab> = [.sueldo, .nominas, .desglose, .renta]
+  /// The sections opened so far, in the order they were.
+  @State private var opened: [AppTab] = []
 
   var body: some View {
     @Bindable var model = model
@@ -46,48 +48,93 @@ struct MacRootView: View {
       MacSidebar()
         .navigationSplitViewColumnWidth(min: 190, ideal: 220, max: 300)
     } detail: {
-      screen(model.tab)
-        // The window's own buttons, the same on every section: AppKit then keeps its toolbar as it is instead of
-        // building it again on each switch (half of a switch's time went there). The screens add only their own.
-        .toolbar {
-          if model.isDemo { ToolbarItem(placement: .navigation) { DemoMenu() } }
-          // Single items, not a group: SwiftUI makes a group again on every change, its menu form included.
-          if Self.yearTabs.contains(model.tab) { ToolbarItem(placement: .primaryAction) { YearMenu() } }
-          ToolbarItem(placement: .primaryAction) {
-            Toggle(isOn: $model.hideAmounts) {
-              Label("Ocultar cifras", systemImage: model.hideAmounts ? "eye.slash" : "eye")
-            }
-            .help("Ocultar cifras")
+      // Every section opened stays, hidden, so going back to one draws nothing new; only the first visit builds it.
+      // A hidden one adds nothing to the toolbar (EnvironmentValues.section).
+      let tabs = opened.contains(model.tab) ? opened : opened + [model.tab]
+      SectionStack(active: tabs.firstIndex(of: model.tab) ?? 0) {
+        ForEach(tabs, id: \.self) { t in
+          let on = t == model.tab
+          SectionScreen(tab: t)
+            .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
+            .environment(\.section, t)
+            // A group, so showing and hiding changes its opacity only: without it SwiftUI moves each AppKit view of
+            // the section (a table's, a menu's, a field's) to its window again, a third of a switch. An AppKit split
+            // (an inspector, a NavigationSplitView) inside lays out at the window's corner: the window has them.
+            .compositingGroup()
+            .opacity(on ? 1 : 0)
+            .allowsHitTesting(on)
+            .accessibilityHidden(!on)
+        }
+      }
+      // The window's own buttons, the same on every section: AppKit then keeps its toolbar as it is instead of
+      // building it again on each switch (half of a switch's time went there). The screens add only their own.
+      .toolbar {
+        if model.isDemo { ToolbarItem(placement: .navigation) { DemoMenu() } }
+        // Single items, not a group: SwiftUI makes a group again on every change, its menu form included.
+        if Self.yearTabs.contains(model.tab) { ToolbarItem(placement: .primaryAction) { YearMenu() } }
+        ToolbarItem(placement: .primaryAction) {
+          Toggle(isOn: $model.hideAmounts) {
+            Label("Ocultar cifras", systemImage: model.hideAmounts ? "eye.slash" : "eye")
           }
-          ToolbarSpacer(.fixed, placement: .primaryAction)
-          ToolbarItem(placement: .primaryAction) { AddMenu() }
+          .help("Ocultar cifras")
         }
-        .inspector(isPresented: Binding(get: { model.openAccount != nil }, set: { if !$0 { model.openAccount = nil } })) {
-          Group { if let id = model.openAccount { AccountDetail(id: id).id(id) } }
-            .inspectorColumnWidth(min: 360, ideal: 460, max: 680)
+        ToolbarSpacer(.fixed, placement: .primaryAction)
+        ToolbarItem(placement: .primaryAction) { AddMenu() }
+      }
+      // An account, or on Nóminas the payslip picked: here and not in the section (SectionStack).
+      .inspector(isPresented: Binding(get: { model.openAccount != nil || payslip != nil }, set: { if !$0 { model.openAccount = nil; if payslip != nil { model.openPayslip = nil } } })) {
+        Group {
+          if let id = model.openAccount { AccountDetail(id: id).id(id) }
+          else if let p = payslip { PayslipDetail(p: p).environment(\.section, .nominas) }
         }
-        .onChange(of: model.tab) { model.openAccount = nil }
+        .inspectorColumnWidth(min: 360, ideal: 460, max: 680)
+      }
+      .onChange(of: model.tab, initial: true) { _, t in
+        if model.openAccount != nil { model.openAccount = nil }
+        if !opened.contains(t) { opened.append(t) }
+        // Typing goes on to a hidden section's field (Asistente's) when ⌘1…⌘5 switch; the sidebar keeps its focus.
+        if let w = NSApp.keyWindow, w.firstResponder is NSText { w.makeFirstResponder(nil) }
+      }
     }
     .modifier(AppChrome())
     #if DEBUG
-    // `-FBCycleTabs YES`: every section in turn, twice, printing how long each switch keeps the main thread busy.
+    // `-FBCycleTabs YES`: every section in turn (or those in `-FBCycleOnly movimientos,analisis`), twice (or
+    // `-FBCycleRounds n` times), printing how long each switch keeps the main thread busy, its CPU time and how many
+    // instructions it ran.
     .task {
       guard UserDefaults.standard.bool(forKey: "FBCycleTabs") else { return }
       try? await Task.sleep(for: .seconds(4))
-      for round in 1...2 {
-        for s in MacSection.all {
-          let start = ContinuousClock.now
-          model.tab = s.tab
-          try? await Task.sleep(for: .milliseconds(1))
-          FileHandle.standardError.write(Data("FBCycleTabs \(round) \(s.tab) \(ContinuousClock.now - start)\n".utf8))
-          try? await Task.sleep(for: .milliseconds(600))
+      // `-FBCycleWarm YES`: every section opened first, so the ones cycled switch with all the others kept.
+      if UserDefaults.standard.bool(forKey: "FBCycleWarm") {
+        for s in MacSection.all { model.tab = s.tab; try? await Task.sleep(for: .milliseconds(400)) }
+      }
+      for round in 1...max(2, UserDefaults.standard.integer(forKey: "FBCycleRounds")) {
+        let only = UserDefaults.standard.string(forKey: "FBCycleOnly")?.split(separator: ",").map(String.init) ?? []
+        for s in MacSection.all where only.isEmpty || only.contains("\(s.tab)") {
+          let cpu = mainThreadCPU(), work = instructions()
+          let busy = await mainThreadBusy(for: .milliseconds(600)) { model.tab = s.tab }
+          let line = "FBCycleTabs \(round) \(s.tab) \(busy) cpu \(mainThreadCPU() - cpu) minstr \((instructions() - work) / 1_000_000)"
+          FileHandle.standardError.write(Data((line + "\n").utf8))
         }
       }
     }
     #endif
   }
 
-  @ViewBuilder func screen(_ tab: AppTab) -> some View {
+  /// The payslip open on Nóminas, kept while another section shows.
+  var payslip: Payslip? {
+    guard model.tab == .nominas, let id = model.openPayslip else { return nil }
+    return model.store.payslips.first { $0.id == id }
+  }
+}
+
+/// A section's screen. Its own view, made from the tab alone, so that MacRootView's body, which runs on every switch,
+/// doesn't make every section's screen again: SwiftUI compares the tab and leaves them be. A screen made again counts
+/// as changed when it holds an `@AppStorage` (Movimientos, Asistente), and then all of it updates.
+private struct SectionScreen: View {
+  let tab: AppTab
+
+  var body: some View {
     switch tab {
     case .inicio: InicioView()
     case .cuentas: CuentasView()
@@ -104,6 +151,68 @@ struct MacRootView: View {
     }
   }
 }
+
+/// The sections one over the other, like a ZStack, but sized by the one on screen only: a ZStack measures every
+/// section on each switch (the window asks for its minimum size), which took longer than the switch itself. The hidden
+/// ones are placed as they were, so their layout stays.
+private struct SectionStack: Layout {
+  /// The one on screen, by its place.
+  let active: Int
+
+  func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+    subviews.indices.contains(active) ? subviews[active].sizeThatFits(proposal) : .zero
+  }
+
+  func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+    // From the corner: centring would measure each section first (a scrolling page measures all of its content).
+    for s in subviews { s.place(at: bounds.origin, proposal: ProposedViewSize(bounds.size)) }
+  }
+}
+
+#if DEBUG
+/// The time the main thread works in the `window` after `change`: every stretch from its run loop waking to it going
+/// back to sleep, added up (layout that runs a pass later included).
+@MainActor private func mainThreadBusy(for window: Duration, _ change: () -> Void) async -> Duration {
+  final class Spans { var busy = Duration.zero, from: ContinuousClock.Instant? = .now }
+  let spans = Spans()
+  let woke = CFRunLoopObserverCreateWithHandler(nil, CFRunLoopActivity.afterWaiting.rawValue, true, .min) { _, _ in
+    spans.from = .now
+  }
+  let sleeps = CFRunLoopObserverCreateWithHandler(nil, CFRunLoopActivity.beforeWaiting.rawValue, true, .max) { _, _ in
+    if let f = spans.from { spans.busy += .now - f; spans.from = nil }
+  }
+  CFRunLoopAddObserver(CFRunLoopGetMain(), woke, .commonModes)
+  CFRunLoopAddObserver(CFRunLoopGetMain(), sleeps, .commonModes)
+  spans.from = .now
+  change()
+  try? await Task.sleep(for: window)
+  CFRunLoopObserverInvalidate(woke)
+  CFRunLoopObserverInvalidate(sleeps)
+  return spans.busy
+}
+
+/// Instructions the app has run so far, every thread: unlike time, the same on a fast core or a slow one.
+private func instructions() -> UInt64 {
+  var info = rusage_info_v4()
+  _ = withUnsafeMutablePointer(to: &info) {
+    $0.withMemoryRebound(to: rusage_info_t?.self, capacity: 1) { proc_pid_rusage(getpid(), RUSAGE_INFO_V4, $0) }
+  }
+  return info.ri_instructions
+}
+
+/// The main thread's own CPU time so far: unlike `mainThreadBusy`, it leaves out the time other processes take it.
+@MainActor private func mainThreadCPU() -> Duration {
+  var info = thread_basic_info()
+  var count = mach_msg_type_number_t(MemoryLayout<thread_basic_info>.size / MemoryLayout<integer_t>.size)
+  _ = withUnsafeMutablePointer(to: &info) {
+    $0.withMemoryRebound(to: integer_t.self, capacity: Int(count)) {
+      thread_info(pthread_mach_thread_np(pthread_self()), thread_flavor_t(THREAD_BASIC_INFO), $0, &count)
+    }
+  }
+  let t = [info.user_time, info.system_time]
+  return t.reduce(.zero) { $0 + .seconds(Int64($1.seconds)) + .microseconds(Int64($1.microseconds)) }
+}
+#endif
 
 private struct MacSidebar: View {
   @Environment(AppModel.self) private var model

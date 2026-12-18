@@ -65,13 +65,12 @@ struct CuentasView: View {
         #endif
       }
     }
-    .navigationTitle("Cuentas")
-    .navigationSubtitle(String(localized: "Tus bancos, tarjetas e inversiones"))
+    .sectionTitle("Cuentas", subtitle: String(localized: "Tus bancos, tarjetas e inversiones"))
     #if os(iOS)
     .toolbar { ToolbarItem(placement: .primaryAction) { AddMenu() } }  // the Mac's window has it (MacRootView)
     #endif
     .refreshable { await model.store.refresh(); await model.loadBankLive(); await model.loadBackwards() }
-    .task { if model.due("bankLive") { await model.loadBankLive() } }
+    .sectionTask { if model.due("bankLive") { await model.loadBankLive() } }
     .task(id: model.store.transactions.count) { await model.loadBackwards() }
     .sheet(item: $editing) { a in AccountEditor(account: a) }
     .confirmationDialog(Text("¿Borrar \(deleting?.shownName ?? "")?"), isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }), titleVisibility: .visible) {

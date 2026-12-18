@@ -18,12 +18,17 @@ struct NominasView: View {
       }
     } else {
       NavigationStack {
+        #if os(macOS)
+        // In the window's inspector (MacRootView): an inspector here would sit in the section's compositing group.
+        list
+        #else
         list.inspector(isPresented: Binding(get: { model.openPayslip != nil }, set: { if !$0 { model.openPayslip = nil } })) {
           Group {
             if let id = model.openPayslip, let p = model.store.payslips.first(where: { $0.id == id }) { PayslipDetail(p: p) }
           }
           .inspectorColumnWidth(min: 360, ideal: 440, max: 640)
         }
+        #endif
       }
     }
   }
@@ -56,23 +61,27 @@ private struct PayslipList: View {
     Group {
       if compact { rows(list, review: review) } else { table(list, review: review) }
     }
+    #if os(iOS)
     .searchable(text: $search, prompt: "Mes, tipo o concepto")
     .overlay { if list.isEmpty && !q.isEmpty { ContentUnavailableView.search(text: search) } }
-    .toolbar {
-      ToolbarItem {
-        Menu {
-          Button("CSV (Excel)", systemImage: "tablecells") {
-            model.exporting = .csv(model.store.payslips)
-          }
-          Button("JSON (copia completa)", systemImage: "curlybraces") {
-            model.exporting = .json(model.store.payslips)
-          }
-        } label: {
-          Label("Exportar", systemImage: "square.and.arrow.down")
-        }
-        .disabled(model.store.payslips.isEmpty)
+    .toolbar { ToolbarItem { exportMenu } }
+    #endif
+  }
+
+  /// In the toolbar on iPhone and iPad, over the table on the Mac (its window keeps the same toolbar on every section).
+  var exportMenu: some View {
+    Menu {
+      Button("CSV (Excel)", systemImage: "tablecells") {
+        model.exporting = .csv(model.store.payslips)
       }
+      Button("JSON (copia completa)", systemImage: "curlybraces") {
+        model.exporting = .json(model.store.payslips)
+      }
+    } label: {
+      Label("Exportar", systemImage: "square.and.arrow.down")
     }
+    .disabled(model.store.payslips.isEmpty)
+    .help("Exportar")
   }
 
   /// Mac and iPad (DESIGN.md › Nóminas): sortable columns, totals in a footer; on the Mac, the totals as tiles over
@@ -127,7 +136,19 @@ private struct PayslipList: View {
           if review > 0 { Text("\(review) por revisar") } else { Text("Cuadra") }
         }
       }
-      table.scrollContentBackground(.hidden).cardPanel()
+      VStack(spacing: 0) {
+        HStack {
+          SearchField(text: $search, prompt: String(localized: "Mes, tipo o concepto")).frame(maxWidth: 280)
+          Spacer()
+          exportMenu.labelStyle(.iconOnly).menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
+        Divider()
+        table.scrollContentBackground(.hidden)
+          .overlay { if list.isEmpty && !search.trimmingCharacters(in: .whitespaces).isEmpty { ContentUnavailableView.search(text: search) } }
+      }
+      .cardPanel()
     }
     .padding(16)
     .canvasBackground()

@@ -10,6 +10,9 @@ struct AsistenteView: View {
   @Environment(AppModel.self) private var model
   @Environment(\.isCompact) private var compact
   @State private var showHistory = false
+  #if os(macOS)
+  @AppStorage("asistenteListWidth") private var listWidth = 260.0
+  #endif
 
   var session: ChatSession { model.chatSession }
 
@@ -18,14 +21,41 @@ struct AsistenteView: View {
     if compact {
       conversation.sheet(isPresented: $showHistory) { ChatHistory() }
     } else {
+      #if os(macOS)
+      // Side by side, not a NavigationSplitView: an AppKit split inside a section lays out at the window's corner
+      // (MacRootView keeps each section in a compositing group). The list's own header holds «Nueva conversación»,
+      // since the window keeps the same toolbar on every section.
+      HStack(spacing: 0) {
+        ChatList(inSheet: false)
+          .safeAreaInset(edge: .top, spacing: 0) {
+            HStack {
+              Text("Conversaciones").font(.headline)
+              Spacer()
+              newChat.labelStyle(.iconOnly).buttonStyle(.borderless)
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 8)
+          }
+          .frame(width: listWidth)
+        Divider().overlay { ResizeHandle(value: $listWidth, range: 220...340, reset: 260) }
+        conversation
+      }
+      #else
       NavigationSplitView {
         ChatList(inSheet: false)
-          .navigationTitle("Conversaciones")
+          .sectionTitle("Conversaciones")
           .navigationSplitViewColumnWidth(min: 220, ideal: 260, max: 340)
       } detail: {
         conversation
       }
+      #endif
     }
+  }
+
+  var newChat: some View {
+    Button("Nueva conversación", systemImage: "square.and.pencil") { session.new() }
+      .disabled(session.messages.isEmpty)
+      .help("Nueva conversación")
   }
 
   var conversation: some View {
@@ -37,12 +67,12 @@ struct AsistenteView: View {
           Conversation()
         }
       }
-      .navigationTitle(session.chat.messages.isEmpty ? String(localized: "Asistente") : session.chat.title.isEmpty ? (session.messages.first?.content ?? String(localized: "Asistente")) : session.chat.title)
+      .sectionTitle(verbatim: session.chat.messages.isEmpty ? String(localized: "Asistente") : session.chat.title.isEmpty ? (session.messages.first?.content ?? String(localized: "Asistente")) : session.chat.title)
       #if os(iOS)
       .navigationBarTitleDisplayMode(.inline)
       #endif
+      #if os(iOS)
       .toolbar {
-        #if os(iOS)
         // iPhone: Tableros is pushed from here; the conversations open as a sheet.
         if compact {
           ToolbarItemGroup(placement: .topBarLeading) {
@@ -52,13 +82,9 @@ struct AsistenteView: View {
               .help("Conversaciones")
           }
         }
-        #endif
-        ToolbarItem {
-          Button("Nueva conversación", systemImage: "square.and.pencil") { session.new() }
-            .disabled(session.messages.isEmpty)
-            .help("Nueva conversación")
-        }
+        ToolbarItem { newChat }
       }
+      #endif
       .accountButton()
       .onChange(of: model.newChatRequest) { session.new() }
     }

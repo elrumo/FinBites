@@ -92,6 +92,78 @@ struct Onboarding: ViewModifier {
 extension EnvironmentValues {
   /// iPhone-sized: lists instead of tables, pushed detail instead of an inspector.
   @Entry var isCompact = false
+  /// The section a screen belongs to, on the Mac, which keeps every section it has opened, hidden (MacRootView): a hidden
+  /// one adds nothing to the window's toolbar and loads nothing until it shows again. It never changes for a screen:
+  /// a value that did would make SwiftUI resolve every text of both screens again on each switch.
+  @Entry var section: AppTab?
+}
+
+extension AppModel {
+  /// Whether the screen of `section` shows: always, outside the Mac's sections.
+  func shows(_ section: AppTab?) -> Bool { section.map { $0 == tab } ?? true }
+}
+
+extension View {
+  /// `.toolbar` for a section's screen: on the Mac its items hide while the section is hidden.
+  func sectionToolbar<C: ToolbarContent>(@ToolbarContentBuilder _ content: () -> C) -> some View {
+    modifier(SectionToolbar(items: content()))
+  }
+
+  /// `.task(id:)` that also runs each time the section shows again (on iPhone and iPad, each time it appears).
+  func sectionTask<ID: Equatable>(id: ID, _ action: @escaping @MainActor () async -> Void) -> some View {
+    modifier(SectionTask(id: id, action: action))
+  }
+
+  func sectionTask(_ action: @escaping @MainActor () async -> Void) -> some View { sectionTask(id: true, action) }
+
+  /// `.navigationTitle` and `.navigationSubtitle` for a section's screen and the pages it opens: on the Mac only while
+  /// the section shows, or the window would take a hidden section's title.
+  func sectionTitle(_ title: LocalizedStringKey, subtitle: String = "") -> some View {
+    modifier(SectionTitle(title: Text(title), subtitle: subtitle))
+  }
+
+  func sectionTitle(verbatim title: String, subtitle: String = "") -> some View {
+    modifier(SectionTitle(title: Text(verbatim: title), subtitle: subtitle))
+  }
+}
+
+private struct SectionTitle: ViewModifier {
+  let title: Text
+  let subtitle: String
+  @Environment(\.section) private var section
+  @Environment(AppModel.self) private var model
+  func body(content: Content) -> some View {
+    #if os(macOS)
+    // On an empty view beside the screen, so the screen itself isn't made again when the title comes and goes.
+    content.background { if model.shows(section) { Color.clear.navigationTitle(title).navigationSubtitle(subtitle) } }
+    #else
+    content.navigationTitle(title).navigationSubtitle(subtitle)
+    #endif
+  }
+}
+
+private struct SectionToolbar<Items: ToolbarContent>: ViewModifier {
+  let items: Items
+  @Environment(\.section) private var section
+  @Environment(AppModel.self) private var model
+  func body(content: Content) -> some View {
+    #if os(macOS)
+    content.toolbar { items.hidden(!model.shows(section)) }
+    #else
+    content.toolbar { items }
+    #endif
+  }
+}
+
+private struct SectionTask<ID: Equatable>: ViewModifier {
+  let id: ID
+  let action: @MainActor () async -> Void
+  @Environment(\.section) private var section
+  @Environment(AppModel.self) private var model
+  func body(content: Content) -> some View {
+    let active = model.shows(section)
+    content.task(id: active ? id : nil) { if active { await action() } }
+  }
 }
 
 /// A screen with payslip data: its title and context, the year, the privacy switch and adding payslips.
@@ -105,8 +177,7 @@ struct DataScreen: ViewModifier {
   func body(content: Content) -> some View {
     @Bindable var model = model
     content
-      .navigationTitle(title)
-      .navigationSubtitle(subtitle)
+      .sectionTitle(verbatim: title, subtitle: subtitle)
       #if os(iOS)
       // The Mac's window has these once for every section (MacRootView).
       .toolbar {

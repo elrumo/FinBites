@@ -19,11 +19,15 @@ extension AppModel {
   }
 
   func loadCategories() async {
+    let c: [TxnCategory]
     if let s = store as? ServerStore {
-      if let j = try? await s.web("GET", "/api/categories") { userCategories = cleanCategories(j) }
+      guard let j = try? await s.web("GET", "/api/categories") else { return }
+      c = cleanCategories(j)
     } else {
-      userCategories = cleanCategories(settings.categories.flatMap { try? JSONValue.parse($0) })
+      c = cleanCategories(settings.categories.flatMap { try? JSONValue.parse($0) })
     }
+    // The same again redraws nothing: the Mac keeps every section it has opened, and they all show categories.
+    if c != userCategories { userCategories = c }
   }
 
   /// «Nueva categoría…»: kept with the others (on the server, or in iCloud), then its id.
@@ -561,11 +565,11 @@ struct TxnDetailView: View {
       }
     } else {
       shown
-        .navigationTitle("Movimiento")
+        .sectionTitle("Movimiento")
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif
-        .toolbar {
+        .sectionToolbar {
           if let t = page?.txn { ToolbarItem(placement: .primaryAction) { AskAboutButton(about: model.question(about: t)) } }
         }
     }
@@ -1040,11 +1044,11 @@ struct PayeeView: View {
         ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
       }
     }
-    .navigationTitle(page.map { model.payeeName(key: key, $0.history.payee) } ?? "")
+    .sectionTitle(verbatim: page.map { model.payeeName(key: key, $0.history.payee) } ?? "")
     #if os(iOS)
     .navigationBarTitleDisplayMode(.inline)
     #endif
-    .toolbar {
+    .sectionToolbar {
       if let h = page?.history { ToolbarItem(placement: .primaryAction) { AskAboutButton(about: model.question(about: h, key: key)) } }
       ToolbarItem(placement: .primaryAction) {
         Button("Editar", systemImage: "pencil") { editing = ProfileEditor(key: key) }

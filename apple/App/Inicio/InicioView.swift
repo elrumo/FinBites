@@ -62,8 +62,7 @@ struct InicioView: View {
         .pageColumn("inicio", ideal: 1240)
       }
       .background(Color.canvas)
-      .navigationTitle("Inicio")
-      .navigationSubtitle(String(localized: "Cómo va tu dinero hoy"))
+      .sectionTitle("Inicio", subtitle: String(localized: "Cómo va tu dinero hoy"))
       #if os(iOS)
       // The Mac's window has these once for every section (MacRootView).
       .toolbar {
@@ -82,7 +81,7 @@ struct InicioView: View {
         await model.loadBankLive()
         await loadAnalysis()
       }
-      .task(id: server != nil) {
+      .sectionTask(id: server != nil) {
         if model.due("analysis") { await loadAnalysis() }
         if model.due("profiles") { await model.loadProfiles() }
       }

@@ -46,11 +46,29 @@ struct TablerosView: View {
       Group {
         if model.store.payslips.isEmpty { NoDataView() } else { content }
       }
-      .navigationTitle(board?.title ?? String(localized: "Tableros"))
+      .sectionTitle(verbatim: board?.title ?? String(localized: "Tableros"))
       #if os(iOS)
       .navigationBarTitleDisplayMode(.inline)
       #endif
+      #if os(macOS)
+      // Over the board: the Mac's window keeps the same toolbar on every section.
+      .safeAreaInset(edge: .top, spacing: 0) {
+        HStack(spacing: 4) {
+          boardsMenu
+          Spacer()
+          newButton
+          moreMenu
+        }
+        .labelStyle(.iconOnly)
+        .buttonStyle(.borderless)
+        .menuStyle(.borderlessButton)
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 8)
+      }
+      #else
       .toolbar { toolbar }
+      #endif
       .onChange(of: model.newBoardRequest) { Task { await create(Dashboard(id: "", title: Self.newTitle, widgets: [])) } }
       .confirmationDialog("¿Eliminar el tablero?", isPresented: $confirmDelete, titleVisibility: .visible) {
         Button("Eliminar", role: .destructive) { deleteBoard() }
@@ -63,27 +81,34 @@ struct TablerosView: View {
   }
 
   @ToolbarContentBuilder var toolbar: some ToolbarContent {
+    if !model.store.dashboards.isEmpty { ToolbarItem { boardsMenu } }
+    ToolbarItem { newButton }
+    if board != nil { ToolbarItem { moreMenu } }
+  }
+
+  @ViewBuilder var boardsMenu: some View {
     if !model.store.dashboards.isEmpty {
-      ToolbarItem {
-        Menu {
-          Picker("Tablero", selection: Binding(get: { board?.id }, set: { selected = $0 })) {
-            ForEach(model.store.dashboards) { Text($0.title).tag(Optional($0.id)) }
-          }
-        } label: { Label("Tableros", systemImage: "square.grid.2x2") }
-        .help("Elegir tablero")
-      }
+      Menu {
+        Picker("Tablero", selection: Binding(get: { board?.id }, set: { selected = $0 })) {
+          ForEach(model.store.dashboards) { Text($0.title).tag(Optional($0.id)) }
+        }
+      } label: { Label("Tableros", systemImage: "square.grid.2x2") }
+      .help("Elegir tablero")
     }
-    ToolbarItem {
-      Button("Nuevo", systemImage: "square.and.pencil") { Task { await create(Dashboard(id: "", title: Self.newTitle, widgets: [])) } }
-        .help("Nuevo tablero")
-    }
+  }
+
+  var newButton: some View {
+    Button("Nuevo", systemImage: "square.and.pencil") { Task { await create(Dashboard(id: "", title: Self.newTitle, widgets: [])) } }
+      .help("Nuevo tablero")
+  }
+
+  @ViewBuilder var moreMenu: some View {
     if board != nil {
-      ToolbarItem {
-        Menu {
-          Button("Renombrar", systemImage: "pencil") { newTitle = board?.title ?? ""; renaming = true }
-          Button("Eliminar tablero", systemImage: "trash", role: .destructive) { confirmDelete = true }
-        } label: { Label("Más acciones del tablero", systemImage: "ellipsis.circle") }
-      }
+      Menu {
+        Button("Renombrar", systemImage: "pencil") { newTitle = board?.title ?? ""; renaming = true }
+        Button("Eliminar tablero", systemImage: "trash", role: .destructive) { confirmDelete = true }
+      } label: { Label("Más acciones del tablero", systemImage: "ellipsis.circle") }
+      .help("Más acciones del tablero")
     }
   }
 

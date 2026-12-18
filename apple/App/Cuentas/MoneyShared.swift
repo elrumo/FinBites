@@ -96,13 +96,15 @@ struct LiveJSON<Content: View>: View {
         ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
       }
     }
-    .task(id: path) { await load() }
+    .sectionTask(id: path) { await load() }
   }
 
   func load() async {
     guard let server = model.store as? ServerStore else { return }
     do {
-      value = try await server.web("GET", path)
+      // The same answer again (a section shown again) leaves the screen as it is.
+      let v = try await server.web("GET", path)
+      if v != value { value = v }
       error = nil
     } catch {
       self.error = error.localizedDescription
