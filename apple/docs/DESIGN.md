@@ -773,7 +773,11 @@ The same `.keyboardShortcut`s work on iPad.
   - in a compositing group, so hiding it changes one opacity instead of moving each of its AppKit views (a table's, a
     menu's, a field's) to the window again;
   - kept out of the window while hidden: its title, toolbar items and tasks go through `sectionTitle`,
-    `sectionToolbar` and `sectionTask` (`EnvironmentValues.section`), which on the Mac act only while it shows.
+    `sectionToolbar` and `sectionTask` (`EnvironmentValues.section`), which on the Mac act only while it shows;
+  - kept out of the keyboard's way while hidden: its AppKit views are still in the window at opacity 0, so
+    `HiddenFocusGuard` moves the focus on when Tab or ⇧Tab lands in one, and lets go of a field or list whose section
+    ⌘1…⌘5 or a menu hides (a click on the sidebar takes the focus anyway). `.disabled` doesn't do it: it leaves
+    lists and tables in Tab's way and costs 10–40 ms a switch.
 - No AppKit split inside a section: an inspector or a `NavigationSplitView` in the compositing group lays out at the
   window's corner. The window's inspector shows an account or Nóminas' payslip; Asistente puts its conversations
   beside the chat in an `HStack` with a `ResizeHandle`.

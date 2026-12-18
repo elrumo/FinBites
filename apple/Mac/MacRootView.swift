@@ -66,6 +66,7 @@ struct MacRootView: View {
             .accessibilityHidden(!on)
         }
       }
+      .background(HiddenFocusGuard(tab: model.tab))
       // The window's own buttons, the same on every section: AppKit then keeps its toolbar as it is instead of
       // building it again on each switch (half of a switch's time went there). The screens add only their own.
       .toolbar {
@@ -92,8 +93,6 @@ struct MacRootView: View {
       .onChange(of: model.tab, initial: true) { _, t in
         if model.openAccount != nil { model.openAccount = nil }
         if !opened.contains(t) { opened.append(t) }
-        // Typing goes on to a hidden section's field (Asistente's) when ⌘1…⌘5 switch; the sidebar keeps its focus.
-        if let w = NSApp.keyWindow, w.firstResponder is NSText { w.makeFirstResponder(nil) }
       }
     }
     .modifier(AppChrome())
@@ -148,6 +147,74 @@ private struct SectionScreen: View {
     case .asistente: AsistenteView()
     case .tableros: TablerosView()
     case .buscar: BuscarView()
+    }
+  }
+}
+
+/// Keeps the keyboard out of the sections kept hidden (SectionStack). SwiftUI draws them at opacity 0 but leaves their
+/// AppKit views in the window, where Tab, ⇧Tab or a field taking focus would reach them and type where nothing shows.
+/// When the window's first responder lands inside a hidden one, it moves on, the way the key went; when the section
+/// that has it is hidden, it's let go.
+private struct HiddenFocusGuard: NSViewRepresentable {
+  let tab: AppTab
+
+  func makeNSView(context: Context) -> Watcher { Watcher() }
+  func updateNSView(_ view: Watcher, context: Context) { view.tab = tab }
+
+  final class Watcher: NSView {
+    private var watch: NSKeyValueObservation?
+    private var moving = false
+
+    var tab: AppTab? {
+      didSet { if oldValue != nil, tab != oldValue { leftSection() } }
+    }
+
+    /// ⌘1…⌘5 and the menus switch without the sidebar taking the focus (a click gives it to the sidebar): typing would
+    /// go on in a hidden field, the arrows would move a hidden list.
+    private func leftSection() {
+      guard let w = window else { return }
+      if w.firstResponder is NSText { w.makeFirstResponder(nil); return }
+      Task { @MainActor [weak self] in
+        // Once the section is drawn hidden.
+        try? await Task.sleep(for: .milliseconds(50))
+        guard let w = self?.window, let v = w.firstResponder as? NSView, Self.hidden(v) else { return }
+        w.makeFirstResponder(nil)
+      }
+    }
+
+    override func viewDidMoveToWindow() {
+      watch = window?.observe(\.firstResponder) { [weak self] w, _ in
+        MainActor.assumeIsolated { self?.skipHidden(in: w) }
+      }
+    }
+
+    private func skipHidden(in w: NSWindow) {
+      guard !moving else { return }
+      moving = true
+      defer { moving = false }
+      guard var v = w.firstResponder as? NSView, Self.hidden(v) else { return }
+      // A field's editor stands in for it: the loop goes on from the field.
+      if let t = v as? NSTextView, t.isFieldEditor, let f = t.delegate as? NSView { v = f }
+      let back = NSApp.currentEvent?.modifierFlags.contains(.shift) == true
+      // Along the loop's own links, not AppKit's next valid view: from a hidden field that one only finds hidden ones.
+      var seen = Set<ObjectIdentifier>()
+      var next = back ? v.previousKeyView : v.nextKeyView
+      while let x = next, seen.insert(ObjectIdentifier(x)).inserted {
+        if !Self.hidden(x), x.canBecomeKeyView { w.makeFirstResponder(x); return }
+        next = back ? x.previousKeyView : x.nextKeyView
+      }
+      w.makeFirstResponder(nil)
+    }
+
+    /// In a hidden section: SwiftUI draws one at opacity 0.
+    static func hidden(_ view: NSView) -> Bool {
+      var v: NSView? = view
+      while let x = v {
+        let opacity: Float = x.layer?.opacity ?? 1
+        if x.isHidden || x.alphaValue == 0 || opacity == 0 { return true }
+        v = x.superview
+      }
+      return false
     }
   }
 }
