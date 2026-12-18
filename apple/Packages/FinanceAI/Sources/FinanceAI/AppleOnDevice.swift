@@ -275,17 +275,24 @@ public struct ApplePrivateCloud: AIEngine {
       do {
         let r = try await session.respond(to: AppleOnDevice.prompt(request), options: AppleOnDevice.options(request))
         return AIAnswer(text: r.content, model: displayName)
-      } catch let e as PrivateCloudComputeLanguageModel.Error {
-        switch e {
-        case .networkFailure: throw AIError.unavailable(String(localized: "Sin conexión con Private Cloud Compute"))
-        case .quotaLimitReached(let q): throw AIError.unavailable(Self.quota(q.resetDate))
-        default: throw AIError.unavailable(String(localized: "Private Cloud Compute no está disponible ahora"))
-        }
-      } catch { throw AppleOnDevice.map(error) }
+      } catch { throw Self.map(error) }
     }
     #endif
     throw AIError.unavailable(String(localized: "Private Cloud Compute no está disponible"))
   }
+
+  #if canImport(FoundationModels)
+  /// PCC's errors → AIError: unavailable, so the router tries the device's model; any other as AppleOnDevice's.
+  @available(iOS 27, macOS 27, *)
+  static func map(_ error: Error) -> Error {
+    guard let e = error as? PrivateCloudComputeLanguageModel.Error else { return AppleOnDevice.map(error) }
+    switch e {
+    case .networkFailure: return AIError.unavailable(String(localized: "Sin conexión con Private Cloud Compute"))
+    case .quotaLimitReached(let q): return AIError.unavailable(Self.quota(q.resetDate))
+    default: return AIError.unavailable(String(localized: "Private Cloud Compute no está disponible ahora"))
+    }
+  }
+  #endif
 
   static func quota(_ reset: Date?) -> String {
     guard let reset else { return String(localized: "Has llegado al límite diario de Private Cloud Compute.") }

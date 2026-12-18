@@ -1,5 +1,5 @@
 import { createError } from 'h3'
-import { bucketOf, similarTxns } from '../../shared/utils/analysis'
+import { bucketOf, namedTxnIds, profilesNamed, similarTxns } from '../../shared/utils/analysis'
 import { cleanAccount, foreign, inEuros, inOut, inOutEuros, mergeTransactions, type Account, type Incoming, type Txn } from '../../shared/utils/money'
 
 // Accounts and their movements in Parse: `Account`, `Transaction` and `BalanceSnapshot` (a balance the bank or a
@@ -124,7 +124,8 @@ export async function saveIncoming(userId: string, account: string, incoming: In
   return { inserted: insert.length, updated: update.length, removed: remove.length }
 }
 
-export type TxnQuery = { accounts?: string[], from?: string, to?: string, q?: string, dir?: 'in' | 'out', status?: 'booked' | 'pending', kind?: string, category?: string }
+/** `named`: the movements of the payees `q` names by who they are (withNamed). */
+export type TxnQuery = { accounts?: string[], from?: string, to?: string, q?: string, named?: string[], dir?: 'in' | 'out', status?: 'booked' | 'pending', kind?: string, category?: string }
 
 /** A query's `where` from the movements page's filters (already checked by readTxnQuery). */
 function txnWhere(f: TxnQuery) {
@@ -140,10 +141,24 @@ function txnWhere(f: TxnQuery) {
   else if (f.category === '') w.category = { $in: ['', null] }
   if (f.q) {
     const re = { $regex: f.q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), $options: 'i' }
-    any.push([{ description: re }, { counterparty: re }, { note: re }])
+    any.push([{ description: re }, { counterparty: re }, { note: re }, ...(f.named?.length ? [{ objectId: { $in: f.named } }] : [])])
   }
   if (any.length) w.$and = any.map($or => ({ $or }))
   return w
+}
+
+/**
+ * A search with the movements of the payees it names by who they are too («carrefour» finds «CARREF AUGUSTA», named
+ * Carrefour): read only when a profile's name or website has the text. ponytail: the newest 500 of them (the ids go
+ * in the query's URL, as chosenTxns's do); a lookup by stored payee key if a search ever names more.
+ */
+async function withNamed(userId: string, f: TxnQuery): Promise<TxnQuery> {
+  if (!f.q) return f
+  const profiles = await listPayeeProfiles(userId)
+  const named = profilesNamed(profiles, f.q)
+  if (!named.length) return f
+  const ts = (await ownedAll('Transaction', userId, {}, 'counterparty,description,bookingDate')).map(o => ({ ...o, id: o.objectId }))
+  return { ...f, named: namedTxnIds(ts, named, profiles).slice(0, 500) }
 }
 
 /** The movements page's query string → filters, checked. */
@@ -167,7 +182,7 @@ export function readTxnQuery(q: Record<string, any>, accountIds: string[]): TxnQ
  * `moved` adds up apart.
  */
 export async function queryTxns(userId: string, f: TxnQuery, skip = 0, limit = 100) {
-  const w = where({ ...txnWhere(f), owner: owner(userId) })
+  const w = where({ ...txnWhere(await withNamed(userId, f)), owner: owner(userId) })
   const [page, sums] = await Promise.all([
     parseRequest<{ results: any[], count: number }>(`/classes/Transaction?where=${w}&order=-bookingDate,-createdAt&skip=${skip}&limit=${limit}&count=1`, { master: true }),
     // ponytail: the sums read up to 10 000 matching amounts; use Parse's /aggregate if someone filters more than that.
@@ -183,7 +198,7 @@ export async function queryTxns(userId: string, f: TxnQuery, skip = 0, limit = 1
 }
 
 /** Every matching movement (exports). */
-export const allTxns = async (userId: string, f: TxnQuery) => (await ownedAll('Transaction', userId, txnWhere(f), undefined, '-bookingDate')).map(toTxn)
+export const allTxns = async (userId: string, f: TxnQuery) => (await ownedAll('Transaction', userId, txnWhere(await withNamed(userId, f)), undefined, '-bookingDate')).map(toTxn)
 
 /** The movements a request names (`ids`: 1–500, all the user's, else a 404), with `keys`. */
 export async function chosenTxns(userId: string, ids: unknown, keys: string) {

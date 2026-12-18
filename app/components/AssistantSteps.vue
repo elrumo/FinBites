@@ -10,7 +10,7 @@ const { t, dateLocale } = useI18n()
 const money = (v: number, currency = 'EUR') => Number.isFinite(v) ? v.toLocaleString('es-ES', { style: 'currency', currency, maximumFractionDigits: 4 }) : '—'
 const when = (iso?: string) => iso ? new Date(iso).toLocaleString(dateLocale, { dateStyle: 'short', timeStyle: 'short' }) : '—'
 const show = (v: unknown) => typeof v === 'object' && v !== null ? JSON.stringify(v) : String(v)
-const ICONS: Record<string, string> = { cotizacion: 'i-lucide-chart-line', buscar_valor: 'i-lucide-search', guardar_renta: 'i-lucide-save', normativa_renta: 'i-lucide-scale', guardar_memoria: 'i-lucide-brain' }
+const ICONS: Record<string, string> = { cotizacion: 'i-lucide-chart-line', buscar_valor: 'i-lucide-search', guardar_renta: 'i-lucide-save', normativa_renta: 'i-lucide-scale', guardar_memoria: 'i-lucide-brain', accounts: 'i-lucide-landmark', transactions: 'i-lucide-receipt', analysis: 'i-lucide-chart-pie', recurring: 'i-lucide-repeat', investments: 'i-lucide-trending-up' }
 const CLOSES: Record<string, string> = { '1d': '{n} cierres diarios', '1wk': '{n} cierres semanales', '1mo': '{n} cierres mensuales' }
 const day = (d?: string) => d ? new Date(d).toLocaleDateString(dateLocale) : '—'
 
@@ -21,6 +21,12 @@ function title({ name, args: a }: ToolStep) {
   if (name === 'guardar_renta') return t('Datos de tu renta {year}', { year: a.ejercicio ?? '' })
   if (name === 'normativa_renta') return t('Normativa IRPF {year}', { year: a.ejercicio ?? '' })
   if (name === 'guardar_memoria') return a.borrar ? t('Olvidar un dato') : t('Recordar «{text}»', { text: String(a.texto || a.valor) })
+  // The account tools (server/utils/mcp.ts accountTools).
+  if (name === 'transactions') return a.q ? `${t('Movimientos')} «${a.q}»` : t('Movimientos')
+  if (name === 'analysis') return a.period ? `${t('Análisis')} · ${a.period}` : t('Análisis')
+  if (name === 'accounts') return t('Cuentas')
+  if (name === 'recurring') return t('Pagos recurrentes y suscripciones')
+  if (name === 'investments') return t('Inversiones')
   return name
 }
 
@@ -32,6 +38,7 @@ function suffix({ name, result: r }: ToolStep) {
   if (name === 'guardar_renta') return t('guardados')
   if (name === 'guardar_memoria') return r.borrado ? t('quitado de tu memoria') : t('guardado en tu memoria')
   if (name === 'normativa_renta') return t('{n} fuentes oficiales · comprobadas el {date}', { n: r.fuentes?.length ?? 0, date: day(r.comprobada) })
+  if (name === 'transactions') return t('{n} movimientos', { n: r.total ?? 0 })
   return ''
 }
 

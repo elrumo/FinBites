@@ -1,3 +1,4 @@
+import type { Tool as LlmTool } from './litellm'
 import { encode } from '@toon-format/toon'
 import type { analyse, recurringView } from '../../shared/utils/analysis'
 import type { investmentSummary } from '../../shared/utils/investments'
@@ -137,7 +138,7 @@ export const MCP_TOOLS: Tool[] = [
     properties: {
       from: { type: 'string', description: 'YYYY-MM-DD' },
       to: { type: 'string', description: 'YYYY-MM-DD' },
-      q: { type: 'string', description: 'Text in the payee, description or note' },
+      q: { type: 'string', description: 'Text in the payee, description or note, or a payee\'s name or website: «Carrefour» finds its movements however the bank wrote it' },
       category: { type: 'string', description: `A category id, main or secondary: ${TXN_CATEGORIES.map(c => c.id).join(' ')}, or one of the user's own. "" for none` },
       account: { type: 'string', description: 'Account ids, comma separated' },
       dir: { type: 'string', enum: ['in', 'out'] },
@@ -180,6 +181,11 @@ export const MCP_TOOLS: Tool[] = [
     }
   }
 ]
+
+/** The tools as the assistant's (ask.ts), for one user: all but payslips, which its prompt has whole. */
+export const accountTools = (userId: string): LlmTool[] => MCP_TOOLS.filter(t => t.name !== 'payslips').map(t => ({
+  name: t.name, description: t.description, parameters: { type: 'object', properties: t.properties ?? {} }, run: args => t.run(userId, args ?? {})
+}))
 
 /** One JSON-RPC message → its answer (undefined for a notification). */
 export async function mcpAnswer(userId: string, msg: any, tools = MCP_TOOLS) {

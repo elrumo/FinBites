@@ -179,7 +179,10 @@ extension CustomEndpointTests {
     guard SystemLanguageModel.default.isAvailable else { return }
     let m = SystemLanguageModel.default
     let n = try await m.tokenCount(for: AppleOnDevice.spanish + p)
-    let tools = try await m.tokenCount(for: AppleOnDevice.tools(ToolRunner(question, Log().tools, points: 30, emit: { _ in })))
+    // With every tool there is: movimientos too.
+    var all = question
+    all.movements = [Txn(id: "t", account: "a", Incoming(amount: -100, bookingDate: "2026-01-01", description: "x"))]
+    let tools = try await m.tokenCount(for: AppleOnDevice.tools(ToolRunner(all, Log().tools, points: 30, emit: { _ in }), all))
     #expect(n <= 1_500, "compactSystem is \(n) tokens")
     // With the tools' definitions and a chat answer's reserve, it leaves room for the question and the tools' results.
     #expect(n + tools + AIRouter.reserve(.ask) <= 4_096 - 300, "\(n) + \(tools) tokens")
@@ -207,6 +210,34 @@ extension CustomEndpointTests {
     let q = try await r.run("cotizacion", ["simbolo": "IBM", "desde": "2025-01-01", "hasta": "2026-01-01"])
     #expect(log.list.last == "quote IBM 1wk 2025-01-01 2026-01-01" && (q["points"]?.array?.count ?? 0) <= 30)
     #expect(brief(["a": .array((0..<21).map { JSONValue($0) }), "b": [1, 2]]) == ["a": "21 elementos", "b": [1, 2]])
+  }
+
+  /// movimientos: a payee by its profile's name, money between their own accounts apart, other currencies in euros.
+  @Test func movements() async throws {
+    func t(_ id: String, _ day: String, _ cents: Int, _ who: String, account: String = "n26", category: String? = nil, currency: String = "EUR", eur: Int? = nil) -> Txn {
+      var x = Txn(id: id, account: account, Incoming(amount: cents, currency: currency, bookingDate: day, description: "PMNT", counterparty: who))
+      x.category = category; x.eur = eur
+      return x
+    }
+    let ts = [t("1", "2025-03-02", -1996, "CARREF AUGUSTA", category: "supermercado"), t("2", "2026-10-13", -2504, "CARREF AUGUSTA"),
+              t("3", "2026-10-20", -5000, "Mercadona", category: "supermercado"), t("4", "2026-11-01", -100000, "Ana", category: "transferencias"),
+              t("5", "2026-11-02", 250000, "ACME SL", category: "ingresos"), t("6", "2026-11-03", -1200, "CARREFOUR LONDON", currency: "GBP", eur: -1400)]
+    let input = AskInput(who: "Ana", messages: [], payslips: [], profiles: [], today: today, movements: ts,
+                         accountNames: ["n26": "N26"], payeeNames: ["carref augusta": "Carrefour"])
+    let r = ToolRunner(input, Log().tools, points: 300, emit: { _ in })
+    let shop = try await r.run("movimientos", ["texto": "carrefour"])
+    #expect(shop["movimientos"] == 3 && shop["gastado"] == 59 && shop["ingresado"] == 0)
+    #expect(shop["desde"] == "2025-03-02" && shop["hasta"] == "2026-11-03")
+    #expect(shop["por_año"] == [["2026", .number(39.04), 0, 2], ["2025", .number(19.96), 0, 1]])
+    #expect(shop["últimos"]?[1] == ["2026-10-13", "Carrefour", .number(-25.04), "Sin categoría", "N26"])
+    let groceries = try await r.run("movimientos", ["categoria": "Supermercado", "desde": "2026-01-01"])
+    #expect(groceries["movimientos"] == 1 && groceries["gastado"] == 50)
+    let all = try await r.run("movimientos", [:])
+    #expect(all["gastado"] == 109 && all["ingresado"] == 2500)
+    #expect(all["entre_sus_cuentas"] == ["movimientos": 1, "salido": 1000, "entrado": 0])
+    #expect(all["por_categoría"]?[0]?[0] == "Ingresos")
+    #expect(try await r.run("movimientos", ["texto": "lidl"])["movimientos"] == 0)
+    #expect(try await r.run("movimientos", ["sentido": "ingreso"])["ingresado"] == 2500)
   }
 
   #if canImport(FoundationModels)

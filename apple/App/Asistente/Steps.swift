@@ -87,7 +87,9 @@ struct StepsView: View {
 
   static let icons = ["cotizacion": "chart.xyaxis.line", "buscar_valor": "magnifyingglass", "guardar_renta": "square.and.arrow.down",
                       "normativa_renta": "scalemass", "guardar_memoria": "brain", "buscar_documentos": "doc.text.magnifyingglass",
-                      "resumen_anual": "calendar", "nominas": "doc.on.doc", "conceptos": "list.bullet.rectangle", "renta": "building.columns"]
+                      "resumen_anual": "calendar", "nominas": "doc.on.doc", "conceptos": "list.bullet.rectangle", "renta": "building.columns",
+                      "movimientos": "list.bullet", "transactions": "list.bullet", "analysis": "chart.pie", "accounts": "building.columns",
+                      "recurring": "repeat", "investments": "chart.line.uptrend.xyaxis"]
 
   func tool(_ s: JSONValue) -> some View {
     let name = s["name"]?.string ?? "", a = s["args"] ?? [:], r = s["result"].flatMap { $0.isNull ? nil : $0 }
@@ -126,6 +128,14 @@ struct StepsView: View {
     case "renta": return String(localized: "Tu renta \(a["año"].map(jsString) ?? "")")
     case "guardar_memoria":
       return a["borrar"]?.bool == true ? String(localized: "Olvidar un dato") : String(localized: "Recordar «\(a["texto"]?.string ?? a["valor"].map(jsString) ?? "")»")
+    // The movements: the device's movimientos, the server's account tools (mcp.ts accountTools).
+    case "movimientos", "transactions":
+      let text = a["texto"]?.string ?? a["q"]?.string ?? ""
+      return String(localized: "Movimientos") + (text.isEmpty ? "" : " «\(text)»")
+    case "analysis": return String(localized: "Análisis") + (a["period"]?.string.map { " · \($0)" } ?? "")
+    case "accounts": return String(localized: "Cuentas")
+    case "recurring": return String(localized: "Suscripciones")
+    case "investments": return String(localized: "Inversiones")
     default: return name
     }
   }
@@ -139,6 +149,7 @@ struct StepsView: View {
     case "guardar_memoria": return r["borrado"]?.bool == true ? String(localized: "quitado de tu memoria") : String(localized: "guardado en tu memoria")
     case "normativa_renta": return String(localized: "\(r["fuentes"]?.array?.count ?? 0) fuentes oficiales")
     case "buscar_documentos": return String(localized: "\(r["resultados"]?.array?.count ?? 0) fragmentos")
+    case "movimientos", "transactions": return String(localized: "\(Int(r["movimientos"]?.number ?? r["total"]?.number ?? 0)) movimientos")
     default: return ""
     }
   }

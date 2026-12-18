@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { analyse, analysisItems, cardIssuers, cardPayers, cleanRules, guessCategory, isUser, matchPayslips, merchantKey, ownTransfers, payeeHistory, planCategories, recurringView, shiftMonth, stepDay, cleanSubscriptions, cleanDeposits, depositCandidates } from '../shared/utils/analysis'
+import { analyse, analysisItems, cardIssuers, cardPayers, cleanRules, guessCategory, isUser, matchPayslips, merchantKey, namedTxnIds, ownTransfers, payeeHistory, planCategories, profilesNamed, recurringView, shiftMonth, stepDay, cleanSubscriptions, cleanDeposits, depositCandidates } from '../shared/utils/analysis'
 import type { Txn } from '../shared/utils/money'
 import type { Payslip } from '../shared/utils/payroll'
 
@@ -58,6 +58,25 @@ test('planCategories: a payee the bank\'s text doesn\'t name is known by its pro
   expect(changes.get(t1.id)).toBe('supermercado')
   expect(changes.has(t2.id)).toBe(false)
   expect(changes.has(t3.id)).toBe(false)
+})
+
+test('search: a payee is found by its profile\'s name or website, with every payee of its company', () => {
+  const cut = tx({ bookingDate: '2026-10-13', amount: -1996, counterparty: 'CARREF MADRID' })
+  const express = tx({ bookingDate: '2026-11-02', amount: -820, counterparty: 'CRF EXP 0234' })
+  const other = tx({ bookingDate: '2026-11-05', amount: -900, counterparty: 'MERCADONA 12' })
+  const profiles = [
+    { key: 'carref madrid', name: 'Carrefour', kind: 'business' as const, domain: 'carrefour.es', source: 'ai' as const },
+    { key: 'crf exp', name: 'Carrefour Express', kind: 'business' as const, domain: 'carrefour.es', source: 'ai' as const },
+    { key: 'mercadona', name: 'Mercadona', kind: 'business' as const, source: 'ai' as const }
+  ]
+  const ts = [cut, express, other]
+  expect(profilesNamed(profiles, ' CARREFOUR ').map(p => p.key)).toEqual(['carref madrid', 'crf exp'])
+  expect(profilesNamed(profiles, 'carrefour.es')).toHaveLength(2)
+  expect(profilesNamed(profiles, '')).toEqual([])
+  expect(namedTxnIds(ts, profilesNamed(profiles, 'Carrefour'), profiles)).toEqual([express.id, cut.id]) // newest first
+  // «Carrefour Express» alone still finds the other Carrefour payee: the same website.
+  expect(namedTxnIds(ts, profilesNamed(profiles, 'express'), profiles).sort()).toEqual([cut.id, express.id].sort())
+  expect(namedTxnIds(ts, profilesNamed(profiles, 'lidl'), profiles)).toEqual([])
 })
 
 test('ownTransfers: the same money out of one account and into another', () => {

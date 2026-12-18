@@ -3,7 +3,7 @@ import { createError, getCookie, getHeader, type H3Event } from 'h3'
 import { recentFiles } from '../../shared/utils/chat'
 import { langOf, languageRule } from '../../shared/utils/i18n'
 import { withFiles } from './chats'
-import type { ChatMessage } from './litellm'
+import type { ChatMessage, Tool } from './litellm'
 
 // Ask about payslips: every payslip and yearly summary goes into the system prompt (askPrompt.ts, written to cost
 // few tokens and to be cached), the answer streams back (SSE). Used by /api/ask (an account's payslips) and
@@ -41,8 +41,11 @@ type Memories = { list: Memory[], apply?: (c: MemoryChange) => Promise<Memory[]>
 /** The language the AI writes in for this request (shared/utils/i18n.ts). */
 export const requestLang = (event: H3Event) => langOf(getCookie(event, 'lang'), getHeader(event, 'accept-language'))
 
-/** `docs`: the user's work documents, with their text (workdocs.ts), for buscar_documentos. */
-export function askStream(event: H3Event, who: string, ps: Payslip[], body: { messages?: unknown, model?: string, mode?: string, ticker?: unknown }, ai?: UserAi, renta: Renta = { profiles: [] }, memories: Memories = { list: [] }, docs: WorkDoc[] = []) {
+/** What the assistant is told when it can read the user's accounts (mcp.ts accountTools). */
+export const ACCOUNTS_RULE = 'CUENTAS Y MOVIMIENTOS: con accounts, transactions, analysis, recurring e investments consultas sus cuentas y saldos, todos sus movimientos (transactions con q busca un comercio o persona por su nombre, aunque el banco lo escriba cortado), lo que gasta e ingresa por categoría y comercio, sus pagos recurrentes y sus inversiones. Úsalas siempre que pregunte por gastos, compras, comercios, ingresos, saldos o suscripciones, de cualquier fecha (from y to): tienes acceso a ellos, nunca digas que no.'
+
+/** `docs`: the user's work documents, with their text (workdocs.ts), for buscar_documentos. `accounts`: the tools that read their accounts and movements (an account's: accountTools). */
+export function askStream(event: H3Event, who: string, ps: Payslip[], body: { messages?: unknown, model?: string, mode?: string, ticker?: unknown }, ai?: UserAi, renta: Renta = { profiles: [] }, memories: Memories = { list: [] }, docs: WorkDoc[] = [], accounts: Tool[] = []) {
   const turns = askTurns(body?.messages)
   if (turns.at(-1)?.role !== 'user') throw createError({ statusCode: 400, statusMessage: 'Escribe una pregunta' })
   // The web app keeps the ticker in a cookie; the native app sends it with the question.
@@ -53,6 +56,7 @@ export function askStream(event: H3Event, who: string, ps: Payslip[], body: { me
     const system = askSystem({ who, payslips: ps, company, profiles: renta.profiles, memories: memories.list, docs, mode: body?.mode })
     const rule = languageRule(requestLang(event))
     if (rule) system.push({ type: 'text', text: rule.trim() })
+    if (accounts.length) system.push({ type: 'text', text: ACCOUNTS_RULE })
     let kept = memories.list
     const remember = memoryTool(async (c) => {
       kept = memories.apply ? await memories.apply(c) : mergeMemory(kept, c)
@@ -65,7 +69,7 @@ export function askStream(event: H3Event, who: string, ps: Payslip[], body: { me
     const brief = (v: unknown) => JSON.parse(JSON.stringify(v ?? null, (_, x) => Array.isArray(x) && x.length > 20 ? `${x.length} elementos` : typeof x === 'string' && x.length > 2000 ? `${x.length} caracteres` : x))
     const onTool = (call: ToolEvent) => send('tool', { ...call, result: call.result === undefined ? undefined : brief(call.result) })
     const onReasoning = (delta: string) => send('reasoning', { delta })
-    for await (const delta of llmStream([{ role: 'system', content: system }, ...turns], { model: body.model, signal, ai, tools: [...marketTools, normativaTool, rentaTool(renta.profiles, async (p) => { await renta.save?.(p); send('renta', p) }), remember, ...(docs.length ? [docsTool(docs)] : [])], onTool, onReasoning })) send('token', { delta })
+    for await (const delta of llmStream([{ role: 'system', content: system }, ...turns], { model: body.model, signal, ai, tools: [...marketTools, normativaTool, rentaTool(renta.profiles, async (p) => { await renta.save?.(p); send('renta', p) }), remember, ...(docs.length ? [docsTool(docs)] : []), ...accounts], onTool, onReasoning })) send('token', { delta })
     send('done', { model: ai ? body.model : resolveModel(body.model) })
   })
 }

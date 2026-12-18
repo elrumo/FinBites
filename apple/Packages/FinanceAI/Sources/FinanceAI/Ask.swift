@@ -32,11 +32,37 @@ public struct AskInput: Sendable {
   public var today: Date
   /// The person's work documents with their text, for buscar_documentos.
   public var docs: [WorkDoc]
+  /// Their movements (not those of hidden accounts), for movimientos; with each account's name and each payee's (by
+  /// payeeKey: who the profile says it is, «Carrefour» for «CARREF AUGUSTA»).
+  public var movements: [Txn]
+  public var accountNames: [String: String]
+  public var payeeNames: [String: String]
   public init(who: String, messages: [AIMessage], payslips: [Payslip], profiles: [TaxProfile], memories: [Memory] = [],
-              company: Quote? = nil, mode: String? = nil, today: Date = Date(), docs: [WorkDoc] = []) {
+              company: Quote? = nil, mode: String? = nil, today: Date = Date(), docs: [WorkDoc] = [],
+              movements: [Txn] = [], accountNames: [String: String] = [:], payeeNames: [String: String] = [:]) {
     self.who = who; self.messages = messages; self.payslips = payslips; self.profiles = profiles; self.memories = memories
     self.company = company; self.mode = mode; self.today = today; self.docs = docs
+    self.movements = movements; self.accountNames = accountNames; self.payeeNames = payeeNames
   }
+}
+
+/// movimientos, for every engine on the device (the server's assistant has its account tools: mcp.ts accountTools).
+public enum MovementsTool {
+  static let name = "movimientos"
+  static let description = "Sus movimientos bancarios: lo gastado e ingresado en euros (sin el dinero entre sus cuentas), por año, comercio y categoría, y los últimos. Filtra por comercio, persona o concepto (también por el nombre del comercio: «Carrefour» aunque el banco lo escriba cortado), categoría, fechas y sentido."
+  /// What the assistant is told when it has them.
+  static let rule = "MOVIMIENTOS: tienes sus cuentas y todos sus movimientos bancarios con la herramienta movimientos. Úsala siempre que pregunte por gastos, compras, comercios, ingresos o categorías, de cualquier fecha: tienes acceso a ellos, nunca digas que no."
+  /// For the engines that take JSON-schema tools (CustomEndpoint).
+  public static let tool = AITool(name: name, description: description, parameters: [
+    "type": "object",
+    "properties": [
+      "texto": ["type": "string", "description": "Comercio, persona o concepto, p. ej. Carrefour"],
+      "categoria": ["type": "string", "description": .string("Id de categoría: \(TXN_CATEGORIES.map(\.id).joined(separator: " "))")],
+      "desde": ["type": "string", "description": "YYYY-MM-DD"],
+      "hasta": ["type": "string", "description": "YYYY-MM-DD"],
+      "sentido": ["type": "string", "enum": ["gasto", "ingreso"]],
+    ],
+  ])
 }
 
 /// What the tools need from the app: Yahoo (FinanceServer's MarketClient) and the stores.
@@ -73,10 +99,14 @@ public func ask(_ input: AskInput, on engine: any AIEngine, tools: AskTools) -> 
         #if canImport(FoundationModels)
         case let e as AppleOnDevice:
           try await e.ask(input, ToolRunner(input, tools, points: 30, emit: emit), emit: emit)
+        case let e as ApplePrivateCloud:
+          // Only offered on OS 27 (its availability).
+          guard #available(iOS 27, macOS 27, *) else { throw AIError.unavailable(String(localized: "Private Cloud Compute no está disponible")) }
+          try await e.ask(input, ToolRunner(input, tools, points: 300, emit: emit), emit: emit)
         #endif
         default:
-          // ponytail: PCC gets the full prompt without tools until it runs AskOnDevice's tools; from the work documents,
-          // the passages that match the question, since it can't search them.
+          // An engine without tools: from the work documents, the passages that match the question, since it can't
+          // search them.
           let system = AskPrompts.system(who: input.who, payslips: input.payslips, company: input.company, profiles: input.profiles,
                                          memories: input.memories, mode: input.mode, today: input.today)
           let found = WorkDocs.search(input.docs, input.messages.last?.content ?? "")
@@ -108,6 +138,8 @@ actor ToolRunner {
   let points: Int
   let emit: @Sendable (AskEvent) -> Void
   var saver: RentaTools.Saver
+  /// The rows movimientos lists: fewer for the device's model.
+  var rows: Int { points > 30 ? 25 : 8 }
 
   init(_ input: AskInput, _ tools: AskTools, points: Int, emit: @escaping @Sendable (AskEvent) -> Void) {
     self.input = input; self.tools = tools; self.points = points; self.emit = emit
@@ -152,6 +184,7 @@ actor ToolRunner {
     case "nominas": return nominas(a)
     case "conceptos": return conceptos(a)
     case "renta": return try await renta(a)
+    case MovementsTool.name: return movimientos(a)
     default: return ["error": .string("No existe la herramienta \(name)")]
     }
   }
@@ -255,6 +288,58 @@ actor ToolRunner {
     return .object(o)
   }
 
+  /// The movements that match, added up in euros: what was spent and earned (money moving between their own accounts
+  /// apart, as bucketOf says), by year, payee and category, and the newest. A payee is found by its profile's name too.
+  func movimientos(_ a: JSONValue) -> JSONValue {
+    let text = jsFold(jsTrim(str(a["texto"]))), wanted = jsFold(jsTrim(str(a["categoria"])))
+    let cat = TXN_CATEGORIES.first { $0.id == wanted || jsFold($0.label) == wanted }?.id ?? wanted
+    let from = str(a["desde"]), to = str(a["hasta"]), dir = str(a["sentido"])
+    let names = input.payeeNames
+    let label = { (c: String?) in c.flatMap { c in TXN_CATEGORIES.first { $0.id == c }?.label ?? c } ?? "Sin categoría" }
+    let list = input.movements.filter { t in
+      (from.isEmpty || t.bookingDate >= from) && (to.isEmpty || t.bookingDate <= String(to.prefix(10)))
+        && (dir != "gasto" || t.amount < 0) && (dir != "ingreso" || t.amount > 0)
+        && (cat.isEmpty || t.category == cat || t.subcategories?.contains(cat) == true)
+        && (text.isEmpty || jsFold("\(t.description)\n\(t.counterparty)\n\(t.note)\n\(names[payeeKey(t)] ?? "")").contains(text))
+    }.sorted { $0.bookingDate > $1.bookingDate }
+    guard !list.isEmpty else { return ["movimientos": 0, "nota": "Ningún movimiento con eso"] }
+    // In euros: its own, the euros the bank says it cost, else what the server worked out (nil: no rate, left out).
+    let eur = { (t: Txn) in inEuros(t, [:]) ?? t.eur }
+    let money = { (cents: Int) in JSONValue.number(Double(cents) / 100) }
+    var missing: [String] = []
+    func add(_ ts: [Txn]) -> (out: Int, in: Int) {
+      ts.reduce(into: (out: 0, in: 0)) { r, t in
+        guard let e = eur(t) else { if !missing.contains(t.currency) { missing.append(t.currency) }; return }
+        if e < 0 { r.out -= e } else { r.in += e }
+      }
+    }
+    let moving = list.filter { bucketOf($0, $0.category) == .transfer }
+    let counted = list.filter { bucketOf($0, $0.category) != .transfer }
+    let payee = { (t: Txn) in names[payeeKey(t)] ?? payeeOf(t) }
+    /// The groups with most money first: [name, spent, earned, movements].
+    func by(_ key: (Txn) -> String, top: Int) -> JSONValue {
+      let groups = Dictionary(grouping: counted, by: key).map { k, ts in (k, add(ts), ts.count) }
+        .sorted { ($0.1.out + $0.1.in, $1.0) > ($1.1.out + $1.1.in, $0.0) }
+      return .array(groups.prefix(top).map { [.string($0.0), money($0.1.out), money($0.1.in), JSONValue($0.2)] })
+    }
+    let total = add(counted), between = add(moving)
+    var o = JSONObject([
+      ("movimientos", JSONValue(list.count)), ("desde", .string(list.last!.bookingDate)), ("hasta", .string(list[0].bookingDate)),
+      ("gastado", money(total.out)), ("ingresado", money(total.in)),
+      ("formato_grupos", "[nombre, gastado, ingresado, movimientos]"),
+      ("por_año", by({ String($0.bookingDate.prefix(4)) }, top: 50)),
+      ("por_comercio", by(payee, top: min(rows, 10))),
+      ("por_categoría", by({ label($0.category) }, top: min(rows, 10))),
+      ("formato_últimos", "[fecha, comercio, euros, categoría, cuenta]"),
+      ("últimos", .array(list.prefix(rows).map { t in
+        [.string(t.bookingDate), .string(payee(t)), eur(t).map(money) ?? .null, .string(label(t.category)), .string(input.accountNames[t.account] ?? "")]
+      })),
+    ])
+    if !moving.isEmpty { o["entre_sus_cuentas"] = ["movimientos": JSONValue(moving.count), "salido": money(between.out), "entrado": money(between.in)] }
+    if !missing.isEmpty { o["sin_cambio_a_euros"] = .array(missing.map(JSONValue.string)) }
+    return .object(o)
+  }
+
   func missing(_ y: Int) -> JSONValue {
     ["error": .string("No hay nóminas de \(y)"), "años": .array(byYear(input.payslips).map { JSONValue($0.year) })]
   }
@@ -312,9 +397,9 @@ extension CustomEndpoint {
     let anthropic = config.provider == .anthropic
     let system = AskPrompts.system(who: input.who, payslips: input.payslips, company: input.company, profiles: input.profiles,
                                    memories: input.memories, docs: input.docs, mode: input.mode, today: input.today)
-      + [AppLanguage.rule.trimmingCharacters(in: .newlines)].filter { !$0.isEmpty }
+      + [AppLanguage.rule.trimmingCharacters(in: .newlines), input.movements.isEmpty ? "" : MovementsTool.rule].filter { !$0.isEmpty }
     let turns: [JSONValue] = input.messages.map { ["role": .string($0.role), "content": .string($0.content)] }
-    var tools = AITools.all + (input.docs.isEmpty ? [] : [WorkDocs.tool])
+    var tools = AITools.all + (input.docs.isEmpty ? [] : [WorkDocs.tool]) + (input.movements.isEmpty ? [] : [MovementsTool.tool])
     var after: [JSONValue] = []
     // Prompt caching (litellm.ts): the first system part is the one to cache.
     let ephemeral: JSONValue = ["type": "ephemeral"]

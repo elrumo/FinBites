@@ -6,7 +6,8 @@ import Foundation
 
 extension AppModel {
   /// The conversation (the last 20 turns) → the answer: the server's `ask` with its AI chosen, else this device's
-  /// engine through `FinanceAI.ask`, which runs the web's tools for your own AI and the compact set on device.
+  /// engine through `FinanceAI.ask`, which runs the web's tools for your own AI and the compact set on device and PCC,
+  /// movimientos (the movements this device has) with both.
   /// `mode`: "dashboard" or "widget" for Tableros. `engine`, `model`: the conversation's own choice of AI (and of the
   /// server's model), else the one in Ajustes.
   func ask(_ turns: [ChatTurn], mode: String? = nil, engine: EngineID? = nil, model: String? = nil) -> AsyncThrowingStream<AskEvent, Error> {
@@ -14,9 +15,13 @@ extension AppModel {
     if (engine ?? ai.primary) == .server, let s = server {
       return serverAsk(s, messages, mode: mode, model: model)
     }
+    let movements = countedTransactions
+    let payees = Set(movements.map(payeeKey)).compactMap { k in profile(k).map { (k, $0.name) } }
     let input = AskInput(who: account?.user.name ?? "", messages: messages.map { AIMessage(role: $0.role, content: Self.withFiles($0)) },
                          payslips: store.payslips, profiles: store.profiles, memories: store.memories, company: quote, mode: mode,
-                         docs: docsForDeviceAI)
+                         docs: docsForDeviceAI, movements: movements,
+                         accountNames: Dictionary(store.accounts.map { ($0.id, $0.shownName) }) { a, _ in a },
+                         payeeNames: Dictionary(payees) { a, _ in a })
     let size = estimateTokens(AskPrompts.system(who: input.who, payslips: input.payslips, company: input.company, profiles: input.profiles,
                                                 memories: input.memories, mode: mode).joined() + input.messages.map(\.content).joined())
     let router = router(preferring: engine)

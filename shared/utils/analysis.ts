@@ -58,6 +58,21 @@ export function payeeKeys(ts: Pick<Txn, 'counterparty' | 'description'>[], key: 
   return [...new Set(profileKeys(profiles, key).flatMap(k => companyKeys(all, k)))]
 }
 
+/** The payees a search names by who they are: their profile's name or website («carrefour» → Carrefour, carrefour.es). */
+export function profilesNamed(profiles: PayeeProfile[], q: string) {
+  const want = plain(q.trim())
+  return want ? profiles.filter(p => plain(p.name).includes(want) || !!p.domain?.includes(want)) : []
+}
+
+/**
+ * The movements of the payees `named` (profilesNamed) and of every payee of their company (payeeKeys), newest first:
+ * what a search finds beyond the bank's text («CARREF AUGUSTA», which the AI named Carrefour).
+ */
+export function namedTxnIds(ts: Pick<Txn, 'id' | 'counterparty' | 'description' | 'bookingDate'>[], named: PayeeProfile[], profiles: PayeeProfile[]) {
+  const keys = new Set(named.flatMap(p => payeeKeys(ts, p.key, profiles)))
+  return ts.filter(t => keys.has(payeeKey(t))).sort((a, b) => a.bookingDate < b.bookingDate ? 1 : a.bookingDate > b.bookingDate ? -1 : 0).map(t => t.id)
+}
+
 /**
  * The movements like `ids` (the same payee: payeeKeys) that an edit giving them `category` and the secondary
  * `subcategories` would change, newest first: what to suggest filing the same way once the user files `ids`.

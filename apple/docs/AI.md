@@ -65,9 +65,12 @@ public struct AskTools {   // what FinanceAI can't import: the app wires Finance
 ```
 
 `ServerAI` implements `stream` by reading the server's SSE (`POST /api/native/v1/ask`): the server runs the tools.
-`ask` runs them in the app for `CustomEndpoint` and `AppleOnDevice` (the `ToolRunner` actor holds their code, for
-both); any other engine gets the full prompt through `stream`. PCC gets it that way too, without tools, until it runs
-the device's tool adapters.
+`ask` runs them in the app for `CustomEndpoint`, `AppleOnDevice` and PCC (the `ToolRunner` actor holds their code,
+for all three); any other engine gets the full prompt through `stream`. PCC gets the full prompt with the device's tool
+adapters (`ApplePrivateCloud.ask`). Every one of the three also gets `movimientos` when the app has movements
+(`AskInput.movements`, not those of hidden accounts): what was spent and earned by year, payee and category, a payee
+found by its profile's name too («Carrefour» for «CARREF AUGUSTA»). The server's assistant reads the same with its
+MCP tools (`server/utils/mcp.ts` `accountTools`).
 
 ### Token counts
 
@@ -440,8 +443,7 @@ the server, its models (`/api/native/v1/models?for=ask`). The choice is the conv
 The person's contract, convenio and pay or benefits documents (`WorkDocsView`, from a payslip): their text only, ids
 taken out (`WorkDocs.clean`, `redactIds`). With a server they're stored there (`/api/native/v1/workdocs`, read here with
 PDFKit) and only the server's AI uses them; on the device they're a file in Application Support, and the device's
-engines get them: `buscar_documentos` for the user's own AI and Apple's on-device model, and for Private Cloud
-Compute (no tools) the passages that best match the question, in the prompt.
+engines get them with `buscar_documentos`: the user's own AI, Apple's on-device model and Private Cloud Compute.
 
 ### Payslip concepts
 

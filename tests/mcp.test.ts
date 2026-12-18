@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto'
 import { decode } from '@toon-format/toon'
 import { demoPayslips } from '../shared/utils/demo'
 import type { Txn } from '../shared/utils/money'
-import { mcpAnswer, payslipsAnswer, table, txnsAnswer } from '../server/utils/mcp'
+import { accountTools, mcpAnswer, payslipsAnswer, table, txnsAnswer } from '../server/utils/mcp'
 import { allowedRedirect, openCode, pkceMatches, sealCode } from '../server/utils/oauth'
 
 // The MCP server (server/utils/mcp.ts), its OAuth sign-in (server/utils/oauth.ts) and the stdio relay a password
@@ -34,6 +34,12 @@ test('codes only go back to this computer or Claude\'s callback', () => {
   expect(allowedRedirect('https://localhost/cb')).toBe(false)
   expect(allowedRedirect('http://localhost:1/cb#frag')).toBe(false)
   expect(allowedRedirect('javascript:alert(1)')).toBe(false)
+})
+
+test('the assistant reads the accounts with these tools, all but payslips (its prompt has them)', () => {
+  const tools = accountTools('u1')
+  expect(tools.map(t => t.name)).toEqual(['accounts', 'transactions', 'analysis', 'recurring', 'investments'])
+  expect(tools.find(t => t.name === 'transactions')!.parameters).toMatchObject({ type: 'object', properties: { q: { type: 'string' }, dir: { enum: ['in', 'out'] } } })
 })
 
 test('JSON-RPC: handshake, tools, a call, its failure, notifications', async () => {
