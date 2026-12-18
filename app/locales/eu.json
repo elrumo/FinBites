@@ -1740,7 +1740,6 @@
   "Cambiar el nombre, el logo o el contacto de {payee}": "Aldatu {payee}: izena, logoa edo kontaktua",
   "Pago periódico": "Aldizkako ordainketa",
   "Nuevo pago periódico": "Aldizkako ordainketa berria",
-  "Para uno que no sale de ninguna cuenta de la app, o que aún no ha empezado. Si ya está en tus movimientos, márcalo como periódico desde el calendario.": "Aplikazioko inongo kontutik ateratzen ez den edo oraindik hasi ez den baterako. Zure mugimenduetan badago, markatu aldizkako gisa egutegitik.",
   "Cada cuánto": "Zenbatero",
   "Primer cargo": "Lehen kargua",
   "Aún no hay pagos periódicos: márcalos desde el calendario o añade uno con +.": "Oraindik ez dago aldizkako ordainketarik: markatu egutegitik edo gehitu bat + botoiarekin.",
@@ -2028,5 +2027,14 @@
   "Solo los que elija": "Nik aukeratutakoak bakarrik",
   "Estos pagos periódicos llegan pronto:": "Aldizkako ordainketa hauek laster datoz:",
   "Ver tus pagos periódicos": "Ikusi zure aldizkako ordainketak",
-  "Te escribimos porque activaste los avisos por email de tus pagos periódicos en FinBites. Puedes cambiarlos en Pagos periódicos › Avisos de pagos.": "Mezu hau jasotzen duzu FinBites-en zure aldizkako ordainketen oharrak posta elektronikoz aktibatu zenituelako. Aldizkako ordainketak › Ordainketen oharrak atalean alda ditzakezu."
+  "Te escribimos porque activaste los avisos por email de tus pagos periódicos en FinBites. Puedes cambiarlos en Pagos periódicos › Avisos de pagos.": "Mezu hau jasotzen duzu FinBites-en zure aldizkako ordainketen oharrak posta elektronikoz aktibatu zenituelako. Aldizkako ordainketak › Ordainketen oharrak atalean alda ditzakezu.",
+  "Por cuenta": "Kontuka",
+  "Lo que sale de cada una al mes": "Bakoitzetik hilean ateratzen dena",
+  "Sin cuenta": "Konturik gabe",
+  "{n} pagos": {
+    "one": "{n} ordainketa",
+    "other": "{n} ordainketa"
+  },
+  "De la que sale: Pagos periódicos suma lo de cada una.": "Nondik ateratzen den: Aldizkako ordainketek bakoitzarena batzen dute.",
+  "Para uno que aún no está en tus movimientos: de una cuenta que no está en la app, o que todavía no ha empezado. Si ya está, márcalo como periódico desde el calendario.": "Oraindik zure mugimenduetan ez dagoen baterako: aplikazioan ez dagoen kontu batekoa, edo oraindik hasi ez dena. Badago, markatu aldizkako gisa egutegitik."
 }

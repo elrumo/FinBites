@@ -1740,7 +1740,6 @@
   "Cambiar el nombre, el logo o el contacto de {payee}": "Change the name, logo or contact of {payee}",
   "Pago periódico": "Recurring payment",
   "Nuevo pago periódico": "New recurring payment",
-  "Para uno que no sale de ninguna cuenta de la app, o que aún no ha empezado. Si ya está en tus movimientos, márcalo como periódico desde el calendario.": "For one that doesn’t come out of any account in the app, or hasn’t started yet. If it’s already in your transactions, mark it as recurring from the calendar.",
   "Cada cuánto": "How often",
   "Primer cargo": "First charge",
   "Aún no hay pagos periódicos: márcalos desde el calendario o añade uno con +.": "No recurring payments yet: mark them from the calendar or add one with +.",
@@ -2028,5 +2027,14 @@
   "Solo los que elija": "Only the ones I pick",
   "Estos pagos periódicos llegan pronto:": "These recurring payments are coming up:",
   "Ver tus pagos periódicos": "See your recurring payments",
-  "Te escribimos porque activaste los avisos por email de tus pagos periódicos en FinBites. Puedes cambiarlos en Pagos periódicos › Avisos de pagos.": "You’re getting this because you turned on email reminders for your recurring payments in FinBites. You can change them in Recurring payments › Payment reminders."
+  "Te escribimos porque activaste los avisos por email de tus pagos periódicos en FinBites. Puedes cambiarlos en Pagos periódicos › Avisos de pagos.": "You’re getting this because you turned on email reminders for your recurring payments in FinBites. You can change them in Recurring payments › Payment reminders.",
+  "Por cuenta": "By account",
+  "Lo que sale de cada una al mes": "What leaves each one a month",
+  "Sin cuenta": "No account",
+  "{n} pagos": {
+    "one": "{n} payment",
+    "other": "{n} payments"
+  },
+  "De la que sale: Pagos periódicos suma lo de cada una.": "The one it comes out of: Recurring payments adds up each one’s.",
+  "Para uno que aún no está en tus movimientos: de una cuenta que no está en la app, o que todavía no ha empezado. Si ya está, márcalo como periódico desde el calendario.": "For one that isn’t in your transactions yet: from an account that isn’t in the app, or that hasn’t started yet. If it’s there already, mark it as recurring from the calendar."
 }
