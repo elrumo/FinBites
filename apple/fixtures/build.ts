@@ -223,12 +223,18 @@ export async function fixtures(): Promise<Record<string, unknown>> {
     emptyProfile: renta.emptyProfile(2026),
     cleanProfile: [
       profiles[0], { year: '2025', facts: ['a', 'a', '', 'b'], items: [{ kind: 'savings', label: 'Pérdida', amount: -100.456, note: 'n' }, { kind: 'family', label: 'Negativo', amount: -5 }, { kind: 'nope', label: 'x', amount: 5 }, { kind: 'general', label: '', amount: 5 }, { kind: 'withheld', label: 'Cero', amount: 0 }], next: { text: '  ¿Algo?  ', options: ['Sí', '', 'No', 'a', 'b', 'c', 'd', 'e'], input: 'number' }, summary: 's' },
-      { year: 1999 }, { year: 2026, next: { text: '' } }, null
+      { year: 1999 }, { year: 2026, next: { text: '' } }, null,
+      // Renta › Lo que dicen tus cuentas: links, the AI's finds and the movements that don't count
+      { year: 2026, links: { '2026-03:espp': 'US4592001014', '2026-06:rsu': 'IBM', '2026-07:nope': 'IBM', '2026-08:rsu': 'lower', 'x': 'IBM' },
+        found: [{ kind: 'savings', label: 'Venta de acciones', amount: 5230.5, note: 'n', ids: ['a1', 'a1', 'b-2', 'bad id'], sale: true, security: 'IBM' },
+          { kind: 'extraDed', label: 'Donativos', amount: 200, ids: ['c3'], sale: 'yes', security: 'not one' }, { kind: 'general', label: 'Sin movimientos', amount: 10, ids: [] }],
+        skipped: ['d4', 'd4', 'e5', '$'] }
     ].map(input => [input, tryIt(() => renta.cleanProfile(input))]),
     cleanProfiles: [[profiles[0], { year: 3000 }, 'x', profiles[1]], renta.cleanProfiles([profiles[0], { year: 3000 }, 'x', profiles[1]])],
     mergeProfile: [
       { profile: profiles[0], facts: ['Nueva', 'Sin hijos'], items: [{ kind: 'extraDed', label: 'ALQUILER VIVIENDA HABITUAL (MADRID)', amount: 1100, note: 'cambio' }, { kind: 'withheld', label: 'Retención de dividendos', amount: 0, note: 'quitar' }, { kind: 'expenses', label: 'Cuota sindical', amount: 180, note: 'nueva' }] },
-      { profile: renta.emptyProfile(2026), facts: 'not a list', items: null }
+      { profile: renta.emptyProfile(2026), facts: 'not a list', items: null },
+      { profile: renta.cleanProfile({ year: 2026, links: { '2026-03:espp': 'IBM' }, found: [{ kind: 'extraDed', label: 'Donativos', amount: 200, note: '', ids: ['c3'] }], skipped: ['d4'] }), facts: ['Donó 250 €'], items: [{ kind: 'extraDed', label: 'Donativos', amount: 200, note: '' }] }
     ].map(c => ({ ...c, output: renta.mergeProfile(c.profile as any, c.facts, c.items) })),
     withProfile: profiles.map(p => ({ profile: p.year, input: annual(p.year, years.get(p.year)!, years.get(p.year + 1)).taxIn, output: renta.withProfile(annual(p.year, years.get(p.year)!, years.get(p.year + 1)).taxIn, p) }))
   }

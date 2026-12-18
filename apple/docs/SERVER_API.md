@@ -283,8 +283,10 @@ answers `buscar_documentos` (PARITY.md).
 | Method and path | Body | Answer |
 |---|---|---|
 | `GET /api/native/v1/renta` | | `[TaxProfile]` by year |
-| `PUT /api/native/v1/renta/:year` | `{ facts, items, next, summary }` | `TaxProfile` as stored (cleaned) |
+| `PUT /api/native/v1/renta/:year` | `{ facts, items, next, summary, links?, found?, skipped? }` | `TaxProfile` as stored (cleaned); `links`, `found` or `skipped` left out are taken off |
 | `POST /api/native/v1/renta/wizard` | `{ year, answer?, model? }` | `TaxProfile`, stored (server AI) |
+| `GET /api/native/v1/renta/moves?year=&ticker=` | | Renta › Lo que dicen tus cuentas, `TaxMoves` (shared/utils/taxable.ts): the year's `sales` with their FIFO gain, `gains`, `income` (dividends, interest, tax withheld abroad, and their movements), the AI's `found` with their movements, the payslips' share `lots` with the security each is, `company`, and the `securities` a lot or a bank sale can be linked to. A figure not known is `null`. `ticker`: the company's shares (Ajustes) |
+| `POST /api/native/v1/renta/scan` | `{ year, model?, ticker? }` | `TaxProfile`, stored (server AI): it looks through the year's bank movements (not those in `skipped`) and puts what changes the return in `found` |
 | `GET /api/native/v1/cards` | | `{ cards: [Card] \| null }` |
 | `PUT /api/native/v1/cards` | `{ cards: [Card] \| null }` | `{ cards }` (`null` = back to the defaults) |
 | `POST /api/native/v1/cards/ai` | `{ prompt, card?, year, model? }` | `Card`, not stored (server AI) |

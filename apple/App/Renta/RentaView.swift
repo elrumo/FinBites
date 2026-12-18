@@ -1,4 +1,5 @@
 import FinanceCore
+import FinanceData
 import FinanceUI
 import SwiftUI
 
@@ -26,6 +27,7 @@ struct RentaView: View {
             VStack(spacing: 20) {
               Outcome(year: a.year, form: form, r: r)
               RentaWizard(year: a.year)
+              if model.store is ServerStore { RentaMoves(year: a.year) }
               ViewThatFits(in: .horizontal) {
                 HStack(alignment: .top, spacing: 20) {
                   Fields(year: a.year, form: form, edits: $edits).frame(width: 400)
